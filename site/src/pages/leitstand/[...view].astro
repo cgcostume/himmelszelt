@@ -318,7 +318,7 @@ const chapters = (status?.criteria.length ?? 0) - libraries;
     /* Somebody is on it right now: magenta, pulsing. */
     .cell.busy {
         background: oklch(0.62 0.26 340);
-        animation: busy 0.9s ease-in-out infinite alternate;
+        animation: busy 1.6s steps(2, jump-none) infinite;
     }
     .busy-text {
         color: oklch(0.62 0.26 340);
