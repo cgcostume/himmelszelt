@@ -343,7 +343,7 @@ The study's section 4.2 has the Milky Way in the fast pass, its tier table does 
 3. **Q-06, the fast cloud path.** Decided 2026-11-28: no third model. Both models cover more weathers, and a kind of
    cloud may bring its own sampling (gw-086). The gewoelk row of the tiers follows from that work.
 4. **Q-07, the family rules, above all "uniform layouts internal".** This contract needs two exceptions: `DkCamera`
-   and `DkLights` are public, frozen layouts. Recommended: the rules plus these two. Without them R2.1 and R8.1 fall
+   and `DkLights` are public, frozen layouts. Decided 2026-11-28: yes, the rules plus these two. Without them R2.1 and R8.1 fall
    back to plain fields and readbacks.
 5. **The entry point's name and package.** Decided 2026-11-28: designed on the moep page first, name and publishing
    later. Changes section 3's names only.
@@ -365,8 +365,9 @@ The study's section 4.2 has the Milky Way in the fast pass, its tier table does 
     or a GPU step that resolves the exposure into `DkLights.exposure` and copies it into the camera uniform by
     `copyBufferToBuffer` before the passes. Recommended: the CPU policy first, the GPU step after. Sets R3.6, R3.7.
 15. **The Sun's disc ceiling (proposed here).** R3.4's clamp alone, or a default of twice `headroom` in display white
-    as the site sets today. Recommended: twice `headroom`; there is no bloom to need more. Sets R3.5.
-16. **`discAlpha` (proposed here).** It puts the disc's coverage into alpha, against R4.2. Recommended: drop it.
+    as the site sets today. Decided 2026-11-28: twice `headroom`. Sets R3.5.
+16. **`discAlpha` (proposed here).** It puts the disc's coverage into alpha, against R4.2. Decided 2026-11-28: dropped;
+    the refraction figure marks the disc another way.
 
 ## 5. What breaks
 
