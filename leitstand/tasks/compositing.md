@@ -35,6 +35,14 @@ per-package changes the contract asks for are tasks in each package's file; thes
 - [ ] **co-033** [P1] The night sky pass takes 2.1 ms at a field of 30 degrees against 0.45 ms at 85: find out why
 - [ ] **co-034** [P1] The sparse sky is 2.14 ms against 1 ms. What today's decisions take off: the meter 0.67 (analytic exposure), the air tables 0.27 a frame (rebuild past a tolerance), the Moon over its box about 0.2 (co-012); the stars' 0.52 against 0.05 stay
       The Milky Way's switch only scales its light: the compose pass still reads the map (0.29 ms with it).
+- [x] **co-035** [P0] A setting Moon turned white from one second to the next: its light at the eye went out when its center met the horizon
+      Reported by Daniel on 2026-11-28 with the moment (2045-09-22 00:21:07 to :08 UTC, 51.77 N 15.09 E, 42 m).
+      `skyAt` took a body's light through the air along its center alone, and none once the ground hid the
+      center: 7.8e-4 lux to 0 within a second with half the disc still up, so the exposure jumped. Fixed 2026-11-28,
+      uncommitted (`site/src/components/sternenheer/renderer.ts`): the disc in 32 strips by height, each through
+      its own air, the strip at the horizon by its part above it; the Sun the same. Second by second the largest
+      step is now 0.005 stops for the disc's air and 0.025 for the Sun at sunset. Older than today's changes.
+- [ ] **co-036** [P1] The same step in the Moon chapter's own renderer? It still traces its air (co-030); check a setting Moon there
 - [ ] **co-003** [P1] Light the hero's clouds from dunstkreis as the gewoelk chapter does, replacing the hand-tuned stand-in
       Check: the hero and the chapter figure agree at one moment. Needs decision D11.
 
