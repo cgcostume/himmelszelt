@@ -55,7 +55,7 @@ struct Params {
     cubified: u32,
     // Nonzero to dither the 8-bit output against banding.
     dither: u32,
-    // The tone curve, from dunstkreis' tonemap.wgsl: 1 Khronos PBR Neutral, 2 AgX, 3 Narkowicz's ACES fit, 4 none, cut off.
+    // The tone curve's id for helldunkel's `hdToneMap`, as `TONE_CURVE_IDS` numbers it.
     toneCurve: u32,
     // The sun as the camera sees it, which may be far above the scene's ground: where its disc shows, and its
     // illuminance there, per channel in lux.
@@ -303,20 +303,6 @@ fn sunVisibility(p: vec3f, pixel: vec2u) -> f32 {
     return visible / f32(count);
 }
 
-// The sky pass' tone curves, sRGB encoded, beyond 1 up to the headroom on an HDR display.
-fn toneMap(exposed: vec3f) -> vec3f {
-    if (params.toneCurve == 2u) {
-        return hdToneMapAgx(exposed);
-    }
-    if (params.toneCurve == 3u) {
-        return hdToneMapAces(exposed);
-    }
-    if (params.toneCurve == 4u) {
-        return hdToneMapClipHdr(exposed, params.headroom);
-    }
-    return hdToneMapNeutralHdr(exposed, params.headroom);
-}
-
 // Four rays per pixel on a rotated grid, as 4x multisampling places its samples: edges come out smooth in one frame.
 var<private> subsamples: array<vec2f, 4> = array<vec2f, 4>(
     vec2f(-0.125, -0.375), vec2f(0.375, -0.125), vec2f(0.125, 0.375), vec2f(-0.375, 0.125),
@@ -477,13 +463,13 @@ fn render(@builtin(global_invocation_id) id: vec3u) {
         luminance = luminance + veil(center);
     }
     luminance = params.whiteBalance * luminance;
-    var color = toneMap(luminance * params.exposure);
+    var color = hdToneMap(luminance * params.exposure, params.toneCurve, params.headroom);
     // The sun disc, far beyond white in most exposures: added to what lies behind it, tone mapped apart and mixed in by
     // how much of the pixel it covers, so its edge is smooth rather than a pixel's worth of white wherever it touches.
     // A disc no light reaches adds nothing: it never darkens the sky.
     if (disc > 0.0) {
         let sun = params.whiteBalance * dkSunDiscLuminance(params.discIlluminance, params.sunAngularRadius);
-        color = mix(color, toneMap((luminance + sun) * params.exposure), disc);
+        color = mix(color, hdToneMap((luminance + sun) * params.exposure, params.toneCurve, params.headroom), disc);
     }
     // Triangular dither of one 8-bit step, the difference of the two channels.
     if (params.dither != 0u) {

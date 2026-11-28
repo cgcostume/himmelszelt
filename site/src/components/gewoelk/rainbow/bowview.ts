@@ -1,6 +1,7 @@
 import { airTransmittance, DEFAULT_ATMOSPHERE_MODEL } from "@himmelszelt/dunstkreis";
 import { rainbowTable, rainDropRadius, rainExtinction } from "@himmelszelt/gewoelk";
 import * as wgsl from "@himmelszelt/gewoelk/wgsl";
+import { TONE_CURVE_IDS } from "@himmelszelt/helldunkel";
 import { configureCanvas, display, SDR } from "../../dunstkreis/atmosphere";
 import { gpu, gpuFailed, gpuMissing } from "../../webgpu";
 import shader from "./bowview.comp.wgsl";
@@ -17,7 +18,6 @@ const EYE_M = 2;
 // steradian, to a bright color, under a red Sun too.
 const EXPOSED = 6;
 const MOST_PIXELS = 2048;
-const CURVES = { neutral: 1, agx: 2, aces: 3, clip: 4 };
 
 /** The diagram's projection: the horizon's height as a share of the panel's, and the degrees to either side of its middle. */
 export interface BowProjection {
@@ -84,7 +84,7 @@ export function createBowView(canvas: HTMLCanvasElement, projection: BowProjecti
                 ...[r, g, b, exposure],
                 ...[width / 2, projection.horizon * height, quarter, 0],
             ]);
-            new Uint32Array(data.buffer)[11] = CURVES[display.toneCurve];
+            new Uint32Array(data.buffer)[11] = TONE_CURVE_IDS[display.toneCurve];
             device.queue.writeBuffer(uniforms, 0, data);
             const encoder = device.createCommandEncoder();
             const pass = encoder.beginComputePass({ label: "sternwarte:bowView" });

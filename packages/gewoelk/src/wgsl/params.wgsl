@@ -75,7 +75,7 @@ struct GwParams {
     // The corona thin cloud lays around the Sun and the Moon, corona.wgsl: its droplets' radius in micrometers, 0 for none.
     coronaRadius: f32,
     cloudscape: GwCloudscape,
-    // The white balance, helldunkel's `hdWhiteBalance`, applied with the exposure: the identity for none.
+    // The white balance, helldunkel's `hdApplyWhiteBalance`, applied with the exposure: the identity for none.
     whiteBalance: mat3x3f,
     // Unit vector towards the Moon, for its corona, and how far the corona's droplets vary in size, as a share.
     moonDirection: vec3f,

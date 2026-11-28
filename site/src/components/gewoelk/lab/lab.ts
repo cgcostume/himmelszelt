@@ -1,5 +1,6 @@
 import { GROUND_GRID_STRENGTH, groundGridOffsets } from "@himmelszelt/dunstkreis";
 import * as gewoelk from "@himmelszelt/gewoelk/wgsl";
+import { TONE_CURVE_IDS } from "@himmelszelt/helldunkel";
 import { fromJulianDay, sun } from "@himmelszelt/sternzeit";
 import * as dunstkreis from "../../../../../packages/dunstkreis/src/wgsl/internal.js";
 import { find } from "../../dom";
@@ -30,7 +31,6 @@ import view from "./view.wgsl";
 
 const DEG = Math.PI / 180;
 const VIEW_SIZE = 208;
-const CURVES = { neutral: 1, agx: 2, aces: 3, clip: 4 };
 
 /** `LabView` packed, as view.wgsl reads it. */
 export function viewData(view: {
@@ -62,7 +62,7 @@ export function viewData(view: {
         [view.grid ? GROUND_GRID_STRENGTH : 0, view.lightScale ?? 1, view.skyLuminance ?? 0, view.headroom ?? 1],
         44,
     );
-    new Uint32Array(data.buffer)[48] = CURVES[display.toneCurve];
+    new Uint32Array(data.buffer)[48] = TONE_CURVE_IDS[display.toneCurve];
     return data;
 }
 /** What every research pass starts with: camera rays, tone curves, phase functions, the ground's grid, the view. */

@@ -110,21 +110,17 @@ test("whitebalance.wgsl compiles and agrees with its TypeScript twin", async () 
         [100, 50, 20],
         [0, 0, 0],
     ];
-    // Per case: the white in, the color in; out, the matrix from hdWhiteBalanceFor applied to the color, and the white.
+    // Per case: the white in, the color in; out, the matrix from hdWhiteBalanceMatrix applied to the color, and the white.
     const cases = WHITES.flatMap((white) =>
         colors.flatMap((color) => [1, 0.66].map((degree) => [white, color, degree] as const)),
     );
     const code = `${wgsl("whitebalance")}
 @group(0) @binding(0) var<storage, read_write> data: array<vec4f>;
 @compute @workgroup_size(1) fn main(@builtin(global_invocation_id) id: vec3u) {
-    // The white's alpha is the degree; 1 goes through hdWhiteBalanceFor.
-    let degree = data[2u * id.x].a;
-    var balance = hdWhiteBalanceFor(data[2u * id.x].rgb);
-    if (degree < 1.0) {
-        balance = hdWhiteBalanceBy(data[2u * id.x].rgb, degree);
-    }
-    data[2u * id.x] = vec4f(hdWhiteBalance(data[2u * id.x].rgb, balance), 0.0);
-    data[2u * id.x + 1u] = vec4f(hdWhiteBalance(data[2u * id.x + 1u].rgb, balance), 0.0);
+    // The white's alpha is the degree.
+    let balance = hdWhiteBalanceMatrix(data[2u * id.x].rgb, data[2u * id.x].a);
+    data[2u * id.x] = vec4f(hdApplyWhiteBalance(data[2u * id.x].rgb, balance), 0.0);
+    data[2u * id.x + 1u] = vec4f(hdApplyWhiteBalance(data[2u * id.x + 1u].rgb, balance), 0.0);
 }`;
     const module = device.createShaderModule({ code });
     const info = await module.getCompilationInfo();

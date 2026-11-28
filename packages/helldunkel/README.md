@@ -18,16 +18,17 @@ any other package.
 - `whiteBalance(white)`: a camera's white balance, the 3x3 matrix over linear sRGB that shows a reference white as D65,
   the working white of linear sRGB, at its own luminance, by the linear Bradford transform (Lam 1985), as ICC profiles
   (ICC.1:2022, Annex E) and raw converters adapt, column-major for WGSL's `mat3x3f`. Apply it before the exposure, by
-  `applyWhiteBalance(rgb, balance)` or `hdWhiteBalance(rgb, balance)` in `wgsl.whitebalance`; `hdWhiteBalanceFor(white)`
-  builds the same matrix on the GPU, for a white metered there. The whites: `whiteFromChromaticity([x, y])`,
-  `planckianWhite(kelvin)` (Kang et al. 2002), `daylightWhite(kelvin)` (the CIE daylight locus, D65 at 6,504 K), all at
-  unit luminance, `D65_WHITE`, whose balance is `NO_WHITE_BALANCE`, the identity, which changes nothing, and the CIE's
-  standard white points A, D50, D55, D65, D75 and E as chromaticities, `WHITE_POINTS` (CIE 15:2018). For a sky,
+  `applyWhiteBalance(rgb, balance)` or `hdApplyWhiteBalance(rgb, balance)` in `wgsl.whitebalance`;
+  `hdWhiteBalanceMatrix(white, 1.0)` builds the same matrix on the GPU, for a white metered there. The whites:
+  `whiteFromChromaticity([x, y])`, `planckianWhite(kelvin)` (Kang et al. 2002), `daylightWhite(kelvin)` (the CIE
+  daylight locus, D65 at 6,504 K), all at unit luminance, `D65_WHITE`, whose balance is `NO_WHITE_BALANCE`, the
+  identity, which changes nothing, and the CIE's standard white points A, D50, D55, D65, D75 and E as chromaticities,
+  `WHITE_POINTS` (CIE 15:2018). For a sky,
   `SUN_WHITE`, the Sun above the air, about 6,000 K, a camera's daylight, and `MOON_WHITE`, the Moon above the air,
   about 4,750 K, on which the Moon is a neutral gray high in the sky and only the air colors it lower down.
   `whiteBalance(white, degree)` goes only part of the way, as an eye does: `adaptationDegree(luminance, surround)` is
   CIECAM02's degree of adaptation, 1 by day and about two thirds for the Moon in a night sky, and
-  `hdWhiteBalanceBy(white, degree)` its matrix on the GPU.
+  `hdWhiteBalanceMatrix(white, degree)` its matrix on the GPU.
 - `wgsl.tonemap`, from `@himmelszelt/helldunkel/wgsl`: exposed, scene-linear Rec. 709 to sRGB-encoded values, by
   `hdToneMapNeutral` (Khronos PBR Neutral), `hdToneMapAgx` (Sobotka's AgX in Wrensch's fit), `hdToneMapAces` (Narkowicz's
   ACES fit) or `hdToneMapClip`, none. `hdToneMapNeutralHdr` and `hdToneMapClipHdr` compress into a display's headroom,

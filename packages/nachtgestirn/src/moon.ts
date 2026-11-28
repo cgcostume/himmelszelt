@@ -1,4 +1,4 @@
-import type { ToneCurve, WhiteBalance } from "@himmelszelt/helldunkel";
+import { TONE_CURVE_IDS, type ToneCurve, type WhiteBalance } from "@himmelszelt/helldunkel";
 import { MOON_COLOR, type MoonMaps } from "./maps.js";
 import {
     EARTH_RADIUS_KM,
@@ -266,7 +266,6 @@ const NOISE_FORMAT: GPUTextureFormat = "rgba8snorm";
 /** The shadow map's format: the share of the Sun's disc a texel sees, in red, filtered when read. */
 const SHADOW_FORMAT: GPUTextureFormat = "rgba8unorm";
 const EIGHT_BIT = ["rgba8unorm", "bgra8unorm"];
-const TONE_CURVES: Record<string, number> = { neutral: 1, agx: 2, aces: 3, clip: 4 };
 /** Byte size of NgParams in params.wgsl: 29 rows of 16 bytes. */
 export const PARAMS_SIZE = 464;
 /** Byte size of NgTables in params.wgsl: the bends four to a row, the air's transmittances and the umbra's table. */
@@ -479,7 +478,7 @@ export async function createMoonPass(device: GPUDevice, options: MoonPassOptions
         wgsl.moon,
     ];
     const constants = {
-        NG_TONE_MAP: toneMap === false ? 0 : (TONE_CURVES[toneMap] ?? 1),
+        NG_TONE_MAP: toneMap === false ? 0 : TONE_CURVE_IDS[toneMap],
         NG_HEADROOM: headroom,
         NG_DITHER: dither ? 1 : 0,
         NG_BACKGROUND: background ? 1 : 0,

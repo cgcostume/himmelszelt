@@ -323,7 +323,7 @@ confirmed yet.
 | Earth's center at most a degree from the observer, seen from the Moon | Earthshine | derived | asin(6,371 / 384,400) = 0.95° | ok | 2026-11-04 |
 | Lower limb lifted some 6′ more on the horizon, squeezed to four fifths; from orbit to a quarter | Through the air | lib | Bennett: 34.5′ at 0°, 28.7′ at 0.5°; dunstkreis' `refractionAngle` from 1 m: 0.81; from 165 km at -13.58°: 0.236 | ok | 2026-11-04 |
 | Full Moon some 0.3 lux above the air, a four hundred thousandth of the Sun | Through the air | lib | `moonIlluminance(0)` = 0.31 lx; 128,000 / 0.31 = 410,000; magnitude -12.74 against -26.74 gives 0.32 | ok | 2026-11-04 |
-| Full Moon exposes around 14, looney 11 | Through the air | lib | `ev100ForLuminance(4889)` - 1 = 14.3, 13.8 through 71 % air; f/11 at 1/100 s is EV100 log2(121 · 100) = 13.6 | ok | 2026-11-04 |
+| Full Moon exposes around 14, looney 11 | Through the air | lib | `ev100FromLuminance(4889)` - 1 = 14.3, 13.8 through 71 % air; f/11 at 1/100 s is EV100 log2(121 · 100) = 13.6 | ok | 2026-11-04 |
 | Hapke 1963 and 1966, Jensen et al. 2001, van de Hulst 1980 | People | src | the references | ok | 2026-11-04 |
 | A Lambert sphere gives two thirds of a flat disc's light at full, a third of its own full at a quarter | Sunlight on dust | derived | disc integral of mu0 / pi: 2/3 at g = 0; (sin g + (pi - g) cos g) / pi = 1 / pi at 90° | ok | 2026-11-04 |
 | Hapke's law within a quarter of a stop of Allen's law from full to a thin crescent | Sunlight on dust, Fig. laws | lib | disc integral of `ngHapke` against `phaseLaw`: 0.01 at 5°, 0.13 at 60°, 0.24 at 90°, 0.21 at 120°, 0.20 at 150°, 0.43 at 170° | ok | 2026-11-04 |

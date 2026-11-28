@@ -42,19 +42,6 @@ fn gwMeanDistance(met: vec4f) -> f32 {
     return select(1e9, met.x / max(met.y, 1e-6), met.y > 1e-3);
 }
 
-fn gwToneMap(exposed: vec3f) -> vec3f {
-    if (GW_TONE_MAP == 2u) {
-        return hdToneMapAgx(exposed);
-    }
-    if (GW_TONE_MAP == 3u) {
-        return hdToneMapAces(exposed);
-    }
-    if (GW_TONE_MAP == 4u) {
-        return hdToneMapClipHdr(exposed, GW_HEADROOM);
-    }
-    return hdToneMapNeutralHdr(exposed, GW_HEADROOM);
-}
-
 @compute @workgroup_size(8, 8, 1)
 fn gwCompose(@builtin(global_invocation_id) id: vec3u) {
     let size = gwOutputSize();
@@ -126,9 +113,9 @@ fn gwCompose(@builtin(global_invocation_id) id: vec3u) {
         let moon = gwCorona(v, normalize(gwParams.moonDirection), gwParams.moonIlluminance, clouds.transmittance, gwParams.coronaRadius, gwParams.coronaSpread);
         color = color + sun + moon;
     }
-    color = hdWhiteBalance(color, gwParams.whiteBalance) * gwParams.exposure;
+    color = hdApplyWhiteBalance(color, gwParams.whiteBalance) * gwParams.exposure;
     if (GW_TONE_MAP != 0u) {
-        color = gwToneMap(color);
+        color = hdToneMap(color, GW_TONE_MAP, GW_HEADROOM);
         if (GW_DITHER) {
             color = clamp(hdDitherBlue(color, id.xy, 255.0, gwBlueNoise), vec3f(0.0), hdEncodeSrgbExtended(vec3f(GW_HEADROOM), GW_HEADROOM));
         }

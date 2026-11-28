@@ -1,5 +1,5 @@
 import * as wgsl from "@himmelszelt/dunstkreis/wgsl";
-import { blueNoiseTexture } from "@himmelszelt/helldunkel";
+import { blueNoiseTexture, TONE_CURVE_IDS, type ToneCurve } from "@himmelszelt/helldunkel";
 import { find } from "../dom";
 import { onDemand } from "../frame";
 import { paintRange } from "../range";
@@ -128,13 +128,7 @@ fn inGamut(rgb: vec3f) -> vec3f {
 }
 
 fn toneMapped(exposed: vec3f) -> vec3f {
-    if (params.curve == 2u) {
-        return hdToneMapAgx(exposed);
-    }
-    if (params.curve == 3u) {
-        return hdToneMapAces(exposed);
-    }
-    return hdToneMapNeutral(exposed);
+    return hdToneMap(exposed, params.curve, 1.0);
 }
 
 fn quantized(mapped: vec3f, offset: f32) -> vec3f {
@@ -294,7 +288,7 @@ function readoutOf(data: Float32Array, ev: number, levels: number, curve: number
         white: 1.2 * 2 ** ev,
         ev,
         levels,
-        toneCurve: (["Neutral", "AgX", "ACES"] as const)[curve - 1] ?? "Neutral",
+        toneCurve: curve === TONE_CURVE_IDS.agx ? "AgX" : curve === TONE_CURVE_IDS.aces ? "ACES" : "Neutral",
     };
 }
 
@@ -333,7 +327,7 @@ if (gpu.device) {
         size: SAMPLES_SIZE,
         usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
     });
-    const choice = { matrix: 0, gamut: 0, curve: 1, levels: 256, dither: 1 };
+    const choice = { matrix: 0, gamut: 0, curve: TONE_CURVE_IDS.neutral as number, levels: 256, dither: 1 };
     let sky: Sky | null = currentSky();
     let exposedByHand = false;
     // One readback at a time: a draw while one is under way reads again once it is done.
@@ -455,7 +449,7 @@ if (gpu.device) {
                 choice[key] = {
                     matrix: () => (value === "samples" ? 1 : 0),
                     gamut: () => (value === "clip" ? 1 : 0),
-                    curve: () => Number(value),
+                    curve: () => TONE_CURVE_IDS[value as ToneCurve],
                     levels: () => 2 ** Number(value),
                 }[key]();
                 draw();

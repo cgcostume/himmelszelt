@@ -1,4 +1,4 @@
-import { exposureFromEV100 } from "@himmelszelt/helldunkel";
+import { exposureFromEV100, TONE_CURVE_IDS } from "@himmelszelt/helldunkel";
 import * as helldunkel from "@himmelszelt/helldunkel/wgsl";
 import {
     type Bc6hPass,
@@ -99,7 +99,7 @@ struct Params {
     tx: f32,
     // 0 texel by texel, 1 bilinear by the hardware's sampler, as a renderer would, 2 bicubic by hand.
     sampling: u32,
-    // The page's tone curve: 0 neutral, 1 AgX, 2 ACES, 3 none.
+    // The page's tone curve's id for helldunkel's hdToneMap, as TONE_CURVE_IDS numbers it.
     curve: u32,
     ty: f32,
     d: f32,
@@ -453,13 +453,7 @@ fn put(p: vec2u, color: vec3f) {
 }
 
 fn toneMap(c: vec3f) -> vec3f {
-    let exposed = c * params.exposure;
-    switch params.curve {
-        case 1u: { return hdToneMapAgx(exposed); }
-        case 2u: { return hdToneMapAces(exposed); }
-        case 3u: { return hdToneMapClipHdr(exposed, params.headroom); }
-        default: { return hdToneMapNeutralHdr(exposed, params.headroom); }
-    }
+    return hdToneMap(c * params.exposure, params.curve, params.headroom);
 }
 
 const BACKGROUND = vec3f(0.0);
@@ -1149,7 +1143,7 @@ function mount(root: HTMLElement) {
             floats[18] = evenTexelsPerSr(projection, size);
             floats[19] = tx;
             uints[20] = ["nearest", "linear", "cubic"].indexOf(chosen("filter", "nearest"));
-            uints[21] = ["neutral", "agx", "aces", "clip"].indexOf(display.toneCurve);
+            uints[21] = TONE_CURVE_IDS[display.toneCurve];
             floats[22] = ty;
             floats[23] = d;
             floats[24] = exposureFromEV100(hdri.ev100);

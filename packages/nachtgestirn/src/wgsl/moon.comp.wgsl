@@ -782,19 +782,6 @@ fn ngPixel(pixel: vec2f, size: vec2u) -> NgMoon {
 
 // The output ----------------------------------------------------------------------------------------------------------
 
-fn ngToneMap(exposed: vec3f) -> vec3f {
-    if (NG_TONE_MAP == 2u) {
-        return hdToneMapAgx(exposed);
-    }
-    if (NG_TONE_MAP == 3u) {
-        return hdToneMapAces(exposed);
-    }
-    if (NG_TONE_MAP == 4u) {
-        return hdToneMapClipHdr(exposed, NG_HEADROOM);
-    }
-    return hdToneMapNeutralHdr(exposed, NG_HEADROOM);
-}
-
 // The disc's light, premultiplied, at a pixel made what the target shows: over the background where there is one, as
 // the eye sees it at night if asked, white balanced, exposed, tone mapped and dithered, or left linear.
 fn ngFinish(luminance: vec3f, coverage: f32, pixel: vec2u) -> vec4f {
@@ -810,9 +797,9 @@ fn ngFinish(luminance: vec3f, coverage: f32, pixel: vec2u) -> vec4f {
             color = seen + (hdDarkAdaptedEye(behind + luminance) - seen) * ngParams.discGain;
         }
     }
-    color = hdWhiteBalance(color, ngParams.whiteBalance) * ngParams.exposure;
+    color = hdApplyWhiteBalance(color, ngParams.whiteBalance) * ngParams.exposure;
     if (NG_TONE_MAP != 0u) {
-        color = ngToneMap(color);
+        color = hdToneMap(color, NG_TONE_MAP, NG_HEADROOM);
         if (NG_DITHER) {
             let white = hdEncodeSrgbExtended(vec3f(NG_HEADROOM), NG_HEADROOM);
             color = clamp(hdDither(color, pixel, 255.0), vec3f(0.0), white);

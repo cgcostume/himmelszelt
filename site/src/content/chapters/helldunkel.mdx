@@ -221,7 +221,7 @@ const balance = whiteBalance(MOON_WHITE);
 const code = `${wgsl.whitebalance}
 ${wgsl.tonemap}
 fn show(light: vec3f, balance: mat3x3f, exposure: f32) -> vec3f {
-    return hdToneMapNeutral(hdWhiteBalance(light, balance) * exposure);
+    return hdToneMapNeutral(hdApplyWhiteBalance(light, balance) * exposure);
 }`;
 ```
 

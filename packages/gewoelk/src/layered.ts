@@ -1,4 +1,4 @@
-import { blueNoiseTexture, type ToneCurve } from "@himmelszelt/helldunkel";
+import { blueNoiseTexture, TONE_CURVE_IDS, type ToneCurve } from "@himmelszelt/helldunkel";
 import { createHighSheet, type HighSheetPass } from "./highsheet.js";
 import { createLayerMarch, type LayerMarch, type LayerMarchSettings } from "./layerpass.js";
 import {
@@ -127,7 +127,6 @@ export interface LayeredCloudPass {
     destroy(): void;
 }
 
-const TONE_CURVES: Record<string, number> = { neutral: 1, agx: 2, aces: 3, clip: 4 };
 // Under this coverage a layer or the sheet is not there: nothing is marched or read for it.
 const NONE = 0.005;
 
@@ -177,7 +176,7 @@ export async function createLayeredCloudPass(
                 }),
                 entryPoint: "gwLayeredCompose",
                 constants: {
-                    GW_TONE_MAP: toneMap === false ? 0 : (TONE_CURVES[toneMap] ?? 1),
+                    GW_TONE_MAP: toneMap === false ? 0 : TONE_CURVE_IDS[toneMap],
                     GW_HEADROOM: headroom,
                     GW_DITHER: dither ? 1 : 0,
                     GW_BACKGROUND: background ? 1 : 0,

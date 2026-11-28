@@ -48,7 +48,7 @@ struct DkSkyParams {
     sunInFrame: f32,
     // The same for the veil around the Moon.
     moonInFrame: f32,
-    // The white balance, helldunkel's `hdWhiteBalance`, applied wherever the exposure is: the identity for none.
+    // The white balance, helldunkel's `hdApplyWhiteBalance`, applied wherever the exposure is: the identity for none.
     whiteBalance: mat3x3f,
     // A solar eclipse, for `dkEclipse` in raymarch.wgsl: where the Moon's center stands off the line from the observer
     // towards the Sun, in km, across that line, how far along it the Moon is, and the Moon's radius, all in km. The

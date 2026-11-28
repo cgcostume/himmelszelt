@@ -1,4 +1,10 @@
-import { blueNoiseTexture, NO_WHITE_BALANCE, type ToneCurve, type WhiteBalance } from "@himmelszelt/helldunkel";
+import {
+    blueNoiseTexture,
+    NO_WHITE_BALANCE,
+    TONE_CURVE_IDS,
+    type ToneCurve,
+    type WhiteBalance,
+} from "@himmelszelt/helldunkel";
 import {
     COMPACT_STAR_WORDS,
     DEEP_STEPS,
@@ -218,7 +224,6 @@ export interface StarsPass {
     destroy(): void;
 }
 
-const TONE_CURVES: Record<string, number> = { neutral: 1, agx: 2, aces: 3, clip: 4 };
 /** Byte size of ShParams in params.wgsl: a mat4x4, a mat3x3 of three padded columns, eight vec4-sized rows, the
  *  seeing's two, the white balance, another padded mat3x3, and the spread's twelve weights. */
 export const PARAMS_SIZE = (16 + 12 + 32 + 8 + 12 + 12) * 4;
@@ -594,7 +599,7 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         SH_COMPACT_DEEP: deepStars?.compact !== false ? 1 : 0,
     };
     const composeConstants = {
-        SH_TONE_MAP: toneMap === false ? 0 : (TONE_CURVES[toneMap] ?? 1),
+        SH_TONE_MAP: toneMap === false ? 0 : TONE_CURVE_IDS[toneMap],
         SH_HEADROOM: headroom,
         SH_DITHER: dither ? 1 : 0,
         SH_BACKGROUND: background ? 1 : 0,

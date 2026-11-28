@@ -19,19 +19,6 @@ override GW_DITHER: bool = true;
 // Whether a background is bound; without one the clouds alone are written, premultiplied, with their transmittance.
 override GW_BACKGROUND: bool = true;
 
-fn gwLayeredToneMap(exposed: vec3f) -> vec3f {
-    if (GW_TONE_MAP == 2u) {
-        return hdToneMapAgx(exposed);
-    }
-    if (GW_TONE_MAP == 3u) {
-        return hdToneMapAces(exposed);
-    }
-    if (GW_TONE_MAP == 4u) {
-        return hdToneMapClipHdr(exposed, GW_HEADROOM);
-    }
-    return hdToneMapNeutralHdr(exposed, GW_HEADROOM);
-}
-
 @compute @workgroup_size(8, 8, 1)
 fn gwLayeredCompose(@builtin(global_invocation_id) id: vec3u) {
     let size = gwOutputSize();
@@ -95,9 +82,9 @@ fn gwLayeredCompose(@builtin(global_invocation_id) id: vec3u) {
         let moon = gwCorona(v, normalize(gwParams.moonDirection), gwParams.moonIlluminance, through, gwParams.coronaRadius, gwParams.coronaSpread);
         color = color + sun + moon;
     }
-    color = hdWhiteBalance(color, gwParams.whiteBalance) * gwParams.exposure;
+    color = hdApplyWhiteBalance(color, gwParams.whiteBalance) * gwParams.exposure;
     if (GW_TONE_MAP != 0u) {
-        color = gwLayeredToneMap(color);
+        color = hdToneMap(color, GW_TONE_MAP, GW_HEADROOM);
         if (GW_DITHER) {
             color = clamp(hdDitherBlue(color, id.xy, 255.0, gwBlueNoise), vec3f(0.0), hdEncodeSrgbExtended(vec3f(GW_HEADROOM), GW_HEADROOM));
         }

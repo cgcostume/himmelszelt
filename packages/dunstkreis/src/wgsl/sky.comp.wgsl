@@ -44,20 +44,6 @@ fn dkExposure() -> f32 {
     return dkParams.exposure;
 }
 
-// The tone curve the pass was made with, from tonemap.wgsl, sRGB encoded, beyond 1 up to the headroom on HDR.
-fn dkToneMap(exposed: vec3f) -> vec3f {
-    if (DK_TONE_MAP == 2u) {
-        return hdToneMapAgx(exposed);
-    }
-    if (DK_TONE_MAP == 3u) {
-        return hdToneMapAces(exposed);
-    }
-    if (DK_TONE_MAP == 4u) {
-        return hdToneMapClipHdr(exposed, DK_HEADROOM);
-    }
-    return hdToneMapNeutralHdr(exposed, DK_HEADROOM);
-}
-
 // What the sky shows along a view ray, in linear sRGB.
 struct DkSkySample {
     luminance: vec3f,
@@ -568,7 +554,7 @@ fn dkSky(@builtin(global_invocation_id) id: vec3u) {
     // In cd/m², white balanced and exposed. Without tone mapping, that is what is written: linear, for the caller's own
     // tone mapping.
     let exposure = dkExposure();
-    var color = hdWhiteBalance(luminance, dkParams.whiteBalance) * exposure;
+    var color = hdApplyWhiteBalance(luminance, dkParams.whiteBalance) * exposure;
     // The disc by how much of the pixel it covers, on the sky's part of it, looked up only there. Tone mapped, sky and
     // disc apart and mixed after, since the disc is far beyond white: mixed before, a pixel it barely touches would
     // turn white, and its edge would step.
@@ -580,11 +566,11 @@ fn dkSky(@builtin(global_invocation_id) id: vec3u) {
             sunLuminance = dkSkySunLuminance(sky, footprint);
         }
     }
-    let sun = hdWhiteBalance(sunLuminance, dkParams.whiteBalance) * exposure;
+    let sun = hdApplyWhiteBalance(sunLuminance, dkParams.whiteBalance) * exposure;
     if (DK_TONE_MAP != 0u) {
-        var mapped = dkToneMap(color);
+        var mapped = hdToneMap(color, DK_TONE_MAP, DK_HEADROOM);
         if (disc > 0.0) {
-            mapped = mix(mapped, dkToneMap(color + sun), disc);
+            mapped = mix(mapped, hdToneMap(color + sun, DK_TONE_MAP, DK_HEADROOM), disc);
         }
         color = mapped;
     } else {

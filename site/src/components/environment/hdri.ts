@@ -8,6 +8,7 @@ import {
     type MeterHistogram,
     meteredLuminance,
     NO_WHITE_BALANCE,
+    TONE_CURVE_IDS,
     type ToneCurve,
     type WhiteBalance,
 } from "@himmelszelt/helldunkel";
@@ -474,7 +475,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
         let down = (1.0 - uv.y * 2.0) * params.ty;
         uv = rbEquirectangularUv(normalize(params.forward + params.right * across + params.up * down), 0.0);
     }
-    let light = hdWhiteBalance(textureSampleLevel(image, imageSampler, uv, 0.0).rgb, params.whiteBalance) * params.exposure;
+    let light = hdApplyWhiteBalance(textureSampleLevel(image, imageSampler, uv, 0.0).rgb, params.whiteBalance) * params.exposure;
     textureStore(output, vec2i(id.xy), vec4f(min(light, vec3f(1e4)), 1.0));
 }`;
 
@@ -492,13 +493,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
         return;
     }
     let exposed = textureLoad(light, id.xy, 0).rgb;
-    var color: vec3f;
-    switch params.curve {
-        case 2u: { color = hdToneMapAgx(exposed); }
-        case 3u: { color = hdToneMapAces(exposed); }
-        case 4u: { color = hdToneMapClipHdr(exposed, params.headroom); }
-        default: { color = hdToneMapNeutralHdr(exposed, params.headroom); }
-    }
+    var color = hdToneMap(exposed, params.curve, params.headroom);
     // Half floats need none: their steps are far finer than 8 bits'.
     if (params.dither != 0u) {
         color = hdDither(color, id.xy, 255.0);
@@ -598,12 +593,7 @@ export function draw(
     new Uint32Array(sample)[12] = view.projected ? 1 : 0;
     for (let col = 0; col < 3; col++) sampleFloats.set(whiteBalance.slice(col * 3, col * 3 + 3), 16 + col * 4);
     const showData = new ArrayBuffer(32);
-    new Uint32Array(showData).set([
-        { neutral: 1, agx: 2, aces: 3, clip: 4 }[curve],
-        view.clipped ? 1 : 0,
-        0,
-        format === SDR ? 1 : 0,
-    ]);
+    new Uint32Array(showData).set([TONE_CURVE_IDS[curve], view.clipped ? 1 : 0, 0, format === SDR ? 1 : 0]);
     new Float32Array(showData)[2] = headroom;
     new Float32Array(showData).set([view.white, view.black], 4);
     const sampleParams = uniform(device, sample);

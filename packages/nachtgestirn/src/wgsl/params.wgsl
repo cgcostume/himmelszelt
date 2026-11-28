@@ -75,7 +75,7 @@ struct NgParams {
     // The Sun's color, linear sRGB at unit luminance, which `sunIlluminance` and `earthshine` are the luminance of.
     sunColor: vec3f,
 
-    // The white balance, helldunkel's `hdWhiteBalance`, on the composed light before the exposure; the identity for none.
+    // helldunkel's `hdApplyWhiteBalance`, on the composed light before the exposure; the identity for none.
     whiteBalance: mat3x3f,
 }
 

@@ -1,5 +1,5 @@
 import * as wgsl from "@himmelszelt/dunstkreis/wgsl";
-import { NO_WHITE_BALANCE, type WhiteBalance } from "@himmelszelt/helldunkel";
+import { NO_WHITE_BALANCE, TONE_CURVE_IDS, type WhiteBalance } from "@himmelszelt/helldunkel";
 import blueNoiseUrl from "./bluenoise.bin?url";
 import { GOLDEN_SET_8, GOLDEN_SET_64 } from "./goldenset";
 import scene from "./scene.comp.wgsl";
@@ -210,7 +210,7 @@ export function createScene(device: GPUDevice) {
             data[116] = rest.hazeDensity ?? 1;
             flags[117] = rest.cubified ? 1 : 0;
             flags[118] = rest.dither === false ? 0 : 1;
-            flags[119] = { neutral: 1, agx: 2, aces: 3, clip: 4 }[rest.toneCurve ?? "neutral"];
+            flags[119] = TONE_CURVE_IDS[rest.toneCurve ?? "neutral"];
             data.set([...(rest.discDirection ?? sunDirection)], 120);
             data[123] = rest.horizonZ ?? -1;
             data.set([...(rest.discIlluminance ?? sunIlluminance)], 124);

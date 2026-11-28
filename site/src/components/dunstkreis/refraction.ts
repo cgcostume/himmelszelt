@@ -6,6 +6,7 @@ import {
     precomputeAtmosphere,
 } from "@himmelszelt/dunstkreis";
 import * as wgsl from "@himmelszelt/dunstkreis/wgsl";
+import { TONE_CURVE_IDS } from "@himmelszelt/helldunkel";
 import { fromJulianDay, julianDayFromDate, julianEphemerisDay, sun } from "@himmelszelt/sternzeit";
 import { find } from "../dom";
 import { onDemand } from "../frame";
@@ -115,7 +116,6 @@ function drawOverlay(b: Basis, width: number, height: number) {
 // the sixteen under it, then summed back up with a tent filter, so every level adds a blur twice as wide as the one
 // before. Mixed into the sky by a small share, it moves light rather than adding it; then tone mapped and dithered.
 const GLOW = 0.002;
-const CURVES = { neutral: 1, agx: 2, aces: 3, clip: 4 };
 const GLOW_LEVELS = 8;
 const glowSource = `
 ${wgsl.tonemap}
@@ -178,12 +178,7 @@ fn up(@builtin(global_invocation_id) id: vec3u) {
 }
 
 fn curved(exposed: vec3f) -> vec3f {
-    switch u32(params.curve) {
-        case 2u: { return hdToneMapAgx(exposed); }
-        case 3u: { return hdToneMapAces(exposed); }
-        case 4u: { return hdToneMapClip(exposed); }
-        default: { return hdToneMapNeutral(exposed); }
-    }
+    return hdToneMap(exposed, u32(params.curve), 1.0);
 }
 
 @compute @workgroup_size(8, 8, 1)
@@ -257,7 +252,7 @@ function glowResources(width: number, height: number) {
 function encodeGlow(encoder: GPUCommandEncoder, target: GPUTexture) {
     const device = gpuDevice();
     const { pipelines, sampler, params, sky, clear, levels, sums } = glowResources(target.width, target.height);
-    device.queue.writeBuffer(params, 0, new Float32Array([GLOW, levels.length, CURVES[display.toneCurve], 0]));
+    device.queue.writeBuffer(params, 0, new Float32Array([GLOW, levels.length, TONE_CURVE_IDS[display.toneCurve], 0]));
     const dispatch = (pipeline: GPUComputePipeline, entries: [number, GPUBindingResource][], size: GPUTexture) => {
         const pass = encoder.beginComputePass();
         pass.setPipeline(pipeline);

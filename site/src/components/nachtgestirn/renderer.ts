@@ -18,7 +18,7 @@ import type {
 import {
     createMoonPass,
     earthshineIlluminance,
-    ev100ForLuminance,
+    ev100FromLuminance,
     horizonZ,
     liftedDirection,
     loadMoonMaps,
@@ -665,7 +665,7 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
         const behind = frame.air
             ? (skyMeters.get(skyKeyOf(m)) ?? lastSky)
             : frame.background
-              ? ev100ForLuminance(luminanceOf(frame.background))
+              ? ev100FromLuminance(luminanceOf(frame.background))
               : Number.NEGATIVE_INFINITY;
         const metered = Math.log2(2 ** disc + 2 ** behind);
         // Held to the slider's range: below the horizon the air lets nothing through, and the meter would run away.

@@ -14,20 +14,16 @@ const HD_LMS_TO_SRGB: mat3x3f = mat3x3f(
 );
 const HD_D65_LMS: vec3f = vec3f(0.941379179, 1.04043638, 1.0897666);
 
-// `rgb` balanced by a matrix from `whiteBalance`, hdWhiteBalanceFor or hdWhiteBalanceBy; the identity leaves it as it is, to the bit.
-fn hdWhiteBalance(rgb: vec3f, balance: mat3x3f) -> vec3f {
+// `rgb` balanced by a matrix from `whiteBalance` or `hdWhiteBalanceMatrix`; the identity leaves it as it is, to the bit.
+fn hdApplyWhiteBalance(rgb: vec3f, balance: mat3x3f) -> vec3f {
     return balance * rgb;
 }
 
-// The matrix that shows `white`, linear sRGB, as D65 of the same luminance: for a white metered on the GPU, such as
-// the Moon's light at the observer, without a round trip. A white without light gives the identity.
-fn hdWhiteBalanceFor(white: vec3f) -> mat3x3f {
-    return hdWhiteBalanceBy(white, 1.0);
-}
-
-// The same, as far as `degree` goes, from 0, none, to 1, all the way: an eye adapts less than fully, `adaptationDegree`,
-// and each gain is mixed with 1 by it, as CIECAM02 does.
-fn hdWhiteBalanceBy(white: vec3f, degree: f32) -> mat3x3f {
+// The matrix that shows `white`, linear sRGB, as D65 of the same luminance, as far as `degree` goes, from 0, none, to
+// 1, all the way: for a white metered on the GPU, such as the Moon's light at the observer, without a round trip. An
+// eye adapts less than fully, `adaptationDegree`, and each gain is mixed with 1 by it, as CIECAM02 does. A white
+// without light gives the identity.
+fn hdWhiteBalanceMatrix(white: vec3f, degree: f32) -> mat3x3f {
     let lms = HD_SRGB_TO_LMS * white;
     let y = dot(white, vec3f(0.212639006, 0.715168679, 0.0721923154));
     if (y <= 0.0 || any(lms <= vec3f(0.0))) {

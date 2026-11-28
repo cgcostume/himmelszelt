@@ -47,5 +47,5 @@ fn dkApplyAerialPerspective(@builtin(global_invocation_id) id: vec3u) {
     let point = dkParams.inverseViewProjection * vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, depth, 1.0);
     let distance = length(point.xyz / point.w - eye.xyz / eye.w) * DK_AERIAL_UNIT_KM;
     let air = dkAerialPerspective(dkAerialLuminance, dkAerialTransmittance, dkAerialSampler, uv, distance);
-    dkOutputStore(id.xy, 0u, vec4f(color.rgb * air.transmittance + hdWhiteBalance(air.luminance, dkParams.whiteBalance) * dkAerialExposure(), color.a));
+    dkOutputStore(id.xy, 0u, vec4f(color.rgb * air.transmittance + hdApplyWhiteBalance(air.luminance, dkParams.whiteBalance) * dkAerialExposure(), color.a));
 }

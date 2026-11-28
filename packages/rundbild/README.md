@@ -80,7 +80,7 @@ ground's API; the snippet's other `rb` names are internal.
 The horizon band of the original thesis and specular image-based lighting follow. Exposure, tone
 curves and white balance are `@himmelszelt/helldunkel`'s. Every pass here writes light in the units its source holds and
 none finishes an image for display, so none takes a white balance: whoever exposes the image balances it, once, with
-helldunkel's `hdWhiteBalance`, and the spherical harmonics and the irradiance stay unbalanced, to light with.
+helldunkel's `hdApplyWhiteBalance`, and the spherical harmonics and the irradiance stay unbalanced, to light with.
 
 `@himmelszelt/rundbild/wgsl` holds the binding-free snippets `cube`, `panorama` and `ground`; the passes' own shaders
 stay inside the package. The WGSL is tested by executing it via Dawn in-process: `pnpm test:gpu`, since a CI runner has

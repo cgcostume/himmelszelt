@@ -106,7 +106,7 @@ export function adaptationDegree(adaptingLuminance: number, surround: "average" 
     return Math.min(Math.max(f * (1 - Math.exp((-Math.max(adaptingLuminance, 0) - 42) / 92) / 3.6), 0), 1);
 }
 
-/** `rgb` in linear sRGB balanced by `balance`: the TypeScript twin of `hdWhiteBalance` in `wgsl.whitebalance`. */
+/** `rgb` in linear sRGB balanced by `balance`: the TypeScript twin of `hdApplyWhiteBalance` in `wgsl.whitebalance`. */
 export function applyWhiteBalance(rgb: readonly [number, number, number], balance: WhiteBalance): Rgb {
     const [r, g, b] = rgb;
     const m = balance;

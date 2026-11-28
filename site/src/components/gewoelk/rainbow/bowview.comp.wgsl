@@ -63,12 +63,5 @@ fn bowView(@builtin(global_invocation_id) id: vec3u) {
         }
     }
     let exposed = light / f32(BOW_SAMPLES * BOW_SAMPLES) * bow.exposure;
-    var color = hdToneMapNeutral(exposed);
-    switch bow.curve {
-        case 2u: { color = hdToneMapAgx(exposed); }
-        case 3u: { color = hdToneMapAces(exposed); }
-        case 4u: { color = hdToneMapClip(exposed); }
-        default: {}
-    }
-    textureStore(bowCanvas, vec2i(id.xy), vec4f(hdDither(color, id.xy, 255.0), 1.0));
+    textureStore(bowCanvas, vec2i(id.xy), vec4f(hdDither(hdToneMap(exposed, bow.curve, 1.0), id.xy, 255.0), 1.0));
 }

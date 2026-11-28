@@ -1,4 +1,4 @@
-import { ev100ForLuminance, moonEV100, type Vec3 } from "@himmelszelt/nachtgestirn";
+import { ev100FromLuminance, moonEV100, type Vec3 } from "@himmelszelt/nachtgestirn";
 import { find, fixed } from "../dom";
 import { display, onDisplay, onTables, tables } from "../dunstkreis/atmosphere";
 import { onDemand } from "../frame";
@@ -140,7 +140,7 @@ export function lawsFigure(root: HTMLElement) {
         const byDay = pressed(day);
         const moonEV = moonEV100(m.phaseAngle, m.lit);
         const sky = 0.2126 * DAY_SKY[0] + 0.7152 * DAY_SKY[1] + 0.0722 * DAY_SKY[2];
-        const ev100 = byDay ? Math.max(moonEV, ev100ForLuminance(sky)) : moonEV;
+        const ev100 = byDay ? Math.max(moonEV, ev100FromLuminance(sky)) : moonEV;
         canvas.parentElement?.style.setProperty("--count", String(columns));
         canvas.parentElement?.style.setProperty("--rows", String(LAWS.length / columns));
         const layout = {

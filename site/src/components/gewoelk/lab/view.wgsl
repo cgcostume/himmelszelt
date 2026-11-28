@@ -129,17 +129,7 @@ fn labAirFrom(view: LabView, v: vec3f, sun: vec3f) -> vec3f {
     return labSkyOver(select(v, level, v.z < horizon), sun, horizon);
 }
 
-// Through the page's tone curve, as the site's other figures: Neutral and none towards `headroom` times SDR white.
-fn labToneMap(exposed: vec3f, curve: u32, headroom: f32) -> vec3f {
-    switch curve {
-        case 2u: { return hdToneMapAgx(exposed); }
-        case 3u: { return hdToneMapAces(exposed); }
-        case 4u: { return hdToneMapClipHdr(exposed, headroom); }
-        default: { return hdToneMapNeutralHdr(exposed, headroom); }
-    }
-}
-
 // Exposed and tone mapped for the canvas.
 fn labDisplay(luminance: vec3f, exposure: f32, headroom: f32, curve: u32) -> vec4f {
-    return vec4f(labToneMap(luminance * exposure, curve, headroom), 1.0);
+    return vec4f(hdToneMap(luminance * exposure, curve, headroom), 1.0);
 }

@@ -1,4 +1,4 @@
-import { blueNoiseTexture, type ToneCurve } from "@himmelszelt/helldunkel";
+import { blueNoiseTexture, TONE_CURVE_IDS, type ToneCurve } from "@himmelszelt/helldunkel";
 import { createHighSheet, type HighSheetPass } from "./highsheet.js";
 import { createLayerMarch, LAYERED_SIZE, type LayerMarch } from "./layerpass.js";
 import { DEFAULT_HIGH_SHEET, DEFAULT_LAYERED_PARAMS, DEFAULT_LAYERED_SKY } from "./layers.js";
@@ -184,7 +184,6 @@ export interface CloudPass {
     destroy(): void;
 }
 
-const TONE_CURVES: Record<string, number> = { neutral: 1, agx: 2, aces: 3, clip: 4 };
 const dispatch = (n: number, group: number) => Math.ceil(n / group);
 
 export async function createCloudPass(device: GPUDevice, options: CloudPassOptions): Promise<CloudPass> {
@@ -386,7 +385,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
             ]),
             "gwCompose",
             {
-                GW_TONE_MAP: toneMap === false ? 0 : (TONE_CURVES[toneMap] ?? 1),
+                GW_TONE_MAP: toneMap === false ? 0 : TONE_CURVE_IDS[toneMap],
                 GW_HEADROOM: headroom,
                 GW_DITHER: dither ? 1 : 0,
                 GW_BACKGROUND: background ? 1 : 0,

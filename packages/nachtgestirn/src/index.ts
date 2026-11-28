@@ -14,7 +14,7 @@ export {
     SUN_COLOR,
     SUN_ILLUMINANCE,
     earthshineIlluminance,
-    ev100ForLuminance,
+    ev100FromLuminance,
     horizonZ,
     liftedDirection,
     mapWidthFor,

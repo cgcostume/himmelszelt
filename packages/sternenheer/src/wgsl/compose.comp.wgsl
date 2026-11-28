@@ -35,19 +35,6 @@ override SH_BACKGROUND: bool = true;
 // The composed light as the eye sees it at night, with a background: the rods' blue shift, `hdDarkAdaptedEye`.
 override SH_DARK_ADAPTED: bool = false;
 
-fn shToneMap(exposed: vec3f) -> vec3f {
-    if (SH_TONE_MAP == 2u) {
-        return hdToneMapAgx(exposed);
-    }
-    if (SH_TONE_MAP == 3u) {
-        return hdToneMapAces(exposed);
-    }
-    if (SH_TONE_MAP == 4u) {
-        return hdToneMapClipHdr(exposed, SH_HEADROOM);
-    }
-    return hdToneMapNeutralHdr(exposed, SH_HEADROOM);
-}
-
 // The light of the stars binned into the pixel's tile that reaches the pixel, in cd/m²: each star's core, a Gaussian
 // whose exposed peak stops at the knee, and the eye's veil around it, CIE's glare equation of a point source.
 fn shStarsAt(pixel: vec2f, tile: u32) -> vec3f {
@@ -164,9 +151,9 @@ fn shFinish(pixel: vec2u, light: vec3f) {
             color = hdDarkAdaptedEye(color);
         }
     }
-    color = hdWhiteBalance(color, shParams.whiteBalance) * shParams.exposure;
+    color = hdApplyWhiteBalance(color, shParams.whiteBalance) * shParams.exposure;
     if (SH_TONE_MAP != 0u) {
-        color = shToneMap(color);
+        color = hdToneMap(color, SH_TONE_MAP, SH_HEADROOM);
         if (SH_DITHER) {
             color = clamp(hdDitherBlue(color, pixel, 255.0, shBlueNoise), vec3f(0.0), hdEncodeSrgbExtended(vec3f(SH_HEADROOM), SH_HEADROOM));
         }

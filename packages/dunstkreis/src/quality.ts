@@ -1,4 +1,4 @@
-import type { ToneCurve } from "@himmelszelt/helldunkel";
+import { TONE_CURVE_IDS, type ToneCurve } from "@himmelszelt/helldunkel";
 import type { AtmosphereModel, PrecomputedTextureConfig } from "./model.js";
 
 /**
@@ -98,7 +98,7 @@ export const DEFAULT_FEATURES: Features = {
 export function featureConstants(features: Partial<Features> = {}): Record<string, number> {
     const f = { ...DEFAULT_FEATURES, ...features };
     return {
-        DK_TONE_MAP: f.toneMap === false ? 0 : { neutral: 1, agx: 2, aces: 3, clip: 4 }[f.toneMap],
+        DK_TONE_MAP: f.toneMap === false ? 0 : TONE_CURVE_IDS[f.toneMap],
         DK_HEADROOM: f.headroom,
         DK_DITHER: Number(f.dither),
         DK_AUTO_EXPOSURE: Number(f.autoExposure),

@@ -154,7 +154,7 @@ export function meanLuminance(
 }
 
 /** The EV100 a light meter exposes `luminance` in cd/m² as mid gray with: log2 of luminance times 8. */
-export function ev100ForLuminance(luminance: number): number {
+export function ev100FromLuminance(luminance: number): number {
     return Math.log2(Math.max(luminance, 1e-6) * 8);
 }
 
@@ -170,7 +170,7 @@ export function moonEV100(
     compensation = 1,
 ): number {
     const lit = meanLuminance(phaseAngle, SUN_ILLUMINANCE, transmittance) / Math.max(illuminatedFraction, 0.01);
-    return ev100ForLuminance(lit) - compensation;
+    return ev100FromLuminance(lit) - compensation;
 }
 
 /**

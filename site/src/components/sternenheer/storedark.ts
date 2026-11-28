@@ -1,5 +1,4 @@
-import type { ToneCurve } from "@himmelszelt/helldunkel";
-import { ev100FromLuminance, exposureFromEV100 } from "@himmelszelt/helldunkel";
+import { ev100FromLuminance, exposureFromEV100, TONE_CURVE_IDS } from "@himmelszelt/helldunkel";
 import * as wgsl from "@himmelszelt/helldunkel/wgsl";
 import { createMilkyWay, MILKY_WAY_LUMINANCE } from "@himmelszelt/sternenheer";
 import { find } from "../dom";
@@ -12,7 +11,6 @@ type Kind = "srgb" | "log" | "float";
 type Patch = { low: number; median: number; high: number };
 const KINDS: Kind[] = ["float", "srgb", "log"];
 const pressed = (button: HTMLElement) => button.getAttribute("aria-pressed") === "true";
-const CURVES: Record<ToneCurve, number> = { neutral: 1, agx: 2, aces: 3, clip: 4 };
 const PLOT = { height: 92, top: 6, bottom: 18, left: 36, right: 4, doublings: 11 };
 
 const SOURCE = /* wgsl */ `
@@ -22,15 +20,6 @@ struct Params { exposure: f32, stops: f32, zoom: f32, curve: u32 }
 @group(0) @binding(1) var source: texture_2d<f32>;
 @group(0) @binding(2) var sourceSampler: sampler;
 @group(0) @binding(3) var output: texture_storage_2d<rgba8unorm, write>;
-
-fn curve(exposed: vec3f) -> vec3f {
-    switch params.curve {
-        case 2u: { return hdToneMapAgx(exposed); }
-        case 3u: { return hdToneMapAces(exposed); }
-        case 4u: { return hdToneMapClip(exposed); }
-        default: { return hdToneMapNeutral(exposed); }
-    }
-}
 
 // What sternenheer's compose pass reads at a point of the map: each channel's logarithm undone, between the texels in
 // stops, the darkest step black; an sRGB texture is decoded and filtered by the GPU, half floats as they are.
@@ -54,7 +43,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
         let offset = vec2f(f32(i & 1u), f32(i >> 1u)) * 0.5 + 0.25;
         sum += light(0.5 + ((vec2f(id.xy) + offset) / vec2f(size) - 0.5) / params.zoom);
     }
-    let color = hdDither(curve(sum * 0.25 * params.exposure), id.xy, 255.0);
+    let color = hdDither(hdToneMap(sum * 0.25 * params.exposure, params.curve, 1.0), id.xy, 255.0);
     textureStore(output, vec2i(id.xy), vec4f(color, 1.0));
 }`;
 
@@ -251,7 +240,7 @@ export function storeDarkFigure(root: HTMLElement) {
             const data = new ArrayBuffer(16);
             const shown = MILKY_WAY_LUMINANCE * exposureFromEV100(ev100);
             new Float32Array(data).set([shown, encoded, pressed(zoom) ? 4 : 1]);
-            new Uint32Array(data)[3] = CURVES[display.toneCurve];
+            new Uint32Array(data)[3] = TONE_CURVE_IDS[display.toneCurve];
             device.queue.writeBuffer(panel.params, 0, data);
             pass.setBindGroup(
                 0,
