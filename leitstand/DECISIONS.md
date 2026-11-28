@@ -4,6 +4,10 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **The star tiers are cut at V 8.0, 10.0 and 11.5** (Q-21): 45,968 stars, what the eye sees with a margin;
+  357,479, what a wide view on a 4K screen can show; 1,500,622, for zooming in. Tycho-2's stars beyond 11.5 are
+  left out.
+
 - **How clouds update over frames, the direction**: shape, distance field and light are separate classes with
   their own triggers, so a moving Sun redoes only the light; wind is an offset, not a rebuild; liveliness comes
   from detail animated in the march; change is prepared in increments and swapped or blended; the application

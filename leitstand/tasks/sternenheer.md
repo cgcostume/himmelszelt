@@ -233,7 +233,8 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
       6,541 pairs share one mean place; beyond V 11.5 Tycho-2 overlaps NASA's map. The Milky Way's calibration
       is tied to the files that leave: the design scales the map by the stars drawn, and today's picture with
       Tycho-2 loaded holds 146 % of the anchor. Binning tier 1 every frame would be some 0.08 ms at 1080p; with
-      block lists by view and exposure about 0.045 to 0.05 ms. Open with Daniel: Q-21.
+      block lists by view and exposure about 0.045 to 0.05 ms. Decided 2026-11-28: the cuts are V 8.0, 10.0 and
+      11.5, in place of the design's 9.0, 10.5 and all. Open with Daniel: Q-21.
 - [ ] **sh-063** [P0] Reference pictures of today's stars and Milky Way, before anything changes: fixed views and moments, kept for comparison
       Daniel's bar, 2026-11-28: faster is welcome, worse is not. Wide, 40 and 10 degrees, with and without the
       air, by night and in twilight; the comparison and its tolerance as a test. Before sh-062 and co-034.
