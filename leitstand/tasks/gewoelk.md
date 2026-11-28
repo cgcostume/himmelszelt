@@ -307,3 +307,11 @@ Decided 2026-11-28: an extra is in 1.0 only if it is really cheap when on, free 
 11. One angle unit for the package: degrees or radians? No recommendation.
 12. Should weathers carry wind and evolution, or stay shape only? Recommended: optional suggested `wind` and
    `evolution`, as the two-level design proposes, since no weather carries them today.
+
+## Figure-only cost
+
+Audit: `reviews/2026-11-28-illustration-only-features.md`. Not acted on yet.
+
+- [ ] **gw-092** [P1] God rays and adaptive stride leave text, bindings 7 and 9, placeholder textures and a dead variable in every march
+      Both are compiled out by overrides but concatenated in; with Q-09 they go entirely (gw-042).
+- [ ] **gw-093** [P2] `COPY_SRC` on every texture for inspection: measure whether it costs, and set it only for a debug pass

@@ -133,3 +133,9 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 8. Is 1.0 blocked on gamut mapping and Display P3, or are they 1.x additions? No recommendation.
 9. A cheap per-frame meter in 1.0, or leave per-frame metering to dunstkreis' sky meter? Recommended: leave it for 1.x,
    since the report ranks it P2 and the meter is documented for occasional readings.
+
+## Figure-only cost
+
+- [ ] **hd-042** [P1] The meter counts five histograms a texel and resolves one: an override `HD_METER_CHANNELS`, the site asking for all five
+      Four of five atomic adds per texel and 32 of the 40 KB of counts serve two figures. Audit: `reviews/2026-11-28-illustration-only-features.md`.
+      Measure 1 against 5 channels first.

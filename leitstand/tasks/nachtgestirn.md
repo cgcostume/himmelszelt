@@ -127,3 +127,9 @@ From `reviews/2026-11-28-api-nachtgestirn.md`; the number in brackets at a task'
    otherwise downloads 590 MB from NASA.
 7. Add the 8K sets to `MOON_MAPS`, or keep 8K as "yours to host" via `--out`? Recommended: add them, as sternenheer
    lists its 8K Milky Way and the site already rebuilds them.
+
+## Figure-only cost
+
+- [ ] **ng-043** [P2] The detail strip: some 45 lines in the main shader, two blank bindings, 16 B of uniform, used by nothing: drop or test
+- [ ] **ng-044** [P2] The default umbra table is written for every pass and `typicalUmbra()` runs at module load: make it lazy
+      Audit: `reviews/2026-11-28-illustration-only-features.md`.

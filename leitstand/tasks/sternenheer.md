@@ -198,3 +198,7 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
       the note that publishing it needs the authors' leave. Check that the stars drawn are the same.
 - [ ] **sh-058** [P1] Ask Yale's observatory for leave to ship the compact binary; with it the 89 kB form is the default again
 
+## Figure-only cost
+
+- [ ] **sh-059** [P2] `inspect`, `timings` and `readStars` are 3 KB that cannot be shaken out: fold into the family's report and timer (fam-018)
+      Audit: `reviews/2026-11-28-illustration-only-features.md`.

@@ -108,3 +108,8 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 7. `azimuthOffset` in degrees in TS and radians in WGSL: keep the split, or one unit family-wide? No recommendation.
 8. Should dunstkreis keep re-exporting rundbild's `cube`, and under what rule for users who also install rundbild?
    Recommended: dunstkreis stops re-exporting it, since concatenating both packages' snippets duplicates `rb` functions.
+
+## Figure-only cost
+
+- [ ] **rb-036** [P2] The BC6H encoder is 18.7 KB of a 55.7 KB dist and one figure uses it: its own subpath or a lab module
+      Audit: `reviews/2026-11-28-illustration-only-features.md`.

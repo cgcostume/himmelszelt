@@ -139,3 +139,9 @@ From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's 
    since the report ranks the raster variant P2.
 7. Does Bruneton's 4D table remain a planned filler? Recommended: keep it planned and reserve the option name now, as
    the report suggests.
+
+## Figure-only cost
+
+- [ ] **dk-050** [P2] `grid.wgsl` (102 lines) is appended to every sky and cube pipeline: append it only with `debugGrid`, or move it to the site
+- [ ] **dk-051** [P1] `spectrumToRgb` fits 85 spectra on its first call for every user: bake the default matrix
+      Audit: `reviews/2026-11-28-illustration-only-features.md`.
