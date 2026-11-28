@@ -73,7 +73,7 @@ export type {
     Keyframes,
     SunlightAtmosphere,
 } from "./clouds.js";
-export { createCloudPass } from "./clouds.js";
+export { createCloudPass, defaultLightTolerance } from "./clouds.js";
 
 // Rainbows: what raindrops send of the sun's light into every scattering angle, as a table, and where the bows stand.
 export type { Rainbow, RainbowTable } from "./rainbow.js";

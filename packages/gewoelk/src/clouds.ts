@@ -10,6 +10,7 @@ import {
     cloudscapeData,
     DEFAULT_CLOUD_PARAMS,
     evolutionAt,
+    LIGHT_ELEVATIONS_OFFSET,
     MODEL_SIZE,
     modelData,
     PARAMS_SIZE,
@@ -76,6 +77,12 @@ export interface CloudPassOptions {
      *  frames as the caller likes, and the march reads a blend of the last two, see `Keyframes`. Three more sets of
      *  the volumes in memory. */
     keyframes?: boolean;
+    /**
+     * How far the sun may move, in degrees, before the cloudscape's summed light and the deck's means are computed again
+     * (a keyframe's too): "auto" by default, `defaultLightTolerance`, a quarter of a voxel of a shadow's shift; 0 recomputes on
+     * any change. Everything else of the light follows the sun every frame. 0 or more.
+     */
+    lightTolerance?: number | "auto";
     /** Timestamps around the detail noise's pass, the one thing computed at creation, for timing it. */
     timestampWrites?: GPUComputePassTimestampWrites;
 }
@@ -169,7 +176,7 @@ export interface CloudPass {
     /**
      * Takes the parameters over and writes the uniforms, and rebuilds what they changed: a cloud map when its shape
      * evolved, the cloudscape's voxels and distance field after its map, and its light after that or when the sun
-     * moved. Submitted on its own, or recorded into `encoder` to go with the frame's own submission. With `keyframes`
+     * moved past `lightTolerance`. Submitted on its own, or recorded into `encoder` to go with the frame's own submission. With `keyframes`
      * the cloudscape is left to them, but for the first, built here at once unless `firstKeyframe` is false and the
      * caller builds that too. Returns whether anything was rebuilt in a pass of its own, which `timestampWrites` then
      * times.
@@ -185,6 +192,24 @@ export interface CloudPass {
 }
 
 const dispatch = (n: number, group: number) => Math.ceil(n / group);
+
+type Vec3 = readonly [x: number, y: number, z: number];
+
+/**
+ * The light's default tolerance, in degrees: the sun's move that shifts the shadow of a cloud 1 km above by a quarter
+ * of a voxel across, h Δe / sin² e at elevation e, at least 0.05°. 0.29° at 35° for 16 km over 256 voxels, 0.05° at 10°.
+ */
+export function defaultLightTolerance(cloudscape: CloudscapeParams, gridSize: number, sunDirection: Vec3): number {
+    const [casterKm, shiftKm] = [1, sizedCloudscape(cloudscape).extentKm / gridSize / 4];
+    const sine = sunDirection[2] / Math.max(Math.hypot(...sunDirection), 1e-12);
+    return Math.max(0.05, (((shiftKm * sine * sine) / casterKm) * 180) / Math.PI);
+}
+
+/** The angle between two directions in degrees, accurate for small ones too. */
+const degreesBetween = (a: Vec3, b: Vec3) => {
+    const cross = Math.hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]);
+    return (Math.atan2(cross, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) * 180) / Math.PI;
+};
 
 export async function createCloudPass(device: GPUDevice, options: CloudPassOptions): Promise<CloudPass> {
     const {
@@ -210,6 +235,19 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
     }
     if (!(scale > 0 && scale <= 1)) throw new Error("gewoelk: the scale is above 0 and at most 1");
     if (grid.size > 1024 || grid.layers > 1024) throw new Error("gewoelk: the grid packs its coordinates in 10 bits");
+    const lightTolerance = options.lightTolerance ?? "auto";
+    if (lightTolerance !== "auto" && !(lightTolerance >= 0 && Number.isFinite(lightTolerance)))
+        throw new Error('gewoelk: the light\'s tolerance is "auto" or 0 degrees or more');
+    // Whether the sun moved past the tolerance from where the light was computed for: the stricter of the two suns'.
+    const lightMoved = (from: Vec3 | null, to: Vec3, c: CloudscapeParams) => {
+        if (!from) return true;
+        if (lightTolerance === 0) return from.some((x, i) => x !== to[i]);
+        const tolerance =
+            lightTolerance === "auto"
+                ? Math.min(defaultLightTolerance(c, grid.size, from), defaultLightTolerance(c, grid.size, to))
+                : lightTolerance;
+        return degreesBetween(from, to) > tolerance;
+    };
 
     // Copyable too, so the maps and grids can be read back for inspection.
     const usage = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC;
@@ -495,7 +533,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
 
     // With keyframes: three sets of the cloudscape's map and volumes, the two the march's are blended from and the one
     // being built, and the uniforms as they were when its build began, so a build over many frames sees one moment.
-    type CloudscapeKeys = { map: string; volume: string; light: string; ambient: string };
+    type CloudscapeKeys = { map: string; volume: string; light: string; ambient: string; sun: Vec3 };
     type Step = {
         name: string;
         pass?: (pass: GPUComputePassEncoder) => void;
@@ -674,6 +712,9 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
     let mapKey = "";
     let volumeKey = "";
     let lightKey = "";
+    // The sun the light was last computed for, and the light grid's elevations then, which the march reads it by.
+    let lightSun: Vec3 | null = null;
+    let lightSpan: Float32Array | null = null;
     let deckKey = "";
     let ambientKey = "";
     let clouds: GPUTexture | null = null;
@@ -731,7 +772,9 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         return {
             map,
             volume,
-            light: `${volume},${c.baseKm},${c.extinction},${steppedHeightM(p.observerHeightM)},${p.planetRadiusKm},${p.sunDirection.join(",")}`,
+            // The sun's direction apart, held by a tolerance.
+            light: `${volume},${c.baseKm},${c.extinction},${steppedHeightM(p.observerHeightM)},${p.planetRadiusKm}`,
+            sun: [...p.sunDirection] as Vec3,
             deck,
             ambient: `${volume},${c.baseKm},${p.planetRadiusKm},${deck}`,
         };
@@ -750,7 +793,8 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                   const c = sizedCloudscape(current.cloudscape);
                   if (!c.enabled) return false;
                   const [keys, newest] = [cloudscapeKeys(c, current), newestKeys()];
-                  return !newest || (["map", "volume", "light", "ambient"] as const).some((k) => keys[k] !== newest[k]);
+                  const differs = (["map", "volume", "light", "ambient"] as const).some((k) => keys[k] !== newest?.[k]);
+                  return !newest || differs || lightMoved(newest.sun, keys.sun, c);
               },
               get pending() {
                   return building ? building.steps.length - building.at : 0;
@@ -786,7 +830,10 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                           ]),
                   });
                   const steps: Step[] = [];
-                  const same = (key: keyof CloudscapeKeys) => newest?.keys?.[key] === keys[key];
+                  const same = (key: Exclude<keyof CloudscapeKeys, "sun">) => newest?.keys?.[key] === keys[key];
+                  // The light is kept within the tolerance, and so is the sun it was computed for.
+                  const sameLight = same("light") && !!newest?.keys && !lightMoved(newest.keys.sun, keys.sun, c);
+                  if (sameLight && newest?.keys) keys.sun = newest.keys.sun;
                   if (newest && same("map")) steps.push(copied("map", newest.map, target.map));
                   else steps.push({ name: "cloudMap", pass: (pass) => runCloudMap(pass, groups.cloudMap) });
                   if (newest && same("volume")) steps.push(copied("modeling", newest.modeling, target.modeling));
@@ -804,9 +851,9 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                   }
                   if (newest && same("ambient")) steps.push(copied("ambient", newest.ambient, target.ambient));
                   else steps.push({ name: "ambient", pass: (pass) => runAmbient(pass, groups.ambient) });
-                  if (newest && same("light")) steps.push(copied("light", newest.light, target.light));
+                  if (newest && sameLight) steps.push(copied("light", newest.light, target.light));
                   else steps.push({ name: "light", pass: (pass) => sweep(pass, lightPipeline, groups.light) });
-                  if (newest && same("ambient") && same("light")) {
+                  if (newest && same("ambient") && sameLight) {
                       const copy = (encoder: GPUCommandEncoder) =>
                           encoder.copyBufferToBuffer(newest.deck, 0, target.deck, 0, 16);
                       steps.push({ name: "copy:deck", copy });
@@ -1014,9 +1061,15 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
             const keys = cloudscapeKeys(c, current);
             const rebuilt = c.enabled && !keyframes;
             const rebuildVolume = rebuilt && keys.volume !== volumeKey;
-            const rebuildLight = rebuilt && keys.light !== lightKey;
+            const rebuildLight = rebuilt && (keys.light !== lightKey || lightMoved(lightSun, keys.sun, c));
             const rebuildDeck = rebuilt && keys.deck !== deckKey;
             const rebuildAmbient = rebuilt && keys.ambient !== ambientKey;
+            if (rebuildLight) {
+                const { fromRad, toRad } = sunlightRows(current)[0] as SunlightRow;
+                [lightSun, lightSpan] = [keys.sun, new Float32Array([fromRad, toRad])];
+            }
+            // Held, the light is read at the elevations it holds: the sun's own is the march's, every frame.
+            if (rebuilt && lightSpan) device.queue.writeBuffer(params, LIGHT_ELEVATIONS_OFFSET, lightSpan);
             if (!remap && !rebuildVolume && !rebuildLight && !rebuildDeck && !rebuildAmbient) return false;
             if (rebuilt)
                 [deckKey, ambientKey, volumeKey, lightKey] = [keys.deck, keys.ambient, keys.volume, keys.light];

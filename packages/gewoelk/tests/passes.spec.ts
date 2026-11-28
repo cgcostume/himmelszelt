@@ -200,3 +200,77 @@ test("a keyframe builds step by step, is promoted and blended without a validati
     expect(await device.popErrorScope()).toBeNull();
     pass.destroy();
 });
+
+test("the light is computed again only once the sun moved past its tolerance, or the shape changed", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const { createCloudPass, DEFAULT_CLOUD_PARAMS, defaultLightTolerance } = await import("../dist/index.js");
+    device.pushErrorScope("validation");
+    const grid = { size: 64, layers: 16 };
+    // The sun at 35°, turned by an angle about the zenith: its own direction moves by that times the cosine of 35°.
+    const elevation = (35 * Math.PI) / 180;
+    const sunAt = (degrees: number) => {
+        const a = (degrees * Math.PI) / 180 / Math.cos(elevation);
+        return [Math.sin(a) * Math.cos(elevation), Math.cos(a) * Math.cos(elevation), Math.sin(elevation)] as const;
+    };
+    const cloudscape = DEFAULT_CLOUD_PARAMS.cloudscape;
+    const tolerance = defaultLightTolerance(cloudscape, grid.size, sunAt(0));
+    expect(tolerance).toBeCloseTo(((16 / 64 / 4) * Math.sin(elevation) ** 2 * 180) / Math.PI, 6);
+
+    const auto = await createCloudPass(device, { format: "rgba16float", background: false, grid });
+    expect(auto.update({ ...DEFAULT_CLOUD_PARAMS, sunDirection: sunAt(0) })).toBe(true);
+    expect(auto.update({ sunDirection: sunAt(0) })).toBe(false);
+    expect(auto.update({ sunDirection: sunAt(0.5 * tolerance) })).toBe(false);
+    expect(auto.update({ sunDirection: sunAt(0.9 * tolerance) })).toBe(false);
+    // From where the light was computed, not from the last frame's sun.
+    expect(auto.update({ sunDirection: sunAt(1.1 * tolerance) })).toBe(true);
+    expect(auto.update({ sunDirection: sunAt(1.2 * tolerance) })).toBe(false);
+    // A new shape is a new light, wherever the sun is.
+    expect(auto.update({ sunDirection: sunAt(1.2 * tolerance), cloudscape: { ...cloudscape, coverage: 0.6 } })).toBe(
+        true,
+    );
+    expect(auto.update({ cloudscape: { ...cloudscape, coverage: 0.6, extinction: 40 } })).toBe(true);
+
+    const exact = await createCloudPass(device, { format: "rgba16float", background: false, grid, lightTolerance: 0 });
+    expect(exact.update({ ...DEFAULT_CLOUD_PARAMS, sunDirection: sunAt(0) })).toBe(true);
+    expect(exact.update({ sunDirection: sunAt(0) })).toBe(false);
+    expect(exact.update({ sunDirection: sunAt(1e-6) })).toBe(true);
+
+    const degree = await createCloudPass(device, { format: "rgba16float", background: false, grid, lightTolerance: 1 });
+    expect(degree.update({ ...DEFAULT_CLOUD_PARAMS, sunDirection: sunAt(0) })).toBe(true);
+    expect(degree.update({ sunDirection: sunAt(0.9) })).toBe(false);
+    expect(degree.update({ sunDirection: sunAt(1.1) })).toBe(true);
+
+    await expect(createCloudPass(device, { format: "rgba16float", grid, lightTolerance: -1 })).rejects.toThrow();
+    await device.queue.onSubmittedWorkDone();
+    expect(await device.popErrorScope()).toBeNull();
+    for (const pass of [auto, exact, degree]) pass.destroy();
+});
+
+test("a keyframe keeps its light while the sun stays within the tolerance", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const { createCloudPass, DEFAULT_CLOUD_PARAMS } = await import("../dist/index.js");
+    device.pushErrorScope("validation");
+    const grid = { size: 64, layers: 16 };
+    const options = { format: "rgba16float", background: false, keyframes: true, grid, lightTolerance: 1 } as const;
+    const pass = await createCloudPass(device, options);
+    const keyframes = pass.keyframes;
+    if (!keyframes) throw new Error("no keyframes");
+    const turned = (degrees: number) => {
+        const a = (degrees * Math.PI) / 180;
+        return [Math.sin(a) * 0.5, Math.cos(a) * 0.5, Math.sqrt(0.75)] as const;
+    };
+    pass.update({ ...DEFAULT_CLOUD_PARAMS, sunDirection: turned(0) });
+    expect(keyframes.stale).toBe(false);
+    // Turned by 1.6° about the zenith, the sun moves by 0.8°.
+    pass.update({ sunDirection: turned(1.6) });
+    expect(keyframes.stale).toBe(false);
+    pass.update({ sunDirection: turned(2.4) });
+    expect(keyframes.stale).toBe(true);
+    await device.queue.onSubmittedWorkDone();
+    expect(await device.popErrorScope()).toBeNull();
+    pass.destroy();
+});

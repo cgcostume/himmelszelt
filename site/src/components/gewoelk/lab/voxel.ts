@@ -88,7 +88,14 @@ export async function voxelFigure(root: HTMLElement) {
         if (!made) {
             // Seen from close by, the voxels show: twice the levels the library builds by default, as the chapter's sky has.
             const grid = { layers: 64 };
-            const making = createCloudPass(device, { format: "rgba16float", toneMap: false, grid, ...chosen });
+            // Close by, and with the light grid on show, a held light would step as the Sun moves: exact here.
+            const making = createCloudPass(device, {
+                format: "rgba16float",
+                toneMap: false,
+                grid,
+                lightTolerance: 0,
+                ...chosen,
+            });
             passes.set(key, making);
             making.then((pass) => {
                 passes.set(key, pass);

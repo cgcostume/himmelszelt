@@ -225,6 +225,8 @@ export const MODEL_SIZE = 48;
 const CLOUDSCAPE_OFFSET = 160;
 /** Where the cloudscape's `aerial` lies in `GwParams`, which the pass writes when it encodes. */
 export const AERIAL_OFFSET = CLOUDSCAPE_OFFSET + 88;
+/** Where the cloudscape's `lightElevations` lie in `GwParams`: the light grid's, which may lag the sun's. */
+export const LIGHT_ELEVATIONS_OFFSET = CLOUDSCAPE_OFFSET + 72;
 const WHITE_BALANCE_OFFSET = 272;
 const MOON_OFFSET = 320;
 const CLEARING_CENTER_OFFSET = 352;

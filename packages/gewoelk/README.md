@@ -144,6 +144,16 @@ detail noise has risen through the clouds: add to it over time and the billows m
 of shape, of the Sun or of the weather rebuilds the volumes, some 24 ms for 256 x 256 x 64 voxels on a Radeon RX 7900
 XT, which `update` does at once in the frame that asks.
 
+The Sun's direction is held by a tolerance: the summed light and the deck's means are computed again only once the Sun
+(or the Moon, passed as `sunDirection`) has moved farther than `lightTolerance` degrees from where they were last
+computed for, so a running clock does not relight the whole volume every frame. Its default, `"auto"`, is
+`defaultLightTolerance`: the move that shifts the shadow of a cloud 1 km above by a quarter of a voxel across, h Δe / sin² e
+at the Sun's elevation e, at least 0.05°; 0.29° at 35° and 0.05° at 10° for the default 16 km over 256 voxels. `0`
+recomputes on any change, as for a figure that shows the light itself move; any number of degrees from 0 up sets it.
+Everything else of the light follows the Sun every frame: its direction for the phase function, the near samples and
+the corona, its color and strength, the sky's light and the exposure. The grid's four elevations are read at each
+point's own elevation, so a held grid lags the Sun only in azimuth, and in elevation only beyond its span.
+
 With `keyframes: true` the pass builds them ahead instead, and the march reads a blend of the last two:
 
 ```js
