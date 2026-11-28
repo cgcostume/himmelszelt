@@ -247,6 +247,15 @@ export interface StarsFrame {
      * curve of its own, into the frame's encoder.
      */
     over?: (encoder: GPUCommandEncoder, exposed: GPUTexture, target: GPUTexture, light: FrameLight) => void;
+    /** Marks between the frame's stages and timestamps on its passes, for timing it; the sky's tables are then
+     *  recorded into the frame's encoder rather than submitted on their own. */
+    timer?: FrameTimer;
+}
+
+/** What times a frame: a mark starts the stage `name` in the encoder's order, `writes` times a pass of its own. */
+export interface FrameTimer {
+    mark(encoder: GPUCommandEncoder, name: string): void;
+    writes(name: string): GPUComputePassTimestampWrites | undefined;
 }
 
 /** What a frame is exposed by and lit by, for whatever is drawn over it. */
@@ -553,23 +562,29 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                 inverseViewProjection: frame.inverseViewProjection,
                 projectionDistance: frame.projectionDistance,
             };
-            sky.pass.update({
-                ...view,
-                sunDirection: s.sunDirection,
-                sunAngularDiameter: s.sunAngularDiameter,
-                observerHeightM: s.heightM,
-                // The disc's edge stays smooth through the Moon pass' tone curve: twice what it shows as white.
-                sunDiscCeiling: 2 * frame.headroom * 1.2 * 2 ** ev100,
-                pixelRatio: frame.pixelRatio,
-                ev100: UNIT_EV100,
-                // The grid in an eighth of what the Moon pass exposes as white, as nachtgestirn's Moon figure draws it.
-                gridInk: (1.2 * 2 ** ev100) / 8,
-                autoExposureKeys: [],
-                autoExposureRange: [-20, 20],
-                moonDirection: s.moonDirection,
-                moonIlluminance: frame.moon ? s.moonIlluminance : 0,
-                moonAngularDiameter: frame.moon ? s.moonAngularDiameter : 0,
-            });
+            const { timer } = frame;
+            const encoder = device.createCommandEncoder({ label: "sternwarte:stars" });
+            timer?.mark(encoder, "air tables");
+            sky.pass.update(
+                {
+                    ...view,
+                    sunDirection: s.sunDirection,
+                    sunAngularDiameter: s.sunAngularDiameter,
+                    observerHeightM: s.heightM,
+                    // The disc's edge stays smooth through the Moon pass' tone curve: twice what it shows as white.
+                    sunDiscCeiling: 2 * frame.headroom * 1.2 * 2 ** ev100,
+                    pixelRatio: frame.pixelRatio,
+                    ev100: UNIT_EV100,
+                    // The grid in an eighth of what the Moon pass exposes as white, as nachtgestirn's Moon figure draws it.
+                    gridInk: (1.2 * 2 ** ev100) / 8,
+                    autoExposureKeys: [],
+                    autoExposureRange: [-20, 20],
+                    moonDirection: s.moonDirection,
+                    moonIlluminance: frame.moon ? s.moonIlluminance : 0,
+                    moonAngularDiameter: frame.moon ? s.moonAngularDiameter : 0,
+                },
+                timer && encoder,
+            );
             // The stars pass writes cd/m² for the Moon pass to expose; its cut-off, knee and spread follow the display's.
             starsPass.pass.update({
                 ...view,
@@ -619,7 +634,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                 refraction,
                 distanceKm: s.distanceKm - s.model.planet.groundRadiusKm * s.moonDirection[2],
             });
-            const encoder = device.createCommandEncoder({ label: "sternwarte:stars" });
+            timer?.mark(encoder, "sky");
             let behind = background;
             if (frame.air) {
                 sky.pass.encode(encoder, background);
@@ -650,17 +665,26 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                     })
                     .end();
             }
-            starsPass.pass.encode(encoder, composed, { background: behind });
+            timer?.mark(encoder, "stars");
+            const starsCompose = timer?.writes("stars compose");
+            starsPass.pass.encode(encoder, composed, {
+                background: behind,
+                ...(starsCompose && { timestampWrites: starsCompose }),
+            });
+            timer?.mark(encoder, "moon");
+            const moonDisc = timer?.writes("moon disc");
+            const moonOptions = { background: composed, ...(moonDisc && { timestampWrites: moonDisc }) };
             if (frame.over && exposed) {
-                moonPass.pass.encode(encoder, exposed, { background: composed });
+                moonPass.pass.encode(encoder, exposed, moonOptions);
                 const skyLuminance = Number.isFinite(skyEV100) ? 2 ** (skyEV100 - 3) : 0;
                 frame.over(encoder, exposed, target, { ev100, skyLuminance });
-            } else moonPass.pass.encode(encoder, target, { background: composed });
+            } else moonPass.pass.encode(encoder, target, moonOptions);
             device.queue.submit([encoder.finish()]);
             const passesMs = performance.now() - started;
             if (meter && !metering && frame.ev100 === null) {
                 metering = true;
                 const reading = device.createCommandEncoder({ label: "sternwarte:starsMeter" });
+                timer?.mark(reading, "meter");
                 meter.encode(reading, composed, { maxSize: 256 });
                 device.queue.submit([reading.finish()]);
                 meter.readHistogram().then((histogram) => {

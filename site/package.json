@@ -18,6 +18,7 @@
         "data:images": "node scripts/images.mjs",
         "assets": "node scripts/assets.mjs",
         "bench": "node scripts/bench.mjs",
+        "bench:hero": "node scripts/bench-hero.mjs",
         "test:browser": "playwright test"
     },
     "dependencies": {

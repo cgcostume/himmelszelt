@@ -1,0 +1,954 @@
+{
+    "gpu": "amd rdna-3",
+    "browser": "Chromium 153",
+    "date": "2026-11-28",
+    "size": [2560, 1440],
+    "rounds": 3,
+    "frames": 120,
+    "warmup": 150,
+    "cases": {
+        "day": {
+            "moment": "day"
+        },
+        "night": {
+            "moment": "night",
+            "weather": "clear",
+            "lock": "moon",
+            "camera": {
+                "fov": 0.5235987755982988
+            }
+        },
+        "sparse": {
+            "moment": "night",
+            "lock": "moon",
+            "clouds": false
+        },
+        "sparseNoMilkyWay": {
+            "moment": "night",
+            "lock": "moon",
+            "clouds": false,
+            "milkyWay": false
+        },
+        "layered": {
+            "moment": "day",
+            "model": "layered"
+        },
+        "layeredLowest": {
+            "moment": "day",
+            "model": "layered",
+            "weather": "cirrus",
+            "dials": {
+                "scale": "0.3333",
+                "steps": "64",
+                "map": "256",
+                "highMap": "512",
+                "reach": "60",
+                "clearAt": "40",
+                "change": "off"
+            }
+        },
+        "dayEndsOnly": {
+            "moment": "day",
+            "endsOnly": true
+        }
+    },
+    "rows": {
+        "day.frame": {
+            "ms": {
+                "median": 9.8187,
+                "p10": 9.7648,
+                "p90": 9.8708,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "day.air tables": {
+            "ms": {
+                "median": 0.2779,
+                "p10": 0.2766,
+                "p90": 0.279,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "day.sky": {
+            "ms": {
+                "median": 0.6342,
+                "p10": 0.6321,
+                "p90": 0.6439,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "day.stars": {
+            "ms": {
+                "median": 0.4855,
+                "p10": 0.479,
+                "p90": 0.4898,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "day.moon": {
+            "ms": {
+                "median": 0.182,
+                "p10": 0.1737,
+                "p90": 0.1834,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "day.aircraft": {
+            "ms": {
+                "median": 0.0034,
+                "p10": 0.0034,
+                "p90": 0.0034,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "day.clouds update": {
+            "ms": {
+                "median": 4.1136,
+                "p10": 4.103,
+                "p90": 4.1178,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "day.clouds march": {
+            "ms": {
+                "median": 3.2289,
+                "p10": 3.1975,
+                "p90": 3.251,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "day.finish": {
+            "ms": {
+                "median": 0.1308,
+                "p10": 0.1213,
+                "p90": 0.1342,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "day.meter": {
+            "ms": {
+                "median": 0.7719,
+                "p10": 0.7242,
+                "p90": 0.8056,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "day.pass stars compose": {
+            "ms": {
+                "median": 0.2566,
+                "p10": 0.2545,
+                "p90": 0.2594,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "day.pass moon disc": {
+            "ms": {
+                "median": 0.1725,
+                "p10": 0.1657,
+                "p90": 0.1739,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "day.pass march": {
+            "ms": {
+                "median": 2.6256,
+                "p10": 2.5921,
+                "p90": 2.649,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "day.cpu draw": {
+            "ms": {
+                "median": 1.7,
+                "p10": 1.6,
+                "p90": 2,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "day.cpu renderer": {
+            "ms": {
+                "median": 1.1,
+                "p10": 1,
+                "p90": 1.2,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "day.cpu over": {
+            "ms": {
+                "median": 0.1,
+                "p10": 0,
+                "p90": 0.1,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "night.frame": {
+            "ms": {
+                "median": 8.1862,
+                "p10": 8.1451,
+                "p90": 8.2263,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "night.air tables": {
+            "ms": {
+                "median": 0.272,
+                "p10": 0.2706,
+                "p90": 0.2732,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "night.sky": {
+            "ms": {
+                "median": 2.1073,
+                "p10": 2.104,
+                "p90": 2.1104,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "night.stars": {
+            "ms": {
+                "median": 0.4817,
+                "p10": 0.471,
+                "p90": 0.4893,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "night.moon": {
+            "ms": {
+                "median": 0.1832,
+                "p10": 0.1822,
+                "p90": 0.1845,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "night.aircraft": {
+            "ms": {
+                "median": 0.0034,
+                "p10": 0.0034,
+                "p90": 0.0034,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "night.clouds update": {
+            "ms": {
+                "median": 3.7411,
+                "p10": 3.7324,
+                "p90": 3.7482,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "night.clouds march": {
+            "ms": {
+                "median": 0.5933,
+                "p10": 0.5896,
+                "p90": 0.5982,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "night.finish": {
+            "ms": {
+                "median": 0.1265,
+                "p10": 0.1244,
+                "p90": 0.1291,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "night.meter": {
+            "ms": {
+                "median": 0.6796,
+                "p10": 0.6376,
+                "p90": 0.7098,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "night.pass stars compose": {
+            "ms": {
+                "median": 0.2522,
+                "p10": 0.2491,
+                "p90": 0.2578,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "night.pass moon disc": {
+            "ms": {
+                "median": 0.1736,
+                "p10": 0.1726,
+                "p90": 0.1749,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "night.pass march": {
+            "ms": {
+                "median": 0.4139,
+                "p10": 0.4118,
+                "p90": 0.4164,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "night.cpu draw": {
+            "ms": {
+                "median": 1.8,
+                "p10": 1.7,
+                "p90": 2.1,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "night.cpu renderer": {
+            "ms": {
+                "median": 1.1,
+                "p10": 1,
+                "p90": 1.2,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "night.cpu over": {
+            "ms": {
+                "median": 0.1,
+                "p10": 0,
+                "p90": 0.1,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "sparse.frame": {
+            "ms": {
+                "median": 2.1432,
+                "p10": 2.0981,
+                "p90": 2.1963,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "sparse.air tables": {
+            "ms": {
+                "median": 0.272,
+                "p10": 0.2708,
+                "p90": 0.2732,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "sparse.sky": {
+            "ms": {
+                "median": 0.4517,
+                "p10": 0.451,
+                "p90": 0.4525,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "sparse.stars": {
+            "ms": {
+                "median": 0.5216,
+                "p10": 0.487,
+                "p90": 0.5298,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "sparse.moon": {
+            "ms": {
+                "median": 0.2513,
+                "p10": 0.2429,
+                "p90": 0.263,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "sparse.meter": {
+            "ms": {
+                "median": 0.6646,
+                "p10": 0.6045,
+                "p90": 0.6966,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "sparse.pass stars compose": {
+            "ms": {
+                "median": 0.2871,
+                "p10": 0.2646,
+                "p90": 0.2914,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "sparse.pass moon disc": {
+            "ms": {
+                "median": 0.2314,
+                "p10": 0.2231,
+                "p90": 0.2422,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "sparse.cpu draw": {
+            "ms": {
+                "median": 1.8,
+                "p10": 1.6,
+                "p90": 2.1,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "sparse.cpu renderer": {
+            "ms": {
+                "median": 1.1,
+                "p10": 1,
+                "p90": 1.3,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "sparse.cpu over": {
+            "ms": {
+                "median": 0,
+                "p10": 0,
+                "p90": 0,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "sparseNoMilkyWay.frame": {
+            "ms": {
+                "median": 2.16,
+                "p10": 2.1084,
+                "p90": 2.1908,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "sparseNoMilkyWay.air tables": {
+            "ms": {
+                "median": 0.2721,
+                "p10": 0.2709,
+                "p90": 0.2733,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "sparseNoMilkyWay.sky": {
+            "ms": {
+                "median": 0.4518,
+                "p10": 0.451,
+                "p90": 0.4528,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "sparseNoMilkyWay.stars": {
+            "ms": {
+                "median": 0.5271,
+                "p10": 0.5048,
+                "p90": 0.5317,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "sparseNoMilkyWay.moon": {
+            "ms": {
+                "median": 0.2512,
+                "p10": 0.2482,
+                "p90": 0.2524,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "sparseNoMilkyWay.meter": {
+            "ms": {
+                "median": 0.6613,
+                "p10": 0.6134,
+                "p90": 0.6925,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "sparseNoMilkyWay.pass stars compose": {
+            "ms": {
+                "median": 0.2894,
+                "p10": 0.284,
+                "p90": 0.2931,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "sparseNoMilkyWay.pass moon disc": {
+            "ms": {
+                "median": 0.2315,
+                "p10": 0.2282,
+                "p90": 0.2326,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "sparseNoMilkyWay.cpu draw": {
+            "ms": {
+                "median": 1.7,
+                "p10": 1.6,
+                "p90": 2,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "sparseNoMilkyWay.cpu renderer": {
+            "ms": {
+                "median": 1.1,
+                "p10": 1,
+                "p90": 1.2,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "sparseNoMilkyWay.cpu over": {
+            "ms": {
+                "median": 0,
+                "p10": 0,
+                "p90": 0,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "layered.frame": {
+            "ms": {
+                "median": 4.5191,
+                "p10": 4.4614,
+                "p90": 4.5681,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "layered.air tables": {
+            "ms": {
+                "median": 0.2775,
+                "p10": 0.2761,
+                "p90": 0.2843,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layered.sky": {
+            "ms": {
+                "median": 0.6336,
+                "p10": 0.6316,
+                "p90": 0.6396,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layered.stars": {
+            "ms": {
+                "median": 0.49,
+                "p10": 0.4872,
+                "p90": 0.4934,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layered.moon": {
+            "ms": {
+                "median": 0.1823,
+                "p10": 0.1813,
+                "p90": 0.1833,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layered.aircraft": {
+            "ms": {
+                "median": 0.0034,
+                "p10": 0.0034,
+                "p90": 0.0034,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layered.clouds update": {
+            "ms": {
+                "median": 0.1316,
+                "p10": 0.1312,
+                "p90": 0.132,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layered.clouds march": {
+            "ms": {
+                "median": 1.8473,
+                "p10": 1.8287,
+                "p90": 1.8705,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layered.finish": {
+            "ms": {
+                "median": 0.184,
+                "p10": 0.165,
+                "p90": 0.1919,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layered.meter": {
+            "ms": {
+                "median": 0.7667,
+                "p10": 0.7192,
+                "p90": 0.8085,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layered.pass stars compose": {
+            "ms": {
+                "median": 0.2569,
+                "p10": 0.2549,
+                "p90": 0.2588,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layered.pass moon disc": {
+            "ms": {
+                "median": 0.1728,
+                "p10": 0.1717,
+                "p90": 0.1736,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layered.pass march": {
+            "ms": {
+                "median": 1.2853,
+                "p10": 1.2679,
+                "p90": 1.3084,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layered.pass maps": {
+            "ms": {
+                "median": 0.3737,
+                "p10": 0.3691,
+                "p90": 0.3783,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layered.pass high map": {
+            "ms": {
+                "median": 0.7344,
+                "p10": 0.6705,
+                "p90": 0.7363,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layered.pass high": {
+            "ms": {
+                "median": 0.4227,
+                "p10": 0.4222,
+                "p90": 0.4233,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layered.pass layers compose": {
+            "ms": {
+                "median": 0.1038,
+                "p10": 0.1009,
+                "p90": 0.1047,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layered.cpu draw": {
+            "ms": {
+                "median": 1.8,
+                "p10": 1.6,
+                "p90": 2.1,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "layered.cpu renderer": {
+            "ms": {
+                "median": 1.1,
+                "p10": 1,
+                "p90": 1.2,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "layered.cpu over": {
+            "ms": {
+                "median": 0.1,
+                "p10": 0,
+                "p90": 0.2,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "layeredLowest.frame": {
+            "ms": {
+                "median": 3.7219,
+                "p10": 3.673,
+                "p90": 3.7696,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "layeredLowest.air tables": {
+            "ms": {
+                "median": 0.2775,
+                "p10": 0.2762,
+                "p90": 0.2901,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layeredLowest.sky": {
+            "ms": {
+                "median": 0.6338,
+                "p10": 0.6316,
+                "p90": 0.639,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layeredLowest.stars": {
+            "ms": {
+                "median": 0.4885,
+                "p10": 0.4858,
+                "p90": 0.4918,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layeredLowest.moon": {
+            "ms": {
+                "median": 0.1822,
+                "p10": 0.1811,
+                "p90": 0.1833,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layeredLowest.aircraft": {
+            "ms": {
+                "median": 0.0034,
+                "p10": 0.0034,
+                "p90": 0.0034,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layeredLowest.clouds update": {
+            "ms": {
+                "median": 0.1316,
+                "p10": 0.1312,
+                "p90": 0.1323,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layeredLowest.clouds march": {
+            "ms": {
+                "median": 1.0488,
+                "p10": 1.0362,
+                "p90": 1.0639,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layeredLowest.finish": {
+            "ms": {
+                "median": 0.1881,
+                "p10": 0.1742,
+                "p90": 0.1919,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layeredLowest.meter": {
+            "ms": {
+                "median": 0.7676,
+                "p10": 0.7175,
+                "p90": 0.8083,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layeredLowest.pass stars compose": {
+            "ms": {
+                "median": 0.2558,
+                "p10": 0.254,
+                "p90": 0.2578,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layeredLowest.pass moon disc": {
+            "ms": {
+                "median": 0.1726,
+                "p10": 0.1716,
+                "p90": 0.1737,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layeredLowest.pass march": {
+            "ms": {
+                "median": 0.5622,
+                "p10": 0.55,
+                "p90": 0.5757,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layeredLowest.pass maps": {
+            "ms": {
+                "median": 0.0833,
+                "p10": 0.0748,
+                "p90": 0.0834,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layeredLowest.pass high map": {
+            "ms": {
+                "median": 0.791,
+                "p10": 0.6632,
+                "p90": 0.8002,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layeredLowest.pass high": {
+            "ms": {
+                "median": 0.3552,
+                "p10": 0.3547,
+                "p90": 0.3557,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layeredLowest.pass layers compose": {
+            "ms": {
+                "median": 0.1033,
+                "p10": 0.1009,
+                "p90": 0.1044,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "layeredLowest.cpu draw": {
+            "ms": {
+                "median": 1.8,
+                "p10": 1.6,
+                "p90": 2.1,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "layeredLowest.cpu renderer": {
+            "ms": {
+                "median": 1.1,
+                "p10": 1,
+                "p90": 1.2,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "layeredLowest.cpu over": {
+            "ms": {
+                "median": 0.1,
+                "p10": 0,
+                "p90": 0.2,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "dayEndsOnly.frame": {
+            "ms": {
+                "median": 10.036,
+                "p10": 9.7385,
+                "p90": 10.1393,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "dayEndsOnly.air tables": {
+            "ms": {
+                "median": 10.036,
+                "p10": 9.7385,
+                "p90": 10.1393,
+                "rounds": 3
+            },
+            "ran": 1
+        },
+        "dayEndsOnly.cpu draw": {
+            "ms": {
+                "median": 1.8,
+                "p10": 1.6,
+                "p90": 2.1,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "dayEndsOnly.cpu renderer": {
+            "ms": {
+                "median": 1.1,
+                "p10": 1,
+                "p90": 1.2,
+                "rounds": 3
+            },
+            "frames": 360
+        },
+        "dayEndsOnly.cpu over": {
+            "ms": {
+                "median": 0.1,
+                "p10": 0,
+                "p90": 0.2,
+                "rounds": 3
+            },
+            "frames": 360
+        }
+    },
+    "machine": {
+        "busyBefore": [11, 5, 6, 6, 6, 5, 6, 9, 6, 6],
+        "busyAfter": [43, 17, 8, 7, 6, 6, 5, 5, 7, 6],
+        "otherBrowsers": 0,
+        "desktop": 3
+    }
+}

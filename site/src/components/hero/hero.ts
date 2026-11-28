@@ -34,6 +34,7 @@ import weatherShader from "../gewoelk/lab/weather.comp.wgsl";
 import { createStarsRenderer, type FrameLight, skyAt } from "../sternenheer/renderer";
 import { lookupElevation } from "../sternzeit/elevation";
 import { state, update } from "../sternzeit/state";
+import { benchHook, KEPT, rolling } from "./benchhook";
 import planePhoto from "./plane.webp?url";
 import planesShader from "./planes.comp.wgsl";
 
@@ -278,12 +279,41 @@ export async function heroFigure(root: HTMLElement) {
     let frontOf = "";
     let frontSince = 0;
 
-    lab.status = () => {
-        const march = lab.timer.ms.march;
-        return `clouds ${march === undefined ? "?" : march.toFixed(2)} ms on the GPU${exposure}`;
+    // The frame's cost, on the GPU stage by stage and on the CPU, as medians of the last frames; the stages on hover.
+    const gpu = { frame: rolling(), stages: new Map<string, ReturnType<typeof rolling>>() };
+    const cpu = { draw: rolling(), renderer: rolling(), over: rolling() };
+    let overFrom = 0;
+    let overMs = 0;
+    const timing = find('[data-field="timing"]', root);
+    const ms = (v: number) => (Number.isNaN(v) ? "?" : v.toFixed(2));
+    lab.status = () =>
+        `frame ${ms(gpu.frame.median())} ms on the GPU, ${ms(cpu.draw.median())} ms on the CPU${exposure}`;
+    const debug = import.meta.env.DEV ? benchHook(root, lab, () => making === "" && made !== null) : null;
+    lab.timed = () => {
+        const last = lab.timer.last;
+        if (!last) return;
+        lab.timer.last = null;
+        debug?.gpu(last);
+        gpu.frame.add(last.frame);
+        const named = new Map<string, number>();
+        for (const [name, v] of [...last.stages, ...Object.entries(last.spans).map(([n, v]) => [`  ${n}`, v] as const)])
+            named.set(name, (named.get(name) ?? 0) + v);
+        for (const [name, v] of named) {
+            if (!gpu.stages.has(name)) gpu.stages.set(name, rolling());
+            gpu.stages.get(name)?.add(v);
+        }
+        const rows = [...gpu.stages].map(([name, r]) => `${name}: ${ms(r.median())}`);
+        const renderer = cpu.renderer.median() - cpu.over.median();
+        timing.title = [
+            `GPU, ms, medians of the last ${KEPT} frames, passes indented:`,
+            ...rows,
+            `GPU frame: ${ms(gpu.frame.median())}`,
+            `CPU, ms: draw ${ms(cpu.draw.median())}, renderer ${ms(renderer)}, aircraft and clouds ${ms(cpu.over.median())}`,
+        ].join("\n");
     };
 
     draw = () => {
+        const drawFrom = performance.now();
         const table = tables();
         const pass = clouds();
         if (!table || !pass) return;
@@ -364,6 +394,7 @@ export async function heroFigure(root: HTMLElement) {
 
         // The clouds over the frame: lit by the Sun while it reaches the highest of them, by the Moon after.
         const overFrame = (encoder: GPUCommandEncoder, exposed: GPUTexture, target: GPUTexture, light: FrameLight) => {
+            overFrom = performance.now();
             const sunUp = seen.sunDirection[2] > SUN_GONE;
             const moonUp = seen.moonDirection[2] > MOON_GONE;
             const scale = sunUp ? 1 : moonUp ? seen.moonIlluminance / SUNLIGHT : 0;
@@ -404,6 +435,7 @@ export async function heroFigure(root: HTMLElement) {
             const sent = 1 / (Math.PI * 1.2 * 2 ** light.ev100);
             planesShown.set(aloft.map((e, i) => PLANE_ALBEDO * (e + (fromSky[i] ?? 0)) * sent));
             device.queue.writeBuffer(planesData, 0, planesShown);
+            lab.timer.mark(encoder, "aircraft");
             const flying = encoder.beginComputePass({ label: "sternwarte:heroPlanes" });
             flying.setPipeline(planesOver);
             flying.setBindGroup(
@@ -431,8 +463,10 @@ export async function heroFigure(root: HTMLElement) {
                 projectionDistance,
                 ...(!corona && { corona: false as const }),
             };
+            lab.timer.mark(encoder, "clouds update");
             const march = lab.timer.writes("march");
             if (pass.voxel) {
+                const rebuilt = lab.timer.writes("voxels rebuilt");
                 const exposedBy = 1 / (1.2 * 2 ** light.ev100);
                 const dim = (color: readonly number[]) => color.map((c) => c * exposedBy) as Rgb;
                 const front = sky.deep.kind === "front" && sky.deep.coverage > 0 ? sky.deep : null;
@@ -463,9 +497,12 @@ export async function heroFigure(root: HTMLElement) {
                         observerKm,
                     },
                     encoder,
+                    { ...(rebuilt && { timestampWrites: rebuilt }) },
                 );
+                lab.timer.mark(encoder, "clouds march");
                 pass.voxel.encode(encoder, marched, { background: behind, ...(march && { timestampWrites: march }) });
             } else if (pass.layered) {
+                const [maps, highMap] = ["maps", "high map"].map((name) => lab.timer.writes(name));
                 pass.layered.update(
                     {
                         ...view,
@@ -490,8 +527,17 @@ export async function heroFigure(root: HTMLElement) {
                         ev100: light.ev100,
                     },
                     encoder,
+                    { timestampWrites: { ...(maps && { maps }), ...(highMap && { highMap }) } },
                 );
-                pass.layered.encode(encoder, marched, { ...(march && { timestampWrites: { march } }) });
+                lab.timer.mark(encoder, "clouds march");
+                const [high, composing] = ["high", "layers compose"].map((name) => lab.timer.writes(name));
+                pass.layered.encode(encoder, marched, {
+                    timestampWrites: {
+                        ...(march && { march }),
+                        ...(high && { high }),
+                        ...(composing && { compose: composing }),
+                    },
+                });
             }
             // The voxel pass composed its clouds over the frame itself, the layered one's are composed here: then the tone curve.
             const pipeline = pass.voxel ? tone : compose;
@@ -506,6 +552,7 @@ export async function heroFigure(root: HTMLElement) {
             const entries = pass.voxel
                 ? [marched.createView(), { buffer: frame }]
                 : [behind.createView(), marched.createView(), { buffer: frame }];
+            lab.timer.mark(encoder, "finish");
             const finishing = encoder.beginComputePass({ label: "sternwarte:heroCompose" });
             finishing.setPipeline(pipeline);
             finishing.setBindGroup(
@@ -518,8 +565,10 @@ export async function heroFigure(root: HTMLElement) {
             finishing.setBindGroup(1, output);
             finishing.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
             finishing.end();
-            lab.timer.resolve(encoder);
+            overMs = performance.now() - overFrom;
         };
+        overMs = 0;
+        const rendererFrom = performance.now();
         const drawn = renderer.draw(lab.target(), {
             sky: seen,
             luts: table.luts,
@@ -535,7 +584,7 @@ export async function heroFigure(root: HTMLElement) {
             stars: true,
             faintStars: camera.fov < FAINT_UNDER,
             deepStars: camera.fov < DEEP_UNDER,
-            milkyWay: true,
+            milkyWay: debug?.options.milkyWay ?? true,
             maps: "auto",
             air: true,
             twinkle: false,
@@ -548,12 +597,20 @@ export async function heroFigure(root: HTMLElement) {
             constellations: [],
             grid: marks === 2,
             ground: lab.pressed("ground.grid") ? lab.flown : null,
-            over: overFrame,
+            ...(debug?.options.clouds !== false && { over: overFrame }),
+            timer: lab.timer,
         });
         if (!drawn) return;
-        lab.present();
+        const rendererMs = performance.now() - rendererFrom;
+        lab.present(lab.timer.mark);
+        lab.timer.finish();
         exposure = `, exposed at EV100 ${(drawn.ev100 + darker).toFixed(1)}`;
         lab.timer.read();
+        const drawMs = performance.now() - drawFrom;
+        cpu.draw.add(drawMs);
+        cpu.renderer.add(rendererMs);
+        cpu.over.add(overMs);
+        debug?.cpu({ draw: drawMs, renderer: rendererMs - overMs, over: overMs });
         // The exposure follows its meter slowly: frames asked for while it moves, none once it has arrived.
         if (drawn.adapting) requestAnimationFrame(() => lab.request());
     };

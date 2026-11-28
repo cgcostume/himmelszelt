@@ -71,49 +71,124 @@ export const NOISE = gewoelk.noise;
 
 export type Presets = Record<string, Record<string, number>>;
 
-/** GPU timings by name: timestamps around the passes of a frame, read back one frame at a time. */
-function createTimer(device: GPUDevice, onRead: () => void, slots = 12) {
+/** One frame's timings: the stages between its marks in order, the passes timed by name, and the first mark to the last. */
+export interface FrameTimes {
+    stages: [string, number][];
+    spans: Record<string, number>;
+    frame: number;
+}
+
+/**
+ * GPU timings by name: timestamps around the passes of a frame, and marks between its stages, each an empty compute
+ * pass with one timestamp: a stage lasts from its mark to the next. Read back a frame at a time, up to three in flight.
+ */
+function createTimer(device: GPUDevice, onRead: () => void, queries = 64) {
     const ms: Record<string, number> = {};
-    if (!device.features.has("timestamp-query")) return { writes: () => undefined, resolve: () => {}, ms, read() {} };
-    const set = device.createQuerySet({ type: "timestamp", count: slots * 2 });
-    const usage = GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC;
-    const resolved = device.createBuffer({ size: slots * 16, usage });
-    const staged = device.createBuffer({ size: slots * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
-    let names: string[] = [];
-    let busy = false;
-    return {
+    const timer = {
         ms,
-        /** Timestamps for a pass named `name`, or none while the last frame's are still being read. */
-        writes(name: string): GPUComputePassTimestampWrites | undefined {
-            if (busy || names.length >= slots) return undefined;
-            const i = names.push(name) - 1;
-            return { querySet: set, beginningOfPassWriteIndex: i * 2, endOfPassWriteIndex: i * 2 + 1 };
+        /** The last frame read that had two marks or more. */
+        last: null as FrameTimes | null,
+        /** The first and the last mark alone, no passes timed: what the marks between cost. */
+        endsOnly: false,
+        /** Timestamps for a pass named `name`, or none while no buffer is free to read them back. */
+        writes(_name: string): GPUComputePassTimestampWrites | undefined {
+            return undefined;
         },
-        resolve(encoder: GPUCommandEncoder) {
-            if (busy || names.length === 0) return;
-            encoder.resolveQuerySet(set, 0, names.length * 2, resolved, 0);
-            encoder.copyBufferToBuffer(resolved, 0, staged, 0, names.length * 16);
-        },
+        /** A stage named `name` starts here, in `encoder`'s order; "end" ends the frame's last. */
+        mark(_encoder: GPUCommandEncoder, _name: string) {},
+        resolve(_encoder: GPUCommandEncoder) {},
+        /** The mark "end" and the resolve in an encoder of their own, submitted: after the frame's last submission. */
+        finish() {},
         /** After the frame's submission. */
-        async read() {
-            if (busy || names.length === 0) return;
-            busy = true;
-            const taken = names;
-            names = [];
-            await staged.mapAsync(GPUMapMode.READ, 0, taken.length * 16);
-            const stamps = new BigInt64Array(staged.getMappedRange(0, taken.length * 16));
-            // Passes of one name add up, as the steps of a build do.
-            const sums: Record<string, number> = {};
-            taken.forEach((name, i) => {
-                const span = Number((stamps[i * 2 + 1] ?? 0n) - (stamps[i * 2] ?? 0n)) / 1e6;
-                sums[name] = (sums[name] ?? 0) + span;
-            });
-            Object.assign(ms, sums);
-            staged.unmap();
-            busy = false;
-            onRead();
-        },
+        async read() {},
     };
+    if (!device.features.has("timestamp-query")) return timer;
+    const set = device.createQuerySet({ type: "timestamp", count: queries });
+    const usage = GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC;
+    const resolved = device.createBuffer({ size: queries * 8, usage });
+    type Frame = { buffer: GPUBuffer; entries: { name: string; at: number; span: boolean }[]; used: number };
+    const idle: GPUBuffer[] = [];
+    let buffers = 0;
+    const pending: Frame[] = [];
+    // The frame being recorded: undefined until its first timestamp, null when no buffer was free for it.
+    let frame: Frame | null | undefined;
+    const current = (count: number) => {
+        if (frame === undefined) {
+            const reading = GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ;
+            if (idle.length === 0 && buffers < 3) {
+                buffers++;
+                idle.push(device.createBuffer({ size: queries * 8, usage: reading }));
+            }
+            const buffer = idle.pop();
+            frame = buffer ? { buffer, entries: [], used: 0 } : null;
+        }
+        return frame && frame.used + count <= queries ? frame : null;
+    };
+    timer.writes = (name) => {
+        const f = timer.endsOnly ? null : current(2);
+        if (!f) return undefined;
+        f.entries.push({ name, at: f.used, span: true });
+        f.used += 2;
+        return { querySet: set, beginningOfPassWriteIndex: f.used - 2, endOfPassWriteIndex: f.used - 1 };
+    };
+    timer.mark = (encoder, name) => {
+        const f = current(1);
+        if (!f || (timer.endsOnly && name !== "end" && f.entries.some((e) => !e.span))) return;
+        f.entries.push({ name, at: f.used, span: false });
+        f.used += 1;
+        const timestampWrites = { querySet: set, beginningOfPassWriteIndex: f.used - 1 };
+        encoder.beginComputePass({ label: `sternwarte:mark ${name}`, timestampWrites }).end();
+    };
+    timer.resolve = (encoder) => {
+        const f = frame;
+        if (!f || f.used === 0) {
+            // A frame no buffer was free for is let go: the next one tries again.
+            if (f === null) frame = undefined;
+            return;
+        }
+        encoder.resolveQuerySet(set, 0, f.used, resolved, 0);
+        encoder.copyBufferToBuffer(resolved, 0, f.buffer, 0, f.used * 8);
+        pending.push(f);
+        frame = undefined;
+    };
+    timer.finish = () => {
+        if (!frame) {
+            frame = undefined;
+            return;
+        }
+        const encoder = device.createCommandEncoder({ label: "sternwarte:timer" });
+        timer.mark(encoder, "end");
+        timer.resolve(encoder);
+        device.queue.submit([encoder.finish()]);
+    };
+    timer.read = async () => {
+        await Promise.all(
+            pending.splice(0).map(async (f) => {
+                await f.buffer.mapAsync(GPUMapMode.READ, 0, f.used * 8);
+                const stamps = new BigInt64Array(f.buffer.getMappedRange(0, f.used * 8));
+                const at = (i: number) => Number(stamps[i] ?? 0n) / 1e6;
+                // Passes of one name add up, as the steps of a build do.
+                const spans: Record<string, number> = {};
+                // A pass asked for timestamps that did not run leaves them unwritten, as zeros.
+                for (const { name, at: i, span } of f.entries)
+                    if (span) spans[name] = (spans[name] ?? 0) + (at(i) > 0 ? Math.max(at(i + 1) - at(i), 0) : 0);
+                const marks = f.entries.filter((e) => !e.span);
+                const stages = marks.slice(1).map((m, i) => {
+                    const from = marks[i] as (typeof marks)[number];
+                    return [from.name, at(m.at) - at(from.at)] as [string, number];
+                });
+                const [first, lastMark] = [marks[0], marks.at(-1)];
+                const whole = first && lastMark ? at(lastMark.at) - at(first.at) : 0;
+                f.buffer.unmap();
+                idle.push(f.buffer);
+                Object.assign(ms, spans);
+                for (const [name, v] of stages) ms[name] = v;
+                if (marks.length > 1) timer.last = { stages, spans, frame: whole };
+                onRead();
+            }),
+        );
+    };
+    return timer;
 }
 
 export type Lab = NonNullable<ReturnType<typeof createLab>>;
@@ -272,7 +347,7 @@ export function createLab(
         /** The half float texture to write a frame into: the canvas', or one shown on it by `present()`. */
         target: () => offscreen?.target() ?? context.getCurrentTexture(),
         /** Shows the frame written into `target()` on the canvas, where that was not the canvas' own. */
-        present: () => offscreen?.present(),
+        present: (mark?: (encoder: GPUCommandEncoder, name: string) => void) => offscreen?.present(mark),
         /** The view's uniform, written by `size()`. */
         view,
         /** How far the figure has flown from where it started, in km east and north. */
@@ -546,10 +621,11 @@ function halfFloatsOffscreen(device: GPUDevice, context: GPUCanvasContext) {
             }
             return texture;
         },
-        present() {
+        present(mark?: (encoder: GPUCommandEncoder, name: string) => void) {
             if (!texture) return;
             const canvas = context.getCurrentTexture();
             const encoder = device.createCommandEncoder({ label: "sternwarte:labCopy" });
+            mark?.(encoder, "present");
             const pass = encoder.beginComputePass();
             pass.setPipeline(pipeline);
             pass.setBindGroup(
