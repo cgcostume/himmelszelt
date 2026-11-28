@@ -99,6 +99,14 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 
 - [ ] **hd-040** [P2] Check and state the licenses of the AgX fit and of Khronos' PBR Neutral reference code (sec. 8)
 
+## Glows
+
+- [ ] **hd-041** [P1] The display pass draws the veil for a list of sources: direction, illuminance at the eye, and what stands in front
+      Sun and Moon today, any bright source later. Today dunstkreis' sky pass applies `hdVeil` itself, under the
+      clouds and without knowing what hides the source; in scene output it no longer does (FRAME.md R7, co-007).
+      What stands in front: the clouds' transmittance towards the source (gw-055), geometry by a depth test, the
+      Moon over the Sun in an eclipse. A single pass with `output: "display"` keeps drawing its own veil.
+
 ## Decisions for Daniel
 
 1. Take the pass WGSL out of the public `./wgsl` for 1.0, or keep it as a documented, frozen layout? Recommended: take

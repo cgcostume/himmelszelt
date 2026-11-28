@@ -10,6 +10,7 @@ answer. Each line names where the full question and the recommendation stand. Mo
 
 ## Decisions that block M1 and M2
 
+- [ ] **Q-20** Glows by where the light is scattered (air: dunstkreis; clouds: gewoelk; eye and lens: helldunkel, once in the finish), and sternenheer's star `halo` renamed so that gewoelk's ice halos keep the word? Recommended: yes, `glow`. (`tasks/family.md` fam-017, `tasks/helldunkel.md` hd-041)
 - [ ] **Q-07** The family rules of `tasks/family.md`, above all: `./wgsl` exports binding-free snippets only, uniform layouts internal, one set of option names and defaults. Recommended: all as written; `API.md` follows.
 - [ ] **Q-08** Constellations (B-001): move the lines out of the star compose pass into a separate optional pass after tone mapping? They cost almost nothing at run time, but they are a display overlay passing through white balance and the tone curve. Recommended: yes, breaking, so before 1.0. (`tasks/sternenheer.md`)
 - [ ] **Q-09** gewoelk: delete the old sheets, adaptive stride and (likely) god rays, and move to one `createClouds` with `update` and `encode`? Recommended: yes. (`tasks/gewoelk.md`)

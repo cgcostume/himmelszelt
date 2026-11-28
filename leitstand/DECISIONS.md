@@ -4,6 +4,15 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **Performance and quality presets in every package**, in the same words, as sternzeit has precise and approximate
+  (fam-009). The names are `API.md`'s rule F1, still to be approved with it.
+- **A small Moon is drawn as a small disc only**: the pass covers the disc's bounding box, not the frame (co-012).
+- **Glows are sorted by where the light is scattered** (Daniel's question, checked in the code the same day): in the
+  air, the aureole and the solar corona, dunstkreis; in clouds, rain and ice, the corona, rainbows and halos, gewoelk;
+  in the eye or the lens, the veil and bloom, helldunkel, applied once in the finish, over everything, for every
+  bright source. A star's point spread stays where stars are drawn, with helldunkel's function. Not yet approved in
+  its details: hd-041, fam-017.
+
 - **What the budget means** (Q-05): continuous rendering in steady state, measured after a short warm-up. As an
   orientation on Daniel's device (RX 7900 XT, 2560x1440): the sparse sky in at most 1 ms, and its small parts far
   below that, some 0.05 ms for a Moon of 8 pixels or for the stars, so that an application keeps most of its frame
