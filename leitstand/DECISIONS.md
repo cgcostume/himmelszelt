@@ -4,6 +4,9 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **Every package reports about itself through one interface** (fam-013, widened by Daniel): memory held, and a
+  debug report in the same shape everywhere. The shape is proposed in fam-018, to be approved with `API.md`.
+
 - **One quality vocabulary in every package** (fam-009), **one camera helper in the library** (fam-011), and **one
   vocabulary for glows** (fam-017), all approved.
 

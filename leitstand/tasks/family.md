@@ -45,6 +45,15 @@ decided once, written into `API.md` (co-005), and then applied by the task named
 - [ ] **fam-012** [P1] Tables and grids rebuild past a tolerance, not on any float change of the Sun, the height or the clock
       dunstkreis' sky view and gewoelk's voxel light grid rebuild every frame under a running clock.
 - [ ] **fam-013** [P1] Every pass reports `memoryBytes`, and creates optional resources only when their feature is on
+- [ ] **fam-018** [P1] One report in the same shape from every pass: memory, what was rebuilt, GPU time per stage, counts
+      Asked for by Daniel on 2026-11-28 with fam-013. Proposed: `pass.report()` returns `{ memoryBytes, resources:
+      [{ name, bytes, format, size }], rebuilt: string[], timings?: Record<string, number>, counts?: Record<string,
+      number> }`. `rebuilt` is what the last `update` made anew (FRAME.md R11.2); `timings` are milliseconds on the
+      GPU's clock per stage of the last frame, there only when the pass was created with `timing: true` and the
+      device has "timestamp-query", the pass owning its query set, so no caller wires one; `counts` are a package's
+      own (stars drawn, march steps). Today: gewoelk alone has `memoryBytes`, sternenheer an `inspect` of its own,
+      four packages take a caller's `timestampWrites`, dunstkreis none. No shared package: each declares the same
+      structural type, the timing helper lives in `reisszeug` and is inlined. The entry point sums the reports.
 
 ## npm
 
