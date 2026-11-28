@@ -211,3 +211,15 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
 
 - [ ] **sh-059** [P2] `inspect`, `timings` and `readStars` are 3 KB that cannot be shaken out: fold into the family's report and timer (fam-018)
       Audit: `reviews/2026-11-28-illustration-only-features.md`.
+- [ ] **sh-062** [P0] One source for every star: Tycho-2 with its first supplement, cut by magnitude into three tiers that add up
+      Proposed 2026-11-28 on Daniel's question, waits for his word (Q-11). Today's three catalogs overlap by
+      subtraction and the middle one is uneven: Yale and Hipparcos together are complete to magnitude 8 (41,127
+      stars), then thin out (83,024 under 9 where the sky has some 120 thousand; 107,781 under 10 where it has
+      some 340 thousand), and Hipparcos' file carries no proper motions. Tiers, cumulative, sizes at the compact
+      format's 5 bytes a star gzipped: to V 9.0, some 120 thousand, 0.6 MB, for views of 40 degrees and wider at
+      4K; to V 10.5, some 550 thousand, 2.8 MB, for 20 to 40 degrees and long exposures; all 2.5 million, 12.5 MB,
+      below 20 degrees. Counts beyond 8 are from the literature: the build gives the exact ones. V and B-V from
+      BT and VT by ESA's formulas; the stars brighter than VT 1.9 come from the supplement. Yale leaves, the
+      constellation figures are matched anew. Check what the cut does to the Milky Way map's calibration, which
+      stands for the stars no catalog tier draws. The license is ESA's for all of it (sh-059).
+
