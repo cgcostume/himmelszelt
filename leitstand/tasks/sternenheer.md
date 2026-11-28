@@ -72,8 +72,8 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 - [ ] **sh-025** [P1] Give each `encode` its own uniforms (a small ring), or document one encode per submit (10.P1.1)
       Two `encode`s before one submit share the buffer written by `queue.writeBuffer` (stars.ts:1122): cube faces and
       stereo views draw with the second call's params.
-- [ ] **sh-026** [P1] Add the constellation lines after `shToneMap`, not before white balance, dark adaptation, tone map (10.P1.3)
-      compose.comp.wgsl:171-191. The lines stay in the pass (Q-08), so this holds: they are an overlay, not light.
+- [x] **sh-026** [P1] Dropped, decided 2026-11-28: the lines are light in the sky and keep going through the air and the tone curve (10.P1.3)
+      compose.comp.wgsl:171-191. Daniel wants them bent and colored by the air like the stars.
 - [ ] **sh-027** [P2] Name `CONSTELLATIONS`' "Ser" "Serpens", not "Serpens Cauda" (10.P2.8)
       constellations.ts:79; the lines hold both halves.
 - [ ] **sh-028** [P2] Make the occluder an antialiased ellipse squeezed by the air, not a hard disc (10.P2.11)

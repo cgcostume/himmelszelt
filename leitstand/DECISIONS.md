@@ -9,7 +9,9 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 - **Constellation lines stay in the stars pass** (Q-08, option 1), on two conditions: switched off they cost
   nothing, no buffers, no pipeline, no code in the compiled shader; and the stars' technique is never shaped by
-  them, the lines only fit on top of what the stars need anyway.
+  them, the lines only fit on top of what the stars need anyway. The lines are light in the sky, not an overlay:
+  bent and colored by the air like the stars, and taken through the same white balance and tone curve, so they look
+  as if they were there. They are therefore part of the stars' layer in scene output too.
 
 - **The three packaging rules** (fam-014 to fam-016): declarations for the WGSL chunks, module-level work made lazy
   so one small import tree-shakes, WGSL comments stripped at build time. With these, fam-001 to fam-017 are all

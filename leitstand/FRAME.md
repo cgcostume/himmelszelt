@@ -139,7 +139,7 @@ its "clouds" output is unexposed, against the decision of 2026-11-28.
    transmittance and bend their rays by its refraction, both from dunstkreis' air texture. Nearer hides farther.
 3. The clouds' layer must hold the air in front of the clouds, from one source for both models.
 4. Geometry follows R6, then the finish, R7. After the finish only display overlays (a debug grid). Constellation
-   lines are the stars pass' own, added after its tone curve in display output and left out of scene output.
+   lines are not one: they are light in the stars' layer, through the air like the stars, in either output.
 
 ```
 Ray marched: the whole frame is sky
@@ -357,9 +357,8 @@ The study's section 4.2 has the Milky Way in the fast pass, its tier table does 
 10. **GPU features of the fast tier.** Recommended: core WebGPU with `rgba16float`; the rest optional. Sets R7.3.
 11. **Q-15, the hero's hand-tuned cloud light.** Recommended: one physically lit path from R8; tune the library.
     Keeping it would need a second light input beside `lights`.
-12. **Q-08, constellation lines.** Decided 2026-11-28: they stay in the stars pass, free when off (sh-035). Open with
-    it: in scene output an overlay has no place before the finish, so R5.4 leaves them out there; a composed frame
-    that wants lines needs them drawn after the finish. To settle when sternenheer adopts the contract (co-008).
+12. **Q-08, constellation lines.** Decided 2026-11-28: they stay in the stars pass, free when off (sh-035), as light
+    in the sky: bent and colored by the air, through the frame's white balance and tone curve. So R5.4.
 13. **Who owns the camera struct (proposed here).** dunstkreis' `camera.wgsl` bundled under the `dk` prefix (study),
     or `reisszeug` renamed per package. Recommended: dunstkreis; a fused shader then declares it once.
 14. **Auto exposure without a readback (proposed here).** The policy on the CPU from a read-back meter, a frame late;
@@ -381,7 +380,7 @@ The study's section 4.2 has the Milky Way in the fast pass, its tier table does 
 - **sternenheer**: `ev100` (default -6) and `displayEV100` go; cutoff, knee and halo derive from the frame's exposure.
 - Alpha without a background is 1, not 0; `background` is an `encode` input, not a creation flag.
 - The display options and the camera fields as in dunstkreis; `darkAdapted` leaves scene output.
-- `occluder.direction` is the true direction; `encode()` writes no buffer; constellation lines only in display output.
+- `occluder.direction` is the true direction; `encode()` writes no buffer.
 - **nachtgestirn**: alpha is 1 minus coverage; `format`, `toneMap`, `background` take the family's defaults.
 - The pass no longer finishes a whole frame (`ngFinish` over every pixel goes); it covers the disc's bounding box.
 - The air comes from dunstkreis' air texture; `refractionTable` stays as a fallback, in degrees; `transmittance` goes.
