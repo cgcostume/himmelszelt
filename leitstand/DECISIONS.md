@@ -4,6 +4,10 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **The three packaging rules** (fam-014 to fam-016): declarations for the WGSL chunks, module-level work made lazy
+  so one small import tree-shakes, WGSL comments stripped at build time. With these, fam-001 to fam-017 are all
+  approved; only the report's shape (fam-018) is open.
+
 - **Tone curve ids and one `hdToneMap` exported once by helldunkel** (fam-010).
 - **Tables and grids rebuild past a tolerance** (fam-012), and the tolerance is configurable in each package, so a
   chapter's figure can set it as it needs: zero where a figure shows the table itself change, wider elsewhere.
