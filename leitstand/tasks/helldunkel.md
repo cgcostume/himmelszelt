@@ -8,7 +8,8 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
       Done 2026-11-28: public snippets through `./wgsl` only, the rest in `src/wgsl/internal.ts`.
       Import them internally; public, they freeze binding numbers and struct layouts that nobody outside uses.
       Needs decision D1.
-- [ ] **hd-002** [P0] Rename WGSL `hdWhiteBalance` to `hdApplyWhiteBalance`, merge `hdWhiteBalanceFor`/`By` into `hdWhiteBalanceMatrix` (10.P0.2)
+- [x] **hd-002** [P0] Rename WGSL `hdWhiteBalance` to `hdApplyWhiteBalance`, merge `hdWhiteBalanceFor`/`By` into `hdWhiteBalanceMatrix` (10.P0.2)
+      Done 2026-11-28, uncommitted: `hdApplyWhiteBalance`, `hdWhiteBalanceMatrix(white, degree)`; eleven users renamed in dk, gw, ng, sh and the site.
       `whitebalance.wgsl:18, 24, 30`. TS keeps `whiteBalance` (builds) and `applyWhiteBalance` (`white.ts:87, 110`), so
       both languages use one meaning per name. Breaks dunstkreis, gewoelk, sternenheer, nachtgestirn shaders.
 - [x] **hd-003** [P1] Export `TONE_CURVE_IDS` and WGSL `hdToneMap(exposed, curve, headroom)` with `HD_TONE_*` constants (`index.ts:31`) (10.P1.1)

@@ -27,11 +27,15 @@ decided once, written into `API.md` (co-005), and then applied by the task named
 - [ ] **fam-007** [P0] One name per concept across packages: `ev100FromLuminance`, `liftedDirection`, white balance builders and appliers
       nachtgestirn's `ev100ForLuminance` duplicates helldunkel's; `liftedDirection` has two signatures; helldunkel's
       white balance names are inverted between TS and WGSL.
+      Partly done 2026-11-28, uncommitted: white balance (hd-002) and `ev100FromLuminance` in nachtgestirn, kept as
+      its own function since it floors at 1e-6 where helldunkel's returns -Infinity. Left: `liftedDirection`, a
+      table lookup in dunstkreis and a bisection over a callback in nachtgestirn, not a rename (ng-004).
 - [ ] **fam-008** [P1] Angles in degrees and distances in the unit the name says, in every public type
       nachtgestirn's `RefractionTable` is in radians; sternzeit's review lists `heightM` against `observerHeightM`.
 - [ ] **fam-009** [P1] Quality has the same words in every package: a level, or dials that the level sets
       gewoelk alone has three systems; sternenheer and nachtgestirn have loose dials, dunstkreis none.
-- [ ] **fam-010** [P1] Tone curve ids exported once by helldunkel, with `hdToneMap(exposed, curve, headroom)`
+- [x] **fam-010** [P1] Tone curve ids exported once by helldunkel, with `hdToneMap(exposed, curve, headroom)`
+      Done 2026-11-28, uncommitted: 13 id maps use `TONE_CURVE_IDS`, 13 WGSL switches use `hdToneMap`; `dkToneMap`, `gwToneMap`, `ngToneMap`, `shToneMap` are gone. Pictures bitwise equal except AgX, off by 3e-6 at most. An invalid curve name now fails at pipeline creation where it fell back to neutral.
       The id map is copied 13 times and the WGSL switch about 14 times across the repo.
 - [ ] **fam-011** [P1] One camera helper in the library: the site carries five copies of an inverse view-projection builder
 - [x] **fam-017** [P1] One vocabulary for glows across packages, options and chapters, and no word used for two things
