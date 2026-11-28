@@ -5,7 +5,7 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 ## API
 
 - [x] **hd-001** [P0] Move the pass strings `meter` and `meterSource` out of `./wgsl` (`wgsl/index.ts:6-80`) (10.P0.1)
-      Done 2026-11-28, uncommitted: public snippets through `./wgsl` only, the rest in `src/wgsl/internal.ts`.
+      Done 2026-11-28: public snippets through `./wgsl` only, the rest in `src/wgsl/internal.ts`.
       Import them internally; public, they freeze binding numbers and struct layouts that nobody outside uses.
       Needs decision D1.
 - [ ] **hd-002** [P0] Rename WGSL `hdWhiteBalance` to `hdApplyWhiteBalance`, merge `hdWhiteBalanceFor`/`By` into `hdWhiteBalanceMatrix` (10.P0.2)

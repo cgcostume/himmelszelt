@@ -6,10 +6,10 @@ decided once, written into `API.md` (co-005), and then applied by the task named
 ## API
 
 - [x] **fam-001** [P0] `./wgsl` exports binding-free snippets only; pass shaders, bind group layouts and overrides stay internal
-      Done 2026-11-28, uncommitted, in all six GPU packages; GPU tests green (hd 27, rb 36, dk 100, gw 56, sh 35, ng 29).
+      Done 2026-11-28, in all six GPU packages; GPU tests green (hd 27, rb 36, dk 100, gw 56, sh 35, ng 29).
       Found in dunstkreis (15 internal shaders public), helldunkel, rundbild. Public bindings would freeze at 1.0.
 - [x] **fam-002** [P0] Every GPU package has a `./wgsl` subpath and no `wgsl` namespace on the main entry
-      Done 2026-11-28, uncommitted, in all six GPU packages; GPU tests green (hd 27, rb 36, dk 100, gw 56, sh 35, ng 29).
+      Done 2026-11-28, in all six GPU packages; GPU tests green (hd 27, rb 36, dk 100, gw 56, sh 35, ng 29).
       dunstkreis, helldunkel and rundbild export both (corrected by `API.md`'s reading of the code); gewoelk,
       sternenheer and nachtgestirn only the namespace, which pulls every shader string into CPU-only imports.
 - [ ] **fam-003** [P0] Uniform packers and sizes are internal: `paramsData`, `tablesData`, `PARAMS_SIZE`, sub-pass `.uniforms`

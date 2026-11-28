@@ -5,7 +5,7 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 ## API
 
 - [x] **rb-001** [P0] Drop the pass strings and the generic `spiral`, `workgroupSum` from `./wgsl`, import them internally (10.P0.1)
-      Done 2026-11-28, uncommitted: public snippets through `./wgsl` only, the rest in `src/wgsl/internal.ts`.
+      Done 2026-11-28: public snippets through `./wgsl` only, the rest in `src/wgsl/internal.ts`.
       `wgsl/index.ts:17-27`: `panoramaPass`, `environment`, `irradiance`, `bc6h`, `panoramaOutput`, `cubeOutput`. Unused
       outside; public, they freeze bindings. Needs decision D2.
 - [ ] **rb-002** [P0] Freeze `ground`'s five documented functions and hide `rbGroundedGap`, or move it to `./experimental` (10.P0.2)

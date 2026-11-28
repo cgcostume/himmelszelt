@@ -37,7 +37,7 @@ From `reviews/2026-11-28-api-gewoelk.md`; the number in brackets at a task's end
       `composite.ts` reaches into `LayeredCloudPass.layers.uniforms` and `wgsl.layerread`; move it onto the facade.
       Needs decision D8.
 - [x] **gw-009** [P0] Export only binding-free WGSL snippets from `wgsl` (`noise`, `phase`, `params`, `corona`, `rainbow`) (10.P0.6)
-      Done 2026-11-28, uncommitted: public snippets through `./wgsl` only, the rest in `src/wgsl/internal.ts`. `params` went internal too: it is the passes' uniform.
+      Done 2026-11-28: public snippets through `./wgsl` only, the rest in `src/wgsl/internal.ts`. `params` went internal too: it is the passes' uniform.
       The 14 pass shaders with bindings (`clouds`, `compose`, `layers`, `layermap`, `highmap`, `highsheet`, `layered`,
       `voxel`, `light`, `morph`, `godrays`, `sunlight`, `cloudmap`, `layerpyramid`) would freeze binding layouts.
       Needs decision D8.
