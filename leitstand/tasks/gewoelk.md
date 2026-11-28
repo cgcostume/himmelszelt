@@ -267,8 +267,13 @@ Decided 2026-11-28: an extra is in 1.0 only if it is really cheap when on, free 
       near the horizon. Proposed: aged capsules splatted into a trail map of two cascades that moves with the
       sheet's wind and joins its density before erosion; puffs from the span, widening by shear, the sheet's
       broad field as moisture mask, a flight level of its own. Estimated 0.01 to 0.02 ms to bake, under 0.01 ms
-      to read, 5 to 21 MiB, nothing when off; 3 to 5 days. The literature numbers are from memory: fact check
-      first (Freudenthaler 1995, Crow 1970).
+      to read, 5 to 21 MiB, nothing when off; 3 to 5 days.
+      Fact checked 2026-11-28, the corrected numbers are the table at the report's end. Not as the audit said: a
+      young airliner trail is two lines some 12 m wide and a vortex spacing apart, 40 to 60 m in all, not 30 m;
+      flight level 10 to 12 km; spreading is depth times shear, 0.3 to 2.3 m/s in the first hour; Crow puffs
+      400 m apart for a wide body and 230 m for an A320, linking after 1 to 3.5 min; persistent only in
+      ice-supersaturated layers 300 to 1300 m deep; optical depth 0.1 to 0.4. Often only the curtain left at
+      flight level survives, the sinking vortices sublimate.
 
 ## Research
 
