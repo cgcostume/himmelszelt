@@ -1,11 +1,14 @@
-// A light meter: every texel of the source counted into histograms of red, green, blue, luminance and the brightest
-// channel, by the share of the source it covers, for `meter.ts` to read. Counts are integers, the only atomics there are.
+// A light meter: every texel of the source counted into a histogram of luminance, or with `HD_METER_CHANNELS` 5 of red,
+// green, blue, luminance and the brightest channel, by the share of the source it covers, for `meter.ts` to read. Counts
+// are integers, the only atomics there are.
 // Requires `exposure.wgsl`. Goes with `meterSource(kind)`: the source's declaration and the entry point, by what the source is. A pass, so it declares
 // its bindings.
 
 const HD_METER_BINS: u32 = 2048u;
 const HD_METER_BINS_PER_STOP: f32 = 32.0;
 const HD_METER_LOWEST_STOP: f32 = -32.0;
+// The histograms counted: 1, luminance alone, or 5, red, green, blue, luminance and the brightest channel in that order.
+override HD_METER_CHANNELS: u32 = 1u;
 
 struct HdMeterParams {
     // Where the meter looks, full weight within `inner` and none past `outer`, as cosines.
@@ -35,7 +38,7 @@ struct HdMeterResult {
 }
 
 @group(0) @binding(1) var<uniform> hdMeterParams: HdMeterParams;
-@group(0) @binding(2) var<storage, read_write> hdMeterCounts: array<atomic<u32>, 10240>;
+@group(0) @binding(2) var<storage, read_write> hdMeterCounts: array<atomic<u32>>;
 @group(0) @binding(4) var<storage, read_write> hdMeterResult: HdMeterResult;
 
 fn hdMeterFinite(value: f32) -> bool {
@@ -84,6 +87,10 @@ fn hdMeterCount(color: vec3f, weight: f32) {
         return;
     }
     let count = u32(weight * hdMeterParams.scale + 0.5);
+    if (HD_METER_CHANNELS == 1u) {
+        atomicAdd(&hdMeterCounts[hdMeterBin(channels[3])], count);
+        return;
+    }
     for (var channel = 0u; channel < 5u; channel = channel + 1u) {
         atomicAdd(&hdMeterCounts[channel * HD_METER_BINS + hdMeterBin(channels[channel])], count);
     }
@@ -96,10 +103,10 @@ fn hdMeterStop(bin: u32) -> f32 {
 // Dispatched once, after the counting: the same mean as `meteredLuminance` in meter.ts.
 @compute @workgroup_size(1)
 fn hdMeterResolve() {
-    const LUMINANCE = 3u * HD_METER_BINS;
+    let luminance = select(0u, 3u * HD_METER_BINS, HD_METER_CHANNELS == 5u);
     var total = 0.0;
     for (var bin = 0u; bin < HD_METER_BINS; bin = bin + 1u) {
-        total = total + f32(atomicLoad(&hdMeterCounts[LUMINANCE + bin]));
+        total = total + f32(atomicLoad(&hdMeterCounts[luminance + bin]));
     }
     var sum = 0.0;
     var mean = 0.0;
@@ -108,7 +115,7 @@ fn hdMeterResolve() {
         let from_ = hdMeterParams.low * total;
         let to_ = hdMeterParams.high * total;
         for (var bin = 0u; bin < HD_METER_BINS; bin = bin + 1u) {
-            let count = f32(atomicLoad(&hdMeterCounts[LUMINANCE + bin]));
+            let count = f32(atomicLoad(&hdMeterCounts[luminance + bin]));
             let kept = max(min(sum + count, to_) - max(sum, from_), 0.0);
             if (bin > 0u) {
                 mean = mean + kept * hdMeterStop(bin);
@@ -119,13 +126,13 @@ fn hdMeterResolve() {
     } else {
         var bright = 0u;
         for (var bin = 0u; bin < HD_METER_BINS && sum < 0.99 * total; bin = bin + 1u) {
-            sum = sum + f32(atomicLoad(&hdMeterCounts[LUMINANCE + bin]));
+            sum = sum + f32(atomicLoad(&hdMeterCounts[luminance + bin]));
             bright = bin;
         }
         if (bright > 0u) {
             let floor_ = hdMeterStop(bright) - hdMeterParams.rangeStops;
             for (var bin = 0u; bin < HD_METER_BINS; bin = bin + 1u) {
-                let count = f32(atomicLoad(&hdMeterCounts[LUMINANCE + bin]));
+                let count = f32(atomicLoad(&hdMeterCounts[luminance + bin]));
                 mean = mean + count * max(hdMeterStop(bin), floor_);
                 weight = weight + count;
             }

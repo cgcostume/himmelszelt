@@ -109,7 +109,7 @@ test("the meter counts every texel, by the solid angle it covers", async () => {
     if (!device) return;
     // The upper half 8, the lower 2, the same share of the sphere.
     const sky = image(device, (_, y) => (y < SIZE / 2 ? 8 : 2));
-    const meter = await createMeterPass(device, { source: "equirectangular" });
+    const meter = await createMeterPass(device, { source: "equirectangular", histograms: "all" });
     const read = async (focus?: MeterFocus) => {
         const encoder = device.createCommandEncoder();
         meter.encode(encoder, sky, focus ? { focus } : {});
@@ -355,4 +355,63 @@ test("the parameters' slots wrap across submits, each reading still its own", as
     }
     for (const made of [sky, staging]) made.destroy();
     meter.destroy();
+});
+
+const focus: MeterFocus = { direction: [0, 0.6, 0.8], innerAngle: 0.6, outerAngle: 0.9 };
+
+test("a meter of luminance alone reads as one of all five, in smaller buffers, and has no other channels", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    // Colored, over many stops, with an infinite place left out by both.
+    const flat = device.createTexture({
+        size: [SIZE, SIZE, 6],
+        format: "rgba32float",
+        usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
+    });
+    const data = new Float32Array(SIZE * SIZE * 6 * 4);
+    for (let i = 0; i < SIZE * SIZE * 6; ++i) {
+        const value = 2 ** (((i * 2654435761) % 4096) / 256 - 6);
+        data.set([value, 0.5 * value, 2 * value, 1], i * 4);
+    }
+    data.fill(Number.POSITIVE_INFINITY, 40, 43);
+    device.queue.writeTexture({ texture: flat }, data, { bytesPerRow: SIZE * 16, rowsPerImage: SIZE }, [SIZE, SIZE, 6]);
+    const plane = device.createTexture({
+        size: [SIZE, SIZE],
+        format: "rgba32float",
+        usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
+    });
+    device.queue.writeTexture({ texture: plane }, data, { bytesPerRow: SIZE * 16 }, [SIZE, SIZE]);
+    const staging = device.createBuffer({ size: 12, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    const sources = { "2d": plane, equirectangular: plane, cube: flat } as const;
+    for (const kind of ["2d", "equirectangular", "cube"] as const) {
+        const luminance = await createMeterPass(device, { source: kind });
+        const all = await createMeterPass(device, { source: kind, histograms: "all" });
+        expect(luminance.counts.size).toBe(METER_BINS * 4);
+        expect(all.counts.size).toBe(METER_BINS * 5 * 4);
+        const read = async (meter: typeof luminance | typeof all) => {
+            const encoder = device.createCommandEncoder();
+            meter.encode(encoder, sources[kind], { ...(kind !== "2d" && { focus }), lowLight: true });
+            encoder.copyBufferToBuffer(meter.result, 0, staging, 0, 12);
+            device.queue.submit([encoder.finish()]);
+            await staging.mapAsync(GPUMapMode.READ);
+            const result = Array.from(new Float32Array(staging.getMappedRange().slice(0)));
+            staging.unmap();
+            const histogram = await meter.readHistogram();
+            const readings = [await meter.readLuminance(), await meter.readEV100({ lowLight: true })];
+            return { result, histogram, readings };
+        };
+        const [one, five] = [await read(luminance), await read(all)];
+        expect(Array.from(one.histogram.luminance)).toEqual(Array.from(five.histogram.luminance));
+        expect(one.result).toEqual(five.result);
+        expect(one.readings).toEqual(five.readings);
+        expect(one.result[0]).toBeGreaterThan(0);
+        expect(Object.keys(one.histogram)).toEqual(["luminance"]);
+        expect(Object.keys(five.histogram).sort()).toEqual(["blue", "green", "luminance", "peak", "red"]);
+        // @ts-expect-error: a meter of luminance alone has no red to read.
+        expect(one.histogram.red).toBeUndefined();
+        luminance.destroy();
+        all.destroy();
+    }
+    for (const made of [flat, plane, staging]) made.destroy();
 });

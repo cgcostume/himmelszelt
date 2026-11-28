@@ -56,9 +56,12 @@ fn show(luminance: vec3f, exposure: f32) -> vec3f {
 }`;
 ```
 
-- `createMeterPass(device, { source })`: a light meter over a cube map, an equirectangular panorama or an image. On the
-  GPU it counts every texel, by the solid angle it covers, into histograms of red, green, blue, luminance and the
-  brightest channel, and averages them. `encode` takes where it looks (`focus`, center-weighted or spot), a `mask`, how it
+- `createMeterPass(device, { source, histograms })`: a light meter over a cube map, an equirectangular panorama or an
+  image. On the GPU it counts every texel, by the solid angle it covers, into a histogram of luminance, and averages it.
+  `histograms: "all"` counts red, green, blue and the brightest channel too, for a figure that draws them, and
+  `readHistogram()` then returns all five; by default they are absent from its type. Measured under Dawn on an RX 7900
+  XT, "all" takes 0.860 ms against 0.435 at 1920x1080, 2.605 against 0.889 on a 4096x2048 panorama and 0.472 against
+  0.336 on a cube of 6 x 512, and `counts` and each readback take 40 KB instead of 8. `encode` takes where it looks (`focus`, center-weighted or spot), a `mask`, how it
   averages (a floor of `rangeStops`, or `percentiles`) how fast it follows (`adapt`) and how many texels it counts (`maxSize`). A renderer binds `result` in its
   own shader, with no round trip; `readHistogram()`, `readLuminance(average?)` and `readEV100(average?)`, whose
   average may also ask for `lowLight`, read it back, each averaging as it is told rather than as the reading did, and

@@ -6,6 +6,7 @@ import {
     type MeterAverage,
     type MeterFocus,
     type MeterHistogram,
+    type MeterPass,
     meteredLuminance,
     NO_WHITE_BALANCE,
     TONE_CURVE_IDS,
@@ -256,7 +257,8 @@ export function meterFocus(): MeterFocus | undefined {
     };
 }
 
-let meter: ReturnType<typeof createMeterPass> | null = null;
+// All five histograms, for the Range figure's channels and its peak.
+let meter: Promise<MeterPass<"all">> | null = null;
 let loading = 0;
 let readings: Promise<unknown> = Promise.resolve();
 
@@ -281,7 +283,7 @@ function meterMask(device: GPUDevice) {
 
 function measure(texture: GPUTexture) {
     const device = gpuDevice();
-    meter ??= createMeterPass(device, { source: "equirectangular" });
+    meter ??= createMeterPass(device, { source: "equirectangular", histograms: "all" });
     const reading = readings.then(async () => {
         const pass = await (meter as NonNullable<typeof meter>);
         const encoder = device.createCommandEncoder({ label: "sternwarte:hdriMeter" });
@@ -304,7 +306,7 @@ function measure(texture: GPUTexture) {
 /** Counts all of a texture evenly into a buffer of its own, which later readings leave alone. */
 function measureWhole(texture: GPUTexture) {
     const device = gpuDevice();
-    meter ??= createMeterPass(device, { source: "equirectangular" });
+    meter ??= createMeterPass(device, { source: "equirectangular", histograms: "all" });
     const reading = readings.then(async () => {
         const pass = await (meter as NonNullable<typeof meter>);
         hdri.wholeCounts ??= device.createBuffer({

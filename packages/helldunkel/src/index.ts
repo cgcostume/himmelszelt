@@ -32,6 +32,8 @@ export type {
     MeterAverage,
     MeterFocus,
     MeterHistogram,
+    MeterHistogramOf,
+    MeterHistograms,
     MeterPass,
     MeterPassOptions,
     MeterReading,

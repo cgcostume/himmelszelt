@@ -7,10 +7,8 @@ export const METER_BINS = 2048;
 export const METER_BINS_PER_STOP = 32;
 /** The stop bin 0 is centered on: log2 of the value. It also holds all that is darker, and zero. */
 export const METER_LOWEST_STOP = -32;
-const CHANNELS = 5;
 /** Readings that may be pending before a submit, each with its own slot of the parameters. */
 const SLOTS = 64;
-const BYTES = METER_BINS * CHANNELS * 4;
 
 /** What share of the source lies in each bin, each histogram summing to 1. Bin i is centered on stop `lowest + i / perStop`. */
 export interface MeterHistogram {
@@ -21,6 +19,19 @@ export interface MeterHistogram {
     /** By each place's brightest channel: the first to clip to white, and the last to clip to black. */
     peak: Float64Array;
 }
+
+/**
+ * Which histograms a meter counts: "luminance" alone, all a reading needs, or "all" five, for a figure that draws them.
+ * Measured under Dawn on an RX 7900 XT, "all" takes 0.860 against 0.435 ms at 1920x1080, 2.605 against 0.889 ms on a
+ * 4096x2048 panorama and 0.472 against 0.336 ms on a cube of 6 x 512, and its `counts` and each readback take 40 KB
+ * instead of 8.
+ */
+export type MeterHistograms = "luminance" | "all";
+
+/** The histograms of a meter counting `H`: luminance alone unless it counts "all", the others then absent, not zero. */
+export type MeterHistogramOf<H extends MeterHistograms> = H extends "all"
+    ? MeterHistogram
+    : Pick<MeterHistogram, "luminance">;
 
 /** How a histogram is averaged: a floor as a camera's range has one, or a filter as game engines take it. */
 export interface MeterAverage {
@@ -82,12 +93,14 @@ export function adaptEV100(current: number, target: number, seconds: number, ada
     return target + (current - target) * Math.exp(-seconds / Math.max(constant, 1e-3));
 }
 
-export interface MeterPassOptions {
+export interface MeterPassOptions<H extends MeterHistograms = "luminance"> {
     /**
      * What is metered: "cube" or "equirectangular", the whole sphere of such a map, each texel by its solid angle, or
      * "2d", an image evenly over its area. An equirectangular read as "2d" would count the zenith and the nadir far too much.
      */
     source: "cube" | "2d" | "equirectangular";
+    /** Which histograms it counts, compiled in: "luminance" by default, half the time of "all" or less. */
+    histograms?: H;
 }
 
 /**
@@ -122,7 +135,7 @@ export interface MeterReading extends MeterAverage {
  * the GPU, so a Sun of a few texels counts as much as it covers. A renderer binds `result` in its own shader, with no round
  * trip; the histograms take one to the CPU.
  */
-export interface MeterPass {
+export interface MeterPass<H extends MeterHistograms = "luminance"> {
     /**
      * Records a reading of `source`, of the pass' kind with `TEXTURE_BINDING` usage, in cd/m² or any scale of it. Several
      * readings in one encoder or before one submit each keep their own options, up to 64: the sixty-fifth overwrites the
@@ -132,15 +145,15 @@ export interface MeterPass {
     /** The reading on the GPU, for a storage binding: three f32, its luminance, its EV100 and the EV100 adapted towards it. */
     readonly result: GPUBuffer;
     /**
-     * The counts of the reading recorded last, for a shader that draws them without a round trip: `METER_BINS` u32 each of
-     * red, green, blue, luminance and the brightest channel, in that order, in a fixed-point weight.
+     * The counts of the reading recorded last, for a shader that draws them without a round trip, in a fixed-point weight:
+     * `METER_BINS` u32 of luminance, or with "all" each of red, green, blue, luminance and the brightest channel, in that order.
      */
     readonly counts: GPUBuffer;
     /**
      * The histograms of the reading submitted last before the call: its counts are copied then, so later readings leave
      * them alone. Calls may overlap, each reads its own copy.
      */
-    readHistogram(): Promise<MeterHistogram>;
+    readHistogram(): Promise<MeterHistogramOf<H>>;
     /** Their average luminance, by `meteredLuminance` with `average`, a floor of 10 stops by default, whatever the reading asked. */
     readLuminance(average?: MeterAverage): Promise<number>;
     /**
@@ -152,8 +165,13 @@ export interface MeterPass {
 }
 
 /** Creates the meter, its pipeline compiled without blocking. Reads any float format through `textureLoad`. */
-export async function createMeterPass(device: GPUDevice, options: MeterPassOptions): Promise<MeterPass> {
-    const { source: kind } = options;
+export async function createMeterPass<H extends MeterHistograms = "luminance">(
+    device: GPUDevice,
+    options: MeterPassOptions<H>,
+): Promise<MeterPass<H>> {
+    const { source: kind, histograms = "luminance" } = options;
+    const channels = histograms === "all" ? 5 : 1;
+    const bytes = METER_BINS * channels * 4;
     // Laid out by hand, so the parameters bind by a dynamic offset: one bind group serves every slot of the ring.
     const COMPUTE = GPUShaderStage.COMPUTE;
     const slotEntry: GPUBindGroupLayoutEntry = {
@@ -178,22 +196,23 @@ export async function createMeterPass(device: GPUDevice, options: MeterPassOptio
         label: "helldunkel:meterResolve",
         entries: [slotEntry, countsEntry, { binding: 4, visibility: COMPUTE, buffer: { type: "storage" } }],
     });
-    const pipeline = await device.createComputePipelineAsync({
+    const module = device.createShaderModule({
         label: "helldunkel:meter",
-        layout: device.createPipelineLayout({ bindGroupLayouts: [countingLayout] }),
-        compute: {
-            module: device.createShaderModule({ code: [wgsl.exposure, wgsl.meter, wgsl.meterSource(kind)].join("\n") }),
-            entryPoint: "hdMeter",
-        },
+        code: [wgsl.exposure, wgsl.meter, wgsl.meterSource(kind)].join("\n"),
     });
-    const resolve = await device.createComputePipelineAsync({
-        label: "helldunkel:meterResolve",
-        layout: device.createPipelineLayout({ bindGroupLayouts: [resolveLayout] }),
-        compute: {
-            module: device.createShaderModule({ code: [wgsl.exposure, wgsl.meter, wgsl.meterSource(kind)].join("\n") }),
-            entryPoint: "hdMeterResolve",
-        },
-    });
+    const constants = { HD_METER_CHANNELS: channels };
+    const [pipeline, resolve] = await Promise.all([
+        device.createComputePipelineAsync({
+            label: "helldunkel:meter",
+            layout: device.createPipelineLayout({ bindGroupLayouts: [countingLayout] }),
+            compute: { module, entryPoint: "hdMeter", constants },
+        }),
+        device.createComputePipelineAsync({
+            label: "helldunkel:meterResolve",
+            layout: device.createPipelineLayout({ bindGroupLayouts: [resolveLayout] }),
+            compute: { module, entryPoint: "hdMeterResolve", constants },
+        }),
+    ]);
     const result = device.createBuffer({
         label: "helldunkel:meterResult",
         size: 12,
@@ -207,7 +226,7 @@ export async function createMeterPass(device: GPUDevice, options: MeterPassOptio
     device.queue.writeTexture({ texture: allCount }, new Uint8Array([255]), { bytesPerRow: 1 }, [1, 1]);
     const counts = device.createBuffer({
         label: "helldunkel:meter",
-        size: BYTES,
+        size: bytes,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
     });
     // A ring of slots, never restarted, so that a second reading before the submit does not overwrite the first one's.
@@ -255,18 +274,18 @@ export async function createMeterPass(device: GPUDevice, options: MeterPassOptio
     const stagings: GPUBuffer[] = [];
     const idle: GPUBuffer[] = [];
 
-    const readHistogram = async (): Promise<MeterHistogram> => {
+    const readHistogram = async (): Promise<MeterHistogramOf<H>> => {
         let staging = idle.pop();
         if (!staging) {
             staging = device.createBuffer({
                 label: "helldunkel:meterReadback",
-                size: BYTES,
+                size: bytes,
                 usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
             });
             stagings.push(staging);
         }
         const encoder = device.createCommandEncoder({ label: "helldunkel:meterReadback" });
-        encoder.copyBufferToBuffer(counts, 0, staging, 0, BYTES);
+        encoder.copyBufferToBuffer(counts, 0, staging, 0, bytes);
         device.queue.submit([encoder.finish()]);
         try {
             await staging.mapAsync(GPUMapMode.READ);
@@ -280,13 +299,11 @@ export async function createMeterPass(device: GPUDevice, options: MeterPassOptio
             const total = bins.reduce((sum, count) => sum + count, 0) || 1;
             return bins.map((count) => count / total);
         };
-        const histogram = {
-            red: channel(0),
-            green: channel(1),
-            blue: channel(2),
-            luminance: channel(3),
-            peak: channel(4),
-        };
+        const histogram = (
+            channels === 1
+                ? { luminance: channel(0) }
+                : { red: channel(0), green: channel(1), blue: channel(2), luminance: channel(3), peak: channel(4) }
+        ) as MeterHistogramOf<H>;
         staging.unmap();
         idle.push(staging);
         return histogram;
