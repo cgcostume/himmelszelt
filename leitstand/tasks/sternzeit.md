@@ -135,7 +135,8 @@ book itself was not at hand: its example values are from memory, the library rep
 - [ ] **sz-045** [P1] State the approx entry's range: an arc minute of the Sun and 7' of the Moon within two centuries of 2000 (16)
 - [ ] **sz-046** [P2] `moon.elongation`'s docstring: in longitude, not the separation (19)
 
-Names, each breaking, waiting for Daniel:
+Names, each breaking. Answered by Daniel on 2026-11-29, yes to all: for earthshine the ratio by nachtgestirn's math, which
+nachtgestirn then inlines; the solar angle's new name only once the term is verified in a source. In the second pass.
 
 - [ ] **sz-047** [P0] `earth.apparentAltitude` to `altitudeAboveVisibleHorizon`, and `apparentAltitude` the textbook's true plus refraction (3, replaces sz-002)
 - [ ] **sz-048** [P0] `stars.apparentPosition` to `meanPosition`, a true `apparentPosition`, and `stars.aberration(time, observer)` for a shader (7, replaces sz-003)
