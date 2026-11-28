@@ -1,11 +1,12 @@
 # Roadmap to 1.0
 
 Milestones in order. A later one may start early where it does not depend on an earlier one, but an API is frozen only
-once the contract it follows is. **Status: a proposal of 2026-11-28, waiting for Daniel's word on the order.**
+once the contract it follows is. **Status: the order was approved by Daniel on 2026-11-28.**
 
 ## Now
 
-M1. Nothing is in work yet: the first step is Daniel's answers to the decisions in `REVIEW-QUEUE.md`.
+M1. Open: Daniel's answers to the decisions in `REVIEW-QUEUE.md`, the hero's measurement (needs an idle GPU), and
+the drafts of `FRAME.md` and `API.md`.
 
 ## M0 Leitstand (done 2026-11-28)
 

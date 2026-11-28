@@ -50,6 +50,16 @@ per-package changes the contract asks for are tasks in each package's file; thes
 - [ ] **co-021** [P1] Clouds in the environment cube, a face a frame
 - [ ] **co-022** [P1] Both examples on moep side by side, with tier switches and a cost readout; the fast tier's numbers into `FACTS.md`
 
+## Engine samples, later
+
+Asked for by Daniel on 2026-11-28 (B-009), after 1.0 unless one comes cheap. Each is the rasterized example ported:
+the engine owns color and depth, the composing layer gives lights, environment and the sky over the scene.
+
+- [ ] **co-023** [P3] A sample integration with three.js (its WebGPU renderer)
+- [ ] **co-024** [P3] A sample integration with Babylon.js (its WebGPU engine)
+- [ ] **co-025** [P3] A sample integration with CesiumJS: check first what its renderer allows, it is WebGL today
+- [ ] **co-026** [P3] A sample integration with Autodesk's Viewer SDK: check first what its renderer allows
+
 ## Decisions for Daniel
 
 The study's twelve questions, with its recommended answers.
@@ -70,6 +80,7 @@ The study's twelve questions, with its recommended answers.
 8. The rasterized scene's world: units and origin? Recommended: meters, ENU, origin on the ground under the camera's
    start, `metersPerUnit` and an origin offset in the camera struct.
 9. Stars, Moon and clouds in the IBL cube? Recommended: clouds yes, the Moon as a light only, stars no.
-10. Engine adapters (three.js, Babylon) before 1.0? Recommended: no; the raster example in plain WebGPU is the reference.
+10. Engine adapters (three.js, Babylon) before 1.0? Daniel, 2026-11-28: samples for three.js, Cesium, Babylon and
+    Autodesk's Viewer are wanted, but late (co-023 to co-026). The raster example in plain WebGPU is the reference.
 11. Is the hero's stand-in cloud light a deliberate look? Recommended: one physically lit path; tune the library.
 12. Which GPU features may the fast tier require? Recommended: core WebGPU with rgba16float; the rest optional.

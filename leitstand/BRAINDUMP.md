@@ -31,6 +31,11 @@ at the start of a session: each entry gets an ID and moves to **Triaged** with o
 - **B-008** (2026-11-28) Assets as another layer: some packages take assets from the releases of the assets repo; a
   final check of those, and of the licenses again, before 1.0.
   Where: a criterion "Assets" in the matrix, a track for the mirror, `tasks/assets.md`.
+- **B-009** (2026-11-28) Sample integrations with the major open source 3D engines: three.js, Cesium, Babylon.js,
+  Autodesk's Viewer SDK, perhaps others. Pretty late.
+  Where: `tasks/compositing.md`, co-023 to co-026, P3, after the rasterized reference example in plain WebGPU, which
+  they are ports of. It is also the strongest reason for one composing layer (Q-02): without it every engine sample
+  repeats the glue.
 
 ## Closed
 

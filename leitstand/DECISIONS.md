@@ -4,6 +4,9 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **The roadmap's order stands as written** (Q-01): measure and agree, freeze the APIs, compose, weather, harden,
+  chapters, release.
+
 - **The leitstand lives in the repo**, as `leitstand/`, not in a folder beside it: one place, tasks next to the code,
   and the overview page reads only repo files. Named after an observatory's control room.
 - **The overview is the page `/leitstand`** of `pnpm dev`, never built or published.

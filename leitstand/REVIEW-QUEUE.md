@@ -5,8 +5,7 @@ answer. Each line names where the full question and the recommendation stand. Mo
 
 ## Decisions that block M1 and M2
 
-- [ ] **Q-01** The roadmap's order (`ROADMAP.md`): measure and agree, freeze the APIs, compose, weather, harden, chapters, release. Recommended: as written.
-- [ ] **Q-02** An umbrella package `@himmelszelt/himmelszelt` with `createSky`, the only one with cross dependencies? Recommended: yes. (`tasks/compositing.md`, decision 1)
+- [ ] **Q-02** The composing layer (`createSky` or another name): Daniel is unsure (2026-11-28). Recommended: build it now as code under the moep page, used by both examples, and decide on publishing it as a package, and on its name, once both run on it. (`tasks/compositing.md`, decision 1)
 - [ ] **Q-03** The frame format: pre-exposed scene-linear rgba16float, no rgba32float in a frame? Recommended: yes. (compositing, decision 2)
 - [ ] **Q-04** `output: "display" | "scene"` on every pass, and one `display` option group in place of `toneMap`, `headroom`, `dither`, `whiteBalance`? Recommended: yes. (compositing, decision 6)
 - [ ] **Q-05** What "under 1 ms at 1440p" includes. Recommended: steady state at a clock's speed, GPU time, tables amortized; not time lapse. (compositing, decision 4)
