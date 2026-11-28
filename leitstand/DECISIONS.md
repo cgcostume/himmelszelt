@@ -4,6 +4,11 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **One report from every pass, built to benchmark** (Q-07, fam-018): the pass owns its time queries, timing is
+  off by default and changes no shader, and one helper in `reisszeug` measures time and resources and shapes the
+  report. No device asks for "timestamp-query" unless it benchmarks, since the feature alone changes performance
+  on some machines.
+
 - **Extras must be really cheap, or they are not in 1.0**: contrails, rainbows and their like (the cloud corona, god
   rays, later halos and birds) are added only if they cost next to nothing when on, nothing when off, and need few
   resources. Contrails as they are do not satisfy Daniel and need a rework first. An audit of what each costs today

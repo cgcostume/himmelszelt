@@ -114,3 +114,8 @@ Sources: reviews/2026-11-28-site-inventory.md (site, part B), PLAN.md, himmelsze
 4. Does each chapter get a distinct chapter color? (todo, sternzeit notes)
 5. Does WRITING.md adopt the Oxford comma ("this, that, and another", "e.g., more")? (todo)
 6. Does the project get a logo or wordmark of its own? The header has only the text brand and the GitHub mark.
+- [ ] **site-031** [P1] Ask for "timestamp-query" only where a figure benchmarks: `webgpu.ts:71` puts it on every device today
+      Daniel, 2026-11-28: a device with the feature already performs differently on some machines. A second device
+      or a reload for the cost sections and the bench; the four timing helpers of the site (`bench.ts`,
+      `sternenheer/budget-bench.ts`, `gewoelk/lab/lab.ts`, `gewoelk/change.ts`) fold into the one of fam-018.
+

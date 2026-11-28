@@ -390,3 +390,170 @@ The shafts belong in the air, which is dunstkreis' aerial perspective volume.
 | God rays | two 1x1 textures, binding, dead code | 0.07 ms table at medium, 0.4 to 0.6 at high (**M**); +1 to 4 MiB; no visible gain | **Cut from 1.0** (gw-042). Later as a cloud shadow texture fed to dunstkreis' aerial volume | removal: 1 hour |
 | Ice halos | n/a | n/a | out of 1.0; design as a bow-style table on the ice sheet | later |
 | Birds | n/a | n/a | out of 1.0; the engine's business | n/a |
+
+## Fact check
+
+A check of the contrail numbers in "Scale against real contrails" and "Puffiness, and the Crow instability" against
+the literature (2026-11-28). Read in full: Schumann et al. 2017, Unterstrasser 2016, Annunziata et al. 2026 and most of
+Kärcher 2018. Everything else was seen only as an abstract or a catalog record, and is marked so.
+
+### Sources
+
+- **[S96]** Schumann, U. (1996): On conditions for contrail formation from aircraft exhausts. Meteorologische
+  Zeitschrift 5(1), 4-23. https://doi.org/10.1127/metz/5/1996/4 (abstract only)
+- **[S17]** Schumann, U., Baumann, R., Baumgardner, D., et al. (2017): Properties of individual contrails: a compilation
+  of observations and some comparisons. Atmos. Chem. Phys. 17, 403-438. https://doi.org/10.5194/acp-17-403-2017 (full
+  text). It compiles about 230 measurements, from seconds to 11.5 h of age.
+- **[K18]** Kärcher, B. (2018): Formation and radiative forcing of contrail cirrus. Nature Communications 9, 1824.
+  https://doi.org/10.1038/s41467-018-04068-0 (full text, up to about 60 %; its Table 1 seen as flattened text)
+- **[U16]** Unterstrasser, S. (2016): Properties of young contrails, a parametrisation based on large-eddy simulations.
+  Atmos. Chem. Phys. 16, 2059-2082. https://doi.org/10.5194/acp-16-2059-2016 (full text)
+- **[A26]** Annunziata, R., Bonne, N., Garnier, F. (2026): Engine position effects on contrail evolution for a realistic
+  aircraft configuration. arXiv:2606.16390 (preprint, full text). LES of a 58.8 m span transport.
+- **[F95]** Freudenthaler, V., Homburg, F., Jäger, H. (1995): Contrail observations by ground-based scanning lidar:
+  cross-sectional growth. Geophys. Res. Lett. 22(24), 3501-3504. https://doi.org/10.1029/95GL03549 (abstract only,
+  plus the summary in [S17])
+- **[C70]** Crow, S. C. (1970): Stability theory for a pair of trailing vortices. AIAA Journal 8(12), 2172-2179.
+  https://doi.org/10.2514/3.6083 (not read; the 8.6 b0 is taken as cited in [A26])
+- **[GS00]** Gierens, K., Spichtinger, P. (2000): On the size distribution of ice-supersaturated regions in the upper
+  troposphere and lowermost stratosphere. Ann. Geophys. 18, 499-504. https://angeo.copernicus.org/articles/18/499/2000/
+  (abstract only)
+- **[SG99]** Sussmann, R., Gierens, K. (1999): Lidar and numerical studies on the different evolution of vortex pair
+  and secondary wake in young contrails. J. Geophys. Res. 104(D2), 2131-2142 (abstract only). Also Sussmann, R. (2001),
+  J. Geophys. Res. 106, 4899-4911, on two- against four-engine trails (abstract only).
+- **[G11]** Gierens, K., Kästner, M., Klatt, D. (2011): Iridescent aerodynamic contrails: the Norderney case of 27 June
+  2008. Meteorologische Zeitschrift 20. https://doi.org/10.1127/0941-2948/2011/0497 (abstract only)
+- **[H10]** Heymsfield, A., Kennedy, P., Massie, S., et al. (2010): Aircraft-induced hole punch and canal clouds:
+  inadvertent cloud seeding. Bull. Amer. Meteor. Soc. 91(6), 753-766 (abstract only)
+
+### 1. Cruise altitude and where contrails form
+
+- **Claim:** cruise at 9 to 12 km; contrails form colder than about -40 °C (Schmidt-Appleman); persistent ones in
+  ice-supersaturated air.
+- **Finding:** airliners cruise "in the upper troposphere at 8-13 km" [K18]. The September 2001 shutdown contrails stood
+  at 9 to 12 km, extremes 6.5 and 13 km [S17]. The satellite mean (ACTA) is 11.7 km, and lidar contrail tops average
+  10.9 to 11.7 km [S17, K18]. "Temperatures typically below 233 K (about -40 °C)" are the threshold above 8 km [K18].
+  The threshold is not one number: it falls with pressure and humidity and rises with propulsion efficiency [S96]. A
+  B747 at 238 hPa in air at 39 % RHi had a threshold of -50.4 °C [S17]. Contrails persist only in ice-supersaturated
+  air, which aircraft fly through 10 to 15 % of the time; such layers are 300 to 1300 m deep [K18].
+- **Verdict:** holds. "-40 °C" is the value near ice saturation at about 250 hPa; in dry air at cruise it is nearer
+  -50 °C.
+
+### 2. Width just behind the aircraft
+
+- **Claim:** about 30 m; the engine plumes are taken up into the vortex pair, spacing b0 = π/4 times the span.
+- **Finding:** b0 = (π/4) b for elliptic loading, Eq. A2 in [U16]. In LES of a 58.8 m span, b0 = 46 to 47 m [A26].
+  Lidar behind a B747 (span about 60 m) at 19 to 49 s saw two contrail lines 12 m wide, 43 m apart, W about 55 m
+  [S17, after Baumann et al. 1993]. The 30 m (25 to 40 m) is the plume of a Learjet in its first 25 s [S17]. A trail
+  80 to 150 m wide grows slowly until 200 s [S17, from F95], and is about 150 m wide at the end of the vortex phase
+  (5 min) [U16].
+- **Verdict:** needs correcting for airliners. 30 m fits a business jet. For an airliner, use about b0 + one plume
+  width: 50 to 60 m in the first minute, two lines b0 apart.
+
+### 3. Spreading
+
+- **Claim:** 0.3 to 2.3 m/s horizontally, after Freudenthaler et al. 1995, driven by vertical wind shear.
+- **Finding:** the abstract of [F95] gives width growth of 18 to 140 m/min (0.3 to 2.3 m/s) and cross-section growth
+  of 3500 to 25000 m²/min, for ages of 1 to 60 min. [S17], with the data in hand, reads the same paper as a **mean
+  vertical spreading of 0.3 m/s and a mean horizontal of 2.3 m/s**, areal growth 60 to 420 m²/s, "mostly driven by
+  shear". Spreading follows Ẇ ≈ H s: depth times the shear normal to the trail, for example 400 m at 0.005 1/s gives
+  about 2 m/s, 1 km every 8 min [U16]. After about 2 min, shear and ambient turbulence take over from the vortices
+  [SG99]. Older trails spread slower: 0.75 m/s from 2.25 to 3.75 h (6 km to 10 km wide) [S17, after Duda et al. 2004];
+  the shutdown trails spread at 7 to 8 km/h (about 2 m/s) and peaked after 2 to 4 h at 14.5 ± 9 km [S17].
+- **Widths:** 10 min: about 0.3 to 1.5 km (from 150 m at 5 min plus the rates above, derived). 1 h: 1.35 km in the
+  first lidar case, up to about 4 km in the lidar set [S17]. Several hours: 5 to 15 km (8 km mean in ACTA, 5 to 10 km
+  at about 4 h in SUCCESS) [S17].
+- **Verdict:** holds as a range; the attribution is ambiguous. Model it as W(t) = W0 + H s t with s from 0.001 to
+  0.01 1/s, not as a fixed rate.
+
+### 4. Crow instability
+
+- **Claim:** wavelength about 8.6 b0, b0 = π/4 span, about 400 m for 60 m; rings after 1 to 3 min; puffs then stay.
+- **Finding:** λ = 8.6 b0 after Crow 1970, about 400 m for the 58.8 m span [A26]; one DTIC report quotes 8.5 b0
+  (search snippet only). b0 = π/4 b [U16]. The vortex timescale is t0 = 2π b0²/Γ0: 13 s for a CRJ, 19 s for an A320,
+  about 24 to 30 s for wide bodies [U16, A26]. In [A26] the Crow mode emerges at about 5 t0 and the vortices are gone
+  by about 7 t0 (moderate stratification) or 4 t0 (strong), that is 2 to 3 min for a wide body. The vortex phase lasts
+  "up to 2-4 min" (Unterstrasser and Sölch 2010, abstract). How long the puffs stay visible afterwards: no source found.
+- **Verdict:** holds. Linking at 1.5 to 3 min (shorter for small aircraft and strong stratification). Puff lifetime
+  **not verified**.
+
+### 5. Lifetimes and lengths
+
+- **Claim:** short-lived ones seconds to minutes and 1 to 2 km; persistent ones hours and 100 km and more; ice
+  supersaturated regions about 150 km across (Gierens and Spichtinger 2000).
+- **Finding:** short-lived (ice subsaturated): 0.1 to 10 min, 10 to 100 m wide, 0.1 to 10 km long. Persistent: 10 min to
+  10 h, 0.1 to 10 km wide [K18, Table 1]. ACTA: mean 1 h (max 17 h) seen, mean length 130 km (max over 400 km)
+  [S17]. Shutdown trails: mean length 205 ± 121 km, one followed for 11.5 h [S17]. [GS00] gives 150 km (standard
+  deviation 250 km) as the **mean path length an aircraft flies inside** a supersaturated region, and argues the true
+  regions may be much smaller on average, because long paths are oversampled.
+- **Verdict:** lifetimes and lengths hold. The 150 km needs correcting: it is a path length, not a region size.
+
+### 6. Speed across the sky
+
+- **Claim:** 230 to 250 m/s, 1.25 °/s overhead at 11 km.
+- **Finding:** cruise true airspeed about 230 m/s [U16]; a B747 at 225 m/s [S17]. 240/11000 rad/s = 1.25 °/s. Speed
+  over ground adds the wind at cruise, which reaches several tens of m/s in a jet stream (common knowledge, no source
+  read). The rate overhead depends on height above the observer, not above sea level.
+- **Verdict:** holds.
+
+### 7. Vertical extent, crystal sizes, optical depth
+
+- **Claim:** fall streaks a few hundred meters; optical depth 0.1 to 0.5 young, 0.1 to 0.3 for contrail cirrus;
+  vortex descent of 100 to 300 m.
+- **Finding:** the vortex pair "descends some 100 m below the flight level" [K18]; behind a B747, 2.5 m/s, 125 m deep
+  after 50 s [S17]. After 5 min the depth is 100 to 600 m [U16]; persistent ones are 100 to 1000 m deep [K18], one 1 h
+  old trail 250 m [S17]. Crystals over 30 µm settle at over 100 m/h [K18]. Sizes: 0.35 to 1.5 µm in the first seconds
+  [S17]; effective radius about 3 to 10 µm in the first hour; 15 to 40 µm (30 µm typical) after hours [S17]; satellite
+  effective diameter 36 µm [K18]. Optical depth: lidar 0.19 to 0.34, "mostly optically thin (OD < 0.3)", satellite mean
+  0.22 [K18]; 0.15 (0.1 to 0.4) at 1 h, 0.23 ± 0.14 for the shutdown trails, 0.34 mean and 2 max in ACTA [S17]. No
+  source separated young (minutes) from old optical depths.
+- **Verdict:** depth and descent hold. Optical depth holds as 0.1 to 0.4 typical, a tail to about 1; the split into
+  "young" and "contrail cirrus" ranges is **not verified**.
+
+### 8. What the list misses
+
+- **Gap behind the engines:** behind a small twin jet at threshold conditions, the trail became visible 25 to 35 m
+  behind the engines [S17]. Colder air shortens it. Visible ice "needs to form within a wingspan" [K18]. The code's
+  50 m is fine.
+- **Primary and secondary wake:** the secondary wake is a curtain left between flight level and the sinking vortices.
+  In drier supersaturated air it is often the only part that survives, as the sinking primary warms and sublimates
+  [SG99, abstract; U16]. A persistent trail may therefore sit at flight level while the vortex part vanishes.
+- **Engine count:** four-engine and twin trails evolve differently: three scenarios against two [SG99, Sussmann 2001,
+  abstracts only]. The engines' spanwise place changes the early plume but hardly the trail after 5 min [A26].
+- **Iridescence:** needs a narrow size distribution and appears within about 30° of the Sun; it is typical of
+  aerodynamic (wing) contrails [G11, abstract only].
+- **Distrails:** aircraft through supercooled altocumulus seed holes and canals [H10, abstract only].
+- **Sunset (derived, no source):** a trail at 11 km stays sunlit until the Sun is about 3.4° below the observer's
+  horizon (dip angle √(2h/R)), so it glows orange to red after ground sunset.
+
+### Corrected numbers for a renderer
+
+| Quantity | Value | Unit | Source |
+|---|---|---|---|
+| Flight level | 10 to 12 (default 11) | km | K18, S17 |
+| Formation threshold | colder than -40 near ice saturation, about -50 in dry air at 240 hPa | °C | K18, S17, S96 |
+| Persistence | ice supersaturated air (RHi > 100 %) only | | K18 |
+| Supersaturated layer depth | 300 to 1300 | m | K18 |
+| Vortex spacing b0 | π/4 times span: 27 (A320) to 47 (B747, B777) | m | U16, A26 |
+| Width in the first minute | about b0 + 10: 40 to 60 for airliners, 30 for business jets | m | S17 |
+| Two lines | 12 m wide each, b0 apart, merging by about 2 min | m | S17 |
+| Gap behind the engines | 25 to 50 | m | S17, K18 |
+| Vortex descent | 100 to 300 | m | K18, S17 |
+| Width after the vortex phase (5 min) | about 150 | m | U16 |
+| Depth after 5 min | 100 to 600 (400 typical) | m | U16 |
+| Spreading | H s with s = 0.001 to 0.01 1/s; 0.3 to 2.3 in the first hour, 0.75 to 2 later | m/s | F95, U16, S17 |
+| Width at 1 h | 1 to 4 | km | S17 |
+| Width after hours | 5 to 15 | km | S17 |
+| Crow wavelength | 8.6 b0, about 400 for a wide body, 230 for an A320 | m | A26, C70 |
+| Crow linking | 5 to 7 t0, t0 = 13 to 30 s: 1 to 3.5 | min | A26, U16 |
+| Short-lived trail | 0.1 to 10 min, 0.1 to 10 km long | | K18 |
+| Persistent trail | 10 min to 10 h (17 h max), 100 to 200 km long typical, over 400 max | | K18, S17 |
+| Speed | 225 to 250 true airspeed, plus wind | m/s | U16, S17 |
+| Crystal effective radius | 1 (seconds), 3 to 10 (first hour), 15 to 40 (hours) | µm | S17 |
+| Optical depth, persistent | 0.1 to 0.4, mean about 0.2 to 0.3, rarely to 1 | | K18, S17 |
+| Iridescence | within about 30° of the Sun, young or aerodynamic trails | ° | G11 |
+
+**Claims that did not hold:** the 30 m initial width (a business jet's, an airliner's is 50 to 60 m), 150 km as the size
+of supersaturated regions (it is a mean path length through them), the attribution of 0.3 to 2.3 m/s as a horizontal
+range (the abstract gives it as the range of width growth, [S17] as the mean vertical and mean horizontal rates).
+**Not verified:** how long Crow puffs stay visible, and a young against aged split of optical depth.

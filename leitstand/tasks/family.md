@@ -65,6 +65,12 @@ decided once, written into `API.md` (co-005), and then applied by the task named
       own (stars drawn, march steps). Today: gewoelk alone has `memoryBytes`, sternenheer an `inspect` of its own,
       four packages take a caller's `timestampWrites`, dunstkreis none. No shared package: each declares the same
       structural type, the timing helper lives in `reisszeug` and is inlined. The entry point sums the reports.
+      Daniel, 2026-11-28: yes to one report, wanted as something like a performance benchmark. The pass owns its
+      time queries. Timing is off by default and never touches a shader. A device made with "timestamp-query"
+      already runs differently on some machines, so no device asks for the feature unless it benchmarks (site-031).
+      One helper measures time and resources and shapes the report, as he built in an earlier project of his:
+      in `reisszeug`, inlined. Open: whether the runner that repeats frames and takes medians ships in the
+      packages or stays on the site (Q-07).
 
 ## npm
 
