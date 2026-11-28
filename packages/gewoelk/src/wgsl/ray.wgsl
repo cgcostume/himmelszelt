@@ -1,0 +1,169 @@
+// What the passes share along a pixel's ray: its direction, layers of cloud to composite front to back, the air in
+// front of a point, the ground beneath it and its shade. Requires `params.wgsl`, and dunstkreis' `camera.wgsl` and
+// `aerial.wgsl`, and of the pass `gwParams`, `gwAerialLuminance`, `gwAerialTransmittance`, `gwClampSampler`,
+// `gwVolumeSampler`, `gwLight` and `gwDeck`.
+
+// The ray through a point of the target, in pixels from its top left corner, on dunstkreis' camera.
+fn gwPixelRay(position: vec2f, size: vec2u) -> vec3f {
+    let uv = position / vec2f(size);
+    let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
+    return dkProjectRay(gwParams.inverseViewProjection, ndc, clamp(gwParams.projectionDistance, 0.0, 1.0));
+}
+
+// The sun's elevation above the local horizon where `up` points up, in radians.
+fn gwElevation(sun: vec3f, up: vec3f) -> f32 {
+    return asin(clamp(dot(sun, up), -1.0, 1.0));
+}
+
+// Light scattered along a ray and what passes through: premultiplied, to composite front to back.
+struct GwLayer {
+    luminance: vec3f,
+    transmittance: f32,
+}
+
+fn gwOver(front: GwLayer, behind: GwLayer) -> GwLayer {
+    return GwLayer(front.luminance + front.transmittance * behind.luminance, front.transmittance * behind.transmittance);
+}
+
+// The air between the observer and a point: what passes of the point's light, per channel, and what light the air
+// adds in front of it, in cd/m².
+struct GwAir {
+    transmittance: vec3f,
+    luminance: vec3f,
+}
+
+// The air in front of a point `distance` km along the ray through `uv`, in [0, 1] from the target's top left. From
+// dunstkreis' aerial perspective volume where one is bound, by its own lookup; else the point fades into `sky` by
+// `fade`, 1/e of its light left there.
+fn gwAirAt(uv: vec2f, distance: f32, sky: vec3f) -> GwAir {
+    if (gwParams.cloudscape.aerial > 0.0) {
+        let air = dkAerialPerspective(gwAerialLuminance, gwAerialTransmittance, gwClampSampler, uv, distance);
+        return GwAir(air.transmittance, air.luminance);
+    }
+    let f = exp(-distance / max(gwParams.fade, 1e-3));
+    return GwAir(vec3f(f), sky * (1.0 - f));
+}
+
+// The air in front of a point `distance` km along the ray from the observer at `o` towards `v`, with the deck's shadow on
+// it: under the cloudscape the air is lit by what the deck lets through of the sun on average, not by the sun, or the
+// sun's glare would shine in front of an overcast sky. The stretch under the deck runs from an observer below its top
+// to where the ray leaves it, or the clearing has thinned it away, or the point; its light, as the volume has it up to
+// there, loses the share the deck holds back. The sky beside a cloud takes the same, so both stay one sky.
+fn gwAirUnderDeck(uv: vec2f, o: vec3f, v: vec3f, distance: f32, sky: vec3f) -> GwAir {
+    let air = gwAirAt(uv, distance, sky);
+    let volume = gwParams.cloudscape;
+    if (volume.enabled == 0u || volume.aerial <= 0.0) {
+        return air;
+    }
+    let top = volume.base + volume.height;
+    let lost = (1.0 - gwDeck[0]) * (1.0 - smoothstep(volume.base, top, gwParams.observerAltitude));
+    if (lost <= 0.0) {
+        return air;
+    }
+    var under = min(distance, gwSphere(o, v, gwParams.planetRadius + top).far);
+    if (volume.clearing > 0.0) {
+        let halfway = 0.5 * (min(volume.clearingFrom, volume.clearing) + volume.clearing);
+        under = min(under, (halfway + length(gwParams.clearingCenter)) / max(length(v.xy), 1e-3));
+    }
+    let shaded = gwAirAt(uv, under, sky).luminance;
+    return GwAir(air.transmittance, max(air.luminance - lost * shaded, vec3f(0.0)));
+}
+
+// Seen through `air`: the layer's own light dimmed by it, and the air's added where the layer covers what lies behind,
+// which brings the air's own light along with it.
+fn gwFaded(layer: GwLayer, air: GwAir) -> GwLayer {
+    return GwLayer(layer.luminance * air.transmittance + air.luminance * (1.0 - layer.transmittance), layer.transmittance);
+}
+
+// The air's light along the ray `v` from `o`, what far clouds fade into without an aerial perspective volume: the sky
+// behind the pixel where there is one, held below a few times the horizon's so the sun's disc and its glare do not
+// shine through a distant cloud; the horizon's else. Towards the horizon it turns into the horizon's, and stays that
+// for a ray into the ground, whose pixel holds the ground and not the air in front of it: else the horizon's line
+// shows through every far cloud that crosses it.
+fn gwAirLight(o: vec3f, v: vec3f, behind: vec3f, hasBehind: bool) -> vec3f {
+    let horizon = gwParams.horizonLuminance;
+    if (!hasBehind) {
+        return horizon;
+    }
+    let weights = vec3f(0.2126, 0.7152, 0.0722);
+    let cap = max(4.0 * dot(horizon, weights), 1e-3);
+    let capped = behind * min(1.0, cap / max(dot(behind, weights), 1e-6));
+    // The sine of the ray's height over the horizon as the observer sees it, dipped by their own height: 3° to the sky's.
+    let up = o / length(o);
+    let dip = sqrt(max(1.0 - pow(gwParams.planetRadius / length(o), 2.0), 0.0));
+    return mix(horizon, capped, smoothstep(0.0, 0.05, dot(v, up) + dip));
+}
+
+// Where a point stands over the ground, east and north in km along the planet's surface from below the observer,
+// not across the tangent plane: the maps bend around the planet with the shells, and never fold back from orbit.
+fn gwGround(p: vec3f) -> vec2f {
+    let across = length(p.xy);
+    return p.xy / max(across, 1e-6) * (gwParams.planetRadius * atan2(across, p.z));
+}
+
+// What is left of the cloudscape over the point `ground`, km from the observer, towards the clearing's edge.
+fn gwClearingOver(ground: vec2f) -> f32 {
+    let clearing = gwParams.cloudscape.clearing;
+    if (clearing <= 0.0) {
+        return 1.0;
+    }
+    let start = min(gwParams.cloudscape.clearingFrom, 0.99 * clearing);
+    return 1.0 - smoothstep(start, clearing, length(ground - gwParams.clearingCenter));
+}
+
+// A point in the cloudscape: over which point of the ground, east and north of the observer along the surface, and
+// how high above the base, each in km. Taken once per point, as the arc tangent it costs is read many times.
+struct GwPoint {
+    ground: vec2f,
+    height: f32,
+}
+
+fn gwPointAt(p: vec3f) -> GwPoint {
+    return GwPoint(gwGround(p), length(p) - gwParams.planetRadius - gwParams.cloudscape.base);
+}
+
+// A point in the cloudscape's unit cube: east and north wrapped by the extent, the height over the slab's.
+fn gwVolumeCoordinate(x: GwPoint) -> vec3f {
+    let volume = gwParams.cloudscape;
+    return vec3f(fract((x.ground - volume.drift) / volume.extent), x.height / volume.height);
+}
+
+// The sun's share of the light on the ground where `up` points up, by illuminance; the rest is the sky's.
+fn gwSunShare(up: vec3f, sun: vec3f) -> f32 {
+    let weights = vec3f(0.2126, 0.7152, 0.0722);
+    let fromSun = dot(gwParams.sunIlluminance, weights) * max(dot(sun, up), 0.0);
+    return fromSun / max(fromSun + dot(gwParams.skyIrradiance, weights), 1e-6);
+}
+
+// How much of its light the ground keeps under the cloudscape on average, the sun's and the sky's, 1 without one.
+fn gwGroundShade(sun: vec3f) -> f32 {
+    if (gwParams.cloudscape.enabled == 0u) {
+        return 1.0;
+    }
+    let share = gwSunShare(vec3f(0.0, 0.0, 1.0), sun);
+    return share * gwDeck[0] + (1.0 - share) * gwDeck[1];
+}
+
+// How much of its light the ground keeps at `g`, on the ground: the sun's through the clouds towards it, from the light
+// grid where its ray enters the base, the sky's as on average, and all of it where the clearing has left no clouds
+// above: else the deck's average shade reaches on to the horizon, and from high up its edge at the terminator, where
+// the sun's share drops, shows as a sharp line across the ground.
+fn gwGroundShadow(g: vec3f, sun: vec3f) -> f32 {
+    let volume = gwParams.cloudscape;
+    if (volume.enabled == 0u) {
+        return 1.0;
+    }
+    let up = normalize(g);
+    var through = 1.0;
+    if (dot(sun, up) > 0.0) {
+        let b = g + sun * gwSphere(g, sun, gwParams.planetRadius + volume.base).far;
+        let x = gwPointAt(b);
+        let q = gwVolumeCoordinate(x);
+        let span = volume.lightElevations;
+        let slice = clamp((gwElevation(sun, b / length(b)) - span.x) / max(span.y - span.x, 1e-6), 0.0, 1.0) * 3.0;
+        let summed = dot(textureSampleLevel(gwLight, gwVolumeSampler, vec3f(q.xy, 0.0), 0.0), max(1.0 - abs(slice - vec4f(0.0, 1.0, 2.0, 3.0)), vec4f(0.0)));
+        through = gwDiffused(volume.extinction * summed * gwClearingOver(x.ground), volume.forwardG);
+    }
+    let share = gwSunShare(up, sun);
+    return mix(1.0, share * through + (1.0 - share) * gwDeck[1], gwClearingOver(gwGround(g)));
+}

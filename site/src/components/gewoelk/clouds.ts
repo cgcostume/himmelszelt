@@ -436,8 +436,7 @@ export function cloudsFigure(root: HTMLElement) {
                 detailShiftKm: lab?.clock.detailShiftKm ?? 0,
                 multiScatter: pressed("light.multi") ? DEFAULT_CLOUDSCAPE.multiScatter : 0,
             },
-            // The high cloud is the layered model's sheet, of the chosen kind; the voxel model's own sheets are off.
-            sheets: [],
+            // The high cloud is the layered model's sheet, of the chosen kind.
             high: pressed("sheet.enabled")
                 ? {
                       ...DEFAULT_HIGH_SHEET,
@@ -594,7 +593,6 @@ export function cloudsFigure(root: HTMLElement) {
                 texture: clouds.pass.high?.map ?? mapTexture,
                 kind: clouds.pass.high ? "2d" : "array",
                 mode: SHOW.red,
-                ...took("sheets"),
             },
             ...(clouds.pass.deep && front
                 ? [

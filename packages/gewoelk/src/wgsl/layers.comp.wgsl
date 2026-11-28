@@ -108,7 +108,7 @@ fn gwLayerSunAt(row: u32, elevation: f32) -> vec3f {
 }
 
 // The sun's illuminance at `altitude` km where it stands `elevation` radians above the local horizon: between the
-// table's rows, which stand at the cloudscape's base and top and at each sheet's altitude, the nearest beyond them.
+// table's rows, which stand at the cloudscape's base and top and at the high sheet's altitude, the nearest beyond them.
 fn gwLayerSunlight(altitude: f32, elevation: f32) -> vec3f {
     let base = gwParams.cloudscape.base;
     let top = base + gwParams.cloudscape.height;
@@ -116,27 +116,15 @@ fn gwLayerSunlight(altitude: f32, elevation: f32) -> vec3f {
         let h = clamp((altitude - base) / max(top - base, 1e-3), 0.0, 1.0);
         return mix(gwLayerSunAt(0u, elevation), gwLayerSunAt(1u, elevation), h);
     }
-    // The rows under and over this altitude, each with where it stands.
-    var under = 1u;
-    var underAt = top;
-    var over = 0u;
-    var overAt = 1e9;
-    for (var s = 0u; s < min(gwParams.sheets, 2u); s = s + 1u) {
-        let at = gwParams.sheet[s].altitude;
-        if (at <= altitude && at > underAt) {
-            under = 2u + s;
-            underAt = at;
-        }
-        if (at > altitude && at < overAt) {
-            over = 2u + s;
-            overAt = at;
-        }
+    // Above the top: the top's row, towards the high sheet's on the way up to it, and the high sheet's beyond.
+    let at = gwParams.layersHigh;
+    if (at <= top) {
+        return gwLayerSunAt(1u, elevation);
     }
-    let low = gwLayerSunAt(under, elevation);
-    if (over == 0u) {
-        return low;
+    if (at <= altitude) {
+        return gwLayerSunAt(2u, elevation);
     }
-    return mix(low, gwLayerSunAt(over, elevation), (altitude - underAt) / max(overAt - underAt, 1e-3));
+    return mix(gwLayerSunAt(1u, elevation), gwLayerSunAt(2u, elevation), (altitude - top) / max(at - top, 1e-3));
 }
 
 // An anvil's density at the height `h`, a share of its layer's depth, over the skirt `s`: a wedge that thins towards

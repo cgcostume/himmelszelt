@@ -204,7 +204,6 @@ export async function voxelFigure(root: HTMLElement) {
                     timeS: lab.clock,
                     horizonFadeKm: PATCH_AIR * radiusKm,
                     planetRadiusKm: table.luts.model.planet.groundRadiusKm,
-                    sheets: [],
                     cloudscape: {
                         ...DEFAULT_CLOUDSCAPE,
                         ...held,

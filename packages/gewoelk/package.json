@@ -1,7 +1,7 @@
 {
     "name": "@himmelszelt/gewoelk",
     "version": "0.1.0",
-    "description": "Clouds on WebGPU after Nubis3: a voxel cloudscape built on the GPU from a cloud map, marched by its distance field and lit per voxel, and sheets of high cloud.",
+    "description": "Clouds on WebGPU after Nubis3: a voxel cloudscape built on the GPU from a cloud map, marched by its distance field and lit per voxel, under a baked sheet of high cloud.",
     "type": "module",
     "license": "MIT",
     "sideEffects": false,

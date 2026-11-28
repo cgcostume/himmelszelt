@@ -10,7 +10,6 @@ import {
     cloudscapeData,
     DEFAULT_CLOUD_PARAMS,
     evolutionAt,
-    MAX_SHEETS,
     MODEL_SIZE,
     modelData,
     PARAMS_SIZE,
@@ -150,9 +149,9 @@ export interface EncodeOptions {
 export interface CloudPass {
     /** The clouds as last rendered, premultiplied luminance in cd/m² and transmittance, rgba16float, at the scaled size. */
     readonly cloudsTexture: GPUTexture | null;
-    /** The cloud maps, one layer per cloud layer, the cloudscape's first, and the cloudscape's voxel grids: Nubis3's
-     *  modeling data, its summed light towards the sun at four elevations, and towards the sky and the ground. For
-     *  inspection; nothing in a render path needs them. */
+    /** The cloudscape's cloud map, an array of one layer, and its voxel grids: Nubis3's modeling data, its summed light
+     *  towards the sun at four elevations, and towards the sky and the ground. For inspection; nothing in a render
+     *  path needs them. */
     readonly mapTexture: GPUTexture;
     readonly modelingTexture: GPUTexture;
     readonly lightTexture: GPUTexture;
@@ -215,10 +214,9 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
 
     // Copyable too, so the maps and grids can be read back for inspection.
     const usage = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC;
-    const layers = 1 + MAX_SHEETS;
     const map = device.createTexture({
         label: "gewoelk:cloudMap",
-        size: [mapSize, mapSize, layers],
+        size: [mapSize, mapSize, 1],
         format: "rgba16float",
         usage,
     });
@@ -308,7 +306,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
     });
     device.queue.writeBuffer(deck, 0, new Float32Array([1, 1, 1, 1]));
-    const models = Array.from({ length: layers }, (_, i) => uniform(`gewoelk:model${i}`, MODEL_SIZE));
+    const model = uniform("gewoelk:model", MODEL_SIZE);
     // The flood's jumps, halving down to 1 from what reaches a quarter of the grid across, beyond the stored distance's
     // range, and its whole height.
     const jumps: number[] = [];
@@ -360,7 +358,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 wgsl.params,
                 wgsl.camera,
                 wgsl.aerial,
-                wgsl.sheet,
+                wgsl.ray,
                 wgsl.layerread,
                 wgsl.cloudOutput("rgba16float"),
                 wgsl.clouds,
@@ -376,11 +374,10 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         pipeline(
             "compose",
             module("gewoelk:compose", [
-                wgsl.noise,
                 wgsl.params,
                 wgsl.camera,
                 wgsl.aerial,
-                wgsl.sheet,
+                wgsl.ray,
                 wgsl.corona,
                 wgsl.whitebalance,
                 wgsl.tonemap,
@@ -432,11 +429,6 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
           })()
         : null;
     const mapArray = map.createView({ dimension: "2d-array" });
-    const cloudMapGroup = (model: GPUBuffer, view: GPUTextureView) =>
-        bindGroup(cloudMapPipeline, [
-            { binding: 0, resource: { buffer: model } },
-            { binding: 1, resource: view },
-        ]);
     const floodInitBindGroup = bindGroup(floodInitPipeline, [
         { binding: 4, resource: flood[0].createView() },
         { binding: 9, resource: shape.createView() },
@@ -451,7 +443,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
             { binding: 2, resource: volumeSampler },
         ];
         return {
-            cloudMap: cloudMapGroup(from.model, to.mapView),
+            cloudMap: bindGroup(cloudMapPipeline, modelEntries.slice(0, 2)),
             shape: bindGroup(shapePipeline, [
                 ...modelEntries,
                 { binding: 6, resource: { buffer: from.cloudscape } },
@@ -499,11 +491,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         };
     };
     // Without keyframes a build writes the volumes the march reads, from the frame's own uniforms.
-    const live = buildGroups(
-        { mapView: mapArray, modeling, light, ambient, deck },
-        { params, cloudscape, model: models[0] as GPUBuffer },
-    );
-    const cloudMapBindGroups = models.map((model, i) => (i === 0 ? live.cloudMap : cloudMapGroup(model, mapArray)));
+    const live = buildGroups({ mapView: mapArray, modeling, light, ambient, deck }, { params, cloudscape, model });
     const detailBindGroup = bindGroup(detailPipeline, [{ binding: 0, resource: detail.createView() }]);
 
     // With keyframes: three sets of the cloudscape's map and volumes, the two the march's are blended from and the one
@@ -653,9 +641,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 { binding: 1, resource: cloudsView as GPUTextureView },
                 { binding: 2, resource: cloudsSampler },
                 { binding: 3, resource: behind.createView() },
-                { binding: 4, resource: mapArray },
                 { binding: 5, resource: volumeSampler },
-                { binding: 6, resource: { buffer: sunlight } },
                 { binding: 7, resource: luminance },
                 { binding: 8, resource: transmittance },
                 { binding: 9, resource: clampSampler },
@@ -686,7 +672,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
 
     let current: CloudParams = { ...DEFAULT_CLOUD_PARAMS };
     let frame = 0;
-    const mapKeys = Array.from({ length: layers }, () => "");
+    let mapKey = "";
     let volumeKey = "";
     let lightKey = "";
     let deckKey = "";
@@ -926,7 +912,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
             // The rows go with their table: a new table without them is for the current rows.
             if ("sunlight" in next && !("sunlightRows" in next)) current.sunlightRows = null;
             frame += 1;
-            const { sheets, timeS } = current;
+            const { timeS } = current;
             const c = sizedCloudscape(current.cloudscape);
             device.queue.writeBuffer(params, 0, paramsData(current, frame));
             const { fromRad, toRad } = sunlightRows(current)[0] as SunlightRow;
@@ -1018,42 +1004,21 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 keyframes.blend(1, frameEncoder ? { encoder: frameEncoder } : {});
             }
 
-            // Which maps changed shape: the cloudscape's first, then the sheets'.
+            // Whether the cloudscape's map changed shape; the billows only shape the voxels, so the model is rewritten
+            // either way, the map remade only with its key.
             const growth = cloudscapeGrowth(c);
-            const shapes = [
-                { model: c, evolution: evolutionAt(c.evolution, timeS, c.evolutionOffset), offset: c.offset, growth },
-                ...sheets.slice(0, MAX_SHEETS).map((s) => ({
-                    model: s,
-                    evolution: evolutionAt(s.evolution, timeS, s.evolutionOffset),
-                    offset: 0,
-                    growth: undefined,
-                })),
-            ];
-            const changed: number[] = [];
-            shapes.forEach(({ model, evolution, offset, growth }, layer) => {
-                if (keyframes && layer === 0) return;
-                const key = mapKeyOf(model, evolution, growth?.towers);
-                if (key === mapKeys[layer]) return;
-                mapKeys[layer] = key;
-                changed.push(layer);
-                const data = modelData(layer, model, evolution, offset, growth);
-                device.queue.writeBuffer(models[layer] as GPUBuffer, 0, data);
-            });
-            // The billows only shape the voxels: a change rewrites the cloudscape's model without remaking its map.
-            if (!keyframes && !changed.includes(0))
-                device.queue.writeBuffer(
-                    models[0] as GPUBuffer,
-                    0,
-                    modelData(0, c, evolutionAt(c.evolution, timeS, c.evolutionOffset), c.offset, growth),
-                );
+            const evolution = evolutionAt(c.evolution, timeS, c.evolutionOffset);
+            const key = mapKeyOf(c, evolution, growth.towers);
+            const remap = !keyframes && key !== mapKey;
+            if (remap) mapKey = key;
+            if (!keyframes) device.queue.writeBuffer(model, 0, modelData(0, c, evolution, c.offset, growth));
             const keys = cloudscapeKeys(c, current);
             const rebuilt = c.enabled && !keyframes;
             const rebuildVolume = rebuilt && keys.volume !== volumeKey;
             const rebuildLight = rebuilt && keys.light !== lightKey;
             const rebuildDeck = rebuilt && keys.deck !== deckKey;
             const rebuildAmbient = rebuilt && keys.ambient !== ambientKey;
-            if (changed.length === 0 && !rebuildVolume && !rebuildLight && !rebuildDeck && !rebuildAmbient)
-                return false;
+            if (!remap && !rebuildVolume && !rebuildLight && !rebuildDeck && !rebuildAmbient) return false;
             if (rebuilt)
                 [deckKey, ambientKey, volumeKey, lightKey] = [keys.deck, keys.ambient, keys.volume, keys.light];
 
@@ -1062,7 +1027,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 label: "gewoelk:update",
                 ...(timestampWrites ? { timestampWrites } : {}),
             });
-            for (const layer of changed) runCloudMap(pass, cloudMapBindGroups[layer] as GPUBindGroup);
+            if (remap) runCloudMap(pass, live.cloudMap);
             if (rebuildVolume) {
                 sweep(pass, shapePipeline, live.shape);
                 sweep(pass, floodInitPipeline, floodInitBindGroup);
@@ -1146,7 +1111,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
             noDepth.destroy();
             noLayered.destroy();
             deepLayer?.destroy();
-            for (const buffer of [params, cloudscape, sunlight, coverage, ...models, ...jumpBuffers, deck])
+            for (const buffer of [params, cloudscape, sunlight, coverage, model, ...jumpBuffers, deck])
                 buffer.destroy();
             for (const f of frames)
                 for (const owned of [f.map, f.modeling, f.light, f.ambient, f.deck]) owned.destroy();

@@ -22,7 +22,7 @@ test("the voxel pass takes the layered model's deep layer, and is as before with
     ) => {
         const encoder = device.createCommandEncoder();
         const enabled = { ...DEFAULT_CLOUD_PARAMS.cloudscape, enabled: cloudscape };
-        pass.update({ ...DEFAULT_CLOUD_PARAMS, sheets: [], cloudscape: enabled, deep: deep as never }, encoder);
+        pass.update({ ...DEFAULT_CLOUD_PARAMS, cloudscape: enabled, deep: deep as never }, encoder);
         pass.encode(encoder, target);
         device.queue.submit([encoder.finish()]);
         return (await readTexture(device, target)).data;

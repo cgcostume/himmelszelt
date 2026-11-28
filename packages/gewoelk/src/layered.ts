@@ -13,7 +13,6 @@ import {
     type CloudParams,
     DEFAULT_CLOUD_PARAMS,
     DEFAULT_CLOUDSCAPE,
-    DEFAULT_SHEET,
     PARAMS_SIZE,
     paramsData,
     SUNLIGHT_ENTRIES,
@@ -75,7 +74,7 @@ export interface LayeredCloudPassOptions {
  * the light and the camera as the voxel model takes them.
  */
 export interface LayeredCloudParams
-    extends Partial<Omit<CloudParams, "cloudscape" | "sheets">>,
+    extends Partial<Omit<CloudParams, "cloudscape">>,
         SkyDials,
         Partial<Omit<LayeredParams, "sky" | "timeS">> {
     weather?: WeatherName | Sky | LayeredSky;
@@ -235,7 +234,7 @@ export async function createLayeredCloudPass(
             const marched = [sky.low, sky.deep, sky.middle].filter((layer) => layer.coverage > NONE);
             there.layers = marched.length > 0;
             there.high = sky.high.coverage > NONE || (rest.contrails?.length ?? 0) > 0;
-            // The sunlight table's rows stand at a cloudscape's base and top and at a sheet's altitude: those of the layers.
+            // The sunlight table's rows stand at a cloudscape's base and top and at the high sheet's altitude: the layers'.
             const base = Math.min(...marched.map((layer) => layer.baseKm), sky.low.baseKm);
             const top = Math.max(
                 ...marched.map((layer) => layer.baseKm + layer.depthKm),
@@ -252,7 +251,7 @@ export async function createLayeredCloudPass(
                     towerScale: 1,
                     size: 1,
                 },
-                sheets: [{ ...DEFAULT_SHEET, enabled: false, altitudeKm: sky.high.altitudeKm }],
+                high: sky.high,
             };
             if (sunlightAt) {
                 const rows = sunlightRows(light);
@@ -262,7 +261,7 @@ export async function createLayeredCloudPass(
                 );
                 Object.assign(light, { sunlight: table, sunlightRows: rows });
             }
-            device.queue.writeBuffer(params, 0, paramsData(light, frame));
+            device.queue.writeBuffer(params, 0, paramsData(light, frame, sky.high.altitudeKm));
             device.queue.writeBuffer(sunlight, 0, sunlightData(light));
             device.queue.writeBuffer(
                 placed,

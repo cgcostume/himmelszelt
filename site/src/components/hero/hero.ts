@@ -448,7 +448,6 @@ export async function heroFigure(root: HTMLElement) {
                         ev100: UNIT_EV100,
                         timeS,
                         planetRadiusKm: model.planet.groundRadiusKm,
-                        sheets: [],
                         cloudscape: {
                             ...cloudscape,
                             wind: [wind[0], wind[1]],

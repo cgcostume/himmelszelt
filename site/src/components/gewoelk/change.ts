@@ -10,7 +10,7 @@ const RING = 64;
 const STRETCH = 768;
 
 type Batch = { id: number; step: number; slot: number };
-type Frame = { seq: number; march: boolean; rebuild: boolean; sheets: boolean; blend: boolean; batches: Batch[] };
+type Frame = { seq: number; march: boolean; rebuild: boolean; blend: boolean; batches: Batch[] };
 type Build = { id: number; frames: number; seq: number; steps: { label: string; ms: number | null }[]; done: boolean };
 
 /** What a texture of the cloudscape is built by: the steps of a keyframe whose times add up to its own. */
@@ -67,8 +67,8 @@ export function changeLab(
     let seq = 0;
     let read = 0;
     let busy = false;
-    let frame: Frame = { seq: 0, march: false, rebuild: false, sheets: false, blend: false, batches: [] };
-    const cost = { march: Number.NaN, rebuild: Number.NaN, blend: Number.NaN, sheets: Number.NaN, detail: Number.NaN };
+    let frame: Frame = { seq: 0, march: false, rebuild: false, blend: false, batches: [] };
+    const cost = { march: Number.NaN, rebuild: Number.NaN, blend: Number.NaN, detail: Number.NaN };
     const builds = new Map<number, Build>();
     let building: Build | null = null;
     let lastBuild: Build | null = null;
@@ -129,7 +129,6 @@ export function changeLab(
             };
             if (f.march) cost.march = ms(SLOTS.march);
             if (f.rebuild) cost.rebuild = ms(SLOTS.rebuild);
-            if (f.sheets) cost.sheets = ms(SLOTS.rebuild);
             if (ms(SLOTS.detail) > 0) cost.detail = ms(SLOTS.detail);
             if (f.blend) cost.blend = ms(SLOTS.blend);
             for (const batch of f.batches) {
@@ -212,10 +211,10 @@ export function changeLab(
         get created() {
             return stamps(SLOTS.detail);
         },
-        /** What a texture last took to compute, in ms: a part of the cloudscape by its keyframe's steps, the sheets'
-         *  maps, or the detail noise. Unknown where the cloudscape is rebuilt at once, in a single pass. */
-        took(part: keyof typeof PARTS | "sheets" | "detail") {
-            if (part === "sheets" || part === "detail") return Number.isFinite(cost[part]) ? cost[part] : undefined;
+        /** What a texture last took to compute, in ms: a part of the cloudscape by its keyframe's steps, or the detail
+         *  noise. Unknown where the cloudscape is rebuilt at once, in a single pass. */
+        took(part: keyof typeof PARTS | "detail") {
+            if (part === "detail") return Number.isFinite(cost[part]) ? cost[part] : undefined;
             const steps = lastBuild?.steps.filter((step) => PARTS[part].test(step.label)) ?? [];
             return steps.length > 0 ? steps.reduce((sum, step) => sum + (step.ms ?? 0), 0) : undefined;
         },
@@ -243,16 +242,14 @@ export function changeLab(
                 cycled = now;
                 hooks.nextWeather();
             }
-            frame = { seq: ++seq, march: false, rebuild: false, sheets: false, blend: false, batches: [] };
+            frame = { seq: ++seq, march: false, rebuild: false, blend: false, batches: [] };
             frames[seq % RING] = frame;
         },
         /** The parameters into the pass, and its cloudscape changed: at once, or by keyframes a few steps a frame. */
         update(pass: CloudPass, params: Partial<CloudParams>, encoder: GPUCommandEncoder) {
-            // With keyframes, what the pass still rebuilds at once are the sheets' maps.
             // The first keyframe is the lab's to build as well, so its steps are timed like any other's.
             const rebuilt = pass.update(params, encoder, { ...stamps(SLOTS.rebuild), firstKeyframe: false });
             frame.rebuild = rebuilt && !pass.keyframes;
-            frame.sheets = rebuilt && Boolean(pass.keyframes);
             const keyframes = pass.keyframes;
             if (!keyframes) return;
             if (dt > 0 && !first) {

@@ -13,12 +13,11 @@ test("the voxel pass takes the layered model's sheet of high cloud, and is as be
     device.pushErrorScope("validation");
     const usage = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC;
     const target = device.createTexture({ size: [SIZE, SIZE], format: "rgba16float", usage });
-    // Looking straight up from the ground, where only the sheet is: the old sheets and the cloudscape off.
+    // Looking straight up from the ground, where only the sheet is: the cloudscape off.
     const up = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0]);
     const frame = {
         ...DEFAULT_CLOUD_PARAMS,
         inverseViewProjection: up,
-        sheets: [],
         cloudscape: { ...DEFAULT_CLOUD_PARAMS.cloudscape, enabled: false },
     };
     const render = async (pass: Awaited<ReturnType<typeof createCloudPass>>, high: object | null) => {

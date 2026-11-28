@@ -12,7 +12,7 @@ export interface HighSheetOptions {
     mapSize?: number;
     /** How fast the billows creep, in m/s, 0.5 by default: free, as the map is not baked again for it. */
     billowSpeed?: number;
-    /** The row of the sunlight table with the sun's light at the sheet's altitude, 2 by default: the first sheet's. */
+    /** The row of the sunlight table with the sun's light at the sheet's altitude, 2 by default: the high sheet's. */
     sunlightRow?: number;
 }
 
@@ -71,7 +71,7 @@ function modelData(s: HighSheet, p: LayeredParams, combStep: number): ArrayBuffe
 }
 
 /** `GwHighSheet` packed: all the sheet is read by, pixel by pixel. */
-function sheetData(s: HighSheet, p: LayeredParams, observerKm: readonly [number, number], billowSpeed: number) {
+function highSheetData(s: HighSheet, p: LayeredParams, observerKm: readonly [number, number], billowSpeed: number) {
     const f = new Float32Array(SHEET_SIZE / 4);
     const [east, north] = p.highWind;
     const speed = Math.hypot(east, north);
@@ -195,7 +195,7 @@ export async function createHighSheet(device: GPUDevice, options: HighSheetOptio
         update(p, encoder, updateOptions = {}) {
             const { observerKm = [0, 0], timestampWrites } = updateOptions;
             const s = p.sky.high;
-            device.queue.writeBuffer(sheet, 0, sheetData(s, p, observerKm, billowSpeed));
+            device.queue.writeBuffer(sheet, 0, highSheetData(s, p, observerKm, billowSpeed));
             device.queue.writeBuffer(streaks, 0, contrailsData(p.contrails ?? [], observerKm));
             // No sheet, no map: it is baked once there is one to read it.
             if (!(s.coverage > 0)) return false;

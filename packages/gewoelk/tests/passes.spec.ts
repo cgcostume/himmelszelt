@@ -34,8 +34,8 @@ const PASSES: Record<string, readonly string[]> = {
     detail: ["noise", "detail"],
     light: ["params", "light"],
     morph: ["morph"],
-    clouds: ["noise", "params", "camera", "aerial", "sheet", "layerread", "clouds"],
-    compose: ["noise", "params", "camera", "aerial", "sheet", "corona", "whitebalance", "tonemap", "compose"],
+    clouds: ["noise", "params", "camera", "aerial", "ray", "layerread", "clouds"],
+    compose: ["params", "camera", "aerial", "ray", "corona", "whitebalance", "tonemap", "compose"],
     sunlight: ["atmosphere", "common", "lut", "sampling", "sunlight"],
 };
 const OUTPUTS: Record<string, string> = { clouds: cloudOutput("rgba16float"), compose: cloudOutput("rgba8unorm") };
@@ -92,7 +92,7 @@ test("the clouds take the aerial perspective of dunstkreis' sky pass as it is", 
         observerHeightM: 5000,
         inverseViewProjection: new Float32Array([1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0]),
     };
-    const unlit = { sunIlluminance: dark, skyIrradiance: dark, groundIrradiance: dark, sheets: [] };
+    const unlit = { sunIlluminance: dark, skyIrradiance: dark, groundIrradiance: dark };
     const cloudscape = { ...DEFAULT_CLOUD_PARAMS.cloudscape, coverage: 1, baseKm: 1, heightKm: 2, towers: 0 };
     const size = 64;
     const target = device.createTexture({
@@ -163,8 +163,9 @@ test("a keyframe builds step by step, is promoted and blended without a validati
     const keyframes = pass.keyframes;
     expect(keyframes).not.toBeNull();
     if (!keyframes) return;
-    // The first update builds the first keyframe at once: nothing is stale after it.
-    expect(pass.update(DEFAULT_CLOUD_PARAMS)).toBe(true);
+    // The first update builds the first keyframe at once, by the keyframes' passes, none of its own: nothing is stale
+    // after it.
+    expect(pass.update(DEFAULT_CLOUD_PARAMS)).toBe(false);
     expect(keyframes.stale).toBe(false);
     expect(keyframes.begin()).toBe(true);
 

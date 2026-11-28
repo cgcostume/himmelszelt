@@ -68,17 +68,15 @@ crosses the horizontal, but a sweep across the sky. The sun's light itself comes
 and elevation that `sunlightRows` asks for (dunstkreis' transmittance table fills it): far clouds towards the sun stay
 lit after the near ones, reddened, and the planet's shadow climbs them at dusk.
 
-Up to two **sheets** of high cloud, cirrus and cirrostratus, are read once each where the ray crosses their sphere,
-in the compose pass at the target's full size, so their strands stay sharp at any `scale`, and clear away towards the
-cloudscape's `clearingKm` with it:
-the map's value as an optical depth, thicker at a slant. Its patches are drawn out along the wind into plumes; strands
-of ridged noise, finer and longer each octave down to hairs, sweep along a broad flow, curl into hooks and gather in
-bundles, so feathers stand apart against the sky. `ripples` breaks the sheet into the rows of cloudlets of
-cirrocumulus instead. Over both, a broad field makes the sheet denser and thinner by turns, fine turbulence breaks
-it into flocks, and a grain of four turned octaves roughens it; every layer's strength and size is in `SheetNoise`.
+High cloud is the layered model's **high sheet**, for a pass made with `high`: patches and bands of puffs, ripples,
+ribs and veil, baked into one map and read once where the ray crosses its sphere, at the target's full size, so it
+stays sharp at any `scale`. `update` takes its shape as `high`, a `HighSheet`: `DEFAULT_HIGH_SHEET` with one of the
+kinds in `CLOUD_TYPES.high` over it, `veil`, `mackerel`, `ripples`, `ribbed` or `puffsAndVeil`. `highWind`,
+`highEvolution` and `highSeed` move it, and it clears away towards the cloudscape's `clearingKm` with it.
 
-`WEATHER` holds presets of the clouds' shape, from clear to overcast, the sheet's included, and `mixWeather` blends
-two, number by number, for weather that changes.
+`WEATHER` holds presets of the clouds' shape, from clear to overcast: the cloudscape's numbers, and the layered
+model's sky, its high sheet among them. `mixWeather` blends two, the numbers number by number, for weather that
+changes.
 
 Wind drifts each layer at its own speed; evolution, in map changes per hour, reshapes a map over time and, for the
 cloudscape, rebuilds its voxels, distance field and light. Both are 0 for a sky that stands still, which then costs
@@ -87,7 +85,7 @@ nothing but the march.
 ## Use
 
 ```js
-import { createCloudPass, DEFAULT_CLOUDSCAPE, DEFAULT_SHEET } from "@himmelszelt/gewoelk";
+import { createCloudPass } from "@himmelszelt/gewoelk";
 
 const clouds = await createCloudPass(device, { format: "rgba8unorm", scale: 0.5 });
 // Per frame: the sky pass writes the background in cd/m² into an rgba32float texture, the clouds go over it.
@@ -174,7 +172,7 @@ the package.
 
 ## Status
 
-A first draft: the cloudscape, the sheets, wind and evolution, Nubis3's march and lighting. Not yet: the split into a
+A first draft: the cloudscape, the high sheet, wind and evolution, Nubis3's march and lighting. Not yet: the split into a
 low resolution near the camera and a high one far away, temporal accumulation against the jitter's grain, mip
 levels of the detail noise, clouds casting shadows on the ground, flocks of birds and halos.
 

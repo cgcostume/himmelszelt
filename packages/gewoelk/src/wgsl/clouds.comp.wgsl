@@ -1,8 +1,8 @@
 // The cloudscape along every pixel's ray, written premultiplied with the transmittance behind it, at the size of the
-// target, which may be smaller than the frame; the sheets are left to the compose pass, at the frame's. It is marched
+// target, which may be smaller than the frame; the high sheet is composed over it later, at the frame's. It is marched
 // as Nubis3 marches its voxel clouds: steps the signed distance long outside the clouds and adaptive inside,
 // the density up-rezzed from the dimensional profile by the detail noise, the light summed per voxel beforehand.
-// Requires `wgsl.noise`, `params.wgsl`, `camera.wgsl`, `aerial.wgsl`, `sheet.wgsl`, `layerread.wgsl` and the output binding.
+// Requires `wgsl.noise`, `params.wgsl`, `camera.wgsl`, `aerial.wgsl`, `ray.wgsl`, `layerread.wgsl` and the output binding.
 
 @group(0) @binding(0) var<uniform> gwParams: GwParams;
 @group(0) @binding(1) var gwMap: texture_2d_array<f32>;
@@ -109,6 +109,15 @@ struct GwSample {
     // The share of the volume's clouds the clearing and the variation leave around here, for the light grid, which
     // still holds them all.
     kept: f32,
+}
+
+// The sun's illuminance from `row` of the sunlight table at `elevation`.
+fn gwSunAt(row: u32, elevation: f32) -> vec3f {
+    let span = gwSunlight.span[row].xy;
+    let f = clamp((elevation - span.x) / max(span.y - span.x, 1e-6), 0.0, 1.0) * f32(GW_SUNLIGHT_ENTRIES - 1u);
+    let i = min(u32(f), GW_SUNLIGHT_ENTRIES - 2u);
+    let at = row * GW_SUNLIGHT_ENTRIES + i;
+    return mix(gwSunlight.illuminance[at].rgb, gwSunlight.illuminance[at + 1u].rgb, f - f32(i));
 }
 
 // The modeling data at a unit-cube point, and the signed distance in km it encodes.

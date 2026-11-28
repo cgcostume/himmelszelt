@@ -3,7 +3,6 @@ import { expect, test } from "@playwright/test";
 import {
     continuedMotion,
     DEFAULT_CLOUD_PARAMS,
-    DEFAULT_SHEET,
     drift,
     evolutionAt,
     SUNLIGHT_ENTRIES,
@@ -49,20 +48,17 @@ function layout(source: string, name: string, structs: Map<string, [number, numb
 test("the packer writes GwParams as params.wgsl lays it out", () => {
     const source = readFileSync(new URL("../src/wgsl/params.wgsl", import.meta.url), "utf8");
     const structs = new Map<string, [number, number]>();
-    const sheet = layout(source, "GwSheet", structs);
     const cloudscape = layout(source, "GwCloudscape", structs);
     const params = layout(source, "GwParams", structs);
     expect(params.size).toBe(PARAMS_SIZE);
-    expect(sheet.size).toBe(128);
     expect(cloudscape.size).toBe(112);
 
     const p = {
         ...DEFAULT_CLOUD_PARAMS,
         ev100: 0,
         timeS: 3600,
-        sheets: [DEFAULT_SHEET, { ...DEFAULT_SHEET, seed: 9 }],
     };
-    const data = paramsData(p, 5);
+    const data = paramsData(p, 5, 9);
     const f = new Float32Array(data);
     const u = new Uint32Array(data);
     const at = (offset: number) => f[offset / 4];
@@ -70,7 +66,8 @@ test("the packer writes GwParams as params.wgsl lays it out", () => {
     expect(at(params.members.planetRadius ?? -1)).toBe(p.planetRadiusKm);
     expect(at(params.members.exposure ?? -1)).toBeCloseTo(1 / 1.2);
     expect(u[(params.members.frame ?? -4) / 4]).toBe(5);
-    expect(u[(params.members.sheets ?? -4) / 4]).toBe(2);
+    expect(at(params.members.layersHigh ?? -1)).toBe(9);
+    expect(new Float32Array(paramsData(p, 5))[(params.members.layersHigh ?? -1) / 4]).toBe(0);
     const volume = (params.members.cloudscape ?? 0) + (cloudscape.members.extinction ?? 0);
     expect(at(volume)).toBe(p.cloudscape.extinction);
     // The detail noise's shift lies within one tile of the noise, however far it has moved.
@@ -78,16 +75,20 @@ test("the packer writes GwParams as params.wgsl lays it out", () => {
     const shift = ((params.members.cloudscape ?? 0) + (cloudscape.members.detailShift ?? -4)) / 4;
     expect(new Float32Array(paramsData(shifted, 5))[shift]).toBeCloseTo(0.5 * p.cloudscape.noiseScaleKm);
     expect(f[shift]).toBe(0);
-    const second = (params.members.sheet ?? 0) + 128 + (sheet.members.seed ?? 0);
-    expect(u[second / 4]).toBe(9);
-    const windDrift = (params.members.sheet ?? 0) + (sheet.members.drift ?? 0);
-    expect(at(windDrift)).toBeCloseTo(drift(DEFAULT_SHEET.wind, 3600)[0]);
     // The white balance's columns, padded to four floats: the identity by default, a matrix as given.
     const balance = (params.members.whiteBalance ?? -1) / 4;
     expect(Array.from(f.subarray(balance, balance + 12))).toEqual([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]);
     const m = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
     const g = new Float32Array(paramsData({ ...p, whiteBalance: m }, 5));
     expect(Array.from(g.subarray(balance, balance + 12))).toEqual([1, 2, 3, 0, 4, 5, 6, 0, 7, 8, 9, 0]);
+    // The Moon and the clearing's center, after it.
+    const moonlit = { ...p, moonDirection: [0, 1, 0] as const, moonIlluminance: [0.1, 0.2, 0.3] as const };
+    const centered = { ...moonlit, cloudscape: { ...p.cloudscape, clearingCenterKm: [3, 4] as const } };
+    const h = new Float32Array(paramsData(centered, 5));
+    const offset = (name: string) => (params.members[name] ?? -4) / 4;
+    expect(h[offset("moonDirection") + 1]).toBe(1);
+    expect(h[offset("moonIlluminance") + 2]).toBeCloseTo(0.3);
+    expect([h[offset("clearingCenter")], h[offset("clearingCenter") + 1]]).toEqual([3, 4]);
 });
 
 test("drift and evolution wrap", () => {

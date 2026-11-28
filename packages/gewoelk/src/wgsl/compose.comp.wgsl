@@ -1,17 +1,14 @@
 // The clouds over the background: the cloudscape's layer, premultiplied luminance and transmittance, at whatever size
-// it was rendered, read bilinearly over the target, over the sheets, read here at the target's full size for their
-// fine strands, over the background in cd/m² where there is one, then white balanced, exposed and tone mapped like
-// dunstkreis' sky, or left linear, with the corona of corona.wgsl where they are thin. Requires `wgsl.noise`,
-// `params.wgsl`, `camera.wgsl`, `aerial.wgsl`, `sheet.wgsl`, `corona.wgsl`, `whitebalance.wgsl`, `tonemap.wgsl` and the
-// output binding.
+// it was rendered, read bilinearly over the target, with the deep layer and under the high sheet where they are there,
+// over the background in cd/m² where there is one, then white balanced, exposed and tone mapped like dunstkreis' sky,
+// or left linear, with the corona of corona.wgsl where they are thin. Requires `params.wgsl`, `camera.wgsl`,
+// `aerial.wgsl`, `ray.wgsl`, `corona.wgsl`, `whitebalance.wgsl`, `tonemap.wgsl` and the output binding.
 
 @group(0) @binding(0) var<uniform> gwParams: GwParams;
 @group(0) @binding(1) var gwClouds: texture_2d<f32>;
 @group(0) @binding(2) var gwCloudsSampler: sampler;
 @group(0) @binding(3) var gwBackground: texture_2d<f32>;
-@group(0) @binding(4) var gwMap: texture_2d_array<f32>;
 @group(0) @binding(5) var gwVolumeSampler: sampler;
-@group(0) @binding(6) var<uniform> gwSunlight: GwSunlight;
 @group(0) @binding(7) var gwAerialLuminance: texture_3d<f32>;
 @group(0) @binding(8) var gwAerialTransmittance: texture_3d<f32>;
 @group(0) @binding(9) var gwClampSampler: sampler;
@@ -68,7 +65,6 @@ fn gwCompose(@builtin(global_invocation_id) id: vec3u) {
     let low = textureSampleLevel(gwClouds, gwCloudsSampler, uv, 0.0);
     let v = gwPixelRay(vec2f(id.xy) + 0.5, size);
     let o = vec3f(0.0, 0.0, gwParams.planetRadius + gwParams.observerAltitude);
-    let spread = length(gwPixelRay(vec2f(id.xy) + vec2f(1.5, 0.5), size) - v);
     var behind = vec3f(0.0);
     if (GW_BACKGROUND) {
         behind = textureLoad(gwBackground, vec2i(id.xy), 0).rgb;
@@ -84,11 +80,11 @@ fn gwCompose(@builtin(global_invocation_id) id: vec3u) {
             behind = max(behind - (gwAirAt(uv, far, behind).luminance - gwAirUnderDeck(uv, o, v, far, behind).luminance), vec3f(0.0));
         }
     }
-    var sheets = gwSheets(o, v, normalize(gwParams.sunDirection), spread, uv, gwAirLight(o, v, behind, GW_BACKGROUND));
-    var above = gwParams.sheets > 0u && gwParams.observerAltitude > gwParams.sheet[0].altitude;
+    var sheet = GwLayer(vec3f(0.0), 1.0);
+    var above = false;
     if (gwHighPlaced.y > 0.5) {
         let high = textureLoad(gwHighLight, vec2i(id.xy), 0);
-        sheets = gwOver(sheets, GwLayer(high.rgb, high.a));
+        sheet = GwLayer(high.rgb, high.a);
         above = gwParams.observerAltitude > gwHighPlaced.x;
     }
     // The deep layer and the cloudscape, the nearer in front: each has one distance a pixel, so where they reach through
@@ -111,10 +107,10 @@ fn gwCompose(@builtin(global_invocation_id) id: vec3u) {
         let after = gwOver(GwLayer(deep.rgb, deep.a), lower);
         lower = GwLayer(mix(after.luminance, before.luminance, inFront), before.transmittance);
     }
-    // The sheets lie above the cloudscape, unless the observer is above them too.
-    var clouds = gwOver(lower, sheets);
+    // The high sheet lies above the cloudscape, unless the observer is above it too.
+    var clouds = gwOver(lower, sheet);
     if (above) {
-        clouds = gwOver(sheets, lower);
+        clouds = gwOver(sheet, lower);
     }
     var color = clouds.luminance;
     var alpha = clouds.transmittance;

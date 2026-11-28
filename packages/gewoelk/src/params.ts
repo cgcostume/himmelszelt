@@ -4,84 +4,10 @@ import { type Corona, DEFAULT_CORONA } from "./corona.js";
 import type { DeepLayer, HighSheet } from "./layers.js";
 
 /**
- * What the clouds are made of and lit by, as plain numbers: a cloudscape of low clouds in a voxel volume, up to two
- * sheets of high cloud, and the light. Lengths in km unless named otherwise, directions ENU (x east, y north, z up),
- * the sun's light in lux, luminance in cd/m².
+ * What the clouds are made of and lit by, as plain numbers: a cloudscape of low clouds in a voxel volume, the layered
+ * model's high sheet and deep layer with it, and the light. Lengths in km unless named otherwise, directions ENU (x east,
+ * y north, z up), the sun's light in lux, luminance in cd/m².
  */
-
-/** A thin layer of high cloud, read once where a ray crosses its sphere: cirrus, cirrostratus. */
-export interface SheetParams {
-    enabled: boolean;
-    /** Height above the ground, in km: cirrus from 6 to 12. */
-    altitudeKm: number;
-    /** Optical depth straight through the sheet where its map reads 1: about 1 for cirrostratus, 0.3 for cirrus. */
-    opticalDepth: number;
-    /** How much of the sky the sheet covers, 0 to 1, and how hard its edges are, 0 soft to 1 hard. */
-    coverage: number;
-    sharpness: number;
-    /** One tile of the map in km; the map repeats beyond it. */
-    scaleKm: number;
-    /** The wind the sheet drifts with, east and north, in m/s. */
-    wind: readonly [number, number];
-    /** How fast the shape changes, in map changes per hour; 0 keeps it. */
-    evolution: number;
-    /** Where the drift and the evolution start from at time 0, for continuity: see `continuedMotion`. */
-    driftOffsetKm?: readonly [number, number];
-    evolutionOffset?: number;
-    seed: number;
-    /** Octaves of noise and lattice cells of the first across a tile. */
-    octaves: number;
-    cells: number;
-    albedo: number;
-    /** The forward lobe's asymmetry, Henyey & Greenstein's g: 0.85 for ice. */
-    forwardG: number;
-    /** The widest fibers' width across the wind, in km, eight times as long along it, thinner by thirds twice, and
-     *  how far they erode the map's patches into strands: 0 leaves the patches, 1 leaves strands alone. */
-    fiberKm: number;
-    detail: number;
-    /** How far ripples across the wind break the sheet into the waves of cirrocumulus, 0 to 1, none by default. */
-    ripples?: number;
-    /** The noise the sheet is made of, `DEFAULT_SHEET_NOISE` where left out. */
-    noise?: Partial<SheetNoise>;
-}
-
-/** The layers of noise a sheet is made of, from broad to fine. Sizes in km. */
-export interface SheetNoise {
-    /** How far the strands sweep along a broad flow, some 15 km across, and curl into hooks, some 3 km: 1 as made. */
-    sweep: number;
-    hook: number;
-    /** How strongly the strands gather into bundles, 0 to 1, and a bundle's width across the wind. */
-    bundles: number;
-    bundleKm: number;
-    /** The fibers' sharpness, the power their ridges are raised to, and how many times as long as wide they start. */
-    fiberPower: number;
-    fiberStretch: number;
-    /** How far flocks of turbulence break the sheet, 0 to 1, and a flock's size. */
-    flocks: number;
-    flockKm: number;
-    /** How far a fine grain, four turned octaves of gradient noise, roughens it, 0 to 1, keeping its density on
-     *  average, and the grain's coarsest size. */
-    grain: number;
-    grainKm: number;
-    /** How far it is denser and thinner by turns over a broad field, 0 to 1, and that field's size. */
-    broad: number;
-    broadKm: number;
-}
-
-export const DEFAULT_SHEET_NOISE: SheetNoise = {
-    sweep: 1,
-    hook: 1,
-    bundles: 0.5,
-    bundleKm: 3,
-    fiberPower: 4,
-    fiberStretch: 10,
-    flocks: 0.15,
-    flockKm: 0.15,
-    grain: 0.5,
-    grainKm: 0.1,
-    broad: 0.4,
-    broadKm: 12,
-};
 
 /** The voxel volume the low clouds live in: a slab repeating east and north, modeled from the cloud map. */
 export interface CloudscapeParams {
@@ -220,8 +146,6 @@ export interface CloudParams {
     /** How far the first step is jittered, 0 to 1 step, against banding. */
     jitter: number;
     cloudscape: CloudscapeParams;
-    /** Up to two. */
-    sheets: readonly SheetParams[];
     /** The layered model's sheet of high cloud over the cloudscape, for a pass made with `high`: none by default, and
      *  `null` takes it away. With it, its wind, east and north in m/s, how fast its map changes, in changes per hour,
      *  and its seed; it clears towards the horizon as the cloudscape does. */
@@ -272,24 +196,6 @@ export const DEFAULT_CLOUDSCAPE: CloudscapeParams = {
     billowKm: 0.5,
 };
 
-export const DEFAULT_SHEET: SheetParams = {
-    enabled: true,
-    altitudeKm: 9,
-    opticalDepth: 0.5,
-    coverage: 0.35,
-    sharpness: 0.2,
-    scaleKm: 120,
-    wind: [25, 5],
-    evolution: 0,
-    seed: 3,
-    octaves: 5,
-    cells: 4,
-    albedo: 1,
-    forwardG: 0.85,
-    fiberKm: 0.6,
-    detail: 0.7,
-};
-
 export const DEFAULT_CLOUD_PARAMS: CloudParams = {
     sunDirection: [0, 0.5, 0.866],
     sunIlluminance: [100_000, 100_000, 100_000],
@@ -306,26 +212,22 @@ export const DEFAULT_CLOUD_PARAMS: CloudParams = {
     planetRadiusKm: 6360,
     jitter: 1,
     cloudscape: DEFAULT_CLOUDSCAPE,
-    sheets: [DEFAULT_SHEET],
 };
 
 /** The map's evolution coordinate loops at this value: `evolution * hours` wraps by it. */
 export const EVOLUTION_PERIOD = 8;
 
 /** Byte sizes of the uniform structs in params.wgsl. */
-export const PARAMS_SIZE = 624;
+export const PARAMS_SIZE = 368;
 export const SUNLIGHT_SIZE = 64 + 128 * 16;
 export const CLOUDSCAPE_SIZE = 112;
-export const SHEET_SIZE = 128;
 export const MODEL_SIZE = 48;
 const CLOUDSCAPE_OFFSET = 160;
 /** Where the cloudscape's `aerial` lies in `GwParams`, which the pass writes when it encodes. */
 export const AERIAL_OFFSET = CLOUDSCAPE_OFFSET + 88;
-const SHEETS_OFFSET = 272;
-const WHITE_BALANCE_OFFSET = 528;
-const MOON_OFFSET = 576;
-const CLEARING_CENTER_OFFSET = 608;
-export const MAX_SHEETS = 2;
+const WHITE_BALANCE_OFFSET = 272;
+const MOON_OFFSET = 320;
+const CLEARING_CENTER_OFFSET = 352;
 
 const wrap = (value: number, period: number) => ((value % period) + period) % period;
 
@@ -372,7 +274,7 @@ export function continuedMotion(previous: LayerMotion, next: LayerMotion, timeS:
     };
 }
 
-/** `GwModel` packed, for the cloud map of `layer`: the cloudscape's or a sheet's shaping. */
+/** `GwModel` packed, for the cloud map of `layer`: the cloudscape's shaping. */
 export function modelData(
     layer: number,
     model: { coverage: number; sharpness: number; seed: number; octaves: number; cells: number },
@@ -413,9 +315,8 @@ export interface SunlightRow {
 export const steppedHeightM = (heightM: number) => 2 ** (Math.ceil(Math.log2(Math.max(heightM, 1)) * 2) / 2);
 
 /**
- * Where the clouds want the sun's illuminance: four rows, the cloudscape's base and top and each sheet's altitude, the
- * layered model's high sheet's in the first sheet's place where there is one,
- * over the elevations the sun has above the horizon of anything at that altitude in sight. It stands higher over a
+ * Where the clouds want the sun's illuminance: four rows, the cloudscape's base and top, the high sheet's altitude where
+ * there is one, and the top again, over the elevations the sun has above the horizon of anything at that altitude in sight. It stands higher over a
  * cloud towards it, by the angle the planet curves through in between.
  */
 export function sunlightRows(p: CloudParams): SunlightRow[] {
@@ -429,8 +330,7 @@ export function sunlightRows(p: CloudParams): SunlightRow[] {
     };
     const sized = sizedCloudscape(p.cloudscape);
     const top = sized.baseKm + slabHeightKm(sized);
-    const sheet = (i: number) => (i === 0 ? p.high?.altitudeKm : undefined) ?? p.sheets[i]?.altitudeKm ?? top;
-    return [row(sized.baseKm, top), row(top), row(sheet(0)), row(sheet(1))];
+    return [row(sized.baseKm, top), row(top), row(p.high?.altitudeKm ?? top), row(top)];
 }
 
 /** The sun's illuminance without a table: the observer's, where the sun clears the horizon at that altitude. */
@@ -485,28 +385,9 @@ export function cloudscapeData(
     return buffer;
 }
 
-/** `GwSheet` packed, at `timeS`. */
-export function sheetData(s: SheetParams, timeS: number): ArrayBuffer {
-    const buffer = new ArrayBuffer(SHEET_SIZE);
-    const f = new Float32Array(buffer);
-    const u = new Uint32Array(buffer);
-    f.set([s.altitudeKm, s.opticalDepth, s.coverage, s.sharpness], 0);
-    f.set(drift(s.wind, timeS, s.driftOffsetKm), 4);
-    f.set([s.scaleKm, evolutionAt(s.evolution, timeS, s.evolutionOffset), s.albedo, s.forwardG], 6);
-    u.set([s.enabled ? 1 : 0, s.seed >>> 0], 10);
-    const speed = Math.hypot(s.wind[0], s.wind[1]);
-    f.set(
-        [speed > 0 ? s.wind[0] / speed : 1, speed > 0 ? s.wind[1] / speed : 0, s.fiberKm, s.detail, s.ripples ?? 0],
-        12,
-    );
-    const k = { ...DEFAULT_SHEET_NOISE, ...s.noise };
-    f.set([k.sweep, k.hook, k.bundles, k.bundleKm, k.fiberPower, k.fiberStretch, k.flocks, k.flockKm], 17);
-    f.set([k.grain, k.grainKm, k.broad, k.broadKm], 25);
-    return buffer;
-}
-
-/** `GwParams` packed: `exposure` is 1 / (1.2 · 2^EV100), `frame` animates the jitter. */
-export function paramsData(p: CloudParams, frame: number): ArrayBuffer {
+/** `GwParams` packed: `exposure` is 1 / (1.2 · 2^EV100), `frame` animates the jitter. `layersHighKm` is the altitude
+ *  the layers' march takes the sunlight's third row at, the layered model's high sheet's, 0 for none. */
+export function paramsData(p: CloudParams, frame: number, layersHighKm = 0): ArrayBuffer {
     const buffer = new ArrayBuffer(PARAMS_SIZE);
     const f = new Float32Array(buffer);
     const u = new Uint32Array(buffer);
@@ -516,17 +397,14 @@ export function paramsData(p: CloudParams, frame: number): ArrayBuffer {
     f.set([...p.skyIrradiance, p.planetRadiusKm], 24);
     f.set([...p.groundIrradiance, 1 / (1.2 * 2 ** p.ev100)], 28);
     f.set([p.horizonFadeKm, p.jitter], 32);
-    u.set([frame >>> 0, Math.min(p.sheets.length, MAX_SHEETS)], 34);
+    u[34] = frame >>> 0;
+    f[35] = layersHighKm;
     f.set(p.horizonLuminance, 36);
     const corona = p.corona ?? DEFAULT_CORONA;
     f[39] = corona ? corona.dropletRadiusUm : 0;
     const { fromRad, toRad } = sunlightRows(p)[0] as SunlightRow;
     const cloudscape = cloudscapeData(p.cloudscape, p.timeS, [fromRad, toRad]);
     new Uint8Array(buffer, CLOUDSCAPE_OFFSET).set(new Uint8Array(cloudscape));
-    p.sheets.slice(0, MAX_SHEETS).forEach((sheet, i) => {
-        const data = sheetData(sheet, p.timeS);
-        new Uint8Array(buffer, SHEETS_OFFSET + i * SHEET_SIZE).set(new Uint8Array(data));
-    });
     const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = p.whiteBalance ?? NO_WHITE_BALANCE;
     f.set([m0, m1, m2, 0, m3, m4, m5, 0, m6, m7, m8], WHITE_BALANCE_OFFSET / 4);
     f.set([...(p.moonDirection ?? [0, 0, 1]), corona ? corona.spread : 0], MOON_OFFSET / 4);

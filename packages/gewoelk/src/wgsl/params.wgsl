@@ -1,50 +1,6 @@
-// What the passes share: the per-frame uniform, the cloudscape's and each sheet's settings within it, and the modeling
-// parameters a cloud map is made from. Structs only, no bindings: each pass binds them where it likes. Lengths in km,
+// What the passes share: the per-frame uniform, the cloudscape's settings within it, and the modeling parameters a cloud
+// map is made from. Structs only, no bindings: each pass binds them where it likes. Lengths in km,
 // directions ENU (x east, y north, z up), light in lux and cd/m².
-
-// A sheet: a thin layer of high cloud, cirrus or cirrostratus, read once where a ray crosses its sphere.
-struct GwSheet {
-    // Height above the ground, in km.
-    altitude: f32,
-    // Optical depth straight through the sheet where its map reads 1: the cloud's thickness in stops of light.
-    opticalDepth: f32,
-    coverage: f32,
-    sharpness: f32,
-    // Where the map's origin has drifted to with the wind, in km, and one map tile's size, in km.
-    drift: vec2f,
-    scale: f32,
-    // The map's third coordinate, which evolves its shape.
-    evolution: f32,
-    albedo: f32,
-    // The forward lobe's asymmetry, Henyey & Greenstein's g.
-    forwardG: f32,
-    enabled: u32,
-    seed: u32,
-    // The wind's direction, along which the fibers stretch, one tile of them across it in km, and how far they erode.
-    streak: vec2f,
-    fiberScale: f32,
-    detail: f32,
-    // How far ripples across the wind break the sheet into waves, cirrocumulus, 0 for none.
-    ripples: f32,
-    // The noise the sheet is made of, see SheetNoise in params.ts: the flow's sweep and hooks, how strongly and how
-    // wide the strands bundle, the fibers' sharpness and stretch, the flocks' and the grain's erosion and size, and the
-    // broad variation's depth and size. Sizes in km.
-    sweep: f32,
-    hook: f32,
-    bundles: f32,
-    bundleSize: f32,
-    fiberPower: f32,
-    fiberStretch: f32,
-    flocks: f32,
-    flockSize: f32,
-    grain: f32,
-    grainSize: f32,
-    broad: f32,
-    broadSize: f32,
-    pad0: f32,
-    pad1: f32,
-    pad2: f32,
-}
 
 // The cloudscape: the voxel volume the low clouds live in, a slab of `height` km from `base` km up, repeating every
 // `extent` km east and north, as Nubis3's grid did not but a sky to the horizon has to.
@@ -112,13 +68,13 @@ struct GwParams {
     // How far the first step is jittered, 0 to 1 step, and the frame, which animates the jitter.
     jitter: f32,
     frame: u32,
-    sheets: u32,
+    // The altitude in km the layers' march takes the sunlight's third row at, the layered model's high sheet's, 0 for none.
+    layersHigh: f32,
     // The sky's luminance along the horizon, in cd/m²: what far clouds fade into without a background, and the cap with.
     horizonLuminance: vec3f,
     // The corona thin cloud lays around the Sun and the Moon, corona.wgsl: its droplets' radius in micrometers, 0 for none.
     coronaRadius: f32,
     cloudscape: GwCloudscape,
-    sheet: array<GwSheet, 2>,
     // The white balance, helldunkel's `hdWhiteBalance`, applied with the exposure: the identity for none.
     whiteBalance: mat3x3f,
     // Unit vector towards the Moon, for its corona, and how far the corona's droplets vary in size, as a share.
@@ -132,8 +88,8 @@ struct GwParams {
 }
 
 // The sun's illuminance in lux by its elevation above the local horizon, which grows by a degree every 111 km towards
-// the sun: rows for the cloudscape's base and top and each sheet, `GW_SUNLIGHT_ENTRIES` evenly from `span.x` to
-// `span.y` radians each. Reddened and cut off by the planet's shadow, it lights far clouds after the near ones.
+// the sun: rows for the cloudscape's base and top, the high sheet and the top again, `GW_SUNLIGHT_ENTRIES` evenly from
+// `span.x` to `span.y` radians each. Reddened and cut off by the planet's shadow, it lights far clouds after the near ones.
 const GW_SUNLIGHT_ENTRIES: u32 = 32u;
 
 struct GwSunlight {

@@ -1,7 +1,7 @@
 /**
  * The passes' own WGSL, never on the `./wgsl` entry: the `.comp.wgsl` passes declare their bindings at group 0 and take
- * their output from `cloudOutput(format)` at group 1; `params` is the per-frame uniform's structs they all bind, and
- * `sheet` and `layerread` read the sheets and the layered model's maps by them.
+ * their output from `cloudOutput(format)` at group 1; `params` is the per-frame uniform's structs they all bind, `ray`
+ * what the voxel passes share along a pixel's ray, and `layerread` reads the layered model's maps.
  */
 import cloudmap from "./cloudmap.comp.wgsl";
 import clouds from "./clouds.comp.wgsl";
@@ -19,7 +19,7 @@ import layers from "./layers.comp.wgsl";
 import light from "./light.comp.wgsl";
 import morph from "./morph.comp.wgsl";
 import paramsSource from "./params.wgsl";
-import sheet from "./sheet.wgsl";
+import ray from "./ray.wgsl";
 import sunlight from "./sunlight.comp.wgsl";
 import voxel from "./voxel.comp.wgsl";
 
@@ -42,7 +42,7 @@ export {
     layers,
     light,
     morph,
-    sheet,
+    ray,
     sunlight,
     voxel,
 };
