@@ -53,6 +53,10 @@
         "data/LICENSE-d3-celestial.txt",
         "data/README.md"
     ],
+    "publishConfig": {
+        "access": "public",
+        "provenance": true
+    },
     "scripts": {
         "build": "rolldown -c rolldown.config.ts",
         "typecheck": "tsc --noEmit",

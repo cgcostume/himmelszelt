@@ -52,6 +52,10 @@
         "maps/moon-roughness-seen-512.webp",
         "maps/moon-roughness-seen-1k.webp"
     ],
+    "publishConfig": {
+        "access": "public",
+        "provenance": true
+    },
     "scripts": {
         "build": "rolldown -c rolldown.config.ts",
         "typecheck": "tsc --noEmit",

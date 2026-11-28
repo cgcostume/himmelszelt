@@ -4,10 +4,24 @@ import { dts } from "rolldown-plugin-dts";
 /**
  * Inlines `.wgsl` files as strings at build time, so shaders stay real `.wgsl` files (syntax highlighting,
  * no escaping, diffable) while `dist` reads nothing from disk and works in a browser. `src/wgsl.d.ts` gives
- * tsc the matching declaration.
+ * tsc the matching declaration. A `.wgsl` imported from a declaration resolves to a declared string, so no
+ * `dist/*.d.ts` imports a chunk without types.
  */
 export const wgsl = (): Plugin => ({
     name: "wgsl",
+    resolveId: {
+        order: "pre",
+        filter: { id: /\.wgsl$/ },
+        async handler(id, importer, options) {
+            if (!importer || !/\.d\.[cm]?ts$/.test(importer)) return;
+            const resolved = await this.resolve(id, importer, { ...options, skipSelf: true });
+            return resolved && !resolved.external ? { id: `${resolved.id}.d.ts` } : resolved;
+        },
+    },
+    load: {
+        filter: { id: /\.wgsl\.d\.ts$/ },
+        handler: () => "declare const source: string;\nexport default source;\n",
+    },
     transform: {
         filter: { id: /\.wgsl$/ },
         handler(code) {
@@ -26,5 +40,7 @@ export default defineConfig({
         dir: "dist",
         format: "es",
         cleanDir: true,
+        // The shared shader strings apart from the snippets composed of them, so a bundler can drop the compositions
+        codeSplitting: { groups: [{ name: "shaders", test: /\.wgsl$/, minShareCount: 2 }] },
     },
 });
