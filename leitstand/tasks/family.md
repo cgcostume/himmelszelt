@@ -34,8 +34,11 @@ decided once, written into `API.md` (co-005), and then applied by the task named
       Aureole: the air's forward scattering round the Sun (dunstkreis). Solar corona: the Sun's own, in an eclipse
       (dunstkreis). Corona: diffraction in cloud droplets (gewoelk). Halo: refraction in ice crystals (gewoelk,
       planned). Veil: scattering in the eye or lens (helldunkel). Bloom: the same for bright areas (helldunkel).
-      Clash today: sternenheer calls a bright star's glow `halo` (eight files), which gewoelk's ice halos will
-      need. Rename it, for example to `glow`. Needs Daniel.
+      Clash today: sternenheer calls a bright star's spread light `halo` (eight files), which gewoelk's ice halos
+      need. Decided 2026-11-28: rename it, the more correct term wins: `spread`, after the point spread function
+      (`halo` to `spread`, `HaloLevel` to `SpreadLevel`, `haloWeights` to `spreadWeights`), the chapter with it.
+      The veil's full term is veiling glare (CIE): the option stays `veil`, its docs say so. Write the vocabulary
+      into `API.md` B and the site's glossary.
 
 ## Scalable
 

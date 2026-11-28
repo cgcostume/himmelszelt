@@ -10,8 +10,11 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 - **Glows are sorted by where the light is scattered** (Daniel's question, checked in the code the same day): in the
   air, the aureole and the solar corona, dunstkreis; in clouds, rain and ice, the corona, rainbows and halos, gewoelk;
   in the eye or the lens, the veil and bloom, helldunkel, applied once in the finish, over everything, for every
-  bright source. A star's point spread stays where stars are drawn, with helldunkel's function. Not yet approved in
-  its details: hd-041, fam-017.
+  bright source. A star's point spread stays where stars are drawn, with helldunkel's function. Approved (Q-20).
+- **The more correct term wins, in general**: names follow the literature's terms, each word for one thing.
+  sternenheer's star `halo` gives the word back to the ice halos; Daniel left the new name open ("glow, if
+  preferable"). Claude's choice, his to veto: `spread`, after the point spread function, which is what the pass
+  draws (a Moffat profile, astronomy's model of a star's image). "Glow" is no term of the field (fam-017).
 
 - **What the budget means** (Q-05): continuous rendering in steady state, measured after a short warm-up. As an
   orientation on Daniel's device (RX 7900 XT, 2560x1440): the sparse sky in at most 1 ms, and its small parts far
