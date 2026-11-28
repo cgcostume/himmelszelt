@@ -5,7 +5,6 @@ answer. Each line names where the full question and the recommendation stand. Mo
 
 ## Decisions that block M1 and M2
 
-- [ ] **Q-02** The composing layer (`createSky` or another name): Daniel is unsure (2026-11-28). Recommended: build it now as code under the moep page, used by both examples, and decide on publishing it as a package, and on its name, once both run on it. (`tasks/compositing.md`, decision 1)
 - [ ] **Q-04** `output: "display" | "scene"` on every pass, and one `display` option group in place of `toneMap`, `headroom`, `dither`, `whiteBalance`? Recommended: yes. (compositing, decision 6)
 - [ ] **Q-05** What "under 1 ms at 1440p" includes. Recommended: steady state at a clock's speed, GPU time, tables amortized; not time lapse. (compositing, decision 4)
 - [ ] **Q-06** The fast cloud path: the layered model's look with a cheaper march, not a third model? Recommended: yes. (compositing, decision 5)

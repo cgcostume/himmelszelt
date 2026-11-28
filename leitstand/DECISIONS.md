@@ -4,6 +4,11 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **One consolidated, simple entry point for everything the libraries do** (Q-02): something like an environment
+  pass, a sky pass or a himmelszelt renderer, so that a composite package can follow later. Its design is worked out
+  on the moep page first; its name and whether and how it is published are decided later. Note for the naming:
+  dunstkreis already has `createSkyPass`.
+
 - **16-bit floats inside a frame** (Q-03): layers between passes are pre-exposed scene-linear rgba16float, the final
   output rgba8 or a float canvas for HDR. Resource awareness is a goal in itself. A precise mode (rgba32float,
   unexposed) may stay as an option where it makes a visible or measurable difference, as precise and approximate

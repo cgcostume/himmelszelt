@@ -33,9 +33,9 @@ per-package changes the contract asks for are tasks in each package's file; thes
 
 ## Example 1: the whole sky, ray marched
 
-- [ ] **co-011** [P0] The umbrella package chaining today's passes: `createSky(device, options)` with `update` and `encode`
+- [ ] **co-011** [P0] The one entry point, as code under the moep page first: create, `update`, `encode`, chaining today's passes
       Moves `skyAt`, the exposure policy and `createStarsRenderer`'s lifecycle out of the site. Check: the hero file
-      under 200 lines, picture unchanged. Needs decision D1.
+      under 200 lines, picture unchanged. Decided 2026-11-28: design on moep, name and publishing later.
 - [ ] **co-012** [P1] The Moon dispatched over its bounding box only; stars rebinned only on camera, time or catalog change
 - [ ] **co-013** [P1] Parts and the fused final pass without clouds: sky, air, stars, Moon and display in one pass
       Check: under 0.5 ms at 2560x1440, within a small difference of the chained picture. Tier "fast", clear or night.
