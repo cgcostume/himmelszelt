@@ -218,7 +218,7 @@
         "rundbild": {
             "api": {
                 "state": "wip",
-                "note": "Reviewed 2026-11-28. No open P0, 6 P1. Five questions with Daniel since 2026-11-29; the freeze follows helldunkel's. Not frozen."
+                "note": "Questions answered 2026-11-29: specular IBL is part of 1.0, the horizon band is dropped, rundbild owns the cube's mips. The freeze pass is in work. Not frozen."
             },
             "quality": {
                 "state": "todo"

@@ -32,6 +32,8 @@ decided once, written into `API.md` (co-005), and then applied by the task named
       table lookup in dunstkreis and a bisection over a callback in nachtgestirn, not a rename (ng-004).
 - [ ] **fam-008** [P1] Angles in degrees and distances in the unit the name says, in every public type
       nachtgestirn's `RefractionTable` is in radians; sternzeit's review lists `heightM` against `observerHeightM`.
+      Decided 2026-11-29: TypeScript takes degrees, WGSL snippets take radians, their parameter's name or doc
+      saying so; shader trigonometry takes radians and a conversion per pixel is waste.
 - [ ] **fam-009** [P1] Quality has the same words in every package: a level, or dials that the level sets
       gewoelk alone has three systems; sternenheer and nachtgestirn have loose dials, dunstkreis none.
 - [x] **fam-010** [P1] Tone curve ids exported once by helldunkel, with `hdToneMap(exposed, curve, headroom)`

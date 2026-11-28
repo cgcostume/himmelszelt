@@ -48,7 +48,7 @@ Sources: reviews/2026-11-28-site-inventory.md (site A.<chapter>.N), PLAN.md, him
 
 - [ ] **rbc-001** [P0] Build the specular image-based lighting figure (`rundbild.mdx:141`), or cut the promise in the opening (42-43)
       The pre-filtered specular levels are not built in the library yet. Source: site A.rundbild.2, A.rundbild.3.
-- [ ] **rbc-002** [P0] Build the section "The horizon band" (`rundbild.mdx:311`) after osgHimmel's band, or cut the promise (45-47)
+- [ ] **rbc-002** [P0] Decided 2026-11-29, the band is dropped: cut its section and its promise from the chapter. Was: Build the section "The horizon band" (`rundbild.mdx:311`) after osgHimmel's band, or cut the promise (45-47)
       Source: site A.rundbild.2, A.rundbild.3.
 - [ ] **rbc-003** [P1] Build the capstone "A sky of your own" (`rundbild.mdx:315`): dunstkreis' sky, the stars and the Moon baked into a hemicube
       Source: site A.rundbild.2, A.rundbild.3.

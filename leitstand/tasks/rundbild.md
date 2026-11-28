@@ -58,7 +58,10 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 - [ ] **rb-023** [P2] Export `createCubeMipPass` over `rbCubeMip` for dunstkreis to use (`environment.comp.wgsl:382`) (10.P2.1)
       dunstkreis keeps its own copy (`mipmap.comp.wgsl`). Needs decision D5.
 - [ ] **rb-024** [P2] Add `rbGroundedHit` returning direction and distance, for depth and fog (`ground.wgsl:87`) (10.P2.8)
-- [ ] **rb-025** [P2] Add specular IBL: a prefiltered GGX cube and a split-sum LUT (sec. 4)
+- [ ] **rb-025** [P0] Specular IBL for 1.0: a prefiltered GGX cube and the split-sum table, with the diffuse part one family of functions (sec. 4)
+      Decided 2026-11-29: rundbild is the one place for lighting from an environment; the atmosphere's cube uses it.
+      A sky that moves is filtered again often, so the cost of a refresh counts: compare the state of the art.
+- [ ] **rb-037** [P1] One pass for a cube's mip levels, owned here and inlined by dunstkreis; dunstkreis' cube comes out the same
       Without it a rasterizer gets only diffuse light from this package. Needs decision D1.
 
 ## Scalable
@@ -94,9 +97,13 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 
 ## Decisions for Daniel
 
-**Settled by earlier decisions:** 2 was done with fam-001. 6: BC6H moves to its own subpath (rb-036). 8: a snippet is
-exported only by its owner (helldunkel's decision 7), so dunstkreis stops re-exporting `cube` (rb-021). Open with
-Daniel since 2026-11-29: 1, 3, 4, 5 and 7.
+**Answered by Daniel:** 2 was done with fam-001. 6: BC6H moves to its own subpath (rb-036). 8: a snippet is exported
+only by its owner, so dunstkreis stops re-exporting `cube` (rb-021). On 2026-11-29: 1: specular IBL is part of 1.0,
+and rundbild is the one place for the math of lighting from an environment, diffuse and specular, which the
+atmosphere's own cube needs too (rb-025, now P0). 3: the ground's five functions are frozen, and the horizon band is
+dropped: the ground works well enough without it (rbc-002 cut). 4 yes: half floats from `decodeRgbe` (rb-003). 5 yes:
+rundbild owns the cube's mips, dunstkreis inlines them (rb-037). 7: TypeScript takes degrees, WGSL radians, as a
+rule for every package, the snippet's parameter saying so (fam-008).
 
 1. Specular IBL (prefiltered GGX and split-sum LUT) in 1.0, or 1.x? No recommendation; the report only notes that a
    rasterizer gets diffuse light alone without it.
