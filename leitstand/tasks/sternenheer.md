@@ -235,7 +235,14 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
       Tycho-2 loaded holds 146 % of the anchor. Binning tier 1 every frame would be some 0.08 ms at 1080p; with
       block lists by view and exposure about 0.045 to 0.05 ms. Decided 2026-11-28: the cuts are V 8.0, 10.0 and
       11.5, in place of the design's 9.0, 10.5 and all. Open with Daniel: Q-21.
-- [ ] **sh-063** [P0] Reference pictures of today's stars and Milky Way, before anything changes: fixed views and moments, kept for comparison
+- [x] **sh-063** [P0] Reference pictures of today's stars and Milky Way, before anything changes: fixed views and moments, kept for comparison
       Daniel's bar, 2026-11-28: faster is welcome, worse is not. Wide, 40 and 10 degrees, with and without the
       air, by night and in twilight; the comparison and its tolerance as a test. Before sh-062 and co-034.
+      Done 2026-11-28, uncommitted: 21 pictures at 1920x1080 in `tests/reference/` (git-ignored, 603 MB, the
+      manifest in git), `pnpm --filter @himmelszelt/sternenheer reference`, compared in `test:gpu` (a repeat
+      differs by 1 step of 16 bits at most), expectations for wanted differences (total light, no darker, bright
+      stars), a contact sheet. Finding: at the site's metered night, EV100 -2.5 by `DARKEST_EV100`, the stars
+      figure and the hero show the Milky Way practically not at all; the look with the Milky Way is the figure
+      with metering off, at -9 (pictures 11 to 18). Daniel to say which look is the bar. SDR only: the hero's
+      HDR headroom is not in the set.
 
