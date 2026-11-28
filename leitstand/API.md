@@ -240,7 +240,9 @@ ng nachtgestirn.
   (clouds.ts:81). Task: fam-005, sh-021.
 - **E5. Several encodes per submit.** Two `encode` calls into one encoder must each keep their own options: per-encode
   values must not go through `queue.writeBuffer` into one buffer. The pass keeps a ring of uniform slots bound by
-  dynamic offset, restarted for each new encoder (proposed here); a pass that cannot must throw on a second encode.
+  offset (a dynamic offset where bind groups are cached), advancing on every encode and never restarted: restarting per encoder would let a second unsubmitted encoder
+  overwrite the first. 64 slots, as built in rb's blend and hd's meter on 2026-11-28; the limit is in the JSDoc. No
+  buffer made per encode. A pass that cannot must throw on a second encode.
   Today: hd meter.ts:216; rb environment.ts:162; sh stars.ts:1122; ng moon.ts:773; gw clouds.ts:1120. Task:
   fam-006, hd-017, rb-016, sh-025, ng-020.
 - **E6. Ownership.** The caller owns the device, targets, sources and everything it passes in (tables, maps, catalogs,
