@@ -12,6 +12,9 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       stars.ts:116-123, multiplied together at 466-467; the site uses the multipliers as on/off only. Off by data
       absence or `drawStars`/`drawMilkyWay` booleans.
 - [ ] **sh-003** [P0] Move the internals to `./internals` or stop exporting them (10.P0.4)
+      Partly done 2026-11-28: `PARAMS_SIZE` and `paramsData` are internal. Left public, unsure: `halo*`,
+      `deepStarBlocks`. Its `./wgsl` holds only other packages' snippets: sternenheer has no binding-free snippet of
+      its own yet, which the fused path will need (`shStarsAt`).
       `paramsData` (typed by unexported `Frame`), `PARAMS_SIZE`, `deepStarBlocks` (returns unexported `Vec3`),
       `haloGrid`, `haloLevels`, `haloLevelWidth`, `haloWeights`, `packedStarColors`, `COMPACT_BLOCK_WORDS`,
       `DEEP_STEPS`, `cellDirection`, `isCompact`, `constellationMask`. Export `Frame` if `paramsData` stays.
@@ -22,7 +25,7 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 - [ ] **sh-005** [P0] Take the Moon's true direction in `occluder.direction` and lift it in compose with `dkAirLifted` (10.P0.6)
       Today the lifted direction (stars.ts:81-83), while nachtgestirn's `direction` is the true one with refraction.
       Needs nachtgestirn's decision D2 on true vs shown directions.
-- [ ] **sh-006** [P0] Move constellations into their own pass `createConstellationsPass(device, { format, lines })` (10.P0.7)
+- [x] **sh-006** [P0] Dropped, decided 2026-11-28 (Q-08): the lines stay in the stars pass, see sh-035 (10.P0.7)
       Option 2: run after the final tone map with the same `skyRotation`, view, `air`, `horizonZ`, `occluder`;
       removes 5 params, 3 bindings and 12 uniform words from `StarsPass`. Breaking, so before 1.0. Needs decision D1.
 - [ ] **sh-007** [P1] Accept a `GPUTextureView` with an explicit size in `encode`, for cube faces, layers and mips (10.P1.2)
@@ -70,7 +73,7 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       Two `encode`s before one submit share the buffer written by `queue.writeBuffer` (stars.ts:1122): cube faces and
       stereo views draw with the second call's params.
 - [ ] **sh-026** [P1] Add the constellation lines after `shToneMap`, not before white balance, dark adaptation, tone map (10.P1.3)
-      compose.comp.wgsl:171-191; moot if the lines move to their own pass. Needs decision D1.
+      compose.comp.wgsl:171-191. The lines stay in the pass (Q-08), so this holds: they are an overlay, not light.
 - [ ] **sh-027** [P2] Name `CONSTELLATIONS`' "Ser" "Serpens", not "Serpens Cauda" (10.P2.8)
       constellations.ts:79; the lines hold both halves.
 - [ ] **sh-028** [P2] Make the occluder an antialiased ellipse squeezed by the air, not a hard disc (10.P2.11)
@@ -93,7 +96,11 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 
 ## Scalable
 
-- [ ] **sh-035** [P1] Create the line buffers and the lines pipeline only when `constellations` data is given (10.P1.4)
+- [ ] **sh-035** [P0] Constellation lines cost nothing when off: no buffers, no pipeline, compiled out of the compose shader (10.P1.4)
+      Daniel's condition for keeping them in the pass (Q-08). Today the line buffers (0.98 MB at 1440p) and the
+      pipeline always exist, and compose carries the bindings and a branch. An override compiles the lines out;
+      check with `report()` and RADV's shader stats that off equals a build without them. And nothing in the bin
+      or compose design may exist for the lines' sake: they reuse the stars' tiles or bring their own.
       stars.ts:573-576, 611, 758-770, 924-929: about 1 MB at 1440p and one pipeline compile when off.
       Moot with option 2. Needs decision D1.
 - [ ] **sh-036** [P1] Rerun the bench so `bench.json` holds every row of `BUDGET_ROWS`, before quoting 1.0 numbers (10.P1.12)

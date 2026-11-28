@@ -8,6 +8,8 @@ From `reviews/2026-11-28-api-nachtgestirn.md`; the number in brackets at a task'
       Here rgba16float, false, false (moon.ts:445-448); sternenheer required, "neutral", true (stars.ts:21, 538, 540).
       Needs decision D1.
 - [ ] **ng-002** [P0] Move `paramsData`, `tablesData`, `PARAMS_SIZE`, `TABLES_SIZE`, `*_SAMPLES` to `./internals` or unexport (10.P0.3)
+      Partly done 2026-11-28: the packers and sizes are internal. Left public, unsure: `REFRACTION_SAMPLES`,
+      `UMBRA_SAMPLES`.
       `paramsData` is typed by the unexported `MoonDetail` (moon.ts:271-273, 317-441); every change of `NgParams`
       would break them. `REFRACTION_SAMPLES`, `UMBRA_SAMPLES` included. Needs decision D5.
 - [ ] **ng-003** [P0] Rename `ev100ForLuminance` to `ev100FromLuminance`, helldunkel's name for the same formula (10.P0.4)

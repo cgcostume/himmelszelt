@@ -27,6 +27,8 @@ From `reviews/2026-11-28-api-gewoelk.md`; the number in brackets at a task's end
       (clouds.ts:38-51, layered.ts:52-62, layered.comp.wgsl:78-104); the hero works around it with `UNIT_EV100`
       (hero.ts:436-448), which then goes. Needs decision D3.
 - [ ] **gw-007** [P0] Unexport the packers and sizes: `PARAMS_SIZE`, `SUNLIGHT_*`, `paramsData`, `sunlightData`, `sunlightRows` (10.P0.6)
+      Partly done 2026-11-28: `PARAMS_SIZE`, `SUNLIGHT_SIZE`, `paramsData`, `sunlightData` are internal. Left public,
+      since the public `sunlight` input needs them: `SUNLIGHT_ENTRIES`, `sunlightRows`, `SunlightRow`.
       Also `SunlightRow`, `EVOLUTION_PERIOD`, `DRIFT_PERIOD_KM`, `evolutionAt`, `drift`, `sizedCloudscape`,
       `slabHeightKm`, `CORONA_WAVELENGTHS` (index.ts:7-27, P2.4). The site uses only `SUNLIGHT_ENTRIES` and
       `continuedMotion`.
@@ -34,7 +36,8 @@ From `reviews/2026-11-28-api-gewoelk.md`; the number in brackets at a task's end
       They take the frame's `GwParams`/`GwSunlight` buffers and freeze the uniform layout (index.ts:50-58). Site
       `composite.ts` reaches into `LayeredCloudPass.layers.uniforms` and `wgsl.layerread`; move it onto the facade.
       Needs decision D8.
-- [ ] **gw-009** [P0] Export only binding-free WGSL snippets from `wgsl` (`noise`, `phase`, `params`, `corona`, `rainbow`) (10.P0.6)
+- [x] **gw-009** [P0] Export only binding-free WGSL snippets from `wgsl` (`noise`, `phase`, `params`, `corona`, `rainbow`) (10.P0.6)
+      Done 2026-11-28, uncommitted: public snippets through `./wgsl` only, the rest in `src/wgsl/internal.ts`. `params` went internal too: it is the passes' uniform.
       The 14 pass shaders with bindings (`clouds`, `compose`, `layers`, `layermap`, `highmap`, `highsheet`, `layered`,
       `voxel`, `light`, `morph`, `godrays`, `sunlight`, `cloudmap`, `layerpyramid`) would freeze binding layouts.
       Needs decision D8.

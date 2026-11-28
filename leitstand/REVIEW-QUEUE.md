@@ -11,8 +11,7 @@ answer. Each line names where the full question and the recommendation stand. Mo
 ## Decisions that block M1 and M2
 
 - [ ] **Q-07** The last family rule: the shape of the report every pass gives, `pass.report()` with memory, resources, what was rebuilt, timings and counts (fam-018). Claude's proposal from Daniel's wish for one debug interface. fam-001 to fam-017 are approved.
-- [ ] **Q-08** Constellations (B-001): move the lines out of the star compose pass into a separate optional pass after tone mapping? They cost almost nothing at run time, but they are a display overlay passing through white balance and the tone curve. Recommended: yes, breaking, so before 1.0. (`tasks/sternenheer.md`)
-- [ ] **Q-09** gewoelk: delete the old sheets, adaptive stride and (likely) god rays, and move to one `createClouds` with `update` and `encode`? Recommended: yes. (`tasks/gewoelk.md`)
+- [ ] **Q-09** gewoelk, what is left of the cleanup: adaptive stride out (no gain, 3 to 12 % slower), god rays keep or remove, and one `createClouds` with `update` and `encode` for both models. Recommended: stride out, god rays out, `createClouds` yes. The old sheets are decided: they go. (`tasks/gewoelk.md`)
 - [ ] **Q-10** The per-package decisions at the end of each file in `tasks/`: some sixty questions in all, each with a recommendation. Claude brings them package by package when its freeze starts, not all at once.
 
 ## Decisions that block the release

@@ -4,10 +4,12 @@ From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's 
 
 ## API
 
-- [ ] **dk-001** [P0] Keep the 15 internal shaders and layouts private in `./wgsl`, export only binding-free snippets (10.P0.1)
+- [x] **dk-001** [P0] Keep the 15 internal shaders and layouts private in `./wgsl`, export only binding-free snippets (10.P0.1)
+      Done 2026-11-28, uncommitted: public snippets through `./wgsl` only, the rest in `src/wgsl/internal.ts`.
       `wgsl/index.ts:63-89`. Public stay atmosphere, common, lut, sampling, raymarch, scattering, aerial, air, seeing,
       shimmer, sun, camera. Exporting the rest freezes `DkSkyParams`, the bindings and 22 override names.
-- [ ] **dk-002** [P0] Remove `export * as wgsl` from the main entry, WGSL only from `./wgsl` (`index.ts:152`) (10.P0.2)
+- [x] **dk-002** [P0] Remove `export * as wgsl` from the main entry, WGSL only from `./wgsl` (`index.ts:152`) (10.P0.2)
+      Done 2026-11-28, uncommitted: public snippets through `./wgsl` only, the rest in `src/wgsl/internal.ts`.
       Pulls every shader string into a CPU-only import. The site's 7 files that use it switch to `./wgsl`.
 - [ ] **dk-003** [P0] Put the CPU air functions in one argument order, `(model, observerHeightM, ...)` (`refraction.ts:431-505`) (10.P0.3)
       `apparentDirection`, `refractionAngle`, `airTransmittance`, `lightThroughAir`, `airTable` (`air.ts:127`) use three

@@ -4,6 +4,13 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **gewoelk's old sheets go** (Q-09, first part): the first cirrus (`SheetParams`, `DEFAULT_SHEET`, the fibers in
+  `sheet.wgsl`, each weather's `sheet`), which Daniel rejected on 2026-11-22 and the baked high sheet replaced.
+
+- **Constellation lines stay in the stars pass** (Q-08, option 1), on two conditions: switched off they cost
+  nothing, no buffers, no pipeline, no code in the compiled shader; and the stars' technique is never shaped by
+  them, the lines only fit on top of what the stars need anyway.
+
 - **The three packaging rules** (fam-014 to fam-016): declarations for the WGSL chunks, module-level work made lazy
   so one small import tree-shakes, WGSL comments stripped at build time. With these, fam-001 to fam-017 are all
   approved; only the report's shape (fam-018) is open.
