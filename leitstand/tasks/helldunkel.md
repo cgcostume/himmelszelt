@@ -11,15 +11,18 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 - [ ] **hd-002** [P0] Rename WGSL `hdWhiteBalance` to `hdApplyWhiteBalance`, merge `hdWhiteBalanceFor`/`By` into `hdWhiteBalanceMatrix` (10.P0.2)
       `whitebalance.wgsl:18, 24, 30`. TS keeps `whiteBalance` (builds) and `applyWhiteBalance` (`white.ts:87, 110`), so
       both languages use one meaning per name. Breaks dunstkreis, gewoelk, sternenheer, nachtgestirn shaders.
-- [ ] **hd-003** [P1] Export `TONE_CURVE_IDS` and WGSL `hdToneMap(exposed, curve, headroom)` with `HD_TONE_*` constants (`index.ts:31`) (10.P1.1)
+- [x] **hd-003** [P1] Export `TONE_CURVE_IDS` and WGSL `hdToneMap(exposed, curve, headroom)` with `HD_TONE_*` constants (`index.ts:31`) (10.P1.1)
+      Done 2026-11-28, uncommitted: `TONE_CURVE_IDS`, WGSL `hdToneMap` and `HD_TONE_*`. The copies elsewhere are not replaced yet (fam-010).
       Replaces 13 copies of the id map and about 14 WGSL switches across dunstkreis, gewoelk, nachtgestirn, sternenheer
       and the site (sec. 4 lists them).
 - [ ] **hd-004** [P1] Add `createDisplayPass(device)` with `encode(encoder, exposed, target, { toneCurve, headroom, dither })` (10.P1.2)
       Any storage format; lifts `site/src/components/scene/display.ts`. Whether HDR canvas setup
       (`site/src/components/dunstkreis/atmosphere.ts:59-99`) comes along is part of the decision. Needs decision D4.
-- [ ] **hd-005** [P1] Add `hdToneMapAgxHdr` and `hdToneMapAcesHdr`, or document AgX and ACES as SDR only (`tonemap.wgsl:68, 76`) (10.P1.8)
+- [x] **hd-005** [P1] Add `hdToneMapAgxHdr` and `hdToneMapAcesHdr`, or document AgX and ACES as SDR only (`tonemap.wgsl:68, 76`) (10.P1.8)
+      Done 2026-11-28, uncommitted: no HDR variants exist, AgX and ACES documented as SDR only; `hdToneMap` ignores the headroom for them.
       Today they silently ignore a headroom on HDR output.
-- [ ] **hd-006** [P1] Make meter reads independent of the last encode: return the averaging, or take `readLuminance(average?)` (10.P1.10)
+- [x] **hd-006** [P1] Make meter reads independent of the last encode: return the averaging, or take `readLuminance(average?)` (10.P1.10)
+      Done 2026-11-28, uncommitted: `readLuminance(average?)`, `readEV100(average?)` with `lowLight`; no state from the last encode.
       `meter.ts:172-173, 203, 276`: hidden state between two calls.
 - [x] **hd-007** [P1] Dropped, bloom removed: Change bloom to `encode(encoder, source, target, { strength })` like the meter's options object (`bloom.ts:32`) (10.P1.11)
       Must happen before the freeze; breaks positional callers.
@@ -44,11 +47,13 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 
 ## Correctness
 
-- [ ] **hd-017** [P1] Stop two encodes per submit sharing the last params: a uniform ring per pass, or throw on a second (10.P1.3)
+- [x] **hd-017** [P1] Stop two encodes per submit sharing the last params: a uniform ring per pass, or throw on a second (10.P1.3)
+      Done 2026-11-28, uncommitted: a ring of 64 uniform slots bound by dynamic offset, never restarted; bind groups cached by source and mask, so a reading a frame creates no objects. Tested with four readings before one submit and 70 across the wrap.
       `meter.ts:216` writes uniforms with `queue.writeBuffer` inside `encode`.
 - [ ] **hd-018** [P1] Add `MeterPassOptions.cubified` and weight by `rbSphereFromCube`'s Jacobian (`wgsl/index.ts:24-48`) (10.P1.5)
       The cube meter assumes plain cube maps; rundbild and dunstkreis write cubified ones.
-- [ ] **hd-019** [P1] Chain concurrent `readHistogram` calls internally on the shared staging buffer (`meter.ts:134, 179`) (10.P1.9)
+- [x] **hd-019** [P1] Chain concurrent `readHistogram` calls internally on the shared staging buffer (`meter.ts:134, 179`) (10.P1.9)
+      Done 2026-11-28, uncommitted: a pool of staging buffers, each call copies the counts at once and reads its own.
       The site serializes by hand (`site/src/components/environment/hdri.ts:261-300`).
 - [x] **hd-020** [P2] Dropped, bloom removed: Defer destroying bloom chains on resize, or cache them per size (`bloom.ts:62-65`) (10.P2.5)
       A pending encoder may still use the old chains; alternating sizes thrash.
@@ -58,7 +63,8 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 - [ ] **hd-021** [P1] Add `MeterReading.scale` (source units per cd/m²), applied in resolve and `readEV100` (`meter.ts:102-116`) (10.P1.4)
       A renderer storing pre-exposed light, as any f16 sky must, gets a relative EV100 today.
 - [ ] **hd-022** [P1] Export a binding-free `meterResult` snippet declaring `HdMeterResult`, padded to 16 bytes (`meter.comp.wgsl:31-35`) (10.P1.6)
-- [ ] **hd-023** [P1] Add WGSL `hdExposureFromEV100` and `hdEV100FromLuminance` to `exposure.wgsl` (10.P1.7)
+- [x] **hd-023** [P1] Add WGSL `hdExposureFromEV100` and `hdEV100FromLuminance` to `exposure.wgsl` (10.P1.7)
+      Done 2026-11-28, uncommitted: tested against the TypeScript functions from EV100 -6 to 20.
       dunstkreis re-derives 1 / (1.2 · 2^EV) twice (`sky.comp.wgsl:42`, `aerialapply.comp.wgsl:27`).
 - [ ] **hd-024** [P2] Accept a cube view in the meter, or document core only: a `2d-array` view of a cube fails compat mode (10.P2.2)
       `meter.ts:246`.
@@ -86,7 +92,8 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 
 ## Docs
 
-- [ ] **hd-034** [P1] State in the `ToneCurve` JSDoc and README that curves return sRGB-encoded values (`tonemap.wgsl:1-2`) (10.P1.12)
+- [x] **hd-034** [P1] State in the `ToneCurve` JSDoc and README that curves return sRGB-encoded values (`tonemap.wgsl:1-2`) (10.P1.12)
+      Done 2026-11-28, uncommitted. Finding: AgX is display-encoded by its fit, whose reference decodes with a power of 2.2, so only about sRGB; the docs say so.
       A renderer on a `*-srgb` target double-encodes. Linear-output variants instead need decision D3.
 - [x] **hd-035** [P2] Dropped, bloom removed: Document the bloom's clamp of the image to 1e4 exposed in the `BloomPass` JSDoc (`bloom.comp.wgsl:124`) (10.P2.6)
 - [ ] **hd-036** [P2] Document `maxSize` for large meter sources: fixed-point weight degrades past ~8K x 4K (`meter.ts:225`) (10.P2.8)
