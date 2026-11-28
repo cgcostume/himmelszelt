@@ -1,13 +1,7 @@
 {
     "updated": "2026-11-28",
     "goal": "1.0.0 of every @himmelszelt/* library, and every chapter published",
-    "states": [
-        "todo",
-        "wip",
-        "check",
-        "ok",
-        "n/a"
-    ],
+    "states": ["todo", "wip", "check", "ok", "n/a"],
     "criteria": [
         {
             "id": "api",

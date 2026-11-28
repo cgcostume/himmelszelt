@@ -34,7 +34,7 @@ decided once, written into `API.md` (co-005), and then applied by the task named
 - [ ] **fam-010** [P1] Tone curve ids exported once by helldunkel, with `hdToneMap(exposed, curve, headroom)`
       The id map is copied 13 times and the WGSL switch about 14 times across the repo.
 - [ ] **fam-011** [P1] One camera helper in the library: the site carries five copies of an inverse view-projection builder
-- [ ] **fam-017** [P1] One vocabulary for glows across packages, options and chapters, and no word used for two things
+- [x] **fam-017** [P1] One vocabulary for glows across packages, options and chapters, and no word used for two things
       Aureole: the air's forward scattering round the Sun (dunstkreis). Solar corona: the Sun's own, in an eclipse
       (dunstkreis). Corona: diffraction in cloud droplets (gewoelk). Halo: refraction in ice crystals (gewoelk,
       planned). Veil: scattering in the eye or lens (helldunkel). No bloom: removed on 2026-11-28.
@@ -43,6 +43,10 @@ decided once, written into `API.md` (co-005), and then applied by the task named
       (`halo` to `spread`, `HaloLevel` to `SpreadLevel`, `haloWeights` to `spreadWeights`), the chapter with it.
       The veil's full term is veiling glare (CIE): the option stays `veil`, its docs say so. Write the vocabulary
       into `API.md` B and the site's glossary.
+      Renamed 2026-11-28, uncommitted: sternenheer's package, its 18 site components and its chapter say `spread`
+      (`SpreadLevel`, `spreadWeights`, `StarsParams.spread`). Left: the vocabulary in `API.md` B and the glossary
+      (fam-019), a comment in helldunkel's `tonemap.wgsl:49`, the bench row's name (sh-036).
+- [ ] **fam-019** [P2] Write the glow vocabulary into `API.md` B and the site's glossary
 
 ## Scalable
 

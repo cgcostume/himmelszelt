@@ -96,13 +96,23 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 
 ## Scalable
 
-- [ ] **sh-035** [P0] Constellation lines cost nothing when off: no buffers, no pipeline, compiled out of the compose shader (10.P1.4)
+- [x] **sh-035** [P0] Constellation lines cost nothing when off: no buffers, no pipeline, compiled out of the compose shader (10.P1.4)
       Daniel's condition for keeping them in the pass (Q-08). Today the line buffers (0.98 MB at 1440p) and the
       pipeline always exist, and compose carries the bindings and a branch. An override compiles the lines out;
       check with `report()` and RADV's shader stats that off equals a build without them. And nothing in the bin
       or compose design may exist for the lines' sake: they reuse the stars' tiles or bring their own.
       stars.ts:573-576, 611, 758-770, 924-929: about 1 MB at 1440p and one pipeline compile when off.
+      Done 2026-11-28, uncommitted: the lines have their own uniform and a compose variant appended only for
+      their pipeline; nothing of them is created until a frame draws them, and a frame without them frees their
+      buffers. At 1440p, off: 17.0 MB where it was 18.0 to 18.3 MB, one pipeline fewer. Pictures with and without
+      lines differ by 4.8e-7 at most, the noise of summing order. A test checks that off leaves no line buffer,
+      pipeline, binding or identifier. Open: the first frame with lines compiles two pipelines synchronously, a
+      stall once (sh-056); RADV's shader stats not compared.
       Moot with option 2. Needs decision D1.
+- [ ] **sh-055** [P1] Constellation lines dimmed and colored by the air, as the stars are: today they are bent but not attenuated
+      Decided 2026-11-28 (Q-08): the lines are light in the sky. Changes the pictures with lines on.
+- [ ] **sh-056** [P2] Compile the lines' pipelines ahead where the caller knows lines will come: an option or `prepareLines()`
+      Today the first frame that draws lines compiles two pipelines synchronously.
 - [ ] **sh-036** [P1] Rerun the bench so `bench.json` holds every row of `BUDGET_ROWS`, before quoting 1.0 numbers (10.P1.12)
       Missing: `halo`, `faint`, `milkyway`, `twinkle`, `lines`, `1440p`.
 - [ ] **sh-037** [P2] Close the decoded `ImageBitmap` in `loadMilkyWay` after upload (10.P2.5)
