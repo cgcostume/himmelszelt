@@ -241,6 +241,17 @@ From `reviews/2026-11-28-api-gewoelk.md`; the number in brackets at a task's end
 - [ ] **gw-087** [P1] Measure each weather's cost at each quality level, and state which weathers the sparse tier's budget holds for
       With sampling per kind the cost depends on the weather, so "under 1 ms" is a statement per weather.
 
+## Extras
+
+Decided 2026-11-28: an extra is in 1.0 only if it is really cheap when on, free when off, and light on resources.
+
+- [ ] **gw-090** [P1] Hold every extra to a budget, or move it out: rainbow, cloud corona, god rays, contrails
+      Audit: `reviews/2026-11-28-gewoelk-extras-cost.md`. Off must leave no binding, buffer, table or branch; on, a
+      few hundredths of a millisecond at 1440p. What does not fit moves to a subpath that costs nothing unless
+      imported (gw-021), or out of 1.0. Covers gw-048 and gw-072 (the rainbow table's 50 ms in `update`).
+- [ ] **gw-091** [P1] Rework contrails: Daniel finds them not good enough yet
+      What exactly is wrong is to be asked; the audit judges shape, persistence, spreading, light and shadow.
+
 ## Research
 
 - [ ] **gw-088** [P2] `research/noise` still reads the deleted `sheet.wgsl`: drop the sheets' benches from its scripts, keep its numbers as history

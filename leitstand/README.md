@@ -60,6 +60,8 @@ process (versions, changelogs, publish workflow), the site in the light theme, o
 - **Start**: read `ROADMAP.md` (what is in work), `LOG.md` (last entry), triage `BRAINDUMP.md`'s inbox.
 - **During**: work the tasks in order; a finding that is not today's work becomes a task, not a detour.
 - **End**: update `status.json`, tick tasks, add to `REVIEW-QUEUE.md` what needs Daniel, write the `LOG.md` paragraph.
+- **Daniel's answers** may go straight into `REVIEW-QUEUE.md`: tick the line and add `→ answer` after it. A bare tick
+  means "as recommended"; a note on an unticked line is a question back. Claude moves ticked lines to `DECISIONS.md`.
 - **Agents**: Opus 5.5 at medium effort by default; Fable 5.2 at medium only for hard design questions and
   state of the art checks. Agents write reports into `reviews/`, never straight into the libraries without a task.
 

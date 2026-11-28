@@ -41,7 +41,8 @@ ng nachtgestirn.
   the bloom pass on 2026-11-28), rb
   (`bc6h`, `environment`, `irradiance`, `panoramaPass`, `panoramaOutput`, `cubeOutput`), gw (14, wgsl/index.ts:44-65),
   sh (`bin`, `compose`, `halo`, `lines`, `starsOutput`), ng (`moon`, `mips`, `bc1`, `relief`, `moonOutput`). Task:
-  fam-001, dk-001, hd-001, rb-001, gw-009.
+  fam-001, dk-001, hd-001, rb-001, gw-009. Done 2026-11-28 (c15a372): every GPU package has a `./wgsl` subpath with
+  binding-free snippets only, and no `wgsl` namespace on its main entry (A2).
 - **A4. Own prefix only.** `./wgsl` must export only identifiers under the package's own prefix (B6). A snippet that
   needs another package's chunk inlines it renamed under its own prefix, as reisszeug's are (needs `prefixed` to rename
   a foreign prefix: proposed here). Today: dk re-exports hd's `glare`, `tonemap`, `vision`, `whitebalance` and rb's
@@ -254,6 +255,9 @@ ng nachtgestirn.
   the caller's nor shared caches. Today: only gw (clouds.ts:169, layered.ts:123), and voxel omits `clouds` and
   `cloudsDepth`. The README's "Quality and cost" gives measured milliseconds per level at 1080p and 1440p on a named
   GPU. Task: fam-013, gw-071.
+  Asked for by Daniel on 2026-11-28: one report in the same shape from every pass, of which `memoryBytes` is a
+  part. Proposed, not yet approved (Q-07, fam-018): `pass.report()` returns `{ memoryBytes, resources, rebuilt,
+  timings?, counts? }`; timings only when the pass was created with `timing: true`.
 - **E9. Targets as views.** `target` and texture inputs accept a `GPUTexture` or a view with its size, so cube faces,
   layers and mips can be written (open choice 5). Today: every pass takes a `GPUTexture` and calls `createView()` (sh
   stars.ts:1257, ng moon.ts:853). Task: sh-007, ng-007, hd-024.
@@ -278,9 +282,12 @@ ng nachtgestirn.
   numbers (sizes, steps, sample counts) stay advanced options that override the level. A precise mode is not a level
   (Q-03). Today: gw has three systems whose defaults differ (clouds.ts:199-204 against quality.ts:49, `LAYERED_QUALITY`
   without "ultra"); dk none (dk-037 proposes table presets); sh and ng loose dials; rb BC6H `quality: "fast" | "high"`.
-  Task: fam-009, gw-004, ng-016, dk-037 (open choice 7).
+  Task: fam-009, gw-004, ng-016, dk-037 (open choice 7). Decided 2026-11-28: every package ships presets from
+  performance to quality, as sternzeit's precise and approximate pairs do for math; the levels are those presets.
 - **F2. Rebuild past a tolerance.** Derived tables and grids rebuild when an input moved past a stated tolerance, by
-  numbers, not by exact float keys; the tolerance is an option with an invisible default. Today: dk sky view and aerial
+  numbers, not by exact float keys; the tolerance is an option of the package in the input's own unit (degrees,
+  meters, a ratio), with an invisible default and 0 for exact, so a chapter's figure can set its own (decided
+  2026-11-28). Today: dk sky view and aerial
   keys match floats exactly (sky.ts:676, 684); gw voxel light and evolution rebuild under a running clock. Task:
   fam-012, dk-034, dk-038, gw-061, gw-063.
 - **F3. Optional resources on use.** Buffers, textures and pipelines of a feature are made only when it is on, lazily if

@@ -21,3 +21,14 @@ assets as an eighteenth criterion. Done: the hero's per-frame CPU ray traces are
 frame down to 0.1 to 0.3); the page, `CLAUDE.md` and the retiring of `PLAN.md` are committed. Drafted for his reading:
 `FRAME.md` (Fable) and `API.md` (Opus). Next: his reading of both (Q-18, Q-19) and the answers still open in
 `REVIEW-QUEUE.md`; the hero measured whole once he frees the GPU (co-001); then M2 starts with helldunkel and rundbild.
+
+Evening. Decided by Daniel: `output: "display" | "scene"` on every pass, the meaning of the budgets, presets in every
+package, one vocabulary for glows with the veil applied once in the finish, no bloom, every family rule but the
+report's shape (fam-018), constellation lines as light in the sky inside the stars pass and free when off, the old
+sheets out of gewoelk, and extras (contrails, rainbows) only where they are really cheap. Done and committed: bloom
+removed (199eff1), every GPU package publishes binding-free snippets through `./wgsl` only (c15a372). Done, waiting
+for the word to commit: the old sheets removed from gewoelk, pictures identical. Started, four agents: sternenheer
+(`halo` to `spread`, lines free when off), rundbild and helldunkel (lifecycle, two encodes per submit, the additive
+tasks), and an audit of what gewoelk's extras cost. Next: their results reviewed and committed one by one, then
+helldunkel's white balance rename (hd-002) across the packages, the WGSL declarations (fam-014), the browser tests
+(site-030); still waiting for Daniel: `FRAME.md`, `API.md`, fam-018 and an idle GPU for co-001.

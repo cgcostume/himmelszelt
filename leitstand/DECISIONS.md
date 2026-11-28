@@ -4,6 +4,11 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **Extras must be really cheap, or they are not in 1.0**: contrails, rainbows and their like (the cloud corona, god
+  rays, later halos and birds) are added only if they cost next to nothing when on, nothing when off, and need few
+  resources. Contrails as they are do not satisfy Daniel and need a rework first. An audit of what each costs today
+  is `reviews/2026-11-28-gewoelk-extras-cost.md`; see gw-090, gw-091.
+
 - **gewoelk's old sheets go** (Q-09, first part): the first cirrus (`SheetParams`, `DEFAULT_SHEET`, the fibers in
   `sheet.wgsl`, each weather's `sheet`), which Daniel rejected on 2026-11-22 and the baked high sheet replaced.
 

@@ -88,8 +88,8 @@ Task: co-007 to co-010, dk-029, dk-020, fam-011, fam-003, gw-019, sh-007, ng-007
 2. Pre-exposed means: a stored value is cd/m² times `camera.exposure`, so 1.0 is the luminance that just saturates.
    Every pass must multiply its light by it exactly once, where it stores.
 3. A pass must not have an exposure of its own in scene output. An artistic offset is a named parameter in stops on
-   that pass' own light (the Moon's `exposureCompensation`, `starCompensation`). A star's cutoff, knee and halo must
-   derive from `camera.exposure`.
+   that pass' own light (the Moon's `exposureCompensation`, `starCompensation`). A star's cutoff, knee and spread
+   (its point spread, `halo` until fam-017) must derive from `camera.exposure`.
 4. A pass must store finite values: where a channel would exceed 65504, the largest half float, it scales the pixel
    down to it, color kept. Proposed here; the study says pre-exposed light fits, but the Sun's disc at 1.6e9 cd/m²
    fits only from EV100 14.3 up. Light above the ceiling is lost to the meter; the precise mode (R12) keeps it.
@@ -321,7 +321,7 @@ What each tier turns on, after the study's section 6 (d); the rundbild and stern
 | | fast | balanced | full |
 |---|---|---|---|
 | dunstkreis | sky-view lookup, aureole from a table | + aureole march, moonlight | + supersampling, aerial volume |
-| sternenheer | bright catalog from tiles, no halo | + faint catalog, halo, Milky Way 2K | + deep stars, twinkle, 4K |
+| sternenheer | bright catalog from tiles, no spread | + faint catalog, spread, Milky Way 2K | + deep stars, twinkle, 4K |
 | nachtgestirn | fused part, 512 maps, 1 ray | pass over its box, 1K, 4 rays | + relief, shadows, shimmer |
 | gewoelk | low quality, each kind's own sampling (gw-086) | layered x3 or voxel, at 1/2 | voxel at 1, god rays, keyframes |
 | helldunkel | tone curve, dither | + veil, auto exposure by the meter | + night vision |
@@ -377,7 +377,7 @@ The study's section 4.2 has the Milky Way in the fast pass, its tier table does 
 - `lightBuffer` becomes `lights` in R8's layout; the four readbacks become one `readLights()`.
 - The aerial apply pass takes `clearDepth` and `metersPerUnit` from the camera and applies no white balance.
 - `sunDiscCeiling` changes unit, from cd/m² to display white. **[open 15]**
-- **sternenheer**: `ev100` (default -6) and `displayEV100` go; cutoff, knee and halo derive from the frame's exposure.
+- **sternenheer**: `ev100` (default -6) and `displayEV100` go; cutoff, knee and spread derive from the frame's exposure.
 - Alpha without a background is 1, not 0; `background` is an `encode` input, not a creation flag.
 - The display options and the camera fields as in dunstkreis; `darkAdapted` leaves scene output.
 - `occluder.direction` is the true direction; `encode()` writes no buffer.
