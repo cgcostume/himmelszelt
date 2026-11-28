@@ -17,7 +17,7 @@ answer. Each line names where the full question and the recommendation stand. Mo
 
 ## Decisions that block the release
 
-- [ ] **Q-11** The Yale Bright Star Catalogue's terms ask for unaltered redistribution, and sternenheer ships derived files. Needs a careful reading before publishing. (`tasks/release.md`)
+- [ ] **Q-11** The Yale Bright Star Catalogue. Checked 2026-11-28: the only written reading of the terms is Debian's (its `yale` package is non-free): the original files may be distributed with a program, credit kept, unaltered; converted files must not be redistributed, so Debian converts at install time. The original beside the derived binary does not cure that. Options: (a) ship the original `catalog.gz` and its ReadMe unaltered and parse it at load, the compact binaries made locally by `data bright` as for ESA's catalogs; (b) keep shipping derived files on the ground that star data are facts and NASA lists its copy as a government work; (c) ask Yale for permission, alongside either. Recommended: (a) plus (c). (`tasks/release.md`, rel-001)
 - [ ] **Q-12** Versioning and publishing: which tool (changesets or by hand), all packages at one version or each its own? (`tasks/release.md`)
 - [ ] **Q-13** The API reference: TypeDoc pages on the site, or a table per chapter? (`tasks/release.md`)
 
