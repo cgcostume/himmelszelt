@@ -4,6 +4,12 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **Stars, the last two choices of the design** (Q-21): variable stars stand at their catalog median, real
+  variability is a later feature; the Milky Way's total light is kept right for every tier, after a fact check of
+  the calibration's anchor, and judged by Daniel on pictures.
+- **sternzeit gets a "What it costs" section and no end showcase** (Q-14). It shows that the computations are very
+  fast with a simple benchmark, by body (the Sun, the Moon and the like), not dozens of rows.
+
 - **The star tiers are cut at V 8.0, 10.0 and 11.5** (Q-21): 45,968 stars, what the eye sees with a margin;
   357,479, what a wide view on a 4K screen can show; 1,500,622, for zooming in. Tycho-2's stars beyond 11.5 are
   left out.

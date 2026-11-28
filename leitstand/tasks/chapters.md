@@ -77,8 +77,13 @@ Sources: reviews/2026-11-28-site-inventory.md (site A.<chapter>.N), PLAN.md, him
 
 ### Figures
 
-- [ ] **szc-001** [P2] Add an end showcase figure, or call the moon calendar (547) the showcase
+- [x] **szc-001** [P2] Dropped 2026-11-28 (Q-14), no end showcase for sternzeit: Add an end showcase figure, or call the moon calendar (547) the showcase
       The capstone's calendar is the last figure today. See decision 1. Source: sessions, site A.sternzeit.2.
+- [ ] **szc-005** [P1] A "What it costs" section for sternzeit: a simple benchmark that shows the computations are very fast
+      Decided 2026-11-28 (Q-14). By body, a handful of rows: the Sun, the Moon, the stars' matrix for a catalog,
+      sidereal time, each precise against approximate, in nanoseconds a call on a named machine, and what a whole
+      frame's astronomy costs. Not dozens of rows. The bench by `scripts/bench.mjs`, a `bench.ts` and `bench.json`
+      as the other chapters have, on the CPU.
 
 ### Text
 

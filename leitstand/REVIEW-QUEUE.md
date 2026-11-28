@@ -10,14 +10,12 @@ answer. Each line names where the full question and the recommendation stand. Mo
 
 - [ ] **Q-10** The per-package decisions at the end of each file in `tasks/`: some sixty questions in all, each with a recommendation. Claude brings them package by package when its freeze starts, not all at once.
 
-- [ ] **Q-21** Star tiers, what is left (`reviews/2026-11-28-star-tiers-design.md`); the cuts are decided, 8, 10 and 11.5. (c) Variable stars at their catalog median, so Mira goes from Yale's 3.04, its maximum, to 6.47; recommended, with variables as a later feature. (d) The Milky Way's light: today's zoomed picture with all stars loaded holds 146 % of the calibration's anchor; keep the total right even where that is darker than today, judged on pictures; recommended, after a fact check of the anchor.
 
 ## Decisions that block the release
 
 
 ## Decisions on the site
 
-- [ ] **Q-14** sternzeit, the blueprint, has no "What it costs" section and no end showcase, and its content is frozen. Add both, or state that the blueprint needs neither?
 
 ## Reviews by hand
 
