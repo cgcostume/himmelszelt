@@ -23,4 +23,5 @@ None yet. A chapter comes here when its figures, benchmarks, text and design are
 
 ## To do by Daniel
 
-- [ ] **Q-17** Remove the empty folder `himmelszelt-planning` from the VS Code workspace; nothing is left in it.
+- [x] **Q-17** Remove the empty folder `himmelszelt-planning` from the VS Code workspace; nothing is left in it.
+      Done 2026-11-28: the folder is deleted from disk. If VS Code still lists it, remove it there by hand.
