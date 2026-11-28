@@ -4,6 +4,11 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **The hero's hand-tuned cloud light goes** (Q-15): one physically lit path, as in the gewoelk chapter (co-003).
+- **The API reference** (Q-13) is whatever is fastest and current practice, Claude's choice: TypeDoc to Markdown
+  into the site, one page per package entry, generated at build; and a report of each package's public surface
+  kept in the repository, so a change of the frozen API shows in a diff.
+
 - **The frame contract, three of its open choices** (Q-18): the camera and the lights are the two public, frozen
   uniform layouts; the Sun's disc is clamped at twice the display's headroom by default; `discAlpha` is dropped.
   Open: who owns the camera struct (a core package was asked about), and auto exposure without a readback.
