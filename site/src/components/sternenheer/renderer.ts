@@ -1,6 +1,7 @@
 import type { AirTable, AtmosphereLUTs, AtmosphereModel, GroundGridPass, SkyPass } from "@himmelszelt/dunstkreis";
 import {
     airAt,
+    airLift,
     airTable,
     clampObserverHeight,
     createAirTexture,
@@ -60,6 +61,8 @@ import { createGridPass } from "./grid";
 // The sky pass writes cd/m² when its exposure is 1: EV100 of -log2(1.2).
 const UNIT_EV100 = -Math.log2(1.2);
 const DEG = Math.PI / 180;
+// The strips a setting disc's light is summed over.
+const DISC_STRIPS = 32;
 
 export type ToneCurveName = "neutral" | "agx" | "aces" | "clip";
 export type MapSize = "small" | "large" | "8k";
@@ -96,15 +99,29 @@ export function skyAt(
     const through = (altitude: number) => airAt(air, altitude)?.transmittance ?? null;
     const moonDirection = moon.direction(time, observer);
     const phaseAngle = moon.phaseAngle(jde);
-    // What of a body's light reaches the observer: none once the ground hides its center.
-    const lit = (direction: readonly [number, number, number]) => {
-        const [r, g, b] = through((Math.asin(moonLifted(direction, bend)[2]) * 180) / Math.PI) ?? [0, 0, 0];
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    // What of a body's light reaches the observer: its disc in strips by height, each as wide as the disc is there and
+    // through its own air, and of the strip the horizon cuts only the part above it. By its center alone the light went
+    // out at once while half the disc still showed, and the exposure jumped with it.
+    const lit = (direction: readonly [number, number, number], angularDiameter: number) => {
+        const altitude = (Math.asin(direction[2]) * 180) / Math.PI;
+        const strip = angularDiameter / DISC_STRIPS;
+        let [light, widths] = [0, 0];
+        for (let i = 0; i < DISC_STRIPS; i++) {
+            const t = ((i + 0.5) / DISC_STRIPS) * 2 - 1;
+            const width = Math.sqrt(1 - t * t);
+            widths += width;
+            const top = altitude + (t * angularDiameter + strip) / 2;
+            const seen = Math.min(Math.max((top - air.trueHorizon) / strip, 0), 1);
+            if (seen === 0) continue;
+            const at = top - (seen * strip) / 2;
+            const [r, g, b] = through(at + airLift(air, at)) ?? [0, 0, 0];
+            light += seen * width * (0.2126 * r + 0.7152 * g + 0.0722 * b);
+        }
+        return light / widths;
     };
     const sunDirection = sun.direction(time, observer);
-    // Along the line to the Moon's center as it shows, or the lowest above it that still reaches space.
-    let moonAltitude = (Math.asin(moonLifted(moonDirection, bend)[2]) * 180) / Math.PI;
-    while (through(moonAltitude) === null && moonAltitude < 2) moonAltitude += 0.02;
+    // Along the line to the Moon's center as it shows, or along the horizon once the center is behind it.
+    const moonAltitude = Math.max((Math.asin(moonLifted(moonDirection, bend)[2]) * 180) / Math.PI, air.horizon);
     const [r, g, b] = through(moonAltitude) ?? [1, 1, 1];
     const moonThrough = 0.2126 * r + 0.7152 * g + 0.0722 * b;
     const distanceKm = moon.distance(jde);
@@ -125,8 +142,10 @@ export function skyAt(
         sunDirection,
         // The Sun's and the Moon's light at the eye, in lux: the Sun's by what the Moon leaves of its disc, in an eclipse.
         sunAtEye:
-            SUN_ILLUMINANCE * lit(sunDirection) * discUncovered(sunAngularDiameter / 2, moonAngularDiameter / 2, apart),
-        moonAtEye: moonIlluminance(phaseAngle, distanceKm) * lit(moonDirection),
+            SUN_ILLUMINANCE *
+            lit(sunDirection, sunAngularDiameter) *
+            discUncovered(sunAngularDiameter / 2, moonAngularDiameter / 2, apart),
+        moonAtEye: moonIlluminance(phaseAngle, distanceKm) * lit(moonDirection, moonAngularDiameter),
         sunAngularDiameter,
         moonDirection,
         moonAngularDiameter,
