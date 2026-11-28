@@ -69,6 +69,15 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 
 ## Correctness
 
+- [ ] **sh-064** [P0] A night metering by the view: weighted to its center, the Moon by its distance from it, and a night that shows the Milky Way
+      Asked for by Daniel on 2026-11-28. Today's meter holds any moonless night at EV100 -2.5 (`DARKEST_EV100`),
+      where the Milky Way practically does not show. His eye: +1 to +2 stops over that "looks always more
+      fitting", and the figure by hand at -9 is "a tint too bright". Analytic, no readback; the level of the
+      night as one named value, chosen from pictures.
+- [ ] **sh-065** [P1] Fact check the dark-adapted eye's blue tint: its strength, and whether bright stars keep their color
+      Asked for by Daniel on 2026-11-28: the blue may be too strong, and stars at the horizon should turn
+      more orange through the air. Check the extinction's reddening and what the eye's shift leaves of it.
+
 - [ ] **sh-025** [P1] Give each `encode` its own uniforms (a small ring), or document one encode per submit (10.P1.1)
       Two `encode`s before one submit share the buffer written by `queue.writeBuffer` (stars.ts:1122): cube faces and
       stereo views draw with the second call's params.

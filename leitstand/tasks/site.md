@@ -87,6 +87,27 @@ Sources: reviews/2026-11-28-site-inventory.md (site, part B), PLAN.md, himmelsze
       where the test wants under -8 (the same with the renderer of before co-002), and nachtgestirn loads a 4K map
       where the test expects none before zooming. Find out for each of the two whether the test or the figure is wrong.
 
+## Interaction cost
+
+- [x] **site-032** [P0] Any text written anywhere on a chapter page restyled some 1,500 elements: `:root:has(.rail)` in the rail's style sheet
+      Reported by Daniel on 2026-11-28 as stutter in hd Fig. 3 while metering, on a display of 240 Hz, where a
+      frame is 4.2 ms. Measured in Chromium while dragging the view: three `change` events a pointer move, each
+      with 9 ms in `sync` of `environment/frame.ts` for layouts forced after writes, and four style recalculations
+      a move at 2.5 ms each, of 1,487 elements, since every inserted text node asks `:root:has(.rail)` again.
+      Fixed 2026-11-28, uncommitted: the layout says `data-rail` on `html` and the rail what it holds
+      (`data-holds`), no `:has()` on the page's top; `sync` once a frame, writing only what differs, widths read
+      first; one page update a reading. After: 6 elements restyled a recalculation at 0.18 ms, some 1 ms of script
+      a move against 30. The meter's pass and the plot were never the cost.
+- [x] **site-033** [P0] hd Fig. 3 takes a followed exposure from the meter's `result` on the GPU, in the frame of the view it was read for
+      Before, a readback of 13 to 27 ms stood between the view and its exposure. Fixed 2026-11-28, uncommitted
+      (`environment/hdri.ts`): `remeter` records and submits the reading at once, the picture's shader reads
+      `result`, the histograms come late for the plot and the labels. With adaptation on it stays on the CPU's
+      path. The picture equals the CPU's exposure bit for bit in a browser.
+- [ ] **site-034** [P0] The same audit for every interactive figure of every chapter, the hero and moep: script, style and layout per input event
+      Asked for by Daniel on 2026-11-28. Budget: the page's own work per frame well under the 4.2 ms of 240 Hz.
+      Patterns: writes of unchanged values, layout read after a write, mirrors run per event and not once a frame,
+      `:has()` with a wide anchor, readbacks between an input and its picture.
+
 ## Later
 
       Done 2026-11-28 (c04cdc4): 19 of 19 pass in three full runs. `reveal` and `press` in `tests/fixtures.ts`
