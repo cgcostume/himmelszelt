@@ -4,6 +4,9 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **The Yale catalog goes out unaltered** (Q-11): the original file and its ReadMe ship, with credit, and whatever
+  the stars pass needs is derived from it by our scripts. No derived file of it is published by us.
+
 - **One report from every pass, built to benchmark** (Q-07, fam-018): the pass owns its time queries, timing is
   off by default and changes no shader, and one helper in `reisszeug` measures time and resources and shapes the
   report. No device asks for "timestamp-query" unless it benchmarks, since the feature alone changes performance

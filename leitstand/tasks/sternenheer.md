@@ -182,3 +182,18 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
    `catalog.dat`-faithful data plus a converter? No recommendation.
 8. Accept about 0.3 ms at 1440p for the chapter sky plus a small Moon as the 1.0 budget, or set a lower target that
    needs a sky-only compose path? No recommendation.
+
+## The Yale catalog's terms
+
+Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else is derived from it.
+
+- [ ] **sh-057** [P0] Read the bright stars from the catalog's unaltered file at load: `catalog.gz` and its ReadMe ship, nothing derived does
+      The ADC's terms allow the original files with a program, credit kept, and no altered copies. So the altered
+      copy may only come to be on the machine that draws: the loader fetches the original (9,110 records of 197
+      bytes, 1.8 MB raw, some 0.6 MB gzipped, to measure) and parses it, a few milliseconds to measure, kept in
+      the browser's own cache if that pays. An app that embeds the library serves the same unaltered file, so
+      nobody down the line redistributes an altered one. `brightstars.csv` and both `brightstars*.bin.gz` leave
+      the repository and the tarball; `data bright` still makes the compact form for a machine's own use, with
+      the note that publishing it needs the authors' leave. Check that the stars drawn are the same.
+- [ ] **sh-058** [P1] Ask Yale's observatory for leave to ship the compact binary; with it the 89 kB form is the default again
+

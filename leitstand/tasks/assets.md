@@ -40,3 +40,7 @@ license before 1.0, asked for by Daniel on 2026-11-28. First look of that day, n
 - [ ] **as-015** [P1] nachtgestirn: the same for `maps/`; only the 512 and 1K seen maps ship, the rest by command
 - [ ] **as-016** [P1] Both data commands (`npx @himmelszelt/sternenheer data`, `npx @himmelszelt/nachtgestirn data`) run from an installed tarball and print each license
 - [ ] **as-017** [P2] Sizes: each package's download with its data, stated in its README and chapter
+- [ ] **as-018** [P0] Mirror the Yale catalog's original `catalog.gz` and `ReadMe` (CDS V/50) unaltered as a release, with manifest and license entries
+      For sh-057. `pnpm assets` and the data scripts then start from it, not from `brightstars.csv`. Claude's
+      sandbox may not download it: Daniel runs the mirror script or allows the download.
+
