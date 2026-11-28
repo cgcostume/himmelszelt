@@ -62,6 +62,7 @@
         "typecheck": "tsc --noEmit",
         "test": "pnpm build && playwright test",
         "test:gpu": "pnpm build && STERNENHEER_GPU=1 playwright test",
+        "reference": "pnpm build && node tests/reference.mjs",
         "data:catalog": "node scripts/catalog.mjs",
         "data:constellations": "node scripts/constellations.mjs",
         "data:hipparcos": "node scripts/hipparcos.mjs",

@@ -1,0 +1,1117 @@
+{
+    "made": "2026-11-28T21:41:43.713Z",
+    "commit": "dcf38acecab9bf5203641a42fdc355e07ec62cac",
+    "sourcesClean": true,
+    "fixed": {
+        "width": 1920,
+        "height": 1080,
+        "place": {
+            "latitude": 52.3920607,
+            "longitude": 13.0925765,
+            "heightM": 1
+        },
+        "moments": {
+            "winter": {
+                "year": 2026,
+                "month": 1,
+                "day": 18,
+                "hour": 22,
+                "minute": 0,
+                "second": 0,
+                "utcOffsetSeconds": 0
+            },
+            "summer": {
+                "year": 2026,
+                "month": 8,
+                "day": 12,
+                "hour": 21,
+                "minute": 0,
+                "second": 0,
+                "utcOffsetSeconds": 0
+            }
+        },
+        "catalogs": "compact",
+        "options": {
+            "capacity": 256,
+            "tileSize": 16,
+            "dither": false
+        },
+        "toneMap": "neutral",
+        "headroom": 1,
+        "params": {
+            "knee": 1,
+            "spread": 1,
+            "glare": 0,
+            "psfPixels": 0.7,
+            "threshold": 0.00048828125,
+            "maxRadius": 256,
+            "viewerFov": 30,
+            "seeing": null,
+            "scintillation": 1,
+            "time": 0,
+            "occluder": null,
+            "constellations": [],
+            "magnitudeLimit": 99,
+            "starCompensation": 0,
+            "milkyWayCompensation": 0
+        },
+        "exposures": {
+            "metered": -2.5,
+            "long": -9,
+            "night": -2.5,
+            "twilight": 0
+        }
+    },
+    "pictures": [
+        {
+            "picture": {
+                "name": "01-figure-default120",
+                "look": "figure",
+                "moment": "winter",
+                "air": true,
+                "exposure": "metered",
+                "sets": "YH",
+                "fov": 120,
+                "towards": {
+                    "azimuth": 180,
+                    "altitude": 35,
+                    "label": "figure's view S"
+                }
+            },
+            "map": "large",
+            "ev100": -2.5,
+            "totals": {
+                "sum": {
+                    "luminance": 29.00188958372541,
+                    "lux": 0.00009786900322367065
+                },
+                "stars": {
+                    "luminance": 15.061134092479861,
+                    "lux": 0.00004958751757559974
+                },
+                "milkyWay": {
+                    "luminance": 13.94075548477382,
+                    "lux": 0.000048281485641922185
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 0,
+                    "mean": 0,
+                    "beyond": 0,
+                    "pixels": 0,
+                    "darker": 0
+                },
+                "totals": 9.661898724899298e-13,
+                "linear": 1.0732622921846518e-9
+            },
+            "files": {
+                "png": "80a023c3af897d9f9d79467735d7edddee1484c0bbc876a9093d6c5785fcbe15",
+                "linear": "731c342522bf4cd5e6d2c75f4c5f8a4384395112071274ad99625ee1a8f49c98",
+                "stars": "fbd35e6297f191a79604549c67bb54acf7effcedbcdca5d81d9d8b83114eddda",
+                "milkyWay": "cfc0ca388d47e5696bad05cefbd055ebaff85be416bddde9cdf9368c0b492197",
+                "bright": "9898175bf3075f19d72d3635486530f1076033e4e3afaa73c6c85a3d47a63631"
+            }
+        },
+        {
+            "picture": {
+                "name": "02-figure-zenith100",
+                "look": "figure",
+                "moment": "winter",
+                "air": true,
+                "exposure": "metered",
+                "sets": "YH",
+                "fov": 100,
+                "towards": {
+                    "azimuth": 180,
+                    "altitude": 90,
+                    "label": "zenith"
+                }
+            },
+            "map": "large",
+            "ev100": -2.5,
+            "totals": {
+                "sum": {
+                    "luminance": 52.029558677446104,
+                    "lux": 0.0000961794743421366
+                },
+                "stars": {
+                    "luminance": 26.03958411706845,
+                    "lux": 0.00004682158431008402
+                },
+                "milkyWay": {
+                    "luminance": 25.989974533907912,
+                    "lux": 0.00004935788995623879
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 0,
+                    "mean": 0,
+                    "beyond": 0,
+                    "pixels": 0,
+                    "darker": 0
+                },
+                "totals": 1.0080833752745153e-11,
+                "linear": 2.3072306911739604e-9
+            },
+            "files": {
+                "png": "b47a8785906df23f57df49d7f283d044a0f41c5cca680f350adda0f4c5bcc11d",
+                "linear": "c7e33e7f4bc958c9f8fab7ed5f0acf055eb233e9ff43371fad435d80417d899e",
+                "stars": "51ae3c2db5ae02a908c4c75c0884329677d4f40b5d644f67b9ccac2266d8f8e8",
+                "milkyWay": "6fc334f4276f78f788d91481664486e4f2de723970a21a2c487b08b8ace498c3",
+                "bright": "19f2ef0e6599928e201d12786df4f92597012444462f8ee9368fb80b281b1670"
+            }
+        },
+        {
+            "picture": {
+                "name": "03-figure-orion60",
+                "look": "figure",
+                "moment": "winter",
+                "air": true,
+                "exposure": "metered",
+                "sets": "YH",
+                "fov": 60,
+                "towards": {
+                    "ra": 83.9,
+                    "dec": -3.3,
+                    "label": "Orion"
+                }
+            },
+            "map": "8k",
+            "ev100": -2.5,
+            "totals": {
+                "sum": {
+                    "luminance": 77.6829174563335,
+                    "lux": 0.00006064428727863878
+                },
+                "stars": {
+                    "luminance": 42.26422810233426,
+                    "lux": 0.000034349203949871375
+                },
+                "milkyWay": {
+                    "luminance": 35.41868937004536,
+                    "lux": 0.000026295083348003075
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 1,
+                    "mean": 1.6075102880658437e-7,
+                    "beyond": 0,
+                    "pixels": 1,
+                    "darker": 0
+                },
+                "totals": 2.134710095672882e-11,
+                "linear": 1.3674091399289682e-9
+            },
+            "files": {
+                "png": "d9de9fe0e152a15ea66f66ab1b8b6a6a981aa3fc71e9fd377fcf5d8cb9472c54",
+                "linear": "9c82d92f908a5347c48fd35cbd61eb0493ee1bbcf3907764ff633117a0a8723f",
+                "stars": "537ef5e33ab62b31c953bae01e12d816c2158538e175245af7b0cb44f47186c8",
+                "milkyWay": "fb3bf2da125e301ba7b1a9778f04cf292b99c3c8961bf21574749396ccb78266",
+                "bright": "fe697522f7bf066ba5c2c806d97345d64d9c5899fe3010822f5abc68c68b8fe8"
+            }
+        },
+        {
+            "picture": {
+                "name": "04-figure-orion40",
+                "look": "figure",
+                "moment": "winter",
+                "air": true,
+                "exposure": "metered",
+                "sets": "YH",
+                "fov": 40,
+                "towards": {
+                    "ra": 83.9,
+                    "dec": -3.3,
+                    "label": "Orion"
+                }
+            },
+            "map": "8k",
+            "ev100": -2.5,
+            "totals": {
+                "sum": {
+                    "luminance": 103.39433469509015,
+                    "lux": 0.00003789045421288041
+                },
+                "stars": {
+                    "luminance": 60.70785712469174,
+                    "lux": 0.000022767989414368622
+                },
+                "milkyWay": {
+                    "luminance": 42.686477519514,
+                    "lux": 0.00001512246477605663
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 0,
+                    "mean": 0,
+                    "beyond": 0,
+                    "pixels": 0,
+                    "darker": 0
+                },
+                "totals": 1.7018982882099098e-11,
+                "linear": 1.191760113371663e-9
+            },
+            "files": {
+                "png": "c989af4eb0a2783998f3c6238ad4a34f6ff57aab0cede6336666954a41287d5c",
+                "linear": "1f28bec50b955916f8e949a77e34a4257faebb45ec64258bc9a2430bda4c852f",
+                "stars": "8f834d264c6a954d677054b5c89321dd43181577cb1b4c93eb3fead04b1605dc",
+                "milkyWay": "f448e16492381e806febbbab40713c894ca4031917eebbbcdb189bfbac9bf308",
+                "bright": "39cfb685369ad395125a4a0462f0064fdeeb928e7e72223fe43cf6011d0b3741"
+            }
+        },
+        {
+            "picture": {
+                "name": "05-figure-orion10",
+                "look": "figure",
+                "moment": "winter",
+                "air": true,
+                "exposure": "metered",
+                "sets": "YH",
+                "fov": 10,
+                "towards": {
+                    "ra": 83.9,
+                    "dec": -3.3,
+                    "label": "Orion"
+                }
+            },
+            "map": "8k",
+            "ev100": -2.5,
+            "totals": {
+                "sum": {
+                    "luminance": 107.1365202756128,
+                    "lux": 0.000002776815918507457
+                },
+                "stars": {
+                    "luminance": 81.27817811640507,
+                    "lux": 0.0000021096229188153594
+                },
+                "milkyWay": {
+                    "luminance": 25.85834210985621,
+                    "lux": 6.671929984096692e-7
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 0,
+                    "mean": 0,
+                    "beyond": 0,
+                    "pixels": 0,
+                    "darker": 0
+                },
+                "totals": 4.440152400397578e-11,
+                "linear": 3.48432521944559e-9
+            },
+            "files": {
+                "png": "2de90cbf996429b6f448a129f52ddb0e290bd76d295bdb59c71a80c7865d6179",
+                "linear": "307a480252cd5f1fdc718ac2c7caf282d8139cd8d70e7b593d7f6995cb8bc76e",
+                "stars": "76a13d283d398fe1854a075bb851451b84a7df395d90812048efd716a647a452",
+                "milkyWay": "3b6ffcfeda5d9db53da0851351c9a86711f014691aed59cc14be08a0b9f17179",
+                "bright": "9fec8f23a89844480ff2e06a107acb1c63c08bd45d962b628c83b4021626c7a8"
+            }
+        },
+        {
+            "picture": {
+                "name": "06-figure-pole40",
+                "look": "figure",
+                "moment": "winter",
+                "air": true,
+                "exposure": "metered",
+                "sets": "YH",
+                "fov": 40,
+                "towards": {
+                    "ra": 0,
+                    "dec": 90,
+                    "label": "north pole"
+                }
+            },
+            "map": "8k",
+            "ev100": -2.5,
+            "totals": {
+                "sum": {
+                    "luminance": 79.3128184926488,
+                    "lux": 0.00002761971919967449
+                },
+                "stars": {
+                    "luminance": 42.189158529685926,
+                    "lux": 0.00001497675719545425
+                },
+                "milkyWay": {
+                    "luminance": 37.12366000097484,
+                    "lux": 0.000012642962020221988
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 0,
+                    "mean": 0,
+                    "beyond": 0,
+                    "pixels": 0,
+                    "darker": 0
+                },
+                "totals": 5.2427950492432535e-11,
+                "linear": 3.6212583275905004e-9
+            },
+            "files": {
+                "png": "260b91c38f4eb32c226e85d68ac15d7aa9be43320c4aea813db3978c9d9c4d29",
+                "linear": "94698f2f9037abeb5d00629b4b6f1b9fb81ca4e1241b0c23d57a2b10c954cd9f",
+                "stars": "113b8ed9e39e7c8c89a2434275dd1672a16a74216cd43f24b973715b310f53f9",
+                "milkyWay": "3e2ba55a687d1dc911a327430a68d3209516468ce476d9f1320d28c083535094",
+                "bright": "424962b4636ef07a5c2db5c46b2bd435faffe218350032f124683f917c08c8b6"
+            }
+        },
+        {
+            "picture": {
+                "name": "07-figure-horizon60",
+                "look": "figure",
+                "moment": "winter",
+                "air": true,
+                "exposure": "metered",
+                "sets": "YH",
+                "fov": 60,
+                "towards": {
+                    "azimuth": 150,
+                    "altitude": 10,
+                    "label": "horizon SSE"
+                }
+            },
+            "map": "8k",
+            "ev100": -2.5,
+            "totals": {
+                "sum": {
+                    "luminance": 39.28724606435931,
+                    "lux": 0.000029878046622985486
+                },
+                "stars": {
+                    "luminance": 20.30442689690616,
+                    "lux": 0.000014710326486899598
+                },
+                "milkyWay": {
+                    "luminance": 18.982819131784016,
+                    "lux": 0.000015167720113020225
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 0,
+                    "mean": 0,
+                    "beyond": 0,
+                    "pixels": 0,
+                    "darker": 0
+                },
+                "totals": 7.52521165328403e-11,
+                "linear": 1.4475167930476208e-9
+            },
+            "files": {
+                "png": "1231753375212010cbcadc2b93ba58e65bd1f1c1648fec5de62cb24b851bb45d",
+                "linear": "38e2e7865131c0ba5f0bf48062fbdbd90ec447624632c655bc8853efad495506",
+                "stars": "cff6e22e9f3f75595be1809b71b6492cc4e834307a0560a59346d88f59dedb6e",
+                "milkyWay": "78aa8b5bc6f30d76c1e10c9d8025d2a7c234dcc6037a30c3ff9a6b2b1f1c2e13",
+                "bright": "2db73bae42b969fef2847a14d8d2d414e4c5b6dea1ccea80097c28cac1ebab1c"
+            }
+        },
+        {
+            "picture": {
+                "name": "08-hero-85",
+                "look": "hero",
+                "moment": "winter",
+                "air": true,
+                "exposure": "metered",
+                "fov": 85,
+                "towards": {
+                    "azimuth": 205,
+                    "altitude": 20,
+                    "label": "hero's view SSW"
+                },
+                "sets": "YH"
+            },
+            "map": "large",
+            "ev100": -2.5,
+            "totals": {
+                "sum": {
+                    "luminance": 43.92172216421905,
+                    "lux": 0.00006452051758022233
+                },
+                "stars": {
+                    "luminance": 21.934061859699902,
+                    "lux": 0.00003446494674939599
+                },
+                "milkyWay": {
+                    "luminance": 21.987660297571615,
+                    "lux": 0.000030055570812793367
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 0,
+                    "mean": 0,
+                    "beyond": 0,
+                    "pixels": 0,
+                    "darker": 0
+                },
+                "totals": 3.582571378516944e-11,
+                "linear": 3.1574599512831713e-9
+            },
+            "files": {
+                "png": "9b2ed0a90ed14ceb536c60dd2fef5c9ea7137f851fcd7084f079401a4e3f6cf9",
+                "linear": "72cf32d6e230a05913c3ad9bd343794d756f95dcc590d916526a470ab41c1a66",
+                "stars": "d0672a3391002c8691883e1901854fdb310df03f86827703bd801414d63d8e66",
+                "milkyWay": "6afa6a36e8203c030cf32a7f7e974aeb5e5ab594c7c53225b2b603a1b947950f",
+                "bright": "6313570c41420a006fbb17b3d8dd5b709ac5484ce0b32c85c698d2c301192375"
+            }
+        },
+        {
+            "picture": {
+                "name": "09-hero-60",
+                "look": "hero",
+                "moment": "winter",
+                "air": true,
+                "exposure": "metered",
+                "fov": 60,
+                "towards": {
+                    "azimuth": 205,
+                    "altitude": 20,
+                    "label": "hero's view SSW"
+                },
+                "sets": "YH"
+            },
+            "map": "8k",
+            "ev100": -2.5,
+            "totals": {
+                "sum": {
+                    "luminance": 59.74011008655431,
+                    "lux": 0.000044923962688119024
+                },
+                "stars": {
+                    "luminance": 32.15881620902504,
+                    "lux": 0.00002604068862665853
+                },
+                "milkyWay": {
+                    "luminance": 27.581293851710964,
+                    "lux": 0.000018883274035873463
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 0,
+                    "mean": 0,
+                    "beyond": 0,
+                    "pixels": 0,
+                    "darker": 0
+                },
+                "totals": 8.959531335012373e-11,
+                "linear": 5.783354432552531e-9
+            },
+            "files": {
+                "png": "a6c374b3c21a4c82b69549fe508a93da92dfa1c6cb5e2fcb2bd103cdb49f4c6e",
+                "linear": "fdc2cce0a0289e7a6aaba4451c410d1bf383896c30dc57eecbaef866a3feb962",
+                "stars": "22a390e7f44f694e6592d738d580022b402ac115e6ecfe8aa4a4c5683f5d0242",
+                "milkyWay": "36ab2de009df8e272211d593c12b065dde41f9956fd43624978471d883cf4f61",
+                "bright": "b7a4e3c7f46791eeab256c73fe7c5c7297d58276b7f5171f4718923e41b7c55a"
+            }
+        },
+        {
+            "picture": {
+                "name": "10-hero-30",
+                "look": "hero",
+                "moment": "winter",
+                "air": true,
+                "exposure": "metered",
+                "fov": 30,
+                "towards": {
+                    "azimuth": 205,
+                    "altitude": 20,
+                    "label": "hero's view SSW"
+                },
+                "sets": "YH"
+            },
+            "map": "8k",
+            "ev100": -2.5,
+            "totals": {
+                "sum": {
+                    "luminance": 69.73946614119959,
+                    "lux": 0.000015006716207678491
+                },
+                "stars": {
+                    "luminance": 49.336222341317736,
+                    "lux": 0.000010735461374986072
+                },
+                "milkyWay": {
+                    "luminance": 20.403243813436518,
+                    "lux": 0.0000042712548349165315
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 0,
+                    "mean": 0,
+                    "beyond": 0,
+                    "pixels": 0,
+                    "darker": 0
+                },
+                "totals": 4.719263709391879e-12,
+                "linear": 4.695740790299937e-9
+            },
+            "files": {
+                "png": "19238b320f9d60b01eff1ab32f1778b89e11412854197648d0e0e5455e58eae8",
+                "linear": "755df67b825f8b476a2b0edb7378b80d31368a1c623e002e489ec339171c4dc1",
+                "stars": "3b566d5f0d62ace5fa4903f424a1265a07db03f82d63849199c6f43c5b343da0",
+                "milkyWay": "28bd05aae3ad6f3db0791cd39b73c22a2dd789c1df9e456611d914c6114bbc0b",
+                "bright": "e4827a44bebb45491751ca9d65e2de846e9a0c4295422e92675bc196dfcc7925"
+            }
+        },
+        {
+            "picture": {
+                "name": "11-manual-gc100-summer",
+                "look": "manual",
+                "air": true,
+                "exposure": "long",
+                "sets": "YH",
+                "moment": "summer",
+                "fov": 100,
+                "towards": {
+                    "ra": 266.405,
+                    "dec": -28.936,
+                    "label": "galactic center"
+                }
+            },
+            "map": "large",
+            "ev100": -9,
+            "totals": {
+                "sum": {
+                    "luminance": 32.06821745939221,
+                    "lux": 0.00007252876047972117
+                },
+                "stars": {
+                    "luminance": 9.56951098783307,
+                    "lux": 0.000018137399026288963
+                },
+                "milkyWay": {
+                    "luminance": 22.498706470753348,
+                    "lux": 0.00005439136145365248
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 1,
+                    "mean": 9.645061728395062e-7,
+                    "beyond": 0,
+                    "pixels": 6,
+                    "darker": 1
+                },
+                "totals": 2.7561853876283995e-11,
+                "linear": 4.228708873691849e-8
+            },
+            "files": {
+                "png": "c1e7130455f20e62bf3fcfce4a9f33dd35706d0aaf5add37e0192fec9ffba472",
+                "linear": "b5e3309d64f536033ee113d5d0fb0e29de8330b1aacfcc2c66da2a184e0a4d24",
+                "stars": "4aecba735d1c621a1f4c743c7cce6a753694a2a867d3839dca217c568da83e53",
+                "milkyWay": "25846f9b343ff47ce614cacaa425de8dde19d7123fb6ff11176e44053c9e68c0",
+                "bright": "53e41b4ef7a317197082c597b976fac8c2d63740e54e3b469f4b3a678fbb2639"
+            }
+        },
+        {
+            "picture": {
+                "name": "12-manual-gc60-summer",
+                "look": "manual",
+                "air": true,
+                "exposure": "long",
+                "sets": "YH",
+                "moment": "summer",
+                "fov": 60,
+                "towards": {
+                    "ra": 266.405,
+                    "dec": -28.936,
+                    "label": "galactic center"
+                }
+            },
+            "map": "8k",
+            "ev100": -9,
+            "totals": {
+                "sum": {
+                    "luminance": 47.894750404530285,
+                    "lux": 0.000041511895561439856
+                },
+                "stars": {
+                    "luminance": 11.106164329039297,
+                    "lux": 0.000008396237630628842
+                },
+                "milkyWay": {
+                    "luminance": 36.78858607638511,
+                    "lux": 0.00003311565793326546
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 1,
+                    "mean": 6.430041152263375e-7,
+                    "beyond": 0,
+                    "pixels": 4,
+                    "darker": 1
+                },
+                "totals": 3.850923422683729e-11,
+                "linear": 8.742151296565943e-8
+            },
+            "files": {
+                "png": "133bb29d172bb5daf965433cf45cf57f9365c93277324fb023f51170fc3b6eac",
+                "linear": "39996d276419f8dad2c65eaab376f17e57fd66b65fa06a1501a342e23494c3d6",
+                "stars": "f923edb9b9a057c6699ffbf14bd4d8bed9425fc1a397aa31d24c3bf632740d5e",
+                "milkyWay": "5ca6f4df17400c2b91d4fc407ef90c39144d0cfb44a239f74b1bc9cfd740e7a2",
+                "bright": "7f7144e50b768b6c4717824daad04be6519e28aea89a8d931df6192acaff551a"
+            }
+        },
+        {
+            "picture": {
+                "name": "13-manual-gc60-summer-vacuum",
+                "look": "manual",
+                "air": false,
+                "exposure": "long",
+                "sets": "YH",
+                "moment": "summer",
+                "fov": 60,
+                "towards": {
+                    "ra": 266.405,
+                    "dec": -28.936,
+                    "label": "galactic center"
+                }
+            },
+            "map": "8k",
+            "ev100": -9,
+            "totals": {
+                "sum": {
+                    "luminance": 152.47679399918133,
+                    "lux": 0.00013262646731953653
+                },
+                "stars": {
+                    "luminance": 35.86960280778332,
+                    "lux": 0.00002751068515566874
+                },
+                "milkyWay": {
+                    "luminance": 116.60719119690441,
+                    "lux": 0.00010511578217284049
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 1,
+                    "mean": 4.822530864197531e-7,
+                    "beyond": 0,
+                    "pixels": 3,
+                    "darker": 1
+                },
+                "totals": 4.392854805963137e-11,
+                "linear": 1.2009086555251165e-7
+            },
+            "files": {
+                "png": "f45d76a2c0dfbf236e2f9f242164641de24da81de862d36c76b91738759f05ca",
+                "linear": "f31cfb1351ccb7102596ddb69d45b74e6646a8ea1884083d869416d26e0d2ba8",
+                "stars": "61c2e1b3dcf92187c859cf4c6afd5df94fe01f4f90985e935f965bfe7912e4aa",
+                "milkyWay": "8ac11c187e9d1577da151bb12d650975af299b08f0678fee88a0b22251a049fa",
+                "bright": "7676995add218e73c6677dcbdd8fab93debbdfb865660cf3481f269b8e7d9aa5"
+            }
+        },
+        {
+            "picture": {
+                "name": "14-manual-gc40-summer-tycho",
+                "look": "manual",
+                "air": true,
+                "exposure": "long",
+                "sets": "YHT",
+                "moment": "summer",
+                "fov": 40,
+                "towards": {
+                    "ra": 266.405,
+                    "dec": -28.936,
+                    "label": "galactic center"
+                }
+            },
+            "map": "8k",
+            "ev100": -9,
+            "totals": {
+                "sum": {
+                    "luminance": 85.4605890095124,
+                    "lux": 0.00003379690882602163
+                },
+                "stars": {
+                    "luminance": 27.407240668061892,
+                    "lux": 0.000010317317649408978
+                },
+                "milkyWay": {
+                    "luminance": 58.05334833869346,
+                    "lux": 0.000023479591175292408
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 1,
+                    "mean": 6.430041152263375e-7,
+                    "beyond": 0,
+                    "pixels": 4,
+                    "darker": 1
+                },
+                "totals": 8.614917936070355e-12,
+                "linear": 3.82580322164768e-8
+            },
+            "files": {
+                "png": "2244736d162f4b6ca60197a57f71b10a240b5f24b861f7dc6f3a43e476f69483",
+                "linear": "95104c6bf4de035f80ae00ac1418648102d5a1c0f37e91abba57d43118b5af0c",
+                "stars": "e2138bb6a4b8116b407b4b5b00513112bb9af69a19060b155a3458eca97373e3",
+                "milkyWay": "8dd8ad3d7ddf6a6aaf7421ae674dfe52a84bd86d61ea6e365d73084983bace95",
+                "bright": "067f7471d160107a86f53f2301f26d89299e376575b30c7ac3994245ec682d66"
+            }
+        },
+        {
+            "picture": {
+                "name": "15-manual-gc10-summer-tycho",
+                "look": "manual",
+                "air": true,
+                "exposure": "long",
+                "sets": "YHT",
+                "moment": "summer",
+                "fov": 10,
+                "towards": {
+                    "ra": 266.405,
+                    "dec": -28.936,
+                    "label": "galactic center"
+                }
+            },
+            "map": "8k",
+            "ev100": -9,
+            "totals": {
+                "sum": {
+                    "luminance": 248.4167142678558,
+                    "lux": 0.00000642091532775397
+                },
+                "stars": {
+                    "luminance": 36.62412961481846,
+                    "lux": 9.474325733843143e-7
+                },
+                "milkyWay": {
+                    "luminance": 211.79258464027677,
+                    "lux": 0.000005473482754040526
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 0,
+                    "mean": 0,
+                    "beyond": 0,
+                    "pixels": 0,
+                    "darker": 0
+                },
+                "totals": 5.959970399874983e-13,
+                "linear": 6.521730340276498e-8
+            },
+            "files": {
+                "png": "79647231eb7169a0835b524ece0443615d9639a4241cc5c58d4ce6c78e9d52a3",
+                "linear": "cfdd040e153a1b822f01b96ede717a5b1abb8824f7931bfb5c12720a74282918",
+                "stars": "ad222462edfd8b8baea5d5646ed4926ea162ca942f2d5de370eefe287b28301b",
+                "milkyWay": "63be419ecd89fb77d9718a209b3e03458b6ea8c75626298b68f12fbea793182a",
+                "bright": "2274b7fe74f0152c6ec794acf962af53bd50c60136e19d859afd18bddca35a79"
+            }
+        },
+        {
+            "picture": {
+                "name": "16-manual-figure120",
+                "look": "manual",
+                "air": true,
+                "exposure": "long",
+                "sets": "YH",
+                "moment": "winter",
+                "fov": 120,
+                "towards": {
+                    "azimuth": 180,
+                    "altitude": 35,
+                    "label": "figure's view S"
+                }
+            },
+            "map": "large",
+            "ev100": -9,
+            "totals": {
+                "sum": {
+                    "luminance": 29.328903304662056,
+                    "lux": 0.00009824930467671879
+                },
+                "stars": {
+                    "luminance": 15.38814781892863,
+                    "lux": 0.00004996781903362806
+                },
+                "milkyWay": {
+                    "luminance": 13.94075548477382,
+                    "lux": 0.000048281485641922185
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 1,
+                    "mean": 0.0000019290123456790124,
+                    "beyond": 0,
+                    "pixels": 12,
+                    "darker": 1
+                },
+                "totals": 1.8255619800100914e-11,
+                "linear": 3.949703215350695e-8
+            },
+            "files": {
+                "png": "379e737e0da7e03c957be0e1f02e3d8226bd06918864be78771ef45ca1c36589",
+                "linear": "41900ec8946602df99df91307e49c6aa5bf4b599e9f4368bc91a0b91836f9383",
+                "stars": "755b7c3ee41dde1ae1ba48256132ca0162a8f4cdbce3eafa5417b2700537e18d",
+                "milkyWay": "cfc0ca388d47e5696bad05cefbd055ebaff85be416bddde9cdf9368c0b492197",
+                "bright": "eaf1102d21b6cec48623ce58155f7acf95bc06b8b324e58cd54af6e22108cf66"
+            }
+        },
+        {
+            "picture": {
+                "name": "17-manual-zenith100",
+                "look": "manual",
+                "air": true,
+                "exposure": "long",
+                "sets": "YH",
+                "moment": "winter",
+                "fov": 100,
+                "towards": {
+                    "azimuth": 180,
+                    "altitude": 90,
+                    "label": "zenith"
+                }
+            },
+            "map": "large",
+            "ev100": -9,
+            "totals": {
+                "sum": {
+                    "luminance": 50.76057533370144,
+                    "lux": 0.00009688936253395683
+                },
+                "stars": {
+                    "luminance": 24.77060080048755,
+                    "lux": 0.00004753147257755198
+                },
+                "milkyWay": {
+                    "luminance": 25.989974533907912,
+                    "lux": 0.00004935788995623879
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 1,
+                    "mean": 0.0000028935185185185184,
+                    "beyond": 0,
+                    "pixels": 18,
+                    "darker": 1
+                },
+                "totals": 1.5922779874755498e-11,
+                "linear": 7.387764709150352e-8
+            },
+            "files": {
+                "png": "0fd511d5fa5192733090727443cd26ce80379e95b2002258ab1d8f060147c6eb",
+                "linear": "ba0bfacdd3025cd21fe34fd5f64934f605160f763f0fed43431eb1b471d07775",
+                "stars": "2a1494f47b483d6008aa754c3e0b430d52d53897db4a4b98050cf763620e5ffb",
+                "milkyWay": "6fc334f4276f78f788d91481664486e4f2de723970a21a2c487b08b8ace498c3",
+                "bright": "68ad52c22b85b917e14ae9a0febcf204ffd6422b1b25ee1d3fa6e8fde1c43b5a"
+            }
+        },
+        {
+            "picture": {
+                "name": "18-manual-zenith100-yale",
+                "look": "manual",
+                "air": true,
+                "exposure": "long",
+                "sets": "Y",
+                "moment": "winter",
+                "fov": 100,
+                "towards": {
+                    "azimuth": 180,
+                    "altitude": 90,
+                    "label": "zenith"
+                }
+            },
+            "map": "large",
+            "ev100": -9,
+            "totals": {
+                "sum": {
+                    "luminance": 38.52521435607153,
+                    "lux": 0.00007379815142402824
+                },
+                "stars": {
+                    "luminance": 12.535239823725853,
+                    "lux": 0.000024440261470953304
+                },
+                "milkyWay": {
+                    "luminance": 25.989974533907912,
+                    "lux": 0.00004935788995623879
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 0,
+                    "mean": 0,
+                    "beyond": 0,
+                    "pixels": 0,
+                    "darker": 0
+                },
+                "totals": 1.6832766965650517e-11,
+                "linear": 3.693882354575176e-8
+            },
+            "files": {
+                "png": "926f195140b0efded6e6eee2966c9b71be901a4c5d8af04f3666476b079cd214",
+                "linear": "5f8df2cdf1458d6c46c715ed3ddef642e62eaf101a5ebcf33822b320ff37df30",
+                "stars": "b60761cc1971da2f16d250a1fb0713bb7b1f14bd9707872becb8a0bf54d0b969",
+                "milkyWay": "6fc334f4276f78f788d91481664486e4f2de723970a21a2c487b08b8ace498c3",
+                "bright": "6c507d4a9ebbe4c2caacd91d0ce06412d54bd1636931364fd6602c7f080fec17"
+            }
+        },
+        {
+            "picture": {
+                "name": "19-camera-zenith100-night",
+                "look": "camera",
+                "moment": "winter",
+                "air": true,
+                "sets": "YH",
+                "fov": 100,
+                "towards": {
+                    "azimuth": 180,
+                    "altitude": 90,
+                    "label": "zenith"
+                },
+                "exposure": "night"
+            },
+            "map": "large",
+            "ev100": -2.5,
+            "totals": {
+                "sum": {
+                    "luminance": 52.029558677910956,
+                    "lux": 0.00009617947434230217
+                },
+                "stars": {
+                    "luminance": 26.03958411767963,
+                    "lux": 0.00004682158431184566
+                },
+                "milkyWay": {
+                    "luminance": 25.989974533907912,
+                    "lux": 0.00004935788995623879
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 0,
+                    "mean": 0,
+                    "beyond": 0,
+                    "pixels": 0,
+                    "darker": 0
+                },
+                "totals": 1.732398528489135e-11,
+                "linear": 1.1536153455869802e-9
+            },
+            "files": {
+                "png": "772fd81bfaae472a61493b30a074285f3b6b8232fd552a46a16e7f42efc11012",
+                "linear": "1ded8f67508cf0dd247cb1b839ae088b2853b06e02a573080e112dc2533013c9",
+                "stars": "9c118580937ea22274f31a7b8c437897feac19fac23b0cc19505d639679adcb7",
+                "milkyWay": "6fc334f4276f78f788d91481664486e4f2de723970a21a2c487b08b8ace498c3",
+                "bright": "938dfe70a70fd3c5247dd99ece0e31e2c62e3d98a2ef0813432c13ba13172b43"
+            }
+        },
+        {
+            "picture": {
+                "name": "20-camera-zenith100-twilight",
+                "look": "camera",
+                "moment": "winter",
+                "air": true,
+                "sets": "YH",
+                "fov": 100,
+                "towards": {
+                    "azimuth": 180,
+                    "altitude": 90,
+                    "label": "zenith"
+                },
+                "exposure": "twilight"
+            },
+            "map": "large",
+            "ev100": 0,
+            "totals": {
+                "sum": {
+                    "luminance": 43.32150028878871,
+                    "lux": 0.00007949585774339123
+                },
+                "stars": {
+                    "luminance": 17.331525735615287,
+                    "lux": 0.000030137967722194943
+                },
+                "milkyWay": {
+                    "luminance": 25.989974533907912,
+                    "lux": 0.00004935788995623879
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 0,
+                    "mean": 0,
+                    "beyond": 0,
+                    "pixels": 0,
+                    "darker": 0
+                },
+                "totals": 1.9219416968787664e-12,
+                "linear": 8.5927491165829e-10
+            },
+            "files": {
+                "png": "6e1770f0801a529226f312c13ea75108057e20501b57a047243f5a5036b594c5",
+                "linear": "66072832fc1c4dbf3860e83ff78d406bedb736424393756cbf62786a47ee349c",
+                "stars": "d9bcba206f5e03d2c6b1431749a40abe875481bf3d8081c3144e40769c6ed896",
+                "milkyWay": "6fc334f4276f78f788d91481664486e4f2de723970a21a2c487b08b8ace498c3",
+                "bright": "299cd43ac9baf428695e205e27b273cfe4ae5959ea2608f08fe260cf27e16592"
+            }
+        },
+        {
+            "picture": {
+                "name": "21-camera-horizon60-twilight",
+                "look": "camera",
+                "moment": "winter",
+                "air": true,
+                "sets": "YH",
+                "fov": 60,
+                "towards": {
+                    "azimuth": 150,
+                    "altitude": 10,
+                    "label": "horizon SSE"
+                },
+                "exposure": "twilight"
+            },
+            "map": "8k",
+            "ev100": 0,
+            "totals": {
+                "sum": {
+                    "luminance": 38.0860289565679,
+                    "lux": 0.000028798751471601974
+                },
+                "stars": {
+                    "luminance": 19.10320984038186,
+                    "lux": 0.000013631031373497579
+                },
+                "milkyWay": {
+                    "luminance": 18.982819131784016,
+                    "lux": 0.000015167720113020225
+                }
+            },
+            "repeat": {
+                "display": {
+                    "max": 0,
+                    "mean": 0,
+                    "beyond": 0,
+                    "pixels": 0,
+                    "darker": 0
+                },
+                "totals": 1.4100398870669706e-12,
+                "linear": 1.83912638330553e-10
+            },
+            "files": {
+                "png": "7deb9b5806ab475703e2f5cd8c98915aafeaf1274b8286ee0e2760740d4309af",
+                "linear": "788491bc8d07b736ee70ba06acd23d73e26ae1dab360d9cf3678cec7e834e252",
+                "stars": "696335b3df10aaae803e85bf41af2820ebaf33b60d96ae85478bbe30a68d6cc9",
+                "milkyWay": "78aa8b5bc6f30d76c1e10c9d8025d2a7c234dcc6037a30c3ff9a6b2b1f1c2e13",
+                "bright": "4263e6b8af35ed39eea2fe06ab031493769909f8ce0065d61cf06eba4a52f300"
+            }
+        }
+    ]
+}

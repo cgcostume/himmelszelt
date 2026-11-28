@@ -1,0 +1,3 @@
+# The reference pictures: large, and made from ESA's catalogues, so kept on this machine only; their manifest is kept.
+tests/reference/*
+!tests/reference/manifest.json
