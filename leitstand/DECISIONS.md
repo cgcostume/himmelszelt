@@ -4,6 +4,12 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **How clouds update over frames, the direction**: shape, distance field and light are separate classes with
+  their own triggers, so a moving Sun redoes only the light; wind is an offset, not a rebuild; liveliness comes
+  from detail animated in the march; change is prepared in increments and swapped or blended; the application
+  gives a budget, zero for static clouds. Most applications have nearly static clouds, the showcase moves them.
+  The research `reviews/2026-11-28-cloud-updates-research.md` checks this against the code and the literature.
+
 - **The stars with the Milky Way are the quality bar**: as they look today they may get faster, never worse. So
   reference pictures come first, every step is compared against them, and a cheaper path is a lower tier the
   user chooses, not a change of the default look.
