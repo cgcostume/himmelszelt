@@ -11,6 +11,7 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
   buffer copy. Passes never meter. dunstkreis' analytic value costs no pass; helldunkel's image meter is the
   option for clouds and scenes, off by default and held to a budget of some 0.02 ms. An application with its own
   exposure writes the float.
+  The entry point's default is dunstkreis' analytic value; a single pass keeps a fixed exposure.
 
 - **The hero's hand-tuned cloud light goes** (Q-15): one physically lit path, as in the gewoelk chapter (co-003).
 - **The API reference** (Q-13) is whatever is fastest and current practice, Claude's choice: TypeDoc to Markdown
