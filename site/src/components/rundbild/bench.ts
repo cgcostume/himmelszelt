@@ -87,7 +87,7 @@ export async function bench(options: BenchOptions): Promise<CostsResult & { code
     const blend = await createEnvironmentBlendPass(blendCount.device);
     const mixed = cubeOf(blendCount.device, CUBE_SIZE);
     memory.blend = blendCount.total();
-    frames.blend = () => send((encoder) => blend.encode(encoder, a, b, mixed, 0.5));
+    frames.blend = () => send((encoder) => blend.encode(encoder, a, b, mixed, { t: 0.5 }));
 
     const panoramaCount = counting(device);
     const layout = await createPanoramaPass(panoramaCount.device, {

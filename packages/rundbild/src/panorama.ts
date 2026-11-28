@@ -45,6 +45,8 @@ export interface PanoramaPass {
      * a 2D texture of any size, of the pass' format, with `STORAGE_BINDING` usage.
      */
     encode(encoder: GPUCommandEncoder, source: GPUTexture, target: GPUTexture): void;
+    /** Frees what the pass holds on the GPU: nothing today, there for the lifecycle every pass shares. */
+    destroy(): void;
 }
 
 const WORKGROUP = 8;
@@ -134,5 +136,6 @@ export async function createPanoramaPass(device: GPUDevice, options: PanoramaPas
             pass.dispatchWorkgroups(Math.ceil(target.width / WORKGROUP), Math.ceil(target.height / WORKGROUP));
             pass.end();
         },
+        destroy() {},
     };
 }

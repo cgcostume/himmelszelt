@@ -3,7 +3,8 @@
 Skies as images: cube maps and panoramas, one laid out as the other, and the diffuse image-based lighting from them, on
 WebGPU compute. Not a renderer: you hand it a `GPUDevice` and textures you own, and it records into your command encoder.
 It takes any cube map as a plain `GPUTexture`, so it depends on no other package; `@himmelszelt/dunstkreis` can write
-one, and so can anything else.
+one, and so can anything else. Every pass is made by an async `create*`, records with `encode` and frees what it holds
+on the GPU with `destroy()`.
 
 Directions are ENU (x east, y north, z up). A y-up engine samples a cube map with (x, -z, y).
 
@@ -31,8 +32,10 @@ equirectangular's middle. The mappings both ways are in `wgsl.panorama`, `rbPano
 rgba16float panorama into a cube map, with its mip levels if it has them. For a cube map to hold what an equirectangular
 of width W holds, its faces need W/π texels.
 
-`await createEnvironmentBlendPass(device)`, then `encode(encoder, a, b, target, t, { a, b })`, fades two cube maps by
-their light, each scaled first. `mixCoefficients(a, b, t)` does the same for their spherical harmonics coefficients.
+`await createEnvironmentBlendPass(device)`, then `encode(encoder, a, b, target, { t, scaleA, scaleB })`, fades two cube
+maps by their light, each scaled first. Every call keeps its own fade, so several blends, up to 64, can go into one
+submit. `mixCoefficients(a, b, t)` does the same for their spherical harmonics coefficients. Both passes check what
+they are given and throw on a texture of another format, shape or usage.
 
 `wgsl.cube` holds the layout: `rbCubeDirection` for writing a texel, and, for a cubified cube map, osgHimmel's `cubify`
 after Nowell's mapping, `rbSphereFromCube` and `rbCubeFromSphere`. Its largest texel spans 4/3 of the smallest one's solid
@@ -41,7 +44,7 @@ angle, not some 5.2 times.
 ## Diffuse image-based lighting
 
 `await createIrradiancePass(device, { cubified, sourceFormat })`: `encode(encoder, cube)` projects any cube map onto the
-nine real spherical harmonics up to order 2 (Ramamoorthi & Hanrahan 2001), in a storage buffer to shade with directly,
+nine real spherical harmonics up to order 2 (Ramamoorthi & Hanrahan 2001), in a buffer to bind as a uniform or storage,
 and writes an irradiance cube map from them, 32x32 per face. An rgba32float source is read through a nearest sampler
 unless the device has "float32-filterable".
 
@@ -57,7 +60,7 @@ multiple of 4. A cube map is encoded face by face, `layer` 0 to 5.
 
 `encodeRgbe(pixels, width, height)` gives the bytes of a Radiance HDR file, `decodeRgbe(bytes)` the pixels of one.
 
-## Status
+## Ground
 
 `wgsl.ground` puts an image's ground on a plane, so objects stand on it and a camera moves over it, and lifts its horizon.
 `rbGroundedDirection(eye, direction, captureHeight, reach, radius, meets)` lays the image on one smooth surface about
@@ -71,7 +74,8 @@ image's horizon meets it, `horizon` radians up as `rbLiftedHorizonDirection` lif
 a level horizon. Either can be without end, 1e9: under a dome without end the ground falls away past its reach like a
 hilltop and the sky stays at infinity, and both together are the plane without bound.
 `rbStretchedLods` gives the mip levels along u and v where the ground stretches an equirectangular image, for a lookup
-blurred evenly rather than in streaks, from levels halved more along u than along v.
+blurred evenly rather than in streaks, from levels halved more along u than along v. These five functions are the
+ground's API; the snippet's other `rb` names are internal.
 
 The horizon band of the original thesis and specular image-based lighting follow. Exposure, tone
 curves and white balance are `@himmelszelt/helldunkel`'s. Every pass here writes light in the units its source holds and

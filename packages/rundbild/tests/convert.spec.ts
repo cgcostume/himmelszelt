@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createCubeFromPanoramaPass, createEnvironmentBlendPass, createPanoramaPass } from "../dist/index.js";
 import * as wgsl from "../dist/wgsl.js";
-import { gpuDevice } from "./gpu.js";
+import { filledCube, gpuDevice, readCube } from "./gpu.js";
 
 const FACE = 64;
 const SIZE = 48;
@@ -157,10 +157,88 @@ test("a panorama of directions comes back from a cube map where it was, and a fa
     out.encode(encoder, start, panorama);
     into.encode(encoder, panorama, cube);
     // A fade of a cube map with itself: the same, whatever t is.
-    blend.encode(encoder, cube, cube, blended, 0.5);
+    blend.encode(encoder, cube, cube, blended, { t: 0.5 });
     out.encode(encoder, blended, back);
     device.queue.submit([encoder.finish()]);
     expect(await worstError(device, back, 1)).toBeLessThan(0.08);
     for (const texture of [start, panorama, cube, blended, back]) texture.destroy();
+    blend.destroy();
+});
+
+test("two blends before one submit each keep their own fade and scales", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const a = filledCube(device, 32, "vec4f(1.0, 1.0, 1.0, 1.0)");
+    const b = filledCube(device, 32, "vec4f(3.0, 3.0, 3.0, 1.0)");
+    const [first, second] = [0, 1].map(() => filledCube(device, 32, "vec4f(0.0)", GPUTextureUsage.COPY_SRC)) as [
+        GPUTexture,
+        GPUTexture,
+    ];
+    const blend = await createEnvironmentBlendPass(device);
+    const encoder = device.createCommandEncoder();
+    blend.encode(encoder, a, b, first, { t: 0.25, scaleB: 2 });
+    blend.encode(encoder, a, b, second, { t: 0.75 });
+    device.queue.submit([encoder.finish()]);
+    // 0.75 * 1 + 0.25 * 6, and 0.25 * 1 + 0.75 * 3.
+    for (const [target, expected] of [
+        [first, 2.25],
+        [second, 2.5],
+    ] as const) {
+        const texels = await readCube(device, target);
+        for (let i = 0; i < texels.length; i += 4) {
+            if (Math.abs((texels[i] as number) - expected) > 2e-3) throw new Error(`texel ${i / 4}: ${texels[i]}`);
+        }
+    }
+    for (const texture of [a, b, first, second]) texture.destroy();
+    blend.destroy();
+});
+
+test("the environment passes refuse textures they cannot read or write", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const cube = filledCube(device, 32, "vec4f(1.0)");
+    const other = filledCube(device, 32, "vec4f(1.0)");
+    const flat = device.createTexture({
+        size: [64, 32],
+        format: "rgba16float",
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+    });
+    const wide = device.createTexture({
+        size: [64, 32, 6],
+        format: "rgba16float",
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+    });
+    const single = device.createTexture({
+        size: [32, 32, 6],
+        format: "rgba32float",
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+    });
+    const unreadable = device.createTexture({
+        size: [32, 32, 6],
+        mipLevelCount: 2,
+        format: "rgba16float",
+        usage: GPUTextureUsage.STORAGE_BINDING,
+    });
+    const into = await createCubeFromPanoramaPass(device);
+    const blend = await createEnvironmentBlendPass(device);
+    const encoder = device.createCommandEncoder();
+    expect(() => into.encode(encoder, cube, other)).toThrow(/one layer/);
+    expect(() => into.encode(encoder, flat, flat)).toThrow(/six layers/);
+    expect(() => into.encode(encoder, flat, wide)).toThrow(/six layers/);
+    expect(() => into.encode(encoder, flat, single)).toThrow(/rgba16float/);
+    expect(() => into.encode(encoder, flat, unreadable)).toThrow(/TEXTURE_BINDING/);
+    expect(() => blend.encode(encoder, cube, flat, other, { t: 0.5 })).toThrow(/six layers/);
+    expect(() => blend.encode(encoder, cube, other, cube, { t: 0.5 })).toThrow(/cannot write/);
+    expect(() => blend.encode(encoder, cube, other, single, { t: 0.5 })).toThrow(/rgba16float/);
+    expect(() => blend.encode(encoder, cube, other, wide, { t: 0.5 })).toThrow(/six layers/);
+    const target = filledCube(device, 32, "vec4f(0.0)");
+    expect(() => blend.encode(encoder, cube, other, target, { t: Number.NaN })).toThrow(/finite/);
+    into.encode(encoder, flat, target);
+    blend.encode(encoder, cube, other, target, { t: 0.5 });
+    device.queue.submit([encoder.finish()]);
+    for (const texture of [cube, other, flat, wide, single, unreadable, target]) texture.destroy();
+    into.destroy();
     blend.destroy();
 });

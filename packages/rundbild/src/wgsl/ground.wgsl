@@ -10,14 +10,15 @@
 
 // Where either stretches the image, `rbStretchedLods` picks mip levels that hide the streaks under an even blur.
 
-// How far outside the surface the point `u` capture heights^-1 along a ray lies, below zero inside it. The surface is
-// given by its distance along every lookup from where the image was taken, in capture heights: the plane's, from the
-// lookup `edge` down, `edge` and `foot` as the sines of how far below the horizon; the dome's down to `foot`; and
-// between them, in the meridian through the lookup, the conic from the plane's edge, bend.x out, to where it meets the
-// dome, bend.z the sine of how high up that is seen from the capture point: a rational quadratic Bezier curve whose
-// control point lies on the plane bend.y out, where the dome's tangent there comes down to it, of the weight bend.w.
-// A negative weight stands for a dome without end, whose ground falls away from the plane's edge as the cubic
-// t^2 (2 - t) of the inverse distance, from the horizon.
+// Internal to rbGroundedDirection, unlike the five functions after it, which are the API. How far outside the surface
+// the point `u` capture heights^-1 along a ray lies, below zero inside it. The surface is given by its distance along
+// every lookup from where the image was taken, in capture heights: the plane's, from the lookup `edge` down, `edge` and
+// `foot` as the sines of how far below the horizon; the dome's down to `foot`; and between them, in the meridian
+// through the lookup, the conic from the plane's edge, bend.x out, to where it meets the dome, bend.z the sine of how
+// high up that is seen from the capture point: a rational quadratic Bezier curve whose control point lies on the plane
+// bend.y out, where the dome's tangent there comes down to it, of the weight bend.w. A negative weight stands for a
+// dome without end, whose ground falls away from the plane's edge as the cubic t^2 (2 - t) of the inverse distance,
+// from the horizon.
 fn rbGroundedGap(u: f32, offset: vec3f, direction: vec3f, foot: f32, dome: f32, edge: f32, bend: vec4f) -> f32 {
     let p = direction + u * offset;
     let n = length(p);

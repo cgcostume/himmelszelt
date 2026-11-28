@@ -23,7 +23,7 @@ export interface IrradiancePass {
     /**
      * Nine coefficients of the radiance in real spherical harmonics up to order 2, rgb each, padded to four floats:
      * (l, m) = (0, 0), (1, -1), (1, 0), (1, 1), (2, -2), (2, -1), (2, 0), (2, 1), (2, 2), over ENU directions. Bind it
-     * as `array<vec4f, 9>` to shade with them directly.
+     * as `array<vec4f, 9>`, a uniform or a read-only storage buffer, to shade with them directly.
      */
     readonly sh: GPUBuffer;
     /**
@@ -86,7 +86,7 @@ export async function createIrradiancePass(
     const sh = device.createBuffer({
         label: "rundbild:sh",
         size: 9 * 16,
-        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_SRC,
     });
     const irradiance = device.createTexture({
         label: "rundbild:irradiance",

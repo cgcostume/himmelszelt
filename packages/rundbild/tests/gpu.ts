@@ -198,3 +198,76 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
         values[i * 4 + 3] as number,
     ]);
 }
+
+/**
+ * A plain rgba16float cube map of `size` texels a face, every texel what `expression` gives for `d`, the ENU direction
+ * through it, as a `vec4f`.
+ */
+export function filledCube(device: GPUDevice, size: number, expression: string, usage = 0): GPUTexture {
+    const cube = device.createTexture({
+        size: [size, size, 6],
+        format: "rgba16float",
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | usage,
+        textureBindingViewDimension: "cube",
+    });
+    const pipeline = device.createComputePipeline({
+        layout: "auto",
+        compute: {
+            module: device.createShaderModule({
+                code: `${wgslSource("cube")}
+@group(0) @binding(0) var written: texture_storage_2d_array<rgba16float, write>;
+@compute @workgroup_size(1)
+fn main(@builtin(global_invocation_id) id: vec3u) {
+    let d = rbCubeDirection(id.z, id.xy, ${size}u);
+    textureStore(written, vec2i(id.xy), i32(id.z), ${expression});
+}`,
+            }),
+            entryPoint: "main",
+        },
+    });
+    const encoder = device.createCommandEncoder();
+    const pass = encoder.beginComputePass();
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(
+        0,
+        device.createBindGroup({
+            layout: pipeline.getBindGroupLayout(0),
+            entries: [{ binding: 0, resource: cube.createView({ dimension: "2d-array", mipLevelCount: 1 }) }],
+        }),
+    );
+    pass.dispatchWorkgroups(size, size, 6);
+    pass.end();
+    device.queue.submit([encoder.finish()]);
+    return cube;
+}
+
+/** A half float as a number. */
+export function fromHalf(bits: number): number {
+    const exponent = (bits >> 10) & 31;
+    const mantissa = bits & 1023;
+    const sign = bits & 32768 ? -1 : 1;
+    if (exponent === 0) return sign * mantissa * 2 ** -24;
+    if (exponent === 31) return mantissa ? Number.NaN : sign * Number.POSITIVE_INFINITY;
+    return sign * (1 + mantissa / 1024) * 2 ** (exponent - 15);
+}
+
+/**
+ * Mip level 0 of an rgba16float cube map with `COPY_SRC` usage, its faces' edge a multiple of 32, read back: rgba
+ * after rgba, face after face, row after row.
+ */
+export async function readCube(device: GPUDevice, cube: GPUTexture): Promise<Float32Array> {
+    const size = cube.width;
+    const bytes = size * size * 6 * 8;
+    const read = device.createBuffer({ size: bytes, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    const encoder = device.createCommandEncoder();
+    encoder.copyTextureToBuffer({ texture: cube }, { buffer: read, bytesPerRow: size * 8, rowsPerImage: size }, [
+        size,
+        size,
+        6,
+    ]);
+    device.queue.submit([encoder.finish()]);
+    await read.mapAsync(GPUMapMode.READ);
+    const halves = new Uint16Array(read.getMappedRange().slice(0));
+    read.destroy();
+    return Float32Array.from(halves, fromHalf);
+}

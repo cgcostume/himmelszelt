@@ -11,6 +11,7 @@ export { createPanoramaPass } from "./panorama.js";
 export type {
     CubeFromPanoramaOptions,
     CubeFromPanoramaPass,
+    EnvironmentBlendEncodeOptions,
     EnvironmentBlendOptions,
     EnvironmentBlendPass,
 } from "./environment.js";
