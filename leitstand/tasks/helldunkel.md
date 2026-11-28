@@ -118,6 +118,14 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 
 ## Decisions for Daniel
 
+**Answered by Daniel on 2026-11-28 and 29**, with the word that it must behave correctly and the same everywhere:
+1 was done with fam-001 (pass shaders are internal). 2 yes: one middle gray for every curve. 3 yes: curve and sRGB
+encoding stay one function, and the docs say so. 4 yes (co-006): helldunkel owns the display pass. 5 waits for the
+night metering (sh-064). 6 yes: the whites stay here, the blend between them moves to the composing entry point. 7: a
+snippet is exported only by its owner, the others inline it into internal pass shaders only; with one version for all
+packages no skew is left; the rule goes into `API.md` and the freeze checks it. 8: gamut mapping and Display P3 are
+1.x additions. 9 is replaced by hd-043 and hd-044.
+
 1. Take the pass WGSL out of the public `./wgsl` for 1.0, or keep it as a documented, frozen layout? Recommended: take
    it out, since nobody outside uses it and public it freezes binding numbers and struct layouts.
 2. One middle gray for every curve, or keep ACES on the camera convention? Recommended: one middle gray, since today the
