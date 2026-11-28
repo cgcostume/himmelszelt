@@ -23,5 +23,4 @@ None yet. A chapter comes here when its figures, benchmarks, text and design are
 
 ## To do by Daniel
 
-- [ ] **Q-16** Say when the GPU is idle (tabs closed), so the hero can be measured whole (co-001) and the provisional benchmarks of 2026-11-21 rerun.
 - [ ] **Q-17** Remove the empty folder `himmelszelt-planning` from the VS Code workspace; nothing is left in it.
