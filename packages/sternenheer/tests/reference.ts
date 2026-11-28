@@ -38,13 +38,12 @@ const DEG = Math.PI / 180;
 export const REFERENCE_DIR = fileURLToPath(new URL("./reference/", import.meta.url));
 export const MANIFEST = `${REFERENCE_DIR}manifest.json`;
 
-/** The site's metered exposure (sternenheer/renderer.ts) on a moonless night, from what the stars pass knows: the
- *  meter takes the brighter of the sky's own light and the Milky Way's mean, 1.7e-3 x 0.027 cd/m², lowers it for a
- *  dim scene and holds it at DARKEST_EV100 -2.5. The sky's light comes from dunstkreis' pass, which is not drawn here;
- *  any sky under some 0.09 cd/m² meters the same -2.5, so the result does not depend on it at night. */
+/** The site's metered exposure (sternenheer/meter.ts) on a moonless night, from what the stars pass knows: the sky's
+ *  light lowered for a dim scene, held at NIGHT_EV100 -6.5 there. The sky's light comes from dunstkreis' pass, which is
+ *  not drawn here; any sky under some 2.6e-4 cd/m² meters the same -6.5, as the winter pictures' sky does, the Sun 55°
+ *  under the horizon. */
 export function meteredEV100(skyLuminance = 0): number {
-    const metered = Math.max(skyLuminance, 1.7e-3 * 0.027);
-    return Math.min(Math.max(ev100FromLuminance(metered) - lowLightCompensation(metered), -2.5), 20);
+    return Math.min(Math.max(ev100FromLuminance(skyLuminance) - lowLightCompensation(skyLuminance), -6.5), 20);
 }
 
 /** What every picture shares: the size, the moments and place, the pass' options and params as the site sets them. */

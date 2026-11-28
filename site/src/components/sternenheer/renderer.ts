@@ -11,17 +11,8 @@ import {
     liftedDirection,
     seeingUniformData,
 } from "@himmelszelt/dunstkreis";
-import type { MeterPass, WhiteBalance } from "@himmelszelt/helldunkel";
-import {
-    adaptEV100,
-    createMeterPass,
-    ev100FromLuminance,
-    localAdaptation,
-    lowLightCompensation,
-    meanVeilingGlare,
-    meteredLuminance,
-    NO_WHITE_BALANCE,
-} from "@himmelszelt/helldunkel";
+import type { WhiteBalance } from "@himmelszelt/helldunkel";
+import { adaptEV100, localAdaptation, NO_WHITE_BALANCE } from "@himmelszelt/helldunkel";
 import type { MoonMaps, MoonPass } from "@himmelszelt/nachtgestirn";
 import {
     createMoonPass,
@@ -65,6 +56,22 @@ import {
 } from "@himmelszelt/sternzeit";
 import { quality } from "../dunstkreis/atmosphere";
 import { createGridPass } from "./grid";
+import { METER_FLOATS, meteredEV100, moonSky, type SkySamples, skySamplesFrom, viewCone } from "./meter";
+
+type Vec3 = readonly [number, number, number];
+
+/** The sky pass' meter samples, read back from its light buffer: 32 KB, once whenever the sky changed. */
+async function readSkySamples(device: GPUDevice, lightBuffer: GPUBuffer, sunDirection: Vec3): Promise<SkySamples> {
+    const size = METER_FLOATS * 4;
+    const staging = device.createBuffer({ size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    const encoder = device.createCommandEncoder({ label: "sternwarte:skySamples" });
+    encoder.copyBufferToBuffer(lightBuffer, 0, staging, 0, size);
+    device.queue.submit([encoder.finish()]);
+    await staging.mapAsync(GPUMapMode.READ);
+    const data = new Float32Array(staging.getMappedRange().slice(0));
+    staging.destroy();
+    return skySamplesFrom(data, sunDirection);
+}
 
 // The sky pass writes cd/m² when its exposure is 1: EV100 of -log2(1.2).
 const UNIT_EV100 = -Math.log2(1.2);
@@ -299,8 +306,6 @@ export interface FrameLight {
  */
 // How fast the metered exposure follows the sky, in seconds: a camera's meter, a little slower towards the dark.
 const ADAPTATION = { toBrighter: 0.5, toDarker: 1 };
-// The metered exposure lets in no more light than EV100 -2.5 at night: a night stays dark, not a long exposure's.
-const DARKEST_EV100 = -2.5;
 
 // Earth's gravitational parameter in m³/s²: how fast a circular orbit runs at a height.
 const EARTH_GM = 3.986004418e14;
@@ -348,14 +353,9 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
     let exposed: GPUTexture | null = null;
     let skyEV100 = Number.NEGATIVE_INFINITY;
     let skyMeteredFor = "";
-    // What the camera sees, metered: the frame's sky and stars in cd/m², the ground and the Moon's disc left out.
-    let meter: MeterPass | null = null;
-    let metering = false;
-    let frameLuminance: number | null = null;
-    createMeterPass(device, { source: "2d" }).then((created) => {
-        meter = created;
-        requestRender();
-    });
+    // The sky's light by direction for the meter, read whenever the sky changed: the latest asked for wins.
+    let skySamples: SkySamples | null = null;
+    let samplesAsked = 0;
     // The air table of the observer's height, on the CPU and as the stars pass reads it, and the seeing there.
     let air: { key: string; table: AirTable; texture: GPUTexture; seeing: Float32Array } | null = null;
     function airFor(heightM: number, model: AtmosphereModel) {
@@ -547,35 +547,23 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             const theAir = frame.air ? airFor(s.heightM, s.model) : null;
             const moonShown = theAir ? liftedDirection(theAir.table, s.moonDirection) : s.moonDirection;
             const ground = frame.air ? horizonZ(s.heightM, s.model.planet.groundRadiusKm) : -1;
-            // Metered on the sky where it is brighter than the stars' light, else on the Milky Way, a texel of its mean,
-            // some 24 magnitudes per square arcsecond, and on the moonlit sky, some 0.05 cd/m² per lux of the Moon at the
-            // observer; then lowered as the eye finds a dim scene, so night stays dark instead of a pale day.
-            const milkyWay = 1.7e-3 * 0.027;
-            const moonlit =
-                frame.moon && frame.air && s.moonDirection[2] > 0 ? 0.05 * s.moonIlluminance * s.moonDirection[2] : 0;
-            // Until the frame is metered, on the whole sky's light and on what the Moon lends it.
-            const guess = Math.max(frame.air ? 2 ** (skyEV100 - 3) : 0, moonlit);
-            // A bright body in the frame veils the eye, by CIE's glare equation on average over the frame, as the eye
-            // looks about it rather than into the body: the Sun exposes as day, also over a black sky, the Moon a little.
-            const m = frame.inverseViewProjection;
-            const along = (x: number, y: number) => {
-                const w = m[3] * x + m[7] * y + m[11] + m[15];
-                const d = [0, 1, 2].map((i) => (m[i] * x + m[4 + i] * y + m[8 + i] + m[12 + i]) / w);
-                const length = Math.hypot(...d);
-                return d.map((c) => c / length);
-            };
-            const forward = along(0, 0);
-            const reach = Math.acos(Math.min(dot(forward, along(1, 1)), 1));
-            const veil = (direction: ArrayLike<number>, lux: number, diameter: number) => {
-                const angle = Math.acos(Math.max(Math.min(dot(forward, direction), 1), -1));
-                return angle < reach ? lux * meanVeilingGlare((reach * 180) / Math.PI, diameter / 2) : 0;
-            };
-            const veiled =
-                veil(s.sunDirection, s.sunAtEye, s.sunAngularDiameter) +
-                (frame.moon ? veil(s.moonDirection, s.moonAtEye, s.moonAngularDiameter) : 0);
-            const metered = Math.max(frameLuminance ?? guess, milkyWay) + veiled;
-            const automatic = ev100FromLuminance(metered) - lowLightCompensation(metered);
-            const goal = Math.min(Math.max(automatic, DARKEST_EV100), 20);
+            // Metered by the view, `meter.ts`: the sky as the sky pass samples it, the light the Moon lends it, and the
+            // veil the Sun and the Moon lay in the eye, weighted towards the view's center.
+            const { forward, reach } = viewCone(frame.inverseViewProjection, frame.projectionDistance);
+            const shown = (direction: Vec3) => (theAir ? liftedDirection(theAir.table, direction) : direction);
+            const goal = meteredEV100({
+                forward,
+                reach,
+                sky: frame.air ? skySamples : null,
+                skyMean: frame.air && Number.isFinite(skyEV100) ? 2 ** (skyEV100 - 3) : 0,
+                moonSky: frame.moon && frame.air ? moonSky(s.moonIlluminance, Math.asin(s.moonDirection[2]) / DEG) : 0,
+                bodies: [
+                    { direction: shown(s.sunDirection), angularDiameter: s.sunAngularDiameter, atEye: s.sunAtEye },
+                    ...(frame.moon
+                        ? [{ direction: moonShown, angularDiameter: s.moonAngularDiameter, atEye: s.moonAtEye }]
+                        : []),
+                ],
+            });
             // Followed over time, each step at most a 30th of a second, so a jump after a pause eases in too.
             const now = performance.now();
             const seconds = adapted ? Math.min((now - adapted.at) / 1000, 1 / 30) : 0;
@@ -708,23 +696,6 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             } else moonPass.pass.encode(encoder, target, moonOptions);
             device.queue.submit([encoder.finish()]);
             const passesMs = performance.now() - started;
-            if (meter && !metering && frame.ev100 === null) {
-                metering = true;
-                const reading = device.createCommandEncoder({ label: "sternwarte:starsMeter" });
-                timer?.mark(reading, "meter");
-                meter.encode(reading, composed, { maxSize: 256 });
-                device.queue.submit([reading.finish()]);
-                meter.readHistogram().then((histogram) => {
-                    metering = false;
-                    // The ground and empty space are black, not dark: they say nothing about the light.
-                    histogram.luminance[0] = 0;
-                    const luminance = meteredLuminance(histogram);
-                    const stops = Math.log2((luminance + 1e-9) / ((frameLuminance ?? 0) + 1e-9));
-                    if (frameLuminance !== null && Math.abs(stops) < 0.05) return;
-                    frameLuminance = luminance;
-                    requestRender();
-                });
-            }
             const skyKey = `${s.jd},${s.heightM},${frame.moon}`;
             if (frame.air && skyKey !== skyMeteredFor) {
                 skyMeteredFor = skyKey;
@@ -732,6 +703,12 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                 pass.meteredEV100().then((value) => {
                     if (sky?.pass !== pass || Math.abs(value - skyEV100) < 0.05) return;
                     skyEV100 = value;
+                    if (frame.ev100 === null) requestRender();
+                });
+                const asked = ++samplesAsked;
+                readSkySamples(device, pass.lightBuffer, s.sunDirection).then((samples) => {
+                    if (sky?.pass !== pass || asked !== samplesAsked) return;
+                    skySamples = samples;
                     if (frame.ev100 === null) requestRender();
                 });
             }
