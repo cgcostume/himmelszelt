@@ -522,7 +522,7 @@
             },
             "scale": {
                 "state": "wip",
-                "note": "0.218 ms measured at 1440p for the chapter's sky; deep stars add about 0.7 ms."
+                "note": "At 2560x1440 and 85°: tier 1 0.365 ms against today's 0.405, all three tiers 1.376 against 1.914 with today's Tycho; memory 3.1 MiB for tier 1 against 6.7."
             },
             "tests": {
                 "state": "wip",
@@ -570,7 +570,7 @@
             },
             "assets": {
                 "state": "wip",
-                "note": "Decided: three tiers from Tycho-2 at V 8, 10 and 11.5, outside the MIT package under ESA's terms, Yale as the fallback for commercial use. Build scripts in work (sh-062)."
+                "note": "Three tiers built from the unaltered Tycho-2, its supplement and Hipparcos: 0.4, 1.6 and 5.6 MB, outside the MIT package under ESA's terms; Yale parsed from its original as the fallback for commercial use. Uncommitted and unpublished; the site still loads the old files."
             }
         },
         "gewoelk": {

@@ -69,13 +69,24 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 
 ## Correctness
 
-- [ ] **sh-064** [P0] A night metering by the view: weighted to its center, the Moon by its distance from it, and a night that shows the Milky Way
+- [x] **sh-064** [P0] A night metering by the view: weighted to its center, the Moon by its distance from it, and a night that shows the Milky Way
+      Built 2026-11-29, uncommitted (`site/src/components/sternenheer/meter.ts`, `renderer.ts`): an analytic meter, the sky by
+      dunstkreis' 4,096 meter samples under a lobe around the view's center, the Sun and the Moon by the veil they lay in
+      the eye. A full Moon in a 60° view meters 0.32 centered and -1.41 out of the frame, without the old step of 1.4
+      stops at the frame's edge; second by second at most 0.004 stops through moonset and sunset. Daylight moves
+      too: noon 0.38 stops brighter, dusk up to 0.82 darker than the frame's histogram gave. It reads a private part
+      of dunstkreis' light buffer (sh-068). Report: `reviews/2026-11-28-night-tint-and-metering.md`.
       Asked for by Daniel on 2026-11-28. Today's meter holds any moonless night at EV100 -2.5 (`DARKEST_EV100`),
       where the Milky Way practically does not show. His eye: +1 to +2 stops over that "looks always more
       fitting", and the figure by hand at -9 is "a tint too bright". Analytic, no readback; the level of the
       night as one named value, chosen from pictures.
       Decided 2026-11-29: Daniel chose EV100 -6.5 for a moonless night from the sheet `night-levels.png`.
-- [ ] **sh-065** [P1] Fact check the dark-adapted eye's blue tint: its strength, and whether bright stars keep their color
+- [x] **sh-065** [P1] Fact check the dark-adapted eye's blue tint: its strength, and whether bright stars keep their color
+      Checked 2026-11-29. The rods' color is Jensen's x 0.25, y 0.25, where "the bluest paintings lie", uncalibrated by
+      its own source; the paintings' mean is 0.29, 0.28. Two errors: the figure's white balance on the Moon's white
+      runs after the eye and doubles the blue (sh-066), and a star's core is capped at white before the eye judges it,
+      so at long exposures every star turns the rods' blue (sh-067). The air reddens a white star to 3,400 K at 5°,
+      which the eye then erases. Sheet: `tests/reference/night-tint.png`.
       Asked for by Daniel on 2026-11-28: the blue may be too strong, and stars at the horizon should turn
       more orange through the air. Check the extinction's reddening and what the eye's shift leaves of it.
 
@@ -90,6 +101,14 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       compose.comp.wgsl:146; it is the only thing removing stars behind the Moon.
 - [ ] **sh-029** [P2] Stop pairing the shipped lines with another catalog after `setCatalog` (4)
       Lines index BSC rows (constellations.ts:113-118): drop or reject them for a foreign catalog.
+
+- [ ] **sh-066** [P0] The order of white balance and night vision: the balance before the eye, or none while night vision is on (with helldunkel's display pass)
+- [ ] **sh-067** [P0] Each star's share of cones from its own illuminance, before the cap at white: bright stars keep their color at any exposure
+      Changes the bin and compose passes: measure the cost.
+- [ ] **sh-068** [P1] dunstkreis exports its meter samples: their count, their offsets in the light buffer, and each sample's direction (with dk-027)
+- [ ] **sh-069** [P0] The site moves to the tiers: `loadStars` and `starsPassOptions` in the renderer and the hero, the lines matched by place, tier 2 under a field of view where tier 1 thins out
+- [ ] **sh-070** [P1] A cited source for the B-V a spectral type stands for, used for Yale's 310 stars without one
+- [ ] **sh-071** [P1] The override list: Betelgeuse's color, Canopus' magnitude and four stars' motions from Yale, where Tycho-2 is saturated or silent; to decide
 
 ## Composable
 
@@ -198,7 +217,10 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 
 Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else is derived from it.
 
-- [ ] **sh-057** [P1] Yale as the fallback for commercial use: read from the catalog's unaltered file at load, `catalog.gz` and its ReadMe ship, nothing derived does
+- [x] **sh-057** [P1] Yale as the fallback for commercial use: read from the catalog's unaltered file at load, `catalog.gz` and its ReadMe ship, nothing derived does
+      Done 2026-11-29, uncommitted: `parseYale` reads the unaltered `catalog.gz` in 20 ms, 9,096 stars; all rows of
+      `brightstars.csv` equal the parse. Open: checking the 574 KB file in so it ships, and a cited source for the
+      colors of the 310 stars without B-V (sh-070).
       Decided 2026-11-28: the stars are Tycho-2's (sh-062), under ESA's non-commercial terms; Yale's 9,110 stay
       as the option for who may not use those, until the license question is taken up again after the release.
       The ADC's terms allow the original files with a program, credit kept, and no altered copies. So the altered
@@ -223,7 +245,12 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
 
 - [ ] **sh-059** [P2] `inspect`, `timings` and `readStars` are 3 KB that cannot be shaken out: fold into the family's report and timer (fam-018)
       Audit: `reviews/2026-11-28-illustration-only-features.md`.
-- [ ] **sh-062** [P0] One source for every star: Tycho-2 with its first supplement, cut by magnitude into three tiers that add up
+- [x] **sh-062** [P0] One source for every star: Tycho-2 with its first supplement, cut by magnitude into three tiers that add up
+      Package side built 2026-11-29, uncommitted: `scripts/stars.mjs` from the unaltered sources in 10 s, byte-identical
+      on a second run; 45,973, 357,674 and 1,501,268 stars to V 8, 10 and 11.5; files of 0.4, 1.6 and 5.6 MB;
+      `loadStars`, `starsPassOptions`; 11 tests. At 2560x1440 and 85°: tier 1 0.365 ms against today's 0.405, tiers
+      1 and 2 0.719, all three 1.376 against 1.914 with today's Tycho. Left: the site's move (sh-069), the Milky
+      Way's calibration per tier, the override list, publishing the files.
       Decided 2026-11-28 (Q-11). Today's three catalogs overlap by
       subtraction and the middle one is uneven: Yale and Hipparcos together are complete to magnitude 8 (41,127
       stars), then thin out (83,024 under 9 where the sky has some 120 thousand; 107,781 under 10 where it has
