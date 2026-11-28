@@ -133,3 +133,10 @@ From `reviews/2026-11-28-api-nachtgestirn.md`; the number in brackets at a task'
 - [ ] **ng-043** [P2] The detail strip: some 45 lines in the main shader, two blank bindings, 16 B of uniform, used by nothing: drop or test
 - [ ] **ng-044** [P2] The default umbra table is written for every pass and `typicalUmbra()` runs at module load: make it lazy
       Audit: `reviews/2026-11-28-illustration-only-features.md`.
+
+## From sternzeit's correctness audit
+
+- [ ] **ng-045** [P1] Earth's albedo for earthshine: 0.367 "after NASA's fact sheet" against 0.434 on the current sheet; decide and cite
+      It sets the earthshine by 18 %. Source: `reviews/2026-11-28-sternzeit-correctness.md`, section 5.
+- [ ] **ng-046** [P1] The drawn Earth shadow uses the same enlargement as sternzeit's lunar eclipses (sz-036)
+

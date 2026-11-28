@@ -19,10 +19,10 @@ namespace docs that do not survive into the declarations.
 - [x] **sz-001** [P0] Make `julianDay` apply `utcOffsetSeconds` like all its siblings (`time.ts:39`) (10.P0.1)
       Today's `julianDayUT` behavior under the short name; keep `julianDayUT` as an alias or drop it, raw one internal.
       Breaks callers silently if done after 1.0. Needs decision D2.
-- [ ] **sz-002** [P0] Rename `earth.apparentAltitude` to `altitudeAboveHorizon` or `visibleAltitude`, dip kept (`earth.ts:266`) (10.P0.2)
+- [x] **sz-002** Replaced by sz-047: [P0] Rename `earth.apparentAltitude` to `altitudeAboveHorizon` or `visibleAltitude`, dip kept (`earth.ts:266`) (10.P0.2)
       Same word as the textbook apparent altitude in `atmosphericRefractionFromApparent` (`earth.ts:185`), which has no
       dip; the two differ by 1° at 1000 m.
-- [ ] **sz-003** [P0] Rename `stars.apparentPosition` to `positionOfDate` in both entries, or add nutation and aberration (`stars.ts:124`) (10.P0.3)
+- [x] **sz-003** Replaced by sz-048: [P0] Rename `stars.apparentPosition` to `positionOfDate` in both entries, or add nutation and aberration (`stars.ts:124`) (10.P0.3)
       It is the mean place of date, unlike `sun.apparentPosition` and `moon.apparentPosition`. Needs decision D9.
 - [x] **sz-004** [P0] Make `SolarEclipseState.positionAngle` counterclockwise from up, as `brightLimbAngle` is (`eclipse.ts:22`) (10.P0.4)
       One renderer composes both angles on the same disc (`moon.ts:488`).
@@ -48,10 +48,10 @@ namespace docs that do not survive into the declarations.
 - [x] **sz-013** [P2] Move `equatorialToVector`, `vectorToEquatorial`, `equatorialToHorizontalMatrix` to the top level (`stars.ts:62-69, 154`) (10.P2.17)
       Next to `horizontalToDirection`; type the vectors as one shared readonly `Vector3` instead of mutable tuples.
 - [x] **sz-014** [P2] Add overloads of `angularSeparation` and `positionAngle` taking two coordinate objects (`math.ts:43, 60`) (10.P2.18)
-- [ ] **sz-015** [P2] Swap `moon.librations`/`positionAngleOfAxis` to the observer's values, or steer consumers in the docs (sec. 5)
+- [x] **sz-015** Decided: the names stay, see sz-043: [P2] Swap `moon.librations`/`positionAngleOfAxis` to the observer's values, or steer consumers in the docs (sec. 5)
       The short names give the geocentric value, up to about 1° off for a renderer; sternenheer uses them
       (`sternenheer/renderer.ts:121-122`). Swapping is breaking: now or never. Needs decision D5.
-- [ ] **sz-016** [P2] Rename `moon.earthshine` to `earthshineFactor`, or drop it in favor of nachtgestirn (`moon.ts:725`) (sec. 5)
+- [x] **sz-016** Replaced by sz-049: [P2] Rename `moon.earthshine` to `earthshineFactor`, or drop it in favor of nachtgestirn (`moon.ts:725`) (sec. 5)
       A relative factor with Jensen's albedo 0.19 baked in, while nachtgestirn's `earthshineIlluminance` is lux.
       Needs decision D4.
 
@@ -103,6 +103,50 @@ namespace docs that do not survive into the declarations.
 - [x] **sz-032** [P1] Mark the module-level `flatTable(...)` calls `/* @__PURE__ */` or build them lazily (`earth.ts:34`, `moon.ts:148-149`) (10.P1.5)
       `fromDate` + `julianDayUT` alone bundle to 5.3 KB because all three data tables stay in.
 - [x] **sz-033** [P2] Drop the `webgpu` keyword from `package.json`, the package has no WebGPU (10.P2.24)
+
+## From the correctness audit
+
+From `reviews/2026-11-28-sternzeit-correctness.md` (Fable, 2026-11-29): names against the Explanatory Supplement, IAU usage
+and Meeus, accuracy against JPL Horizons at 18,478 moments from 1900 to 2100 and NASA's eclipse catalogs, observer heights
+from 0 to 408 km by a ray trace through the standard atmosphere. The number in brackets is its row in section 7. Meeus'
+book itself was not at hand: its example values are from memory, the library reproducing them is the evidence.
+
+- [ ] **sz-034** [P0] Refraction and dip over height: the refracted dip by Bouguer, refraction below the horizontal by symmetry about the ray's lowest point, density as the scale (2)
+      Today refraction is scaled to nothing with height, while a ray to the visible horizon passes the low air twice:
+      `apparentAltitude` is 0.65° off at 10 km and 1.08° at 408 km, a sunset 3.7 and 6.6 minutes early.
+- [ ] **sz-035** [P0] The precise Sun by Meeus' higher accuracy method, the truncated VSOP87 (4)
+      Today it is the low accuracy formula: up to 37.1" in longitude with a mean of +7.4", no better than approx,
+      and every eclipse and phase 18 s late on average.
+- [ ] **sz-036** [P0] Lunar eclipses with Danjon's enlargement of the shadow by 1/85, the geometric radii kept beside it (5)
+      Magnitudes are 0.020 below NASA's and 11 of 228 eclipses of this century change kind, 2021-05-26 among them;
+      with the enlargement all 228 agree within 0.004. nachtgestirn's drawn shadow must use the same.
+- [ ] **sz-037** [P0] `sun.MEAN_RADIUS_KM` 695,700 and `ASTRONOMICAL_UNIT_KM` 149,597,870.7, as their sources have them (8)
+- [ ] **sz-038** [P0] Topocentric librations and angular diameter take the observer's height: 0.058° and 2.8" off at 408 km (12)
+- [ ] **sz-039** [P0] False statements in docstrings: the Moon's light time is in the series, the lunation swings 7 hours, the approx phase angle and precession bounds, `horizonDipApprox` (10)
+- [ ] **sz-040** [P0] The site's figures at height: keep the refracted altitude and lower the horizon by the dip; rise and set, daylight and the calendar take the height (1)
+      At 408 km the Sun path diagram draws every body 20° too high, and the sunrise example reads the same time at
+      every height, 119 minutes off.
+- [ ] **sz-041** [P0] The chapter's twenty corrections, and `FACTS.md` lines 34, 56 and 66 reopened (11)
+- [ ] **sz-042** [P0] Rise, set, transit and twilight, lunar phases, eclipse search as library functions, after the audit's section 6 (17)
+      Decided by Daniel (D6). They need sz-034's numbers.
+- [ ] **sz-043** [P1] The frame rule in the README, each geocentric docstring opening with "Geocentric" and naming its twin; sternenheer's renderer and the calendar example use the observer's librations (14)
+      Decided with D5: Meeus' names stay, the short name is geocentric, the observer's is `topocentric*`.
+- [ ] **sz-044** [P1] Say UT1 where UT is meant, and that a `Date` is UTC, within 0.9 s of it (15)
+- [ ] **sz-045** [P1] State the approx entry's range: an arc minute of the Sun and 7' of the Moon within two centuries of 2000 (16)
+- [ ] **sz-046** [P2] `moon.elongation`'s docstring: in longitude, not the separation (19)
+
+Names, each breaking, waiting for Daniel:
+
+- [ ] **sz-047** [P0] `earth.apparentAltitude` to `altitudeAboveVisibleHorizon`, and `apparentAltitude` the textbook's true plus refraction (3, replaces sz-002)
+- [ ] **sz-048** [P0] `stars.apparentPosition` to `meanPosition`, a true `apparentPosition`, and `stars.aberration(time, observer)` for a shader (7, replaces sz-003)
+      Aberration, 20.5", cannot be in the matrix; it shows only against the Moon and the Sun.
+- [ ] **sz-049** [P0] `moon.earthshine` goes, or becomes `earthshineRatio` by nachtgestirn's math, inlined there (6, replaces sz-016)
+      Jensen's 0.19 is an irradiance in W/m², not Earth's albedo; against a Lambert sphere it is 28 % low near new
+      Moon and 2 to 3.5 times high near full.
+- [ ] **sz-050** [P1] The eclipses' angles by what they count from: `vertexAngle` for the solar one, `eclipticPositionAngle` for the lunar one (9)
+      The term "vertex angle" is recalled, not verified.
+- [ ] **sz-051** [P1] `moon.position` to `eclipticalPosition`, without "geometric" (13)
+- [ ] **sz-052** [P2] `apparentAngularDiameter` to `angularDiameter` (20)
 
 ## Decisions for Daniel
 
