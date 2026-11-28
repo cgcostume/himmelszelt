@@ -22,6 +22,7 @@ and is to be deleted by the user.
 packages/<name>/   one directory per published @himmelszelt/* package
 reisszeug/         shader math two or more packages need, inlined into each at build time, never published
 site/              sternwarte: the single website (Astro), private, never published to npm
+leitstand/         the road to 1.0: status matrix, tasks, braindump, review queue; shown at /leitstand under `pnpm dev`
 osghimmel/         read-only reference clone, gitignored
 ```
 

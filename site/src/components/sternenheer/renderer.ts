@@ -1,14 +1,13 @@
 import type { AirTable, AtmosphereLUTs, AtmosphereModel, GroundGridPass, SkyPass } from "@himmelszelt/dunstkreis";
 import {
+    airAt,
     airTable,
-    airTransmittance,
     clampObserverHeight,
     createAirTexture,
     createGroundGridPass,
     createSkyPass,
     discUncovered,
     liftedDirection,
-    refractionAngle,
     seeingUniformData,
 } from "@himmelszelt/dunstkreis";
 import type { MeterPass, WhiteBalance } from "@himmelszelt/helldunkel";
@@ -65,6 +64,21 @@ const DEG = Math.PI / 180;
 export type ToneCurveName = "neutral" | "agx" | "aces" | "clip";
 export type MapSize = "small" | "large" | "8k";
 
+// The air table of an observer's height, kept per model for the last few heights: every bend and transmittance of a
+// frame is read from it, as the stars pass reads them. Tracing each ray anew cost more than the frame's GPU work.
+const airTables = new WeakMap<AtmosphereModel, Map<number, AirTable>>();
+function airTableFor(model: AtmosphereModel, heightM: number): AirTable {
+    const tables = airTables.get(model) ?? new Map<number, AirTable>();
+    airTables.set(model, tables);
+    let table = tables.get(heightM);
+    if (!table) {
+        table = airTable(model, heightM);
+        if (tables.size >= 8) tables.delete(tables.keys().next().value as number);
+        tables.set(heightM, table);
+    }
+    return table;
+}
+
 /**
  * The sky at a moment and place, as the figure draws it: the rotation that turns the catalog into it, the Sun and the
  * Moon, and the air towards everything.
@@ -77,8 +91,9 @@ export function skyAt(
     const time = fromJulianDay(jd);
     const jde = julianEphemerisDay(time);
     const heightM = clampObserverHeight(observer.heightM);
-    const bend = (altitude: number) => refractionAngle(model, heightM, altitude);
-    const through = (altitude: number) => airTransmittance(model, heightM, altitude);
+    const air = airTableFor(model, heightM);
+    const bend = (altitude: number) => airAt(air, altitude)?.bend ?? null;
+    const through = (altitude: number) => airAt(air, altitude)?.transmittance ?? null;
     const moonDirection = moon.direction(time, observer);
     const phaseAngle = moon.phaseAngle(jde);
     // What of a body's light reaches the observer: none once the ground hides its center.
@@ -311,7 +326,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
         const key = `${heightM} ${model.refractivity} ${model.planet.groundRadiusKm} ${model.planet.thicknessKm}`;
         if (air?.key === key) return air;
         air?.texture.destroy();
-        const table = airTable(model, heightM);
+        const table = airTableFor(model, heightM);
         const seeing = seeingUniformData({ speed: observerSpeed(heightM, model) });
         air = { key, table, texture: createAirTexture(device, table), seeing };
         return air;
