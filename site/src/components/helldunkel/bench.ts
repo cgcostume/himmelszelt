@@ -1,7 +1,7 @@
 // The benchmark behind the chapter's "What it costs", for `scripts/bench.mjs helldunkel`: the tone curve with its dither
-// as a pass of its own, the bloom and the light meter, each timed on the GPU's own clock, the cases in turn round after
-// round, and the GPU memory each holds, counted from the buffers and textures it makes.
-import { blueNoiseTexture, createBloomPass, createMeterPass, wgsl } from "@himmelszelt/helldunkel";
+// as a pass of its own and the light meter, each timed on the GPU's own clock, the cases in turn round after round, and
+// the GPU memory each holds, counted from the buffers and textures it makes.
+import { blueNoiseTexture, createMeterPass, wgsl } from "@himmelszelt/helldunkel";
 import {
     type BenchOptions,
     type CostRow,
@@ -121,23 +121,6 @@ export async function bench(options: BenchOptions): Promise<CostsResult & { code
     };
     memory.tone1080 = memory.tone2160 = toneCount.total();
 
-    // The bloom with its defaults, a pass per size, so each keeps its own chains.
-    const bloomFrame = async (key: CostKey, width: number, height: number) => {
-        const count = counting(device);
-        const bloom = await createBloomPass(count.device);
-        const source = sourceOf(width, height);
-        const target = texture(width, height, "rgba16float", GPUTextureUsage.STORAGE_BINDING);
-        const frame = () => {
-            const encoder = device.createCommandEncoder();
-            bloom.encode(encoder, source, target);
-            device.queue.submit([encoder.finish()]);
-        };
-        frame();
-        memory[key] = count.total();
-        return { frame, destroy: () => bloom.destroy() };
-    };
-    const blooms = [await bloomFrame("bloom1080", 1920, 1080), await bloomFrame("bloom2160", 3840, 2160)];
-
     // The meter, every texel counted: over a cube map as the sky lights a scene with, 512 a face, and over an HDRI of 4K.
     const meterFrame = async (key: CostKey, kind: "cube" | "equirectangular", source: GPUTexture) => {
         const count = counting(device);
@@ -158,8 +141,6 @@ export async function bench(options: BenchOptions): Promise<CostsResult & { code
     const frames: Record<CostKey, () => void> = {
         tone1080: toneFrame(1920, 1080),
         tone2160: toneFrame(3840, 2160),
-        bloom1080: blooms[0]?.frame ?? (() => {}),
-        bloom2160: blooms[1]?.frame ?? (() => {}),
         meterCube: meters[0]?.frame ?? (() => {}),
         meterHdri: meters[1]?.frame ?? (() => {}),
     };
@@ -174,7 +155,7 @@ export async function bench(options: BenchOptions): Promise<CostsResult & { code
         },
         options.progress,
     );
-    for (const pass of [...blooms, ...meters]) pass.destroy();
+    for (const pass of meters) pass.destroy();
     for (const made of textures) made.destroy();
 
     const rows: Record<string, CostRow> = {};

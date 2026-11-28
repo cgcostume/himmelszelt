@@ -5,7 +5,7 @@ import OptionGroup from "../dunstkreis/OptionGroup.astro";
 import SkyFrame from "../dunstkreis/SkyFrame.astro";
 import "../dunstkreis/dunstkreis.css";
 
-const { bloom = "0", caption } = Astro.props as { bloom?: "0" | "0.04" | "0.15"; caption?: string };
+const { caption } = Astro.props as { caption?: string };
 
 // The choices over the scene, in its options' groups: what lies behind it, how it is lit, and how finely it is sampled.
 const GROUPS = {
@@ -17,17 +17,6 @@ const GROUPS = {
             ["sky map", "sky map"],
         ],
         checked: "atmosphere",
-    },
-    bloom: {
-        label: "Bloom",
-        heading: "bloom",
-        title: "The image's bright places bled into what lies around them, as a lens does, by the blurred image's share: none, 4% or 15%",
-        options: [
-            ["0", "off"],
-            ["0.04", "4%"],
-            ["0.15", "15%"],
-        ],
-        checked: bloom,
     },
     veil: {
         label: "Veil",
@@ -93,7 +82,6 @@ const SAMPLING = [group("shadows"), group("occlusion"), group("godrays")];
                 <button type="button" class="view-toggle" data-field="sunLight" aria-pressed="true" title="Light the solids by the Sun directly, with its shadows">sunlight</button>
                 <button type="button" class="view-toggle" data-field="skyLight" aria-pressed="true" title="Light the solids by the sky, image-based, from the nine coefficients of the sky map">sky light</button>
                 <Choice {...group("veil")} combo />
-                <Choice {...group("bloom")} combo />
             </OptionGroup>
             <OptionGroup name="samples per pixel">
                 {SAMPLING.map((choice) => <Choice {...choice} combo />)}

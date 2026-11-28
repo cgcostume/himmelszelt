@@ -58,9 +58,5 @@ export { coneShare, darkAdaptedEye } from "./vision.js";
 // Blue noise for the dither, as a texture on a device.
 export { BLUE_NOISE_SIZE, blueNoiseData, blueNoiseTexture } from "./bluenoise.js";
 
-// Bloom, over a linear, exposed image.
-export type { BloomPass, BloomPassOptions } from "./bloom.js";
-export { createBloomPass } from "./bloom.js";
-
 // The raw WGSL, for inlining into a consumer's own shaders.
 export * as wgsl from "./wgsl/index.js";

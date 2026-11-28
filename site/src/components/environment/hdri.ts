@@ -1,7 +1,5 @@
 import {
     adaptEV100,
-    type BloomPass,
-    createBloomPass,
     createMeterPass,
     ev100FromLuminance,
     type MeterAdaptation,
@@ -453,7 +451,7 @@ export async function load(entry: Pick<Entry, "id" | "name" | "authors">) {
     }
 }
 
-// The panorama exposed and linear, as stored or through a camera from inside: what bloom goes over.
+// The panorama exposed and linear, as stored or through a camera from inside.
 const SAMPLE = /* wgsl */ `
 ${rundbild.panorama}
 ${wgsl.whitebalance}
@@ -518,9 +516,8 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
 let sampling: GPUComputePipeline | null = null;
 const showing = new Map<GPUTextureFormat, GPUComputePipeline>();
 let sampler: GPUSampler | null = null;
-// Per canvas, by its size: the linear image, and what bloom writes. And the bloom passes per size, their chains kept.
-const targets = new WeakMap<HTMLCanvasElement, [GPUTexture, GPUTexture]>();
-const blooms = new Map<string, BloomPass | null>();
+// Per canvas, by its size: the linear image.
+const targets = new WeakMap<HTMLCanvasElement, GPUTexture>();
 
 export function context(canvas: HTMLCanvasElement) {
     const made = canvas.getContext("webgpu");
@@ -542,34 +539,19 @@ function uniform(device: GPUDevice, data: ArrayBuffer) {
     return buffer;
 }
 
-function targetsFor(device: GPUDevice, canvas: HTMLCanvasElement, width: number, height: number) {
+function targetFor(device: GPUDevice, canvas: HTMLCanvasElement, width: number, height: number) {
     let made = targets.get(canvas);
-    if (made?.[0].width !== width || made[0].height !== height) {
-        for (const texture of made ?? []) texture.destroy();
-        const target = () =>
-            device.createTexture({
-                label: "sternwarte:hdriLinear",
-                size: [width, height],
-                format: "rgba16float",
-                usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
-            });
-        made = [target(), target()];
+    if (made?.width !== width || made.height !== height) {
+        made?.destroy();
+        made = device.createTexture({
+            label: "sternwarte:hdriLinear",
+            size: [width, height],
+            format: "rgba16float",
+            usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+        });
         targets.set(canvas, made);
     }
     return made;
-}
-
-/** The bloom pass for a size, or null until it is compiled, which redraws. */
-function bloomFor(device: GPUDevice, width: number, height: number) {
-    const key = `${width}x${height}`;
-    if (!blooms.has(key)) {
-        blooms.set(key, null);
-        createBloomPass(device).then((pass) => {
-            blooms.set(key, pass);
-            changed();
-        });
-    }
-    return blooms.get(key) ?? null;
 }
 
 /** Draws the shared HDRI into a canvas, as the page's switches and exposure say, through a tone curve: as shot unless
@@ -577,11 +559,7 @@ function bloomFor(device: GPUDevice, width: number, height: number) {
 export function draw(
     canvas: HTMLCanvasElement,
     target: GPUCanvasContext,
-    {
-        curve = "clip",
-        bloom: strength = 0,
-        whiteBalance = NO_WHITE_BALANCE,
-    }: { curve?: ToneCurve; bloom?: number; whiteBalance?: WhiteBalance } = {},
+    { curve = "clip", whiteBalance = NO_WHITE_BALANCE }: { curve?: ToneCurve; whiteBalance?: WhiteBalance } = {},
 ) {
     if (!hdri.texture || gpu.error) return;
     const device = gpuDevice();
@@ -630,8 +608,7 @@ export function draw(
     const sampleParams = uniform(device, sample);
     const showParams = uniform(device, showData);
 
-    const [linear, bloomed] = targetsFor(device, canvas, width, height);
-    const bloom = strength > 0 ? bloomFor(device, width, height) : null;
+    const linear = targetFor(device, canvas, width, height);
     const encoder = device.createCommandEncoder({ label: "sternwarte:hdriDisplay" });
     const dispatch = (pipeline: GPUComputePipeline, entries: GPUBindGroupEntry[]) => {
         const pass = encoder.beginComputePass();
@@ -646,10 +623,9 @@ export function draw(
         { binding: 2, resource: sampler },
         { binding: 3, resource: linear.createView() },
     ]);
-    bloom?.encode(encoder, linear, bloomed, strength);
     dispatch(show, [
         { binding: 0, resource: { buffer: showParams } },
-        { binding: 1, resource: (bloom ? bloomed : linear).createView() },
+        { binding: 1, resource: linear.createView() },
         { binding: 2, resource: target.getCurrentTexture().createView() },
     ]);
     device.queue.submit([encoder.finish()]);

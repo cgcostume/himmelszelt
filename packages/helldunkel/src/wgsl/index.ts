@@ -1,9 +1,8 @@
 /**
- * The WGSL layer, exported as plain strings. `exposure`, `whitebalance`, `tonemap`, `glare` and `vision` are binding-free, for a consumer's own shaders; `bloom`
- * and `meter` are the passes, with bindings of their own. Every identifier is prefixed `hd` (or `HD_` for constants) so several
- * `@himmelszelt/*` fragments can share one shader module.
+ * The WGSL layer, exported as plain strings. `exposure`, `whitebalance`, `tonemap`, `glare` and `vision` are binding-free,
+ * for a consumer's own shaders; `meter` is the pass, with bindings of its own. Every identifier is prefixed `hd` (or `HD_`
+ * for constants) so several `@himmelszelt/*` fragments can share one shader module.
  */
-import bloom from "./bloom.comp.wgsl";
 import exposure from "./exposure.wgsl";
 import glare from "./glare.wgsl";
 import meter from "./meter.comp.wgsl";
@@ -11,11 +10,7 @@ import tonemap from "./tonemap.wgsl";
 import vision from "./vision.wgsl";
 import whitebalance from "./whitebalance.wgsl";
 
-export { bloom, exposure, glare, meter, tonemap, vision, whitebalance };
-
-/** The bloom pass' output binding, which has to spell out the target's format. */
-export const bloomOutput = (format: GPUTextureFormat) =>
-    `@group(0) @binding(2) var hdBloomOutput: texture_storage_2d<${format}, write>;`;
+export { exposure, glare, meter, tonemap, vision, whitebalance };
 
 /**
  * What the meter reads: the source's binding and its entry point, which counts every texel by the share of the sphere or

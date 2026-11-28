@@ -109,7 +109,7 @@ export interface SkyParams {
      * cd/m². For a pass made with `toneMap` off whose light a later pass exposes: every pixel of the disc's edge is
      * far above white there, however little of it the disc covers, and the edge comes out hard. A ceiling of about
      * twice the luminance that pass shows as white, 2 × 1.2 × 2^EV100, keeps it smooth. The light above it is lost,
-     * so leave it off where a bloom or a meter reads the disc.
+     * so leave it off where a meter reads the disc.
      */
     sunDiscCeiling: number | null;
     /**

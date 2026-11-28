@@ -22,24 +22,6 @@
             },
             "memory": 4096
         },
-        "bloom1080": {
-            "ms": {
-                "median": 0.0647,
-                "p10": 0.0642,
-                "p90": 0.0811,
-                "rounds": 9
-            },
-            "memory": 11054416
-        },
-        "bloom2160": {
-            "ms": {
-                "median": 0.4356,
-                "p10": 0.435,
-                "p90": 0.4371,
-                "rounds": 9
-            },
-            "memory": 44224336
-        },
         "meterCube": {
             "ms": {
                 "median": 0.436,
@@ -59,7 +41,7 @@
             "memory": 41037
         }
     },
-    "code": 24239,
+    "code": 20788,
     "browser": "Chromium 153",
     "date": "2026-11-21",
     "machine": {

@@ -1,8 +1,8 @@
 # @himmelszelt/helldunkel
 
 From light to pixels: how bright a scene in cd/m² is shown, how its range is folded into the display's, and how the
-result is written. Plain functions, binding-free WGSL and two small WebGPU passes, with no dependency on any other
-package.
+result is written. Plain functions, binding-free WGSL and a small WebGPU pass, the light meter, with no dependency on
+any other package.
 
 *Helldunkel* is the German word for *clair-obscur* and *chiaroscuro*, the interplay of light and shadow.
 
@@ -56,11 +56,9 @@ fn show(luminance: vec3f, exposure: f32) -> vec3f {
   averages (a floor of `rangeStops`, or `percentiles`) how fast it follows (`adapt`) and how many texels it counts (`maxSize`). A renderer binds `result` in its
   own shader, with no round trip; `readHistogram()`, `readLuminance()` and `readEV100()` read it back.
 - `adaptEV100(current, target, seconds, { toBrighter, toDarker })`: the same following on the CPU.
-- `createBloomPass(device)`: `encode(encoder, source, target, strength)` over a linear, exposed rgba16float image, after
-  Jimenez 2014, before the tone curve. It moves light rather than adding it.
 - `veilingGlare(angle, age, pigment)` and `hdVeil` in `wgsl.glare`: the eye's veil around a bright point source, CIE's
   general disability glare equation (CIE 146:2002), in cd/m² per lux at the eye, to add before the exposure. The Sun's
-  veil in a sky, where bloom knows only the image. At a two-hundredth of its strength it is a camera lens's.
+  veil in a sky, computed from the source itself rather than blurred out of the image. At a two-hundredth of its strength it is a camera lens's.
 - `meanVeilingGlare(radius, sourceRadius, age, pigment)`: that veil on average over a field around the source, for
   metering a frame with the Sun or the Moon in it; finite where the equation at the source is not.
 - `darkAdaptedEye(rgb)` and `hdDarkAdaptedEye` in `wgsl.vision`: linear sRGB in cd/m² as the eye sees it at night, Jensen et

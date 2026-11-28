@@ -407,7 +407,7 @@ export const references: Record<string, Reference> = {
         venue: "SIGGRAPH course notes",
         year: 2014,
         url: "https://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare/",
-        note: "The bloom chain, down by 13 taps and up by a tent.",
+        note: "Interleaved gradient noise, and an image halved level by level and added back up.",
     },
     bayer1973: {
         authors: "Bryce E. Bayer",

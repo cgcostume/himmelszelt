@@ -123,7 +123,6 @@ export type SceneOptions = {
     discIlluminance?: Iterable<number>;
     skyScale?: number;
     headroom?: number;
-    linearOutput?: boolean;
     whiteBalance?: WhiteBalance;
 };
 
@@ -217,7 +216,6 @@ export function createScene(device: GPUDevice) {
             data.set([...(rest.discIlluminance ?? sunIlluminance)], 124);
             data[127] = rest.skyScale ?? 1;
             data[128] = rest.headroom ?? 1;
-            flags[129] = rest.linearOutput ? 1 : 0;
             const balance = rest.whiteBalance ?? NO_WHITE_BALANCE;
             for (let col = 0; col < 3; col++) data.set(balance.slice(col * 3, col * 3 + 3), 132 + col * 4);
             device.queue.writeBuffer(params, 0, data);

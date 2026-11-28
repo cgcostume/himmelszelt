@@ -179,10 +179,9 @@ The Sun is drawn per pixel over the sky, never stored in a table, and in parts a
   night, next to none around a crescent or a low Moon, lost in the sky by day. From `@himmelszelt/helldunkel`'s
   `glare.wgsl`, bundled.
 
-Bloom is the lens's and needs the image, helldunkel's `createBloomPass` over the exposed frame; god rays need something
-that casts a shadow, which the sky alone has not. They add up without counting each other twice: the aureole is
-light in the air, the corona the Sun's own, the veil and bloom what the eye or the lens spreads of all that reaches
-it. The veil knows of nothing in front of the Sun but the planet and the Moon: a renderer with clouds or terrain turns
+God rays need something that casts a shadow, which the sky alone has not. The rest add up without counting each other
+twice: the aureole is light in the air, the corona the Sun's own, the veil what the eye or the lens spreads of all that
+reaches it. The veil knows of nothing in front of the Sun but the planet and the Moon: a renderer with clouds or terrain turns
 it off and adds `hdVeil` with the light that gets through. `wgsl.sun` holds
 the disc, `dkSunLimbDarkening`, `dkSunCorona` and `dkSunChromosphere` binding-free, `wgsl.raymarch` the aureole's
 march, `dkRaymarchAerosol`, and `wgsl.common` its lobe, for a renderer's own sky.

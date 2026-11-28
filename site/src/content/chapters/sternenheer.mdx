@@ -657,12 +657,12 @@ second, coarser grid: half the target's size, with 64 pixels of margin around it
 picture still throws its glow in. The point is shared among the four texels around it by how close each lies, so the
 halo glides with the star instead of hopping. Adding has to be atomic again, and WGSL's atomics are integers, so the
 pass keeps each float as its bits and swaps them in until no other star got in between. A small pass turns the grid into
-a texture of levels, as a bloom does <Cite id="jimenez2014" />: it halves the grid level by level, each texel the mean
-of the four below it, and adds the levels back up from the coarsest. Each level holds the light about twice as wide as
-the one below and gets its share of it, for a profile that falls with the cube of the distance is a sum of Gaussians of
-every width, and each level stands for those of its own. The shares add up to 1, so the halos move light and add none,
-at the cost of blurring a half-size image whatever the number of stars: a target of 1920 by 1080 takes a grid of 1,024
-by 604 texels, of which the default halo needs three levels, and `halo: 0` none, nor their memory.
+a texture of levels, as a bloom chain does <Cite id="jimenez2014" />: it halves the grid level by level, each texel
+the mean of the four below it, and adds the levels back up from the coarsest. Each level holds the light about twice as
+wide as the one below and gets its share of it, for a profile that falls with the cube of the distance is a sum of
+Gaussians of every width, and each level stands for those of its own. The shares add up to 1, so the halos move light
+and add none, at the cost of blurring a half-size image whatever the number of stars: a target of 1920 by 1080 takes a
+grid of 1,024 by 604 texels, of which the default halo needs three levels, and `halo: 0` none, nor their memory.
 
 The constellations' lines have a pass of their own, `wgsl.lines`. Each line is cut into eight pieces along the great
 circle between its two stars, so it stays a curve where the projection bends, and each piece is put into the tiles it

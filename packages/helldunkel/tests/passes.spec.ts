@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 import type { MeterFocus } from "../dist/index.js";
 import {
     adaptEV100,
-    createBloomPass,
     createMeterPass,
     lowLightCompensation,
     METER_BINS,
@@ -55,7 +54,7 @@ test("the mean is geometric, and a place counts at most so many stops below the 
     expect(mean([[0, 1]])).toBe(0);
 });
 
-/** An rgba16float image of `pixel(x, y)`, readable and bindable. */
+/** An rgba32float image of `pixel(x, y)`, readable and bindable. */
 function image(device: GPUDevice, pixel: (x: number, y: number) => number) {
     const texture = device.createTexture({
         size: [SIZE, SIZE],
@@ -68,96 +67,6 @@ function image(device: GPUDevice, pixel: (x: number, y: number) => number) {
     device.queue.writeTexture({ texture }, data, { bytesPerRow: SIZE * 16 }, [SIZE, SIZE]);
     return texture;
 }
-
-/** The same image in half floats, written by a compute pass from a float one, and what bloom makes of it, read back. */
-async function bloomed(device: GPUDevice, pixel: (x: number, y: number) => number, strength: number) {
-    const float = image(device, pixel);
-    const half = (usage: number) => device.createTexture({ size: [SIZE, SIZE], format: "rgba16float", usage });
-    const source = half(GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING);
-    const target = half(GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC);
-    const convert = device.createComputePipeline({
-        layout: "auto",
-        compute: {
-            module: device.createShaderModule({
-                code: `@group(0) @binding(0) var from_: texture_2d<f32>;
-@group(0) @binding(1) var to_: texture_storage_2d<rgba16float, write>;
-@compute @workgroup_size(1) fn main(@builtin(global_invocation_id) id: vec3u) {
-    textureStore(to_, vec2i(id.xy), vec4f(textureLoad(from_, id.xy, 0).rgb, 1.0));
-}`,
-            }),
-            entryPoint: "main",
-        },
-    });
-    const bloom = await createBloomPass(device);
-    const encoder = device.createCommandEncoder();
-    const pass = encoder.beginComputePass();
-    pass.setPipeline(convert);
-    pass.setBindGroup(
-        0,
-        device.createBindGroup({
-            layout: convert.getBindGroupLayout(0),
-            entries: [
-                { binding: 0, resource: float.createView() },
-                { binding: 1, resource: source.createView() },
-            ],
-        }),
-    );
-    pass.dispatchWorkgroups(SIZE, SIZE);
-    pass.end();
-    bloom.encode(encoder, source, target, strength);
-    const read = device.createBuffer({
-        size: 512 * SIZE,
-        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
-    });
-    encoder.copyTextureToBuffer({ texture: target }, { buffer: read, bytesPerRow: 512 }, [SIZE, SIZE]);
-    device.queue.submit([encoder.finish()]);
-    await read.mapAsync(GPUMapMode.READ);
-    const bytes = new DataView(read.getMappedRange());
-    const half16 = (bits: number) => {
-        const e = (bits >> 10) & 31;
-        const f = bits & 1023;
-        return (
-            (bits >> 15 ? -1 : 1) *
-            (e === 0 ? f / 2 ** 24 : e === 31 ? Number.POSITIVE_INFINITY : (1 + f / 1024) * 2 ** (e - 15))
-        );
-    };
-    const at = (x: number, y: number) => half16(bytes.getUint16(y * 512 + x * 8, true));
-    return {
-        at,
-        cleanup: () => {
-            for (const t of [float, source, target]) t.destroy();
-        },
-    };
-}
-
-test("bloom leaves an even image as it is", async () => {
-    const device = await gpuDevice();
-    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
-    if (!device) return;
-    const { at, cleanup } = await bloomed(device, () => 2, 0.5);
-    for (const [x, y] of [
-        [0, 0],
-        [32, 32],
-        [63, 10],
-    ] as const)
-        expect(at(x, y)).toBeCloseTo(2, 2);
-    cleanup();
-});
-
-test("bloom spreads a bright place, falling off with distance, and strength 0 changes nothing", async () => {
-    const device = await gpuDevice();
-    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
-    if (!device) return;
-    const spot = (x: number, y: number) => (Math.hypot(x - 32, y - 32) < 3 ? 8 : 0.1);
-    const { at, cleanup } = await bloomed(device, spot, 0.2);
-    expect(at(32, 40)).toBeGreaterThan(0.1);
-    expect(at(32, 40)).toBeGreaterThan(at(32, 60));
-    expect(at(32, 32)).toBeLessThan(8);
-    cleanup();
-    const none = await bloomed(device, spot, 0);
-    expect(none.at(32, 40)).toBeCloseTo(0.1, 2);
-    none.cleanup();
-});
 
 test("the meter reads an even image and an even cube map as they are", async () => {
     const device = await gpuDevice();

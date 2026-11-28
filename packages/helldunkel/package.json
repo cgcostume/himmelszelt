@@ -1,7 +1,7 @@
 {
     "name": "@himmelszelt/helldunkel",
     "version": "0.1.0",
-    "description": "From light to pixels: exposure in EV100, a light meter, bloom, tone curves and the encoding for a display, on WebGPU.",
+    "description": "From light to pixels: exposure in EV100, a light meter, the eye's veil, tone curves and the encoding for a display, on WebGPU.",
     "type": "module",
     "license": "MIT",
     "sideEffects": false,
