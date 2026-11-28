@@ -189,7 +189,7 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else is derived from it.
 
 - [ ] **sh-057** [P1] Yale as the fallback for commercial use: read from the catalog's unaltered file at load, `catalog.gz` and its ReadMe ship, nothing derived does
-      Decided 2026-11-28: the stars are Tycho-2's (sh-061), under ESA's non-commercial terms; Yale's 9,110 stay
+      Decided 2026-11-28: the stars are Tycho-2's (sh-062), under ESA's non-commercial terms; Yale's 9,110 stay
       as the option for who may not use those, until the license question is taken up again after the release.
       The ADC's terms allow the original files with a program, credit kept, and no altered copies. So the altered
       copy may only come to be on the machine that draws: the loader fetches the original (9,110 records of 197
@@ -198,14 +198,14 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
       nobody down the line redistributes an altered one. `brightstars.csv` and both `brightstars*.bin.gz` leave
       the repository and the tarball; `data bright` still makes the compact form for a machine's own use, with
       the note that publishing it needs the authors' leave. Check that the stars drawn are the same.
-- [x] **sh-058** [P1] Dropped 2026-11-28, Yale leaves with sh-061: Ask Yale's observatory for leave to ship the compact binary; with it the 89 kB form is the default again
-- [ ] **sh-060** [P0] Ask ESA for leave to ship a reformatted Hipparcos subset in an MIT package, credited "Credit: ESA"
+- [x] **sh-058** [P1] Dropped 2026-11-28, no letters for now: Ask Yale's observatory for leave to ship the compact binary; with it the 89 kB form is the default again
+- [ ] **sh-060** [P3] After the release, when Daniel takes the license up again: ask ESA for leave to ship a reformatted Hipparcos subset in an MIT package, credited "Credit: ESA"
       Its archive terms name the way: data.licences@esa.int. With it the 118,218 stars ship in the package and
       Yale is not needed. Checked 2026-11-28 (`reviews/2026-11-28-star-catalog-terms.md`): ESA's CC BY-NC 3.0 IGO
       on Hipparcos and Tycho-2 is confirmed and recent (2024 to 2025), Gaia DR3 is under it too since 2025, and no
       catalog reaches magnitude 8 to 9 with V and B-V without ESA's data: SKY2000 and the USNO catalogs take
       their bright stars from Hipparcos and Tycho. Claude drafts the letter, Daniel sends it.
-- [ ] **sh-061** [P1] Until ESA answers: the Hipparcos binary as a data package of its own under CC BY-NC 3.0 IGO, one install
+- [ ] **sh-061** [P2] Tier 1 also as an npm data package under CC BY-NC 3.0 IGO, for one install
       As Celestia labels its `stars.dat`. Keeps the MIT package clean and gives the 118 thousand stars without a
       build step; who uses it commercially asks ESA. Needs Daniel's word (Q-11).
 
@@ -223,5 +223,5 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
       below 20 degrees. Counts beyond 8 are from the literature: the build gives the exact ones. V and B-V from
       BT and VT by ESA's formulas; the stars brighter than VT 1.9 come from the supplement. Yale leaves, the
       constellation figures are matched anew. Check what the cut does to the Milky Way map's calibration, which
-      stands for the stars no catalog tier draws. The license is ESA's for all of it (sh-059).
+      stands for the stars no catalog tier draws. The license is ESA's for all of it; the README says what a commercial user does (sh-057, sh-060).
 

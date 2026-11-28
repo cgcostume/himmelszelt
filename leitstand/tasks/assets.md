@@ -43,4 +43,7 @@ license before 1.0, asked for by Daniel on 2026-11-28. First look of that day, n
 - [ ] **as-018** [P1] For the commercial fallback (sh-057): mirror the Yale catalog's original `catalog.gz` and `ReadMe` (CDS V/50) unaltered as a release, with manifest and license entries
       For sh-057. `pnpm assets` and the data scripts then start from it, not from `brightstars.csv`. Claude's
       sandbox may not download it: Daniel runs the mirror script or allows the download.
+- [ ] **as-019** [P0] Mirror Tycho-2's first supplement (`suppl_1.dat`, CDS I/259) as a release, for sh-062: the stars brighter than VT 1.9
+      And release the three built tiers once sh-062 makes them. Claude's sandbox cannot download: Daniel runs
+      the scripts or allows the downloads.
 
