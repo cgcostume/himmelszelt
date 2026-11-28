@@ -145,11 +145,14 @@ const ANNOTATIONS = [
         checked: "auto",
     },
 ];
+const withHdri = ["rundbild", "helldunkel"].includes(chapter);
+// What the rail holds of the figures' own controls, for the style sheet to hide those: named here, not asked by `:has()`.
+const holds = [withHdri && "environments", shown("display") && "display"].filter(Boolean);
 // The exposure compensation's notches, every stop from −2 to +2 on a scale of −3 to +3.
 const STOPS = [-2, -1, 0, 1, 2].map((stop) => `left: ${((stop + 3) / 6) * 100}%`);
 ---
 
-<aside class="rail" aria-label="Contents and settings" data-local={local.join(" ")}>
+<aside class="rail" aria-label="Contents and settings" data-local={local.join(" ")} data-holds={holds.join(" ")}>
     <nav class="rail-tree" aria-label="Contents">
         <details class="rail-group" data-group="contents" open>
             <summary><span class="rail-label">Contents</span></summary>
@@ -177,7 +180,7 @@ const STOPS = [-2, -1, 0, 1, 2].map((stop) => `left: ${((stop + 3) / 6) * 100}%`
         <p class="rail-why"></p>
     </section>
 
-    {["rundbild", "helldunkel"].includes(chapter) && <RailHdri />}
+    {withHdri && <RailHdri />}
 
     {shown("display") && <details class="rail-group" data-group="display" open>
         <summary>

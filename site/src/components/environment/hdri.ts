@@ -259,10 +259,17 @@ export function meterFocus(): MeterFocus | undefined {
 
 // All five histograms, for the Range figure's channels and its peak.
 let meter: Promise<MeterPass<"all">> | null = null;
+let pass: MeterPass<"all"> | null = null;
 let loading = 0;
-let readings: Promise<unknown> = Promise.resolve();
 
-/** Counts a texture as the metering says, one reading after the other: a buffer maps for one at a time. */
+function meterPass() {
+    meter ??= createMeterPass(gpuDevice(), { source: "equirectangular", histograms: "all" }).then((made) => {
+        pass = made;
+        return made;
+    });
+    return meter;
+}
+
 const masks = new Map<Metering, GPUTexture>();
 /** A mask of the upper or the lower half of a panorama: the horizon lies across its middle. */
 function meterMask(device: GPUDevice) {
@@ -281,47 +288,51 @@ function meterMask(device: GPUDevice) {
     return mask;
 }
 
-function measure(texture: GPUTexture) {
+/**
+ * Records a reading as the metering says and submits it: whatever is drawn after it finds its exposure in the meter's
+ * `result`, on the GPU, in the same frame as the view it was read for. The histograms come later, for the plot and the labels.
+ */
+function meterNow(pass: MeterPass<"all">, texture: GPUTexture) {
     const device = gpuDevice();
-    meter ??= createMeterPass(device, { source: "equirectangular", histograms: "all" });
-    const reading = readings.then(async () => {
-        const pass = await (meter as NonNullable<typeof meter>);
-        const encoder = device.createCommandEncoder({ label: "sternwarte:hdriMeter" });
-        const [focus, mask] = [meterFocus(), meterMask(device)];
-        pass.encode(encoder, texture, {
-            ...(focus && { focus }),
-            ...(mask && { mask }),
-            ...(view.meterSize && { maxSize: view.meterSize }),
-            ...view.average,
-        });
-        device.queue.submit([encoder.finish()]);
-        const histogram = await pass.readHistogram();
-        const luminance = meteredLuminance(histogram, view.average);
-        return { histogram, metered: luminance > 0 ? ev100FromLuminance(luminance) : 0 };
+    const encoder = device.createCommandEncoder({ label: "sternwarte:hdriMeter" });
+    const [focus, mask] = [meterFocus(), meterMask(device)];
+    pass.encode(encoder, texture, {
+        ...(focus && { focus }),
+        ...(mask && { mask }),
+        ...(view.meterSize && { maxSize: view.meterSize }),
+        ...view.average,
     });
-    readings = reading.catch(() => {});
-    return reading;
+    device.queue.submit([encoder.finish()]);
+}
+
+/** The histograms of the reading submitted last, and what it reads. */
+async function read(pass: MeterPass<"all">) {
+    const average = view.average;
+    const histogram = await pass.readHistogram();
+    const luminance = meteredLuminance(histogram, average);
+    return { histogram, metered: luminance > 0 ? ev100FromLuminance(luminance) : 0 };
+}
+
+async function measure(texture: GPUTexture) {
+    const pass = await meterPass();
+    meterNow(pass, texture);
+    return read(pass);
 }
 
 /** Counts all of a texture evenly into a buffer of its own, which later readings leave alone. */
-function measureWhole(texture: GPUTexture) {
+async function measureWhole(texture: GPUTexture) {
     const device = gpuDevice();
-    meter ??= createMeterPass(device, { source: "equirectangular", histograms: "all" });
-    const reading = readings.then(async () => {
-        const pass = await (meter as NonNullable<typeof meter>);
-        hdri.wholeCounts ??= device.createBuffer({
-            label: "sternwarte:hdriWhole",
-            size: pass.counts.size,
-            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-        });
-        const encoder = device.createCommandEncoder({ label: "sternwarte:hdriMeterWhole" });
-        pass.encode(encoder, texture);
-        encoder.copyBufferToBuffer(pass.counts, 0, hdri.wholeCounts, 0, pass.counts.size);
-        device.queue.submit([encoder.finish()]);
-        return pass.readHistogram();
+    const pass = await meterPass();
+    hdri.wholeCounts ??= device.createBuffer({
+        label: "sternwarte:hdriWhole",
+        size: pass.counts.size,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
     });
-    readings = reading.catch(() => {});
-    return reading;
+    const encoder = device.createCommandEncoder({ label: "sternwarte:hdriMeterWhole" });
+    pass.encode(encoder, texture);
+    encoder.copyBufferToBuffer(pass.counts, 0, hdri.wholeCounts, 0, pass.counts.size);
+    device.queue.submit([encoder.finish()]);
+    return pass.readHistogram();
 }
 
 /** The meter's buffer, for a figure to draw from. */
@@ -374,33 +385,44 @@ function adapt(now: number) {
     if (hdri.ev100 !== hdri.metered) adapting = requestAnimationFrame(adapt);
 }
 function followReading() {
-    if (adapting !== null || !hdri.following) return;
+    if (!hdri.following) return;
+    if (!view.adaptation) {
+        hdri.ev100 = hdri.metered;
+        return;
+    }
+    if (adapting !== null) return;
     adaptedAt = performance.now();
     adapting = requestAnimationFrame(adapt);
 }
 
 let reading = false;
 let again = false;
-/** The metering or where it looks has changed: reads again, the newest asked for, as fast as the readings come. */
-export async function remeter() {
-    const { texture } = hdri;
-    if (!texture) return;
+/** Reads the histograms of the newest reading, one read at a time: what the plot and the labels show, a moment late. */
+async function readBack(pass: MeterPass<"all">) {
     if (reading) {
         again = true;
         return;
     }
     reading = true;
-    const { histogram, metered } = await measure(texture);
+    const { texture } = hdri;
+    const { histogram, metered } = await read(pass);
     reading = false;
     if (texture === hdri.texture) {
         Object.assign(hdri, { histogram, metered });
-        changed();
         followReading();
+        changed();
     }
     if (again) {
         again = false;
-        remeter();
+        readBack(pass);
     }
+}
+
+/** The metering or where it looks has changed: meters again at once, for the next draw. */
+export function remeter() {
+    if (!hdri.texture || !pass) return;
+    meterNow(pass, hdri.texture);
+    readBack(pass);
 }
 
 /**
@@ -458,12 +480,16 @@ export async function load(entry: Pick<Entry, "id" | "name" | "authors">) {
 // The panorama exposed and linear, as stored or through a camera from inside.
 const SAMPLE = /* wgsl */ `
 ${rundbild.panorama}
+${wgsl.exposure}
 ${wgsl.whitebalance}
-struct Params { right: vec3f, tx: f32, up: vec3f, ty: f32, forward: vec3f, exposure: f32, projected: u32, whiteBalance: mat3x3f }
+struct Params { right: vec3f, tx: f32, up: vec3f, ty: f32, forward: vec3f, exposure: f32, projected: u32, metered: u32, whiteBalance: mat3x3f }
+struct Reading { luminance: f32, ev100: f32, adapted: f32 }
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var image: texture_2d<f32>;
 @group(0) @binding(2) var imageSampler: sampler;
 @group(0) @binding(3) var output: texture_storage_2d<rgba16float, write>;
+// The result of the meter: an exposure that follows the reading is taken from it here, with no round trip.
+@group(0) @binding(4) var<storage, read> reading: Reading;
 
 @compute @workgroup_size(8, 8)
 fn main(@builtin(global_invocation_id) id: vec3u) {
@@ -477,7 +503,8 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
         let down = (1.0 - uv.y * 2.0) * params.ty;
         uv = rbEquirectangularUv(normalize(params.forward + params.right * across + params.up * down), 0.0);
     }
-    let light = hdApplyWhiteBalance(textureSampleLevel(image, imageSampler, uv, 0.0).rgb, params.whiteBalance) * params.exposure;
+    let exposure = select(params.exposure, hdExposureFromEV100(reading.ev100), params.metered != 0u);
+    let light = hdApplyWhiteBalance(textureSampleLevel(image, imageSampler, uv, 0.0).rgb, params.whiteBalance) * exposure;
     textureStore(output, vec2i(id.xy), vec4f(min(light, vec3f(1e4)), 1.0));
 }`;
 
@@ -537,6 +564,21 @@ function uniform(device: GPUDevice, data: ArrayBuffer) {
     return buffer;
 }
 
+// A canvas' size in CSS pixels, kept as it changes: asked of the page at each draw, it would have the page laid out first.
+const sizes = new WeakMap<Element, [number, number]>();
+const resized = new ResizeObserver((entries) => {
+    for (const { target, contentRect } of entries) sizes.set(target, [contentRect.width, contentRect.height]);
+});
+function sizeOf(canvas: HTMLCanvasElement) {
+    let size = sizes.get(canvas);
+    if (!size) {
+        size = [canvas.clientWidth, canvas.clientHeight];
+        sizes.set(canvas, size);
+        resized.observe(canvas);
+    }
+    return size;
+}
+
 function targetFor(device: GPUDevice, canvas: HTMLCanvasElement, width: number, height: number) {
     let made = targets.get(canvas);
     if (made?.width !== width || made.height !== height) {
@@ -559,12 +601,10 @@ export function draw(
     target: GPUCanvasContext,
     { curve = "clip", whiteBalance = NO_WHITE_BALANCE }: { curve?: ToneCurve; whiteBalance?: WhiteBalance } = {},
 ) {
-    if (!hdri.texture || gpu.error) return;
+    if (!hdri.texture || !pass || gpu.error) return;
     const device = gpuDevice();
     const dpr = window.devicePixelRatio || 1;
-    const [width, height] = [canvas.clientWidth * dpr, canvas.clientHeight * dpr].map((n) =>
-        Math.max(1, Math.round(n)),
-    ) as [number, number];
+    const [width, height] = sizeOf(canvas).map((n) => Math.max(1, Math.round(n * dpr))) as [number, number];
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
     sampling ??= device.createComputePipeline({
         label: "sternwarte:hdriSample",
@@ -592,7 +632,8 @@ export function draw(
     const sample = new ArrayBuffer(112);
     const sampleFloats = new Float32Array(sample);
     sampleFloats.set([...right, ty * (width / height), ...up, ty, ...forward, 1 / (1.2 * 2 ** hdri.ev100)]);
-    new Uint32Array(sample)[12] = view.projected ? 1 : 0;
+    // Following without adaptation, the exposure is the reading itself, taken on the GPU: `hdri.ev100` has it a moment late.
+    new Uint32Array(sample).set([view.projected ? 1 : 0, hdri.following && !view.adaptation ? 1 : 0], 12);
     for (let col = 0; col < 3; col++) sampleFloats.set(whiteBalance.slice(col * 3, col * 3 + 3), 16 + col * 4);
     const showData = new ArrayBuffer(32);
     new Uint32Array(showData).set([TONE_CURVE_IDS[curve], view.clipped ? 1 : 0, 0, format === SDR ? 1 : 0]);
@@ -615,6 +656,7 @@ export function draw(
         { binding: 1, resource: hdri.texture.createView() },
         { binding: 2, resource: sampler },
         { binding: 3, resource: linear.createView() },
+        { binding: 4, resource: { buffer: pass.result } },
     ]);
     dispatch(show, [
         { binding: 0, resource: { buffer: showParams } },

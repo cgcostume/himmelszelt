@@ -22,56 +22,75 @@ function credit() {
 
 let credited: string | null = null;
 
-function sync() {
+// Writes only what differs: a write that changes nothing would still have the page laid out again.
+const say = (element: Element | null | undefined, text: string) => {
+    if (element && element.textContent !== text) element.textContent = text;
+};
+const mark = (element: Element | null | undefined, name: string, value: string) => {
+    if (element && element.getAttribute(name) !== value) element.setAttribute(name, value);
+};
+
+function apply() {
     const fresh = credited !== hdri.name;
     credited = hdri.name;
-    for (const frame of frames) {
+    // Every width read before anything is written, so no read finds the layout stale.
+    const widths = frames.map(
+        (frame) => frame.querySelector<HTMLElement>('[data-env="meteredMark"]')?.parentElement?.clientWidth ?? 0,
+    );
+    frames.forEach((frame, index) => {
         if (fresh) frame.querySelector('[data-env="author"]')?.replaceChildren(...credit());
-        frame.dataset.mode = view.projected ? "view" : "map";
-        const hint = frame.querySelector('[data-env="hint"]');
-        if (hint) {
-            hint.textContent = frame.dataset.ownView
+        mark(frame, "data-mode", view.projected ? "view" : "map");
+        say(
+            frame.querySelector('[data-env="hint"]'),
+            frame.dataset.ownView
                 ? frame.dataset.ownView
                 : view.projected
                   ? "Drag to look around, scroll to zoom. Rendered with WebGPU."
-                  : "Rendered with WebGPU.";
-        }
+                  : "Rendered with WebGPU.",
+        );
         const press = (selector: string, on: boolean) =>
-            frame.querySelector(selector)?.setAttribute("aria-pressed", String(on));
+            mark(frame.querySelector(selector), "aria-pressed", String(on));
         press('[data-env="map"]', !view.projected);
         press('[data-env="view"]', view.projected);
         press('[data-env="clipped"]', view.clipped);
         for (const button of frame.querySelectorAll<HTMLElement>("[data-resolution]")) {
             const chosen = button.dataset.resolution === hdri.resolution;
-            button.setAttribute("aria-pressed", String(chosen));
+            mark(button, "aria-pressed", String(chosen));
             button.toggleAttribute("data-busy", chosen && pending.id !== null);
         }
         const ev = frame.querySelector<HTMLInputElement>('[data-env="ev"]');
-        const mark = frame.querySelector<HTMLElement>('[data-env="meteredMark"]');
-        if (mark && ev) {
+        const metered = frame.querySelector<HTMLElement>('[data-env="meteredMark"]');
+        if (metered && ev) {
             const reach = Math.max(EV_REACH, Math.ceil(Math.abs(hdri.metered)) + 2);
-            ev.min = String(-reach);
-            ev.max = String(reach);
-            if (document.activeElement !== ev) ev.value = String(hdri.ev100);
+            if (ev.min !== String(-reach)) ev.min = String(-reach);
+            if (ev.max !== String(reach)) ev.max = String(reach);
+            if (document.activeElement !== ev && ev.value !== String(hdri.ev100)) ev.value = String(hdri.ev100);
             paintRange(ev);
-            const label = (name: string, text: string) => {
-                const it = frame.querySelector(`[data-env="${name}"]`);
-                if (it) it.textContent = text;
-            };
-            label("low", `\u2212${reach}`);
-            label("high", `+${reach}`);
+            say(frame.querySelector('[data-env="low"]'), `\u2212${reach}`);
+            say(frame.querySelector('[data-env="high"]'), `+${reach}`);
             const share = (hdri.metered + reach) / (2 * reach);
-            mark.hidden = !hdri.name;
-            mark.setAttribute("aria-pressed", String(hdri.following));
-            mark.style.left = `${share * 100}%`;
+            metered.hidden = !hdri.name;
+            mark(metered, "aria-pressed", String(hdri.following));
+            const left = `${(share * 100).toFixed(3)}%`;
+            if (metered.style.left !== left) metered.style.left = left;
             // Its name on the side away from zero, which it then only meets right next to it.
-            mark.toggleAttribute("data-left", hdri.metered < 0);
-            const near = Math.abs(share - 0.5) * (mark.parentElement?.clientWidth ?? 0) < NEAR_ZERO;
-            frame.querySelector<HTMLElement>('[data-env="zero"]')?.toggleAttribute("hidden", !mark.hidden && near);
+            metered.toggleAttribute("data-left", hdri.metered < 0);
+            const near = Math.abs(share - 0.5) * (widths[index] ?? 0) < NEAR_ZERO;
+            frame.querySelector<HTMLElement>('[data-env="zero"]')?.toggleAttribute("hidden", !metered.hidden && near);
         }
-        const reading = frame.querySelector('[data-env="reading"]');
-        if (reading) reading.textContent = hdri.ev100.toFixed(1);
-    }
+        say(frame.querySelector('[data-env="reading"]'), hdri.ev100.toFixed(1));
+    });
+}
+
+let syncing = false;
+/** Shows the shared state in every frame, once a frame however often it changes: a drag changes it several times each. */
+function sync() {
+    if (syncing) return;
+    syncing = true;
+    requestAnimationFrame(() => {
+        syncing = false;
+        apply();
+    });
 }
 
 for (const frame of frames) {
@@ -151,4 +170,4 @@ for (const frame of frames) {
 }
 onHdri(sync);
 onLoading(sync);
-sync();
+apply();

@@ -15,16 +15,16 @@
     pointer-events: none;
 }
 @media (min-width: 80rem) {
-    :root:has(.rail) {
+    :root[data-rail] {
         --rail-width: 20rem;
         --rail-space: var(--rail-width);
     }
-    .page:has(> .rail) {
+    :root[data-rail] .page {
         display: grid;
         grid-template-columns: var(--rail-width) minmax(0, 1fr);
     }
     /* A grid item with auto margins shrinks to its content: as wide as before instead, the padding included. */
-    .page:has(> .rail) > main {
+    :root[data-rail] .page > main {
         grid-column: 2;
         width: 100%;
         max-width: calc(var(--measure) + 3rem);
@@ -33,13 +33,13 @@
     /* The header across the whole window, the brand over the rail; the footer under the content's column. */
     /* Its height a whole number of device pixels at 125%, 150% and 175% too, so the rail under it, a scrolling layer of
        its own, starts on a device pixel and its dithered bars stay sharp before it sticks. */
-    :root:has(.rail) .site-header {
+    :root[data-rail] .site-header {
         box-sizing: border-box;
         height: 60px;
         max-width: none;
         padding-left: 1.25rem;
     }
-    :root:has(.rail) .site-footer {
+    :root[data-rail] .site-footer {
         margin-left: calc(var(--rail-space) + max(0px, (100% - var(--rail-space) - var(--wide)) / 2));
     }
     .read-line {
@@ -61,11 +61,14 @@
         line-height: 1.5;
     }
     /* Their duplicates in the text and the figures give way to the rail's. */
-    :root:has(.rail) main :is(.toc, .moment:not([data-environments])),
-    :root:has(.rail [data-environments]) main .env-frame .env-resolutions {
+    :root[data-rail] main :is(.toc, .moment:not([data-environments])),
+    :root[data-rail] .rail[data-holds~="environments"] ~ main .env-frame .env-resolutions {
         display: none;
     }
-    :root:has(.rail [data-group="display"]) main :is(.sky-group:has([data-hdr], input[name$="-tone"]), [data-hdr]) {
+    :root[data-rail]
+        .rail[data-holds~="display"]
+        ~ main
+        :is(.sky-group:has([data-hdr], input[name$="-tone"]), [data-hdr]) {
         display: none;
     }
 }

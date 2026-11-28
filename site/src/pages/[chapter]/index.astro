@@ -31,7 +31,7 @@ const prose = (chapter.body ?? "").replace(/^import .*$/gm, "").replace(/<[^>]*>
 const minutes = Math.max(1, Math.round((prose.match(/\S+/g)?.length ?? 0) / 220));
 ---
 
-<Base title={`${chapter.data.package}: ${chapter.data.summary}`} description={chapter.data.summary}>
+<Base title={`${chapter.data.package}: ${chapter.data.summary}`} description={chapter.data.summary} rail={!withheld(chapter)}>
     {!withheld(chapter) && <Rail slot="rail" chapter={chapter.id} sections={sections} minutes={minutes} />}
     <h1 class="mono"><span class="scope">{scope}</span><wbr />{chapter.data.title}</h1>
     <p class="etymology"><strong>{name.term}</strong>: <Fragment set:html={name.html} /></p>

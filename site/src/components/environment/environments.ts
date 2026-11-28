@@ -28,11 +28,13 @@ function refresh() {
     const share = pending.total > 0 ? Math.min(pending.loaded / pending.total, 1) : 0;
     for (const box of boxes) {
         const chosen = entries.find(({ id }) => id === pending.id)?.name;
-        if (pending.id)
-            field(box, "summary").textContent = pending.total
+        // Written only where it differs: this runs with every reading of the meter, and a text set anew is laid out anew.
+        const summary = pending.id
+            ? pending.total
                 ? `Loading ${chosen ?? "the HDRI"}: ${megabytes(pending.loaded)} of ${megabytes(pending.total)}`
-                : `Loading ${chosen ?? "the HDRI"}…`;
-        else if (hdri.name) field(box, "summary").textContent = `${hdri.name}, EV ${hdri.ev100.toFixed(1)}`;
+                : `Loading ${chosen ?? "the HDRI"}…`
+            : hdri.name && `${hdri.name}, EV ${hdri.ev100.toFixed(1)}`;
+        if (summary && field(box, "summary").textContent !== summary) field(box, "summary").textContent = summary;
         for (const thumb of field(box, "gallery").querySelectorAll(".environments-thumb")) {
             thumb.setAttribute("aria-pressed", String((thumb as HTMLElement).dataset.id === hdri.id));
             const busy = (thumb as HTMLElement).dataset.id === pending.id;
@@ -41,7 +43,8 @@ function refresh() {
             (thumb as HTMLElement).style.setProperty("--progress", String(share));
             if (busy) ditheredLoading(thumb)(share);
             const percent = thumb.querySelector(".env-percent");
-            if (percent) percent.textContent = busy ? `${Math.round(share * 100)}%` : "";
+            const done = busy ? `${Math.round(share * 100)}%` : "";
+            if (percent && percent.textContent !== done) percent.textContent = done;
         }
         for (const button of field(box, "gallery").querySelectorAll<HTMLElement>("[data-resolution]")) {
             const item = button.closest<HTMLElement>(".environments-item");

@@ -11,8 +11,10 @@ import Icon from "../components/Icon.astro";
 interface Props {
     title: string;
     description: string;
+    /** Whether the page fills the `rail` slot: said here, as a selector asking the page for it would be asked again on every change of any text. */
+    rail?: boolean;
 }
-const { title, description } = Astro.props;
+const { title, description, rail = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const chapters = (await getCollection("chapters")).sort((a, b) => a.data.order - b.data.order);
 const current = Astro.url.pathname.replace(/\/$/, "");
@@ -20,7 +22,7 @@ const colors = Array.from({ length: CYANOMETER_STEPS }, (_, step) => stepColor(s
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-rail={rail ? "" : undefined}>
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
