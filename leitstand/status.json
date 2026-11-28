@@ -1,7 +1,13 @@
 {
     "updated": "2026-11-28",
     "goal": "1.0.0 of every @himmelszelt/* library, and every chapter published",
-    "states": ["todo", "wip", "check", "ok", "n/a"],
+    "states": [
+        "todo",
+        "wip",
+        "check",
+        "ok",
+        "n/a"
+    ],
     "criteria": [
         {
             "id": "api",
@@ -146,7 +152,7 @@
         "helldunkel": {
             "api": {
                 "state": "wip",
-                "note": "Reviewed 2026-11-28: 2 P0, 12 P1, 13 P2. Not frozen."
+                "note": "Reviewed 2026-11-28. Open: 1 P0, 4 P1, 8 P2. `./wgsl` publishes binding-free snippets only (c15a372). Bloom removed (199eff1). Not frozen."
             },
             "quality": {
                 "state": "todo"
@@ -159,7 +165,7 @@
             },
             "compose": {
                 "state": "todo",
-                "note": "No display pass; the site carries one."
+                "note": "No display pass yet (co-006, hd-004); contract drafted in `FRAME.md`, waits for approval (Q-18)."
             },
             "scale": {
                 "state": "todo"
@@ -216,7 +222,7 @@
         "rundbild": {
             "api": {
                 "state": "wip",
-                "note": "Reviewed 2026-11-28: 2 P0, 12 P1, 16 P2. Not frozen."
+                "note": "Reviewed 2026-11-28. Open: 1 P0, 6 P1, 4 P2. `./wgsl` publishes binding-free snippets only (c15a372). Not frozen."
             },
             "quality": {
                 "state": "todo"
@@ -229,7 +235,7 @@
             },
             "compose": {
                 "state": "todo",
-                "note": "Frame contract not written yet (co-004)."
+                "note": "Contract drafted in `FRAME.md`, waits for approval (Q-18); adoption is per the contract."
             },
             "scale": {
                 "state": "todo"
@@ -286,7 +292,7 @@
         "sternzeit": {
             "api": {
                 "state": "wip",
-                "note": "Reviewed 2026-11-28: 4 P0, 8 P1, 14 P2. Not frozen."
+                "note": "Reviewed 2026-11-28. Open: 4 P0, 5 P1, 7 P2. Not frozen."
             },
             "quality": {
                 "state": "todo"
@@ -358,7 +364,7 @@
         "dunstkreis": {
             "api": {
                 "state": "wip",
-                "note": "Reviewed 2026-11-28: 7 P0, 16 P1, 13 P2. Not frozen."
+                "note": "Reviewed 2026-11-28. Open: 6 P0, 5 P1, 8 P2. `./wgsl` publishes binding-free snippets only (c15a372). Not frozen."
             },
             "quality": {
                 "state": "todo"
@@ -371,7 +377,7 @@
             },
             "compose": {
                 "state": "todo",
-                "note": "Frame contract not written yet (co-004)."
+                "note": "Contract drafted in `FRAME.md`, waits for approval (Q-18); adoption is co-007."
             },
             "scale": {
                 "state": "wip",
@@ -429,7 +435,7 @@
         "nachtgestirn": {
             "api": {
                 "state": "wip",
-                "note": "Reviewed 2026-11-28: 7 P0, 12 P1, 13 P2. Not frozen."
+                "note": "Reviewed 2026-11-28. Open: 6 P0, 4 P1, 6 P2. `./wgsl` publishes binding-free snippets only (c15a372). Not frozen."
             },
             "quality": {
                 "state": "todo"
@@ -442,7 +448,7 @@
             },
             "compose": {
                 "state": "todo",
-                "note": "Frame contract not written yet (co-004)."
+                "note": "Contract drafted in `FRAME.md`, waits for approval (Q-18); adoption is co-009."
             },
             "scale": {
                 "state": "wip",
@@ -500,7 +506,7 @@
         "sternenheer": {
             "api": {
                 "state": "wip",
-                "note": "Reviewed 2026-11-28: 7 P0, 12 P1, 14 P2. Not frozen."
+                "note": "Reviewed 2026-11-28. Open: 5 P0, 7 P1, 7 P2. `./wgsl` publishes binding-free snippets only (c15a372). Not frozen."
             },
             "quality": {
                 "state": "todo"
@@ -513,7 +519,7 @@
             },
             "compose": {
                 "state": "todo",
-                "note": "Frame contract not written yet (co-004)."
+                "note": "Contract drafted in `FRAME.md`, waits for approval (Q-18); adoption is co-008."
             },
             "scale": {
                 "state": "wip",
@@ -571,7 +577,7 @@
         "gewoelk": {
             "api": {
                 "state": "wip",
-                "note": "Reviewed 2026-11-28: 8 P0, 17 P1, 11 P2. Not frozen."
+                "note": "Reviewed 2026-11-28. Open: 13 P0, 5 P1, 3 P2. `./wgsl` publishes binding-free snippets only (c15a372). Old sheets removed, uncommitted. Not frozen."
             },
             "quality": {
                 "state": "todo"
@@ -584,7 +590,7 @@
             },
             "compose": {
                 "state": "todo",
-                "note": "Frame contract not written yet (co-004)."
+                "note": "Contract drafted in `FRAME.md`, waits for approval (Q-18); adoption is co-010."
             },
             "scale": {
                 "state": "todo",
@@ -644,7 +650,7 @@
             "id": "integration-march",
             "label": "Reference integration, ray marched",
             "state": "todo",
-            "note": "The hero exists as 1,300 lines of site glue; becomes Example 1 on the umbrella package (co-011)."
+            "note": "The hero is site glue; its per-frame CPU traces are gone (co-002). Becomes Example 1 on one entry point, designed on moep (co-011)."
         },
         {
             "id": "integration-raster",
@@ -656,7 +662,7 @@
             "id": "sparse-tier",
             "label": "Sparse tier under 1 ms at 1440p",
             "state": "todo",
-            "note": "Estimated: air, stars, Moon 0.35 to 0.45 ms fused; with clouds 0.8 to 1.2 ms at first. Nothing measured whole (co-001)."
+            "note": "Estimated: air, stars, Moon 0.35 to 0.45 ms fused; with clouds 0.8 to 1.2 ms at first. Nothing measured whole (co-001). Budgets per part: co-031; extras only where really cheap (gw-090)."
         },
         {
             "id": "weather",
@@ -712,13 +718,13 @@
             "id": "M1",
             "title": "Measure and agree",
             "state": "wip",
-            "note": "Hero measured whole, FRAME.md, API.md, Daniel's decisions."
+            "note": "Open: the hero measured whole (co-001, needs an idle GPU), Daniel's reading of FRAME.md and API.md (Q-18, Q-19), fam-018."
         },
         {
             "id": "M2",
             "title": "Freeze the APIs",
-            "state": "todo",
-            "note": "P0s per package with the contract adopted."
+            "state": "wip",
+            "note": "P0s per package with the contract adopted. Begun with what is already decided: exports, old sheets, sternenheer, rundbild and helldunkel blocks."
         },
         {
             "id": "M3",
