@@ -4,6 +4,14 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **One version for all seven packages** (Q-12), released together.
+- **The camera, the lights and the timer are a neutral shared source**, prefix `hz`, in `reisszeug`, inlined into
+  every package and not renamed; no core package, and not dunstkreis' (Q-18, fam-020).
+- **Exposure lives on the GPU from the start** (Q-18): one float in the camera, read by every pass, written by a
+  buffer copy. Passes never meter. dunstkreis' analytic value costs no pass; helldunkel's image meter is the
+  option for clouds and scenes, off by default and held to a budget of some 0.02 ms. An application with its own
+  exposure writes the float.
+
 - **The hero's hand-tuned cloud light goes** (Q-15): one physically lit path, as in the gewoelk chapter (co-003).
 - **The API reference** (Q-13) is whatever is fastest and current practice, Claude's choice: TypeDoc to Markdown
   into the site, one page per package entry, generated at build; and a report of each package's public surface

@@ -31,7 +31,7 @@ Task: sh-005, ng-005, ng-006, fam-008, gw-013, gw-014.
    read ray, eye, size and exposure from nowhere else. Plain fields remain for a pass used alone. **[open 4, 13]**
 
 ```wgsl
-struct DkCamera {                    // offset size
+struct HzCamera {                    // offset size
     inverseViewProjection: mat4x4f,  //   0   64  clip space to ENU directions, the view's translation left out
     positionKm: vec3f,               //  64   12  the eye: km east and north over the ground's origin, km above ground
     projectionDistance: f32,         //  76    4  0 the matrix's own perspective, 1 stereographic
@@ -46,9 +46,9 @@ struct DkCamera {                    // offset size
     reserved1: vec2f,                // 120    8
 }
 // The unit ENU ray through a pixel of the full-size target: centers at +0.5, y down, jitter added.
-fn dkCameraRay(camera: DkCamera, pixel: vec2f) -> vec3f
+fn hzCameraRay(camera: HzCamera, pixel: vec2f) -> vec3f
 // Proposed here: how far geometry at a depth value lies from the eye, in km. Rectilinear only.
-fn dkCameraDistanceKm(camera: DkCamera, pixel: vec2f, depth: f32) -> f32
+fn dkCameraDistanceKm(camera: HzCamera, pixel: vec2f, depth: f32) -> f32
 ```
 
 ```ts
@@ -78,7 +78,7 @@ Today: one ray function everywhere, `dkProjectRay(ivp, ndc, d)` (`camera.wgsl:19
 `moon.comp.wgsl:699`, `layers.comp.wgsl:88`. Deviate: each pass keeps the camera in its own uniform
 (`frame.wgsl:11-17`, `stars.ts:455-469`, `moon.ts:339-357`, `params.ts:208-209`). The eye is a height in dunstkreis,
 absent in sternenheer and nachtgestirn, height plus `observerKm` in gewoelk (`params.ts:206, 232`). `metersPerUnit`
-and `clearDepth` are creation options of the aerial apply pass alone (`pass.ts:198-199`). No `DkCamera`, no
+and `clearDepth` are creation options of the aerial apply pass alone (`pass.ts:198-199`). No `HzCamera`, no
 `cameraData`. Whether a struct passed by value costs scratch under RADV is (unverified); if so, the ray takes fields.
 Task: co-007 to co-010, dk-029, dk-020, fam-011, fam-003, gw-019, sh-007, ng-007.
 
@@ -208,7 +208,7 @@ Task: co-006, hd-004, hd-003, hd-005, hd-002, fam-010, fam-004, ng-022, sh-006, 
    the clouds too. Written by `update()`, valid in the same frame. All values are without clouds (R10).
 
 ```wgsl
-struct DkLights {                // offset size
+struct HzLights {                // offset size
     sunIlluminance: vec3f,       //   0  12  lux at the observer, through the air; 0 once the planet hides the Sun
     meteredLuminance: f32,       //  12   4  cd/m², the geometric mean of the sky above the horizon
     sunDirection: vec3f,         //  16  12  where the Sun shows: apparent, unit ENU
@@ -342,8 +342,8 @@ The study's section 4.2 has the Milky Way in the fast pass, its tier table does 
    (co-031). Changes no rule, only how the fast tier is judged.
 3. **Q-06, the fast cloud path.** Decided 2026-11-28: no third model. Both models cover more weathers, and a kind of
    cloud may bring its own sampling (gw-086). The gewoelk row of the tiers follows from that work.
-4. **Q-07, the family rules, above all "uniform layouts internal".** This contract needs two exceptions: `DkCamera`
-   and `DkLights` are public, frozen layouts. Decided 2026-11-28: yes, the rules plus these two. Without them R2.1 and R8.1 fall
+4. **Q-07, the family rules, above all "uniform layouts internal".** This contract needs two exceptions: `HzCamera`
+   and `HzLights` are public, frozen layouts. Decided 2026-11-28: yes, the rules plus these two. Without them R2.1 and R8.1 fall
    back to plain fields and readbacks.
 5. **The entry point's name and package.** Decided 2026-11-28: designed on the moep page first, name and publishing
    later. Changes section 3's names only.
@@ -359,11 +359,16 @@ The study's section 4.2 has the Milky Way in the fast pass, its tier table does 
     Keeping it would need a second light input beside `lights`.
 12. **Q-08, constellation lines.** Decided 2026-11-28: they stay in the stars pass, free when off (sh-035), as light
     in the sky: bent and colored by the air, through the frame's white balance and tone curve. So R5.4.
-13. **Who owns the camera struct (proposed here).** dunstkreis' `camera.wgsl` bundled under the `dk` prefix (study),
-    or `reisszeug` renamed per package. Recommended: dunstkreis; a fused shader then declares it once.
-14. **Auto exposure without a readback (proposed here).** The policy on the CPU from a read-back meter, a frame late;
-    or a GPU step that resolves the exposure into `DkLights.exposure` and copies it into the camera uniform by
-    `copyBufferToBuffer` before the passes. Recommended: the CPU policy first, the GPU step after. Sets R3.6, R3.7.
+13. **Who owns the camera struct.** Decided 2026-11-28: neither dunstkreis nor a core package. The camera, the
+    lights and the timer are a neutral shared source in `reisszeug` under the prefix `hz`, not renamed per package:
+    every package exports the same snippet and the same packer, and a fused shader includes it once. Until this
+    document's rules are rewritten for it, read `HzCamera`, `HzLights` and `hzCameraRay` as that source (fam-020).
+14. **Auto exposure without a readback.** Decided 2026-11-28: on the GPU from the start. The exposure is one float
+    in the camera buffer; passes only read it and never meter, so an application's own exposure simply writes it.
+    Sources, each ending in a 4-byte buffer copy into the camera: dunstkreis' analytic value in `HzLights`, which
+    costs no pass; helldunkel's image meter on a downsampled frame, off by default, for clouds and scenes. The CPU
+    gets a late copy only as a hint (how deep the stars read, a readout). Whatever depends on exposure is derived
+    in the shader. Sets R3.6, R3.7.
 15. **The Sun's disc ceiling (proposed here).** R3.4's clamp alone, or a default of twice `headroom` in display white
     as the site sets today. Decided 2026-11-28: twice `headroom`. Sets R3.5.
 16. **`discAlpha` (proposed here).** It puts the disc's coverage into alpha, against R4.2. Decided 2026-11-28: dropped;

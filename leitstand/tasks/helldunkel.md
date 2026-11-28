@@ -141,3 +141,17 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
       Four of five atomic adds per texel and 32 of the 40 KB of counts serve two figures. Audit: `reviews/2026-11-28-illustration-only-features.md`.
       Measured 2026-11-28 under Dawn, A/B in one process: one histogram is 49.5 % faster at 1920x1080 (0.860 to
       0.435 ms), 65.9 % at 4096x2048 (2.605 to 0.889 ms), 28.7 % on a cube of 6 x 512; pictures and readings equal.
+
+## Exposure on the GPU
+
+Decided 2026-11-28: passes read one exposure float from the camera and never meter; helldunkel owns how it gets
+there. Off by default: an application with its own exposure writes the float itself.
+
+- [ ] **hd-043** [P0] An exposure step: from a metered value on the GPU to the camera's float, by a 4-byte buffer copy
+      Compensation in stops, limits, adaptation over time, all on the GPU; sources are the image meter's `result`
+      or dunstkreis' analytic value in the lights. No readback in the frame; a late copy for the CPU as a hint.
+- [ ] **hd-044** [P0] The image meter for auto exposure must be very fast: a budget of some 0.02 ms, on a downsampled frame
+      Measured 2026-11-28: 0.435 ms for 1920x1080 with one histogram, some 0.2 ns a texel, so a source of 256
+      texels across would be near 0.01 ms plus the resolve; to measure. A stride over a full frame misses small
+      bright things and flickers: meter a mip or jitter the stride. Goes with the one-histogram option.
+

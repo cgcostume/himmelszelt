@@ -146,3 +146,6 @@ From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's 
       Measured 2026-11-28: 3.7 of 299 ms cold compile, inside the noise; no frame time. Tidy, not speed.
 - [ ] **dk-051** [P1] `spectrumToRgb` fits 85 spectra on its first call for every user: bake the default matrix
       Audit: `reviews/2026-11-28-illustration-only-features.md`.
+- [ ] **dk-052** [P0] Write the sky's metered exposure into the lights buffer on the GPU: auto exposure with no pass and no readback
+      Decided 2026-11-28 (FRAME.md choice 14). Today `meteredEV100()` is a readback.
+

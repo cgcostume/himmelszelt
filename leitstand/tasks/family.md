@@ -52,6 +52,10 @@ decided once, written into `API.md` (co-005), and then applied by the task named
       (fam-019), a comment in helldunkel's `tonemap.wgsl:49`, the bench row's name (sh-036).
 - [ ] **fam-019** [P2] Write the glow vocabulary into `API.md` B and the site's glossary
 
+- [ ] **fam-020** [P0] The shared source `hz` in `reisszeug`: camera and lights layouts with their packers, and the timer, not renamed per package
+      Decided 2026-11-28. Every GPU package exports the same `hz` snippet from `./wgsl` and the same packer and
+      `createTimer`; a composer includes the snippet once. Replaces dunstkreis' `camera.wgsl` as the owner.
+
 ## Scalable
 
 - [ ] **fam-012** [P1] Tables and grids rebuild past a tolerance, not on any float change of the Sun, the height or the clock

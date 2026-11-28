@@ -5,7 +5,6 @@ answer. Each line names where the full question and the recommendation stand. Mo
 
 ## To read and approve
 
-- [ ] **Q-18** `FRAME.md`, the frame contract. Decided 2026-11-28: camera and lights public, the disc's ceiling, `discAlpha` dropped. Left: the camera's owner (recommended: neither dunstkreis nor a core package, a neutral shared source in `reisszeug` under the prefix `hz`, inlined), and auto exposure (recommended: on the GPU from the start, dunstkreis' analytic meter as the default source, helldunkel's image meter on a downsampled frame as the option, a 4-byte copy into the camera, the CPU only gets a late hint).
 - [ ] **Q-19** `API.md`, the family's conventions (draft, 353 lines): rules A to G and a freeze checklist. Its open choices 1, 2, 4 and 9 need an answer: internals not exported at all, no re-exports of another package's WGSL, `update(params, encoder?)`, light as RGB lux everywhere.
 
 ## Decisions that block M1 and M2
@@ -14,7 +13,6 @@ answer. Each line names where the full question and the recommendation stand. Mo
 
 ## Decisions that block the release
 
-- [ ] **Q-12** Versions. Daniel leans to majors together and minors and patches per package, or even one library. Claude recommends one version for all seven, as deck.gl and Babylon do: code inlined at build time makes a fix in one package a release of four, and nobody tests mixed versions. One library with subpaths is the cleanest technically; the umbrella package gives it beside the seven.
 
 ## Decisions on the site
 
