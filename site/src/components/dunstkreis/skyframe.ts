@@ -71,15 +71,20 @@ export function skyFrames() {
             // The page's height has changed: the frame's own gives way to it.
             if (state.heightM !== pageHeight) delete frame.dataset.heightM;
             pageHeight = state.heightM;
-            if (document.activeElement !== height) height.value = String(sliderOf(seenFrom.get()));
+            const slid = String(sliderOf(seenFrom.get()));
+            if (document.activeElement !== height && height.value !== slid) height.value = slid;
             paintRange(height);
-            heightValue.textContent = meters(Math.round(seenFrom.get()));
+            const text = meters(Math.round(seenFrom.get()));
+            if (heightValue.textContent !== text) heightValue.textContent = text;
             heightValue.style.setProperty("--at", String(Number(height.value) / 1000));
             // How far along the time slider is, for its value riding the rail in full screen.
             const span = Number(offset.max) - Number(offset.min);
             time?.style.setProperty("--at", String((Number(offset.value) - Number(offset.min)) / span));
-            playButton?.setAttribute("aria-pressed", String(state.animate));
-            playButton?.setAttribute("aria-label", state.animate ? "Pause" : "Play");
+            const mark = (name: string, value: string) => {
+                if (playButton && playButton.getAttribute(name) !== value) playButton.setAttribute(name, value);
+            };
+            mark("aria-pressed", String(state.animate));
+            mark("aria-label", state.animate ? "Pause" : "Play");
         };
         onChange(sync);
         frame.addEventListener("skyheight", sync);

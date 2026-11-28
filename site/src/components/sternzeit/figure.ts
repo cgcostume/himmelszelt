@@ -11,9 +11,14 @@ const DEG = precise.DEG_TO_RAD;
 
 /** Fills a figure's SVG; its CSS sizes text and sun symbols in screen pixels by --units-per-px (see global.css). */
 export function drawSvg(element: HTMLElement | SVGElement, svg: string, unitsPerPx: number) {
-    element.style.setProperty("--units-per-px", unitsPerPx.toFixed(4));
+    const units = unitsPerPx.toFixed(4);
+    if (element.style.getPropertyValue("--units-per-px") !== units) element.style.setProperty("--units-per-px", units);
+    // The same drawing again, as a drag that moves nothing in it asks for, is left standing rather than built anew.
+    if (drawn.get(element) === svg) return;
+    drawn.set(element, svg);
     element.innerHTML = svg;
 }
+const drawn = new WeakMap<Element, string>();
 
 /** Text made safe for HTML and SVG, in element content and in quoted attributes alike. */
 export const escapeText = (text: string | number) =>

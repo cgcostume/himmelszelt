@@ -309,16 +309,21 @@ function bodyAt(event: PointerEvent) {
     return hits[0]?.name ?? null;
 }
 
-function placeLabels() {
+// Every label's size, read before the frame writes anything: a read after a write would have the page laid out again.
+const labelSizes = () =>
+    labels.map(({ element, push }) => (push > 0 ? [element.offsetWidth, element.offsetHeight] : [0, 0]));
+
+function placeLabels(sizes = labelSizes()) {
     const center = { x: stageWidth / 2, y: stageHeight / 2 + centerShiftPx };
-    for (const { element, point, push } of labels) {
+    for (const [index, { element, point, push }] of labels.entries()) {
+        const [width = 0, height = 0] = sizes[index] ?? [];
         const p = new Vector(point).rotate(rotation);
         // Pushed away from the center, except the vector, which stands straight over its body while that is up and hangs
         // below it while it is down, clear of the axes either way.
         const reach = Math.hypot(p.x, p.y) || 1;
         const [dx, dy] = element === directionLabel.element ? [0, bodyUp ? -1 : 1] : [p.x / reach, p.y / reach];
         // The gap is kept from the label's edge, not its middle: half its extent that way is added.
-        const edge = push > 0 ? (Math.abs(dx) * element.offsetWidth + Math.abs(dy) * element.offsetHeight) / 2 : 0;
+        const edge = push > 0 ? (Math.abs(dx) * width + Math.abs(dy) * height) / 2 : 0;
         element.style.left = `${center.x + p.x * zoom + dx * (push + edge)}px`;
         element.style.top = `${center.y + p.y * zoom + dy * (push + edge)}px`;
         element.style.opacity = p.z < 0 && !element.matches(".frame-angle, .frame-direction") ? "0.45" : "1";
@@ -361,6 +366,7 @@ frameEl.addEventListener("pointerup", (event) => {
 });
 
 function frame() {
+    const sizes = labelSizes();
     turnArrowheads();
     moonPhase?.update(bodyPoints.sun, bodyPoints.moon, rotation, zoom);
     for (const { yaw, face } of billboards) {
@@ -374,7 +380,7 @@ function frame() {
         themeColors(illustration.element);
     }
     for (const [shape, dash] of dashes) shape.svgElement?.classList.add(dash);
-    placeLabels();
+    placeLabels(sizes);
 }
 
 const requestFrame = onDemand(frame);

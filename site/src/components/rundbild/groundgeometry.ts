@@ -311,13 +311,32 @@ function rebuild() {
 function placeLabels() {
     const center = { x: size.width / 2, y: size.height / 2 };
     const translate = layers[0]?.translate ?? { x: 0, y: 0, z: 0 };
+    const entries = Object.values(labels);
+    for (const { element, point } of entries) element.hidden = Number.isNaN(point.z);
+    // Everything read once, before any label moves: each box is then worked out, not asked of the page, which would lay
+    // it out again for every offset tried.
     const stageBox = stage.getBoundingClientRect();
+    const layer = labelsEl.getBoundingClientRect();
+    const [originX, originY] = [layer.left + labelsEl.clientLeft, layer.top + labelsEl.clientTop];
+    const sizes = entries.map(({ element }) => {
+        const box = element.getBoundingClientRect();
+        return [box.width, box.height] as const;
+    });
     const placed: DOMRect[] = [];
     const overlaps = (a: DOMRect, b: DOMRect) =>
         a.left < b.right + 2 && b.left < a.right + 2 && a.top < b.bottom + 1 && b.top < a.bottom + 1;
-    Object.values(labels).forEach(({ element, point, dx, dy }, index) => {
-        element.hidden = Number.isNaN(point.z);
+    // A label at `left`, `top`, moved by its translate: by none, all or half its width, and up by half its height.
+    const shift = (offset: number) => (offset > 0 ? 0 : offset < 0 ? -100 : -50);
+    const put = (element: HTMLElement, left: number, top: number, offset: number) => {
+        element.style.left = `${left}px`;
+        element.style.top = `${top}px`;
+        element.style.transform = `translate(${shift(offset)}%, -50%)`;
+    };
+    entries.forEach(({ element, point, dx, dy }, index) => {
         if (element.hidden) return;
+        const [width, height] = sizes[index] ?? [0, 0];
+        const boxAt = (left: number, top: number, offset: number) =>
+            new DOMRect(originX + left + (shift(offset) / 100) * width, originY + top - height / 2, width, height);
         const v = new Zdog.Vector(point).rotate(rotation);
         const x = center.x + (v.x + translate.x) * zoom;
         const y = center.y + (v.y + translate.y) * zoom;
@@ -331,21 +350,17 @@ function placeLabels() {
             [-12, 0],
         ];
         for (const [ox = 0, oy = 0] of offsets) {
-            element.style.left = `${x + ox}px`;
-            element.style.top = `${y + oy}px`;
-            element.style.transform = `translate(${ox > 0 ? 0 : ox < 0 ? -100 : -50}%, -50%)`;
-            const box = element.getBoundingClientRect();
+            const box = boxAt(x + ox, y + oy, ox);
             const inside = box.left >= stageBox.left && box.right <= stageBox.right && box.bottom <= stageBox.bottom;
             if (inside && !placed.some((other) => overlaps(box, other))) {
+                put(element, x + ox, y + oy, ox);
                 placed.push(box);
                 return;
             }
         }
         if (index < 2) {
-            element.style.left = `${x + dx}px`;
-            element.style.top = `${y + dy}px`;
-            element.style.transform = `translate(${dx > 0 ? 0 : dx < 0 ? -100 : -50}%, -50%)`;
-            placed.push(element.getBoundingClientRect());
+            put(element, x + dx, y + dy, dx);
+            placed.push(boxAt(x + dx, y + dy, dx));
         } else {
             element.hidden = true;
         }

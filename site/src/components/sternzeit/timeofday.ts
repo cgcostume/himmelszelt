@@ -32,9 +32,10 @@ export function timeOfDaySliders() {
         });
         const render = () => {
             const minutes = Math.round(momentOnClock().timeOfDay / MINUTE_MS);
-            input.value = String(minutes);
+            if (input.value !== String(minutes)) input.value = String(minutes);
             paintRange(input);
-            output.textContent = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+            const text = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+            if (output.textContent !== text) output.textContent = text;
         };
         onChange(render);
         render();

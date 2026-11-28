@@ -365,7 +365,7 @@ async function readSky(environment: Environment) {
     coefficients = sh.map((v) => v / scale);
     buildSky();
     reading = false;
-    requestDraw();
+    requestSky();
     if (next) {
         const pending = next;
         next = null;
@@ -388,13 +388,20 @@ function fromCoefficients(sh: Float32Array, [x, y, z]: Vec3, bands: number): Vec
 
 /** The irradiance for `normal` from the sky's samples themselves, each weighted by the cosine, in lux. */
 function fromSky({ directions, radiance }: NonNullable<typeof samples>, [x, y, z]: Vec3): Vec3 {
-    const e: Vec3 = [0, 0, 0];
-    directions.forEach(([dx, dy, dz], k) => {
-        const cosine = x * dx + y * dy + z * dz;
-        if (cosine <= 0) return;
-        for (let c = 0; c < 3; ++c) e[c] += cosine * (radiance[k * 3 + c] ?? 0);
-    });
-    return e.map((v) => (v * 4 * Math.PI) / directions.length) as Vec3;
+    // A plain loop with indices, no destructuring: it runs for every point of a shape and the plot, as the sky changes.
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    for (let k = 0; k < directions.length; ++k) {
+        const d = directions[k] as Vec3;
+        const cosine = x * d[0] + y * d[1] + z * d[2];
+        if (cosine <= 0) continue;
+        r += cosine * (radiance[k * 3] as number);
+        g += cosine * (radiance[k * 3 + 1] as number);
+        b += cosine * (radiance[k * 3 + 2] as number);
+    }
+    const n = directions.length;
+    return [(r * 4 * Math.PI) / n, (g * 4 * Math.PI) / n, (b * 4 * Math.PI) / n];
 }
 
 const encode = (c: number) => 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
@@ -530,6 +537,12 @@ const drawShapes = () => {
 const requestShapes = onDemand(drawShapes, root);
 const requestDraw = onDemand(() => {
     drawShapes();
+    drawBars();
+    drawPlot();
+}, root);
+// A new sky leaves the nine basis shapes and the key as they are.
+const requestSky = onDemand(() => {
+    drawSky();
     drawBars();
     drawPlot();
 }, root);

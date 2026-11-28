@@ -215,18 +215,24 @@ for (const root of roots) {
 
 // Writes the state into every set of controls, except into the input the change is being typed into, so its caret and
 // partial input stay put.
+// Only what differs is written: this runs with every step of the moment, thirty times a second while it animates.
 function sync(source: Element | null) {
+    const summary = formatSummary();
     for (const root of roots) {
         const field = <T extends HTMLElement = HTMLElement>(name: string) => find<T>(`[data-field="${name}"]`, root);
         const set = (input: HTMLInputElement | null, value: number) => {
-            if (input && !(root === source && input === document.activeElement)) input.value = String(value);
+            if (input && !(root === source && input === document.activeElement) && input.value !== String(value))
+                input.value = String(value);
+        };
+        const press = (element: HTMLElement, on: boolean) => {
+            if (element.getAttribute("aria-pressed") !== String(on)) element.setAttribute("aria-pressed", String(on));
         };
         set(field("jd"), state.jd);
         set(field("latitude"), state.latitude);
         set(field("longitude"), state.longitude);
         set(root.querySelector<HTMLInputElement>('[data-field="height"]'), state.heightM);
-        field("live").setAttribute("aria-pressed", String(state.live));
-        field("animate").setAttribute("aria-pressed", String(state.animate));
+        press(field("live"), state.live);
+        press(field("animate"), state.animate);
         // Nothing to set or step by hand while the clock or the animation is driving it.
         const driven = state.live || state.animate;
         field<HTMLInputElement>("jd").disabled = driven;
@@ -234,7 +240,8 @@ function sync(source: Element | null) {
             button.disabled = driven;
         }
         for (const choice of stepChoices(field("timeZone"))) choice.checked = choice.value === state.timeZone;
-        field("summary").textContent = formatSummary();
+        const line = field("summary");
+        if (line.textContent !== summary) line.textContent = summary;
     }
 }
 

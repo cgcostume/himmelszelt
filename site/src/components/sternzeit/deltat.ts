@@ -81,10 +81,51 @@ function path(from: number, to: number, { x, y }: ReturnType<typeof layout>) {
     return points.join(" ");
 }
 
+// The plot without its marks, as last drawn, and what it was drawn for: hovering redraws the marks alone.
+let drawnFor = "";
+let drawnMarks = "";
+
 function render() {
     const view = layout();
     const { width, height, plot, x, y } = view;
-    svgEl.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    const viewBox = `0 0 ${width} ${height}`;
+    if (svgEl.getAttribute("viewBox") !== viewBox) svgEl.setAttribute("viewBox", viewBox);
+    const todayX = x(yearOf(precise.julianDayFromDate(new Date())));
+    const drawFor = `${viewBox} ${f(todayX)}`;
+    const marks = () => {
+        // A year marked on the curve, its label on a row of its own, the same height wherever it is: the moment's
+        // between the 1 h and 10 h lines, the hovered year's on the line below it.
+        const labelRow = (y(3600) + y(36_000)) / 2;
+        const mark = (year: number, name: string, cls: string, ly: number) => {
+            if (year < FIRST_YEAR || year > LAST_YEAR) return "";
+            const seconds = deltaT(year);
+            const [mx, my] = [x(year), y(seconds)];
+            const left = mx > width / 2;
+            const label = `${name} ${duration(seconds)}`;
+            return (
+                stripMoment(mx, my, plot.top, plot.bottom, cls) +
+                svgText(
+                    mx + (left ? -GAP : GAP),
+                    ly,
+                    label,
+                    `figure-note figure-anchor-${left ? "end" : "start"} ${cls}`,
+                )
+            );
+        };
+        // The page's moment always, the hovered year besides while there is one.
+        const year = yearOf(state.jd);
+        let svg = mark(year, yearText(Math.floor(year)), "", labelRow);
+        if (hovered !== null)
+            svg += mark(hovered, yearText(Math.round(hovered)), "deltat-hover", labelRow + LABEL_LINE);
+        return svg;
+    };
+    const layer = svgEl.querySelector("[data-marks]");
+    if (drawFor === drawnFor && layer) {
+        const svg = marks();
+        if (svg !== drawnMarks) layer.innerHTML = drawnMarks = svg;
+        return;
+    }
+    drawnFor = drawFor;
 
     let svg = "";
     const line = (x1: number, y1: number, x2: number, y2: number, cls: string) =>
@@ -107,12 +148,7 @@ function render() {
         svg += svgText(x(year), height - MARGIN.bottom / 2, String(year).replace("-", "\u2212"), cls);
     }
     // Today in place of 2000, which it would crowd.
-    svg += svgText(
-        x(yearOf(precise.julianDayFromDate(new Date()))),
-        height - MARGIN.bottom / 2,
-        "today",
-        "figure-label",
-    );
+    svg += svgText(todayX, height - MARGIN.bottom / 2, "today", "figure-label");
     // Where the pieces hand over, a line from the curve down to the years, a bubble on top (drawn over the curve, below).
     const handovers = [-500, MEASURED_SINCE, today];
     for (const year of handovers) svg += line(x(year), y(deltaT(year)), x(year), plot.bottom, "deltat-axis");
@@ -152,25 +188,8 @@ function render() {
         svg += svgText(x(today) + GAP, row, "extrapolated \u203A", "figure-label figure-anchor-start");
     }
 
-    // A year marked on the curve, its label on a row of its own, the same height wherever it is: the moment's between
-    // the 1 h and 10 h lines, the hovered year's on the line below it.
-    const labelRow = (y(3600) + y(36_000)) / 2;
-    const mark = (year: number, name: string, cls: string, ly: number) => {
-        if (year < FIRST_YEAR || year > LAST_YEAR) return "";
-        const seconds = deltaT(year);
-        const [mx, my] = [x(year), y(seconds)];
-        const left = mx > width / 2;
-        const label = `${name} ${duration(seconds)}`;
-        return (
-            stripMoment(mx, my, plot.top, plot.bottom, cls) +
-            svgText(mx + (left ? -GAP : GAP), ly, label, `figure-note figure-anchor-${left ? "end" : "start"} ${cls}`)
-        );
-    };
-    // The page's moment always, the hovered year besides while there is one.
-    const year = yearOf(state.jd);
-    svg += mark(year, yearText(Math.floor(year)), "", labelRow);
-    if (hovered !== null) svg += mark(hovered, yearText(Math.round(hovered)), "deltat-hover", labelRow + LABEL_LINE);
-    drawSvg(svgEl, svg, 1);
+    drawnMarks = marks();
+    drawSvg(svgEl, `${svg}<g data-marks>${drawnMarks}</g>`, 1);
     // The rows stop a gap short of their labels, measured once drawn.
     const labels = [...svgEl.querySelectorAll<SVGTextElement>(".strip-tick")].map((text) => text.getBBox());
     const edge = Math.max(...labels.map((box) => box.x + box.width)) + GAP;
@@ -191,4 +210,9 @@ svgEl.addEventListener("pointerleave", () => {
 
 onChange(requestRender);
 new ResizeObserver(requestRender).observe(svgEl);
+// The rows' ends are measured from the labels, which the page's own font sets once it is in.
+document.fonts.ready.then(() => {
+    drawnFor = "";
+    requestRender();
+});
 render();

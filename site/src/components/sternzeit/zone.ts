@@ -70,9 +70,16 @@ function signed(ms: number) {
 /** The page's clock: its offset from UT, and `date` formatted on it with the given Intl options. */
 export function clock(date: Date, options: Intl.DateTimeFormatOptions) {
     const offset = clockOffsetMs(date);
-    const text = new Date(date.getTime() + offset).toLocaleString("en-GB", { ...options, timeZone: "UTC" });
-    return { offset: `UTC${signed(offset)}`, text };
+    const key = JSON.stringify(options);
+    let format = clockFormats.get(key);
+    if (!format) {
+        format = new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" });
+        clockFormats.set(key, format);
+    }
+    return { offset: `UTC${signed(offset)}`, text: format.format(new Date(date.getTime() + offset)) };
 }
+// One formatter per set of options, as for the zones above: `toLocaleString` would make a new one every call.
+const clockFormats = new Map<string, Intl.DateTimeFormat>();
 
 export const DAY_MS = 86_400_000;
 

@@ -20,10 +20,13 @@ async function load() {
 }
 
 const latest = new WeakMap<Element, string>();
+const shown = new WeakMap<Element, string>();
 
 /** Replaces the contents of `element` with `code` as a highlighted TypeScript block, the latest call's winning. */
 export async function showCode(element: Element, code: string) {
     latest.set(element, code);
+    // The same code again, as a figure redrawn for another reason asks: its block would be laid out anew for nothing.
+    if (shown.get(element) === code) return;
     highlighter ??= load();
     const html = (await highlighter).codeToHtml(code, {
         lang: "typescript",
@@ -37,5 +40,7 @@ export async function showCode(element: Element, code: string) {
             },
         ],
     });
-    if (latest.get(element) === code) element.innerHTML = html;
+    if (latest.get(element) !== code) return;
+    element.innerHTML = html;
+    shown.set(element, code);
 }

@@ -606,6 +606,7 @@ stageEl.addEventListener("pointermove", (e) => {
     }
 });
 function frame() {
+    measure();
     // Read once per animation frame from the shared state (see state.js), so the scene follows every set of controls.
     const { jd, latitude, longitude } = state;
     const time = precise.fromJulianDay(jd);
@@ -766,6 +767,28 @@ const annotations = Object.fromEntries(
     ["observer", "equinox", "north", "south", "eclipticAxis"].map((n) => [n, annotationParts(n)]),
 );
 
+// What the frame places things by, read before it writes anything: a read after a write would have the page laid out
+// again, once for every label.
+const sizes = new Map<HTMLElement, [number, number]>();
+// Where each label was placed in this frame, as its offsetLeft and offsetTop would say once laid out.
+const placed = new Map<HTMLElement, [number, number]>();
+let boxes: { stage: DOMRect; panels: DOMRect[]; ringPanels: Map<HTMLElement, DOMRect | undefined> } | null = null;
+function measure() {
+    for (const { label } of Object.values(annotations))
+        if (label) sizes.set(label, [label.offsetWidth, label.offsetHeight]);
+    placed.clear();
+    boxes = {
+        stage: stageEl.getBoundingClientRect(),
+        panels: lockedPanels.map((panel) => panel.getBoundingClientRect()),
+        ringPanels: new Map(
+            [eclipticLabel, celestialEquatorLabel].map((label) => [
+                label,
+                label.parentElement?.querySelector(".altaz-panel")?.getBoundingClientRect(),
+            ]),
+        ),
+    };
+}
+
 // "observer", "vernal equinox" and "ecliptic axis" ride the circle with a straight arrow to their marker; N and S sit
 // right past the ends of Earth's axis and need none.
 function annotate(name: string, point: Zdog.VectorOptions) {
@@ -778,8 +801,9 @@ function annotate(name: string, point: Zdog.VectorOptions) {
     const [px, py] = [cx + p.x * zoom, cy + p.y * zoom];
     const length = Math.hypot(p.x, p.y) || 1;
     const [ux, uy] = length > 1e-3 ? [p.x / length, p.y / length] : [0, -1];
+    const [width, height] = sizes.get(label) ?? [label.offsetWidth, label.offsetHeight];
     // Without an arrow, a label sits past its point by a gap plus its own half extent in that direction.
-    const extent = (Math.abs(ux) * label.offsetWidth + Math.abs(uy) * label.offsetHeight) / 2;
+    const extent = (Math.abs(ux) * width + Math.abs(uy) * height) / 2;
     // Arrowed labels keep to the circle, or stand further out when their marker lies beyond it.
     const circle = Math.max(EARTH_R * zoom + ANNOTATION_GAP_PX, length * zoom + ANNOTATION_GAP_PX / 2);
     const reach = arrow ? circle : length * zoom + POLE_LABEL_GAP_PX + extent;
@@ -788,22 +812,22 @@ function annotate(name: string, point: Zdog.VectorOptions) {
     // meets the observer's label, it stays centered a line and a half above it, its arrow clear of the observer's.
     if (name === "eclipticAxis") {
         const other = annotations.observer?.label;
-        const gap = (label.offsetHeight + (other?.offsetHeight ?? 0)) / 2;
-        const left = lx - label.offsetWidth / 2;
-        const meets =
-            other &&
-            Math.abs(left - other.offsetLeft) < (label.offsetWidth + other.offsetWidth) / 2 &&
-            Math.abs(ly - other.offsetTop) < gap;
-        if (other && meets) ly = Math.min(ly, other.offsetTop - gap - label.offsetHeight / 2);
+        const [otherWidth, otherHeight] = (other && sizes.get(other)) ?? [0, 0];
+        const [otherLeft, otherTop] = (other && placed.get(other)) ?? [other?.offsetLeft ?? 0, other?.offsetTop ?? 0];
+        const gap = (height + otherHeight) / 2;
+        const left = lx - width / 2;
+        const meets = other && Math.abs(left - otherLeft) < (width + otherWidth) / 2 && Math.abs(ly - otherTop) < gap;
+        if (other && meets) ly = Math.min(ly, otherTop - gap - height / 2);
         else lx = left;
     }
     label.style.left = `${lx}px`;
     label.style.top = `${ly}px`;
+    placed.set(label, [Math.round(lx), Math.round(ly)]);
     if (!arrow) return;
     // A straight line from the label's box to just short of the marker. It leaves the box where the line from the
     // label's center to the marker crosses it, and slides towards the middle of the left or right edge the more the
     // marker lies to that side, so the start never jumps as the scene turns.
-    const [w, h] = [label.offsetWidth / 2 + ANNOTATION_LABEL_PAD_PX, label.offsetHeight / 2 + ANNOTATION_LABEL_PAD_PX];
+    const [w, h] = [width / 2 + ANNOTATION_LABEL_PAD_PX, height / 2 + ANNOTATION_LABEL_PAD_PX];
     const [ex, ey] = [(px - lx) / w, (py - ly) / h];
     const hit = 1 / Math.max(Math.abs(ex), Math.abs(ey), 1e-6);
     const sideness = Math.abs(ex) / (Math.abs(ex) + Math.abs(ey) || 1);
@@ -822,9 +846,9 @@ const leaders = [...document.querySelectorAll<SVGPathElement>("#scene .inset-lea
 const lockedPanels = [...document.querySelectorAll<HTMLElement>("#scene .altaz-panel > svg")];
 const BODY_GAP_PX = SUN_SYMBOL.radius + SUN_SYMBOL.gap + SUN_SYMBOL.length + 4;
 function leadToBodies(...bodies: Point[]) {
-    const scene = stageEl.getBoundingClientRect();
+    const scene = boxes?.stage ?? stageEl.getBoundingClientRect();
     bodies.forEach((body, i) => {
-        const panel = lockedPanels[i]?.getBoundingClientRect();
+        const panel = boxes ? boxes.panels[i] : lockedPanels[i]?.getBoundingClientRect();
         const path = leaders[i];
         if (!path || !panel) return;
         if (panel.top >= scene.bottom) {
@@ -870,8 +894,10 @@ function annotateRing(label: HTMLElement, ring: Zdog.Ellipse, side: 1 | -1, sunP
     const [sx, sy] = project(sunPos);
     const clearOfSun = SUN_SYMBOL.radius + SUN_SYMBOL.gap + SUN_SYMBOL.length + RING_LABEL_MARGIN_PX;
     // The panels cover the stage's right side on wide screens; on narrow ones they sit below it.
-    const stageBox = stageEl.getBoundingClientRect();
-    const panelBox = label.parentElement?.querySelector(".altaz-panel")?.getBoundingClientRect();
+    const stageBox = boxes?.stage ?? stageEl.getBoundingClientRect();
+    const panelBox = boxes
+        ? boxes.ringPanels.get(label)
+        : label.parentElement?.querySelector(".altaz-panel")?.getBoundingClientRect();
     const right = panelBox && panelBox.top < stageBox.bottom ? panelBox.left - stageBox.left : stageWidth;
     const [w, h] = [ring.width ?? ring.diameter, ring.height ?? ring.diameter];
     const at = (i: number) => {

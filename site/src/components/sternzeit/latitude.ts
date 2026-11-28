@@ -11,9 +11,10 @@ export function latitudeSliders() {
         const output = find('[data-field="latitudeValue"]', label);
         input.addEventListener("input", () => update({ latitude: Number(input.value) }));
         const render = () => {
-            input.value = String(state.latitude);
+            if (input.value !== String(state.latitude)) input.value = String(state.latitude);
             paintRange(input);
-            output.textContent = `${Math.abs(state.latitude).toFixed(1)}° ${state.latitude < 0 ? "S" : "N"}`;
+            const text = `${Math.abs(state.latitude).toFixed(1)}° ${state.latitude < 0 ? "S" : "N"}`;
+            if (output.textContent !== text) output.textContent = text;
         };
         onChange(render);
         render();

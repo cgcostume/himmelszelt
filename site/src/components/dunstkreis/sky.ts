@@ -164,10 +164,17 @@ export function skyFigure(root: HTMLElement) {
             const at = project([Math.sin(i * 45 * DEG), Math.cos(i * 45 * DEG), 0], basis, width, height);
             label.hidden = at === null;
             if (at === null) return;
-            label.style.left = `${at.x}px`;
-            label.style.top = `${at.y}px`;
+            const [left, top] = [`${at.x}px`, `${at.y}px`];
+            if (label.style.left !== left) label.style.left = left;
+            if (label.style.top !== top) label.style.top = top;
         });
     }
+
+    // The canvas' size in CSS pixels, kept as it changes: asked of the page in a draw, it would have it laid out first.
+    let shown = [canvas.clientWidth, canvas.clientHeight];
+    new ResizeObserver(([entry]) => {
+        if (entry) shown = [entry.contentRect.width, entry.contentRect.height];
+    }).observe(canvas);
 
     const gpu = setup();
     let pass: SkyPass | null = null;
@@ -209,7 +216,8 @@ export function skyFigure(root: HTMLElement) {
             `sky ${skyMs.toFixed(2)} ms · GPU done after ${doneMs.toFixed(2)} ms`;
         gpu.device.queue.onSubmittedWorkDone().then(() => {
             const timing = maybe("timing");
-            if (timing) timing.textContent = marks() === 2 ? text(performance.now() - submitted) : "";
+            const said = marks() === 2 ? text(performance.now() - submitted) : "";
+            if (timing && timing.textContent !== said) timing.textContent = said;
         });
     }
 
@@ -217,8 +225,9 @@ export function skyFigure(root: HTMLElement) {
         const table = figureTables();
         if (!gpu || !table) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const width = Math.max(1, Math.round(canvas.clientWidth * dpr));
-        const height = Math.max(1, Math.round(canvas.clientHeight * dpr));
+        const [cssWidth = 0, cssHeight = 0] = shown;
+        const width = Math.max(1, Math.round(cssWidth * dpr));
+        const height = Math.max(1, Math.round(cssHeight * dpr));
         if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
 
         const started = performance.now();
@@ -239,10 +248,10 @@ export function skyFigure(root: HTMLElement) {
         // Where the sun shows, lifted by the same air the sky is traced through.
         const [x, y, z] = apparentDirection(sunDirection, table.luts.model, clampObserverHeight(air.height()));
         const sunNote = maybe("sun");
-        if (sunNote)
-            sunNote.textContent =
-                `Sun ${position.altitude.toFixed(2)}° high (${(Math.asin(z) / DEG).toFixed(2)}° apparent), ` +
-                `azimuth ${position.azimuth.toFixed(2)}°`;
+        const sunText =
+            `Sun ${position.altitude.toFixed(2)}° high (${(Math.asin(z) / DEG).toFixed(2)}° apparent), ` +
+            `azimuth ${position.azimuth.toFixed(2)}°`;
+        if (sunNote && sunNote.textContent !== sunText) sunNote.textContent = sunText;
         // On the Sun's true direction, where the grid's symbol marks it, so the view follows it below the horizon too.
         if (pressed("lock")) {
             camera.yaw = Math.atan2(sunDirection[0], sunDirection[1]);
@@ -294,7 +303,7 @@ export function skyFigure(root: HTMLElement) {
         // drawn only while it is on screen or about to be.
         if (!onScreen) return;
 
-        placeCompass(basis, canvas.clientWidth, canvas.clientHeight);
+        placeCompass(basis, cssWidth, cssHeight);
         const encoder = gpu.device.createCommandEncoder();
         const target = gpu.context.getCurrentTexture();
         // The sky into a texture like the canvas', and from there with the grid on the ground onto the canvas; without
@@ -332,16 +341,19 @@ export function skyFigure(root: HTMLElement) {
         if (!ev) return;
         const slider = maybe<HTMLInputElement>("exposure");
         if (slider) slider.disabled = pressed("auto");
+        const say = (text: string) => {
+            if (ev.textContent !== text) ev.textContent = text;
+        };
         if (!pressed("auto")) {
-            ev.textContent = evOfSlider().toFixed(1);
+            say(evOfSlider().toFixed(1));
             return;
         }
         pass?.meteredEV100().then((ev100) => {
-            if (slider) {
+            if (slider && slider.value !== String(-ev100)) {
                 slider.value = String(-ev100);
                 paintRange(slider);
             }
-            ev.textContent = ev100.toFixed(1);
+            say(ev100.toFixed(1));
         });
     }
 

@@ -39,9 +39,10 @@ export function offsetSliders() {
             const away = (state.jd - anchor) / step;
             if (state.jd !== slid && (!state.animate || Math.abs(away) > Number(input.max))) anchor = state.jd;
             const steps = Math.round((state.jd - anchor) / step);
-            input.value = String(steps);
+            if (input.value !== String(steps)) input.value = String(steps);
             paintRange(input);
-            output.textContent = hours ? signedDays(steps) : signedTime(steps);
+            const text = hours ? signedDays(steps) : signedTime(steps);
+            if (output.textContent !== text) output.textContent = text;
         };
         onChange(render);
         render();
