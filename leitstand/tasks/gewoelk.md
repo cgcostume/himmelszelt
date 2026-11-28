@@ -8,7 +8,9 @@ From `reviews/2026-11-28-api-gewoelk.md`; the number in brackets at a task's end
       `low: "layered" | "voxel" | false` picks the low place's model; the layered middle place must draw in the blended
       frame, which it cannot today. Replaces `createCloudPass({ high, deep })` plus site glue (clouds.ts:310-317,
       hero.ts:324-387). Needs decision D1 and D5.
-- [ ] **gw-002** [P0] Drop the old sheets from the types: `SheetParams`, `SheetNoise`, `DEFAULT_SHEET*`, `MAX_SHEETS`, `sheets` (10.P0.1)
+- [x] **gw-002** [P0] Drop the old sheets from the types: `SheetParams`, `SheetNoise`, `DEFAULT_SHEET*`, `MAX_SHEETS`, `sheets` (10.P0.1)
+      Done 2026-11-28, uncommitted: types, defaults, `Weather.sheet` and the uniform's sheets block are gone;
+      `PARAMS_SIZE` 624 to 368, `dist/index.js` 315 to 298 kB.
       `CloudParams.sheets` is required (params.ts:224) and `DEFAULT_CLOUD_PARAMS.sheets` is `[DEFAULT_SHEET]` enabled
       (params.ts:309), so the README quick start draws the bad cirrus; `Weather.sheet` is required (weather.ts:17).
       Needs decision D2.
@@ -114,7 +116,9 @@ From `reviews/2026-11-28-api-gewoelk.md`; the number in brackets at a task's end
 
 ## Quality
 
-- [ ] **gw-039** [P0] Delete the fiber code in `sheet.wgsl`; move `gwOver`, `gwAirAt`, `gwGround`, `gwGroundShadow` to their own file (10.P0.1)
+- [x] **gw-039** [P0] Delete the fiber code in `sheet.wgsl`; move `gwOver`, `gwAirAt`, `gwGround`, `gwGroundShadow` to their own file (10.P0.1)
+      Done 2026-11-28, uncommitted: `sheet.wgsl` deleted, the shared helpers are in `ray.wgsl`. Rendered under Dawn
+      before and after, with and without a high sheet: identical in every channel.
       About 270 of its 369 lines go. Needs decision D2.
 - [ ] **gw-040** [P0] Give the layered pass its own uniform packer instead of a fake voxel `CloudParams` (10.P0.2)
       layered.ts:244-256 packs through a disabled cloudscape and sheet: the layered model depends on the voxel layout.
@@ -236,6 +240,14 @@ From `reviews/2026-11-28-api-gewoelk.md`; the number in brackets at a task's end
       change of weather neither reallocates nor re-bakes at another size, and two weathers can blend.
 - [ ] **gw-087** [P1] Measure each weather's cost at each quality level, and state which weathers the sparse tier's budget holds for
       With sampling per kind the cost depends on the weather, so "under 1 ms" is a statement per weather.
+
+## Research
+
+- [ ] **gw-088** [P2] `research/noise` still reads the deleted `sheet.wgsl`: drop the sheets' benches from its scripts, keep its numbers as history
+      `models.mjs` (`sheetBench`), `passes.mjs`, `examples.mjs`; the README's rows on the sheets' noise describe
+      what was measured then. Not run by any build or test.
+- [ ] **gw-089** [P2] The sunlight table keeps a fourth row that now repeats the cloudscape's top: drop it when the table's layout is settled
+      Left by the removal of the old sheets, since the table's length is public (`SUNLIGHT_ENTRIES`, gw-007).
 
 ## Decisions for Daniel
 
