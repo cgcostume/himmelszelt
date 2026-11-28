@@ -18,7 +18,9 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
   re-exports of another package's snippets or functions, the `hz` source excepted; `update(params, encoder?)` in
   every package; light is RGB in lux everywhere. The six further choices stand as `API.md` recommends them
   (targets as a texture or a view with its size, true directions, four quality levels, refreshed data as a minor
-  release, the air in dunstkreis, both schemes for precise and approximate): offered as a block, not objected to.
+  release, the air in dunstkreis, both schemes for precise and approximate): confirmed by Daniel one by one the
+  same evening, but for the directions, where the rule was reworded: only a pass that draws a body at its place
+  refracts, a pass that only lights by a direction takes it as given.
 
 - **One version for all seven packages** (Q-12), released together.
 - **The camera, the lights and the timer are a neutral shared source**, prefix `hz`, in `reisszeug`, inlined into

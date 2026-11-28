@@ -314,8 +314,8 @@ ng nachtgestirn.
 
 ## 3. Open choices
 
-All answered on 2026-11-28: 1 to 4 and 9 by Daniel in so many words, 5 to 8, 10 and 11 as recommended, offered as
-a block and not objected to. Each can be reopened until its package is frozen.
+All answered by Daniel on 2026-11-28 but choice 6, reworded after his question. Each can be reopened until its
+package is frozen.
 
 
 1. **Internals and research helpers** (sh Q3, ng Q5, gw Q8, dk Q5): an `./internals` or `./research` subpath outside
@@ -332,7 +332,10 @@ a block and not objected to. Each can be reopened until its package is frozen.
    (gw-015). Decided 2026-11-28: fam-005, `update(params, encoder?)`; sh and ng do no GPU work in `update`, and a required encoder burdens the simple case.
 5. **Views as targets**: `GPUTexture | { view: GPUTextureView; width: number; height: number }`, or a view plus a `size`
    in options. Recommended: the union, additive and explicit.
-6. **True or shown directions** (ng Q2): recommended true everywhere, each pass lifting by the air it is given.
+6. **True or shown directions** (ng Q2): the caller passes the true direction everywhere and never refracts. A pass
+   that draws a body at its place in the sky lifts it by the air it is given (the Sun's disc, the Moon, the stars,
+   the Moon as what hides stars); a pass that only lights by the direction uses it as given (clouds, the air's
+   scattering, the environment). Worded so on 2026-11-28 after Daniel's question; waits for his yes.
 7. **Quality levels**: three or four names, and whether rb's BC6H effort joins them. Recommended: four as in F1; BC6H's
    `"fast" | "high"` becomes `"low" | "high"` of the same type.
 8. **Shipped data and semver** (sz Q8, also sh catalogs, ng maps): a refreshed ΔT table, catalog or map is a patch or a
