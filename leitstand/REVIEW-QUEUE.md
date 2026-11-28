@@ -5,12 +5,11 @@ answer. Each line names where the full question and the recommendation stand. Mo
 
 ## To read and approve
 
-- [ ] **Q-18** `FRAME.md`, the frame contract (draft, 396 lines): twelve rules and what breaks per package. Its open choices 1, 4 and 13 to 16 need an answer before the freeze: the default of `output`, `DkCamera` and `DkLights` as the two public uniform layouts, who owns the camera struct, auto exposure on the CPU first, the Sun disc's ceiling, dropping `discAlpha`.
+- [ ] **Q-18** `FRAME.md`, the frame contract (draft, 396 lines): twelve rules and what breaks per package. Its open choices 4 and 13 to 16 need an answer before the freeze: `DkCamera` and `DkLights` as the two public uniform layouts, who owns the camera struct, auto exposure on the CPU first, the Sun disc's ceiling, dropping `discAlpha`.
 - [ ] **Q-19** `API.md`, the family's conventions (draft, 353 lines): rules A to G and a freeze checklist. Its open choices 1, 2, 4 and 9 need an answer: internals not exported at all, no re-exports of another package's WGSL, `update(params, encoder?)`, light as RGB lux everywhere.
 
 ## Decisions that block M1 and M2
 
-- [ ] **Q-04** `output: "display" | "scene"` on every pass, and one `display` option group in place of `toneMap`, `headroom`, `dither`, `whiteBalance`? Recommended: yes. (compositing, decision 6)
 - [ ] **Q-05** What "under 1 ms at 1440p" includes. Recommended: steady state at a clock's speed, GPU time, tables amortized; not time lapse. (compositing, decision 4)
 - [ ] **Q-07** The family rules of `tasks/family.md`, above all: `./wgsl` exports binding-free snippets only, uniform layouts internal, one set of option names and defaults. Recommended: all as written; `API.md` follows.
 - [ ] **Q-08** Constellations (B-001): move the lines out of the star compose pass into a separate optional pass after tone mapping? They cost almost nothing at run time, but they are a display overlay passing through white balance and the tone curve. Recommended: yes, breaking, so before 1.0. (`tasks/sternenheer.md`)

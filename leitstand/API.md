@@ -312,7 +312,8 @@ ng nachtgestirn.
    convenience, rename them, or not at all. Recommended: not at all (A4, A5); a snippet that needs one inlines it under
    its own prefix. This also ends the version skew question.
 3. **Default output contract** (ng Q1, sh Q2, gw Q3): compositor-first (linear rgba16float, no background, no tone
-   curve) or canvas-first. Recommended: decide in `FRAME.md`; whichever, one default in all four passes (D8).
+   curve) or canvas-first. Decided 2026-11-28 (Q-04): `output: "display"` is the default in all four passes, for
+   now; `output: "scene"` is the compositor's.
 4. **`update` signature**: `update(params, encoder?)` (fam-005) or `update(encoder, params)` with the encoder required
    (gw-015). Recommended: fam-005; sh and ng do no GPU work in `update`, and a required encoder burdens the simple case.
 5. **Views as targets**: `GPUTexture | { view: GPUTextureView; width: number; height: number }`, or a view plus a `size`

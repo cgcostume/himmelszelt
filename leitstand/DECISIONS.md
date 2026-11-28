@@ -4,6 +4,10 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **`output: "display" | "scene"` on every pass, and one `display` option group** in place of `toneMap`, `headroom`,
+  `dither`, `whiteBalance` (Q-04). The default is "display", for now: one package alone then draws a finished
+  picture; whoever composes sets "scene", and the entry point does so itself. Daniel may revisit the default.
+
 - **No third cloud model** (Q-06): the two models cover more weather scenarios, and each weather or kind of cloud
   may bring its own sampling, the resolution of its maps and its march: a dense deck needs other sampling than small
   puffs. The fast tier is then a quality level and the kinds' own sampling, not a separate path. Daniel was not

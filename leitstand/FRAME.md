@@ -333,8 +333,8 @@ The study's section 4.2 has the Milky Way in the fast pass, its tier table does 
 
 ## 4. Open choices
 
-1. **Q-04, `output` and one `display` group, and the default.** "display" by default (study) or "scene" (the
-   sternenheer and nachtgestirn reviews). Recommended: both outputs, one group, "display" everywhere. Sets R7.5.
+1. **Q-04, `output` and one `display` group, and the default.** Decided 2026-11-28: both outputs, one group,
+   "display" the default everywhere, for now. Sets R7.5.
 2. **Q-05, what "under 1 ms at 1440p" includes.** Recommended: steady state at a clock's speed, GPU time, tables
    amortized; not time lapse, not the frame a weather changes. Changes no rule, only how the fast tier is judged.
 3. **Q-06, the fast cloud path.** Decided 2026-11-28: no third model. Both models cover more weathers, and a kind of
