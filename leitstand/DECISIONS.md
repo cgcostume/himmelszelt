@@ -4,6 +4,11 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **What a package publishes of its shaders** (fam-001, fam-002, "go"): binding-free snippets only, through a
+  `./wgsl` subpath in every GPU package, and no `wgsl` namespace on the main entry. Pass shaders, their bindings and
+  overrides are internal. The file names draw the line already: a `.comp.wgsl` is a pass and is never exported.
+  Not decided with it: whether a package may re-export another package's snippets (`API.md`, open choice 2).
+
 - **Bloom is removed entirely**, from helldunkel, the frame's finish, the tiers and the chapters. Every source in a
   sky bright enough to glow is known and has its own exact glow (veil, aureole, corona, a star's spread); bloom is
   the stand-in of a renderer that does not know its sources, and glow on an engine's geometry is the engine's. An
