@@ -246,3 +246,39 @@ test("moon.apparentEclipticalPosition matches Meeus' worked example 47.a", () =>
     expect(longitude).toBeCloseTo(133.167265, 4);
     expect(latitude).toBeCloseTo(-3.229126, 4);
 });
+
+// Meeus, examples 49.a and 49.b: the new moon of 1977 February 18 at JDE 2443192.65118 and the last quarter of 2044
+// January at JDE 2467636.49186. His phase series and the full Moon of ch. 47 agree to some 20".
+test("moon.elongation is 0 at Meeus' new moon 49.a and 270 at his last quarter 49.b", () => {
+    const off = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+    expect(off(precise.moon.elongation(2443192.65118), 0)).toBeLessThan(0.01);
+    expect(off(precise.moon.elongation(2467636.49186), 270)).toBeLessThan(0.01);
+    expect(off(approx.moon.elongation(2443192.65118), 0)).toBeLessThan(0.5);
+    expect(off(approx.moon.elongation(2467636.49186), 270)).toBeLessThan(0.5);
+});
+
+test("moon.elongation tells waxing from waning, as the illuminated fraction grows or shrinks", () => {
+    for (let jde = 2461000.5; jde < 2461000.5 + 60; jde += 0.7) {
+        const elongation = precise.moon.elongation(jde);
+        if (Math.abs(elongation - 180) < 3 || elongation < 3 || elongation > 357) continue;
+        const growing = precise.moon.illuminatedFraction(jde + 0.1) > precise.moon.illuminatedFraction(jde);
+        expect(elongation < 180).toBe(growing);
+    }
+});
+
+test("moon.geocentricDirection is the apparent geocentric Moon, a parallax off the observer's", () => {
+    const time = precise.fromJulianDay(2461265.0);
+    const observer = { latitude: 52.5, longitude: 13.4 };
+    for (const ns of [precise, approx]) {
+        const jde = ns.julianEphemerisDay(time);
+        const expected = ns.horizontalToDirection(
+            ns.equatorialToHorizontal(ns.moon.apparentPosition(jde), ns.apparentSiderealTime(time), observer),
+        );
+        const direction = ns.moon.geocentricDirection(time, observer);
+        for (let i = 0; i < 3; i++) expect(direction[i]).toBeCloseTo(expected[i] ?? 0, 12);
+        const [a, b] = [direction, ns.moon.direction(time, observer)];
+        const shift = Math.acos(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) * ns.RAD_TO_DEG;
+        expect(shift).toBeGreaterThan(0.1);
+        expect(shift).toBeLessThan(ns.moon.equatorialHorizontalParallax(jde));
+    }
+});

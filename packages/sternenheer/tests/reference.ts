@@ -14,7 +14,7 @@ import {
     NO_WHITE_BALANCE,
     whiteBalance,
 } from "@himmelszelt/helldunkel";
-import { type AstronomicalTime, julianEphemerisDay, stars as sky } from "@himmelszelt/sternzeit";
+import { type AstronomicalTime, equatorialToVector, julianEphemerisDay, stars as sky } from "@himmelszelt/sternzeit";
 import sharp from "sharp";
 import {
     createMilkyWay,
@@ -246,7 +246,7 @@ function aim(picture: Picture) {
     const t = picture.towards;
     const forward =
         "ra" in t
-            ? sky.applyMatrix3(rotation, sky.equatorialToVector({ rightAscension: t.ra, declination: t.dec }))
+            ? sky.applyMatrix3(rotation, equatorialToVector({ rightAscension: t.ra, declination: t.dec }))
             : [
                   Math.cos(t.altitude * DEG) * Math.sin(t.azimuth * DEG),
                   Math.cos(t.altitude * DEG) * Math.cos(t.azimuth * DEG),

@@ -12,34 +12,60 @@ packages themselves.
 
 New to terms like nutation, obliquity, or libration? The [himmelszelt site](https://himmelszelt.dev) explains every one of them, right where it is used.
 
-## Status
+## Install
+
+```sh
+pnpm add @himmelszelt/sternzeit
+```
+
+## Quick start
+
+```ts
+import { fromDate, sun } from "@himmelszelt/sternzeit";
+
+const toSun = sun.direction(fromDate(new Date()), { latitude: 52.39, longitude: 13.09 });
+```
+
+`toSun` is the unit vector towards the Sun in the observer's ENU frame, x east, y north, z up. A `Date` works in place
+of `fromDate(...)` too. The approximate variants, after Jensen et al., have the same names and signatures on a second
+entry, so switching is a change of the import path:
+
+```ts
+import { sun } from "@himmelszelt/sternzeit/approx";
+```
+
+## What it does
 
 Julian Day conversions, ΔT (IERS observations since 1962, Espenak & Meeus'
 polynomials around them), mean and apparent sidereal time, and Sun/Moon/Earth
 position math (coordinates, orbital elements, nutation, apparent position,
-distance, optical and physical libration, parallactic angle, phase, earthshine,
-eclipses, atmospheric refraction in both directions) are implemented, each with
-a precise (Meeus) and a cheaper approximate (Jensen et al.) variant; see `.`
-vs. `./approx` in `package.json#exports`. Stars too: where a catalog star
-stands at a date (proper motion, then the precession from J2000.0, Meeus
-ch. 21), its azimuth and altitude, and the one rotation, `stars.horizontalMatrix`,
-that turns a whole J2000 catalog into the observer's ENU frame for a renderer.
-The catalog itself, its colors and its light in lux are
+distance, optical and physical libration, parallactic angle, phase and
+elongation, earthshine, eclipses, atmospheric refraction in both directions),
+each with a precise (Meeus) and a cheaper approximate (Jensen et al.) variant.
+Stars too: where a catalog star stands at a date (proper motion, then the
+precession from J2000.0, Meeus ch. 21), its azimuth and altitude, and the one
+rotation, `stars.horizontalMatrix`, that turns a whole J2000 catalog into the
+observer's ENU frame for a renderer, with the precession and the nutation. The
+catalog itself, its colors and its light in lux are
 [`@himmelszelt/sternenheer`](../sternenheer)'s, which draws them.
 
-## Conventions
+## Units and conventions
 
-- Angles are in degrees, everywhere: inputs, results and fields.
+- Angles are in degrees, everywhere: inputs, results and fields. Each function's docstring gives the range of what it
+  returns.
 - Other units are part of the name wherever a value is held without its docs at hand: constants
   (`MEAN_RADIUS_KM`), parameters (`heightM`, `temperatureC`) and fields (`axisOffsetKm`). A function's
   docstring gives the unit of what it returns (`moon.distance`, in kilometers).
 - A place is an `Observer`: `{ latitude, longitude, heightM? }`, latitude positive north, longitude positive east,
-  the height above sea level in meters. Whatever takes conditions at the observer (`apparentAltitude`,
-  `viewDistanceWithinAtmosphere`) takes an `Observer` as is. Azimuths are compass azimuths, from north through east.
+  the height above sea level in meters. Whatever takes conditions at the observer (`apparentAltitude`) takes an
+  `Observer` as is. Azimuths are compass azimuths, from north through east.
 - Directions are unit vectors in the observer's ENU frame: x east, y north, z up. A y-up engine takes them as
-  `(x, z, -y)`.
-- Functions of a date and time take it in UT, as an `AstronomicalTime`; functions of a bare Julian Day take ephemeris
-  time (TT). `julianEphemerisDay` converts either to it.
+  `(x, z, -y)`. They are true directions, without refraction: near the horizon the Sun and the Moon appear up to
+  about half a degree higher.
+- A moment is an `AstronomicalTime` (a date and time with its offset from UTC) or a JavaScript `Date`. A bare Julian
+  Day is ephemeris time (TT, a `JulianEphemerisDay`, named `jde`), except in the time conversions (`deltaT`,
+  `julianEphemerisDay`, `fromJulianDay`, `dateFromJulianDay`), which take one in UT. `julianEphemerisDay` converts
+  either to TT.
 
 ## References
 
@@ -55,9 +81,9 @@ chapter 53 and `Meeus table 22.A` a table of the 2nd edition; `Jensen et al. 200
 - H. Wann Jensen, F. Durand, J. Dorsey, M. M. Stark, P. Shirley, S. Premože,
   ["A Physically-Based Night Sky Model"](https://graphics.cs.yale.edu/publications/physically-based-night-sky-model)
   (SIGGRAPH 2001): the approximate variants' main source.
-- NSSDC planetary fact sheets: [Earth](http://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html),
-  [Moon](http://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html),
-  [Sun](http://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html): mean radii and similar constants.
+- NSSDC planetary fact sheets: [Earth](https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html),
+  [Moon](https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html),
+  [Sun](https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html): mean radii and similar constants.
 - G. G. Bennett, "The Calculation of Astronomical Refraction in Marine Navigation" (Journal of Navigation,
   1982), and Þorsteinn Sæmundsson, "Atmospheric Refraction" (Sky and Telescope, 1986): atmospheric refraction.
   Meeus gives both directions as separate empirical fits: Bennett's (16.3) takes the apparent altitude
@@ -69,15 +95,16 @@ chapter 53 and `Meeus table 22.A` a table of the 2nd edition; `Jensen et al. 200
   (NASA TP-2006-214141), fitted to L. V. Morrison, F. R. Stephenson (2004): ΔT before 1962 and after the last
   observation; since 1962 the IERS' observed values (`src/data/deltat.json`).
 - H. C. van de Hulst, *Multiple Light Scattering* (1980): earthshine.
-- T. Nishita, T. Sirai, K. Tadamura, E. Nakamae, "Display of the Earth Taking into Account Atmospheric
-  Scattering" (SIGGRAPH 1993), and E. Bruneton, F. Neyret, "Precomputed Atmospheric Scattering" (2008):
-  atmosphere thickness constant.
 - Daniel Müller (now Limberger), Juri Engel, Jürgen Döllner,
   ["Single-Pass Rendering of Day and Night Sky Phenomena"](https://diglib.eg.org/items/0b9332fd-d155-452a-b9e0-1c605d557730)
   (VMV 2012): lunar eclipse phase parameterization (`eclipse.ts`).
 
 The tests cross-check the implementation against [astronomia](https://github.com/commenthol/astronomia), an
 independent JavaScript implementation of Meeus (`tests/astronomia.spec.ts`, a dev dependency only).
+
+## License
+
+MIT, see [LICENSE](LICENSE).
 
 ## Development
 

@@ -1,5 +1,5 @@
 import { viewFrame } from "@himmelszelt/nachtgestirn";
-import { fromDate, julianDayUT } from "@himmelszelt/sternzeit";
+import { fromDate, julianDay } from "@himmelszelt/sternzeit";
 import { find } from "../dom";
 import { display, onDisplay, onTables, gpu as shared, tables } from "../dunstkreis/atmosphere";
 import { save } from "../dunstkreis/download";
@@ -263,7 +263,7 @@ export function photoFigure(root: HTMLElement) {
         const table = tables();
         if (!table) return;
         const p = photo();
-        const m = moonAt(julianDayUT(fromDate(new Date(p.date))), p.place, table.luts.model);
+        const m = moonAt(julianDay(fromDate(new Date(p.date))), p.place, table.luts.model);
         const [w, h] = stage();
         const ratio = window.devicePixelRatio || 1;
         // Through the air, as wide as from the observer.
@@ -325,7 +325,7 @@ export function photoFigure(root: HTMLElement) {
         root,
         () => {
             const { label, thumb: _, ...p } = photo();
-            const jd = julianDayUT(fromDate(new Date(p.date)));
+            const jd = julianDay(fromDate(new Date(p.date)));
             return {
                 utc: new Date(p.date).toISOString(),
                 julianDay: jd,

@@ -219,10 +219,10 @@ function renderSolar(jd: number) {
     const scale = SUN_RADIUS_UNITS / sunRadiusDeg;
     const moonRadius = moonRadiusDeg * scale;
 
-    // Position angle is measured from the zenith towards increasing azimuth, which is to the right for anyone facing the Sun.
+    // Position angle is measured counterclockwise from the zenith, towards the left for anyone facing the Sun.
     const angle = eclipse.positionAngle * precise.DEG_TO_RAD;
     const distance = eclipse.separation * scale;
-    const [mx, my] = [Math.sin(angle) * distance, -Math.cos(angle) * distance];
+    const [mx, my] = [-Math.sin(angle) * distance, -Math.cos(angle) * distance];
 
     const inner = Math.abs(sunRadiusDeg - moonRadiusDeg);
     const outer = sunRadiusDeg + moonRadiusDeg;

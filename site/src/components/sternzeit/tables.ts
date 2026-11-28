@@ -14,7 +14,7 @@ type Namespace = Record<string, unknown>;
 // Unit of each export's return value (or of an object return's fields, which all share one unit here).
 // Anything not listed defaults to degrees, the overwhelming majority.
 const UNITS: Record<string, string> = {
-    julianDayUT: "jd",
+    julianDay: "jd",
     julianEphemerisDay: "jd",
     modifiedJulianDay: "d",
     deltaT: "s",
@@ -22,13 +22,9 @@ const UNITS: Record<string, string> = {
     EQUATORIAL_RADIUS_KM: "km",
     MEAN_SYNODIC_MONTH: "d",
     MEAN_NEW_MOON: "jd",
-    ATMOSPHERE_THICKNESS_KM: "km",
-    ATMOSPHERE_THICKNESS_NON_UNIFORM_KM: "km",
     PRESSURE_SCALE_HEIGHT_M: "m",
     airPressureRatio: "",
-    APPARENT_MAGNITUDE_LIMIT: "mag",
     distance: "km",
-    viewDistanceWithinAtmosphere: "km",
     orbitEccentricity: "",
     "solar.phase": "",
     "solar.magnitude": "",
@@ -73,18 +69,6 @@ const DESCRIPTIONS: Record<string, [title: string, text: string]> = {
         "Mean new moon epoch",
         "The mean new moon of January 6, 2000, as a Julian Day: lunation k falls at this plus k mean synodic months, a full moon half a lunation later.",
     ],
-    ATMOSPHERE_THICKNESS_KM: [
-        "Atmosphere thickness",
-        "The uniform-density atmosphere thickness used for simplified scattering models, in kilometers.",
-    ],
-    ATMOSPHERE_THICKNESS_NON_UNIFORM_KM: [
-        "Atmosphere thickness, non-uniform",
-        "The atmosphere thickness accounting for its actual density falloff with altitude, in kilometers.",
-    ],
-    APPARENT_MAGNITUDE_LIMIT: [
-        "Apparent magnitude limit",
-        "The faintest apparent magnitude generally considered visible to the naked eye.",
-    ],
     PRESSURE_SCALE_HEIGHT_M: [
         "Pressure scale height",
         "The height over which air pressure drops by a factor of e, in the standard atmosphere, in meters.",
@@ -92,10 +76,6 @@ const DESCRIPTIONS: Record<string, [title: string, text: string]> = {
     airPressureRatio: [
         "Air pressure ratio",
         "Air pressure relative to sea level, at the observer's height: exp(-height / pressure scale height).",
-    ],
-    viewDistanceWithinAtmosphere: [
-        "View distance within the atmosphere",
-        "How far a line of sight towards the Sun travels through the atmosphere, in kilometers: to its top, or to the ground if the Sun is below the horizon.",
     ],
     distance: ["Distance", "Distance from Earth's center to the body's center, in kilometers."],
     direction: [
@@ -122,7 +102,7 @@ const DESCRIPTIONS: Record<string, [title: string, text: string]> = {
 
 // Row-specific context shown beneath the glossary definition, e.g. what a row is evaluated for here.
 const NOTES: Record<string, string> = {
-    julianDayUT: "Here: the chosen moment, in UT.",
+    julianDay: "Here: the chosen moment, in UT.",
     julianEphemerisDay: "Here: the chosen moment moved on by ΔT, the Julian Day the orbits are computed at.",
     atmosphericRefraction:
         "Here: from the Sun's true altitude right now, at the observer's height; n/a once it is more than 1° below the horizon.",
@@ -174,10 +154,8 @@ const CALL_OVERRIDES: Record<string, (fn: Fn, jd: number) => unknown> = {
     atmosphericRefraction: (fn, jd) => refractionTowardsSun(fn, jd, false),
     // Fed the apparent altitude it expects: the true one lifted by the refraction from the row above.
     atmosphericRefractionFromApparent: (fn, jd) => refractionTowardsSun(fn, jd, true),
-    // y = sin(altitude), the vertical component of a unit view direction vector.
-    viewDistanceWithinAtmosphere: (fn, jd) => fn(Math.sin(sunAltitude(jd) * precise.DEG_TO_RAD), state),
     // jd is already an absolute instant; fromJulianDay(jd) (offset 0) round-trips it as a UT AstronomicalTime,
-    // which is what julianDayUT() inside horizontalPosition/parallacticAngle expects. A nonzero offset here
+    // which is what julianDay() inside horizontalPosition/parallacticAngle expects. A nonzero offset here
     // would double-shift the instant, since jd carries no timezone to begin with.
     horizontalPosition: (fn, jd) => fn(precise.fromJulianDay(jd), state),
     topocentricPosition: (fn, jd) => fn(precise.fromJulianDay(jd), state),
@@ -189,7 +167,7 @@ const CALL_OVERRIDES: Record<string, (fn: Fn, jd: number) => unknown> = {
     airPressureRatio: (fn) => fn(state.heightM),
     horizonDip: (fn) => fn(state.heightM),
     // The time functions take the moment itself, as a date; deltaT takes its Julian Day in UT.
-    julianDayUT: (fn, jd) => fn(precise.fromJulianDay(jd)),
+    julianDay: (fn, jd) => fn(precise.fromJulianDay(jd)),
     julianEphemerisDay: (fn, jd) => fn(precise.fromJulianDay(jd)),
     modifiedJulianDay: (fn, jd) => fn(precise.fromJulianDay(jd)),
     siderealTime: (fn, jd) => fn(precise.fromJulianDay(jd)),
@@ -350,7 +328,7 @@ function computeRows(names: string[], preciseNs: Namespace, approxNs: Namespace,
 
 // The time functions are top-level exports, not a namespace, so the table gathers them into one.
 const TIME_EXPORTS = [
-    "julianDayUT",
+    "julianDay",
     "julianEphemerisDay",
     "deltaT",
     "modifiedJulianDay",

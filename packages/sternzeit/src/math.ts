@@ -1,3 +1,5 @@
+import type { EclipticalCoords, EquatorialCoords, HorizontalCoords } from "./coords.js";
+
 /** The integer part, truncated towards zero, as Meeus' INT. */
 export function toInt(value: number): number {
     return Math.trunc(value);
@@ -13,9 +15,9 @@ export function polynomial(t: number, ...coefficients: number[]): number {
     return coefficients.reduceRight((sum, c) => sum * t + c, 0);
 }
 
-/** A table's rows, as in its JSON, flattened into one Float64Array for fast strided loops. */
-export function flatTable(rows: readonly (readonly number[])[]): Float64Array {
-    return Float64Array.from(rows.flat());
+/** A table's rows, as its JSON lists them under `terms`, flattened into one Float64Array for fast strided loops. */
+export function flatTable({ terms }: { terms: readonly (readonly number[])[] }): Float64Array {
+    return Float64Array.from(terms.flat());
 }
 
 /** Multiply degrees by this for radians, and radians by {@link RAD_TO_DEG} for degrees. */
@@ -38,26 +40,34 @@ export function arcsecondsToDegrees(arcseconds: number): number {
     return arcseconds / 3600;
 }
 
-/** Great-circle angular separation between two spherical points, all in degrees. Works for any coordinate
- *  system sharing an origin (equatorial, ecliptical, horizontal), so callers unpack their own field names. */
-export function angularSeparation(
-    longitude1: number,
-    latitude1: number,
-    longitude2: number,
-    latitude2: number,
-): number {
+/** A coordinate object read as a longitude and a latitude. */
+type Spherical = EquatorialCoords | EclipticalCoords | HorizontalCoords;
+
+function lonLat(p: Spherical): [number, number] {
+    if ("rightAscension" in p) return [p.rightAscension, p.declination];
+    if ("azimuth" in p) return [p.azimuth, p.altitude];
+    return [p.longitude, p.latitude];
+}
+
+/** Calls `f` with both points as four numbers, from either call form. */
+function spherical(f: (l1: number, b1: number, l2: number, b2: number) => number) {
+    return (a: number | Spherical, b: number | Spherical, c = 0, d = 0): number => {
+        if (typeof a === "number") return f(a, b as number, c, d);
+        const [l1, b1] = lonLat(a);
+        const [l2, b2] = lonLat(b as Spherical);
+        return f(l1, b1, l2, b2);
+    };
+}
+
+const separation = /* @__PURE__ */ spherical((longitude1, latitude1, longitude2, latitude2) => {
     const lat1 = latitude1 * DEG_TO_RAD;
     const lat2 = latitude2 * DEG_TO_RAD;
     const dLon = (longitude2 - longitude1) * DEG_TO_RAD;
 
     return Math.acos(Math.sin(lat1) * Math.sin(lat2) + Math.cos(lat1) * Math.cos(lat2) * Math.cos(dLon)) * RAD_TO_DEG;
-}
+});
 
-/** Direction from point 1 to point 2, in degrees measured from point 1's "north" (increasing latitude)
- *  through "east" (increasing longitude), 0-360. Same formula as a great-circle compass bearing, applied to
- *  any coordinate system sharing an origin; works alongside angularSeparation to fully locate point 2
- *  relative to point 1, not just how far away it is. */
-export function positionAngle(longitude1: number, latitude1: number, longitude2: number, latitude2: number): number {
+const bearing = /* @__PURE__ */ spherical((longitude1, latitude1, longitude2, latitude2) => {
     const lat1 = latitude1 * DEG_TO_RAD;
     const lat2 = latitude2 * DEG_TO_RAD;
     const dLon = (longitude2 - longitude1) * DEG_TO_RAD;
@@ -66,6 +76,25 @@ export function positionAngle(longitude1: number, latitude1: number, longitude2:
     const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
 
     return normalizeDegrees(Math.atan2(y, x) * RAD_TO_DEG);
+});
+
+/** Great-circle angular separation between two spherical points, in degrees, 0 to 180. Works for any coordinate system
+ *  sharing an origin (equatorial, ecliptical, horizontal): two coordinate objects of the same kind, or four numbers. */
+export function angularSeparation<T extends Spherical>(point1: T, point2: NoInfer<T>): number;
+export function angularSeparation(longitude1: number, latitude1: number, longitude2: number, latitude2: number): number;
+export function angularSeparation(a: number | Spherical, b: number | Spherical, c?: number, d?: number): number {
+    return separation(a, b, c, d);
+}
+
+/** Direction from point 1 to point 2, in degrees, 0 to 360, measured from point 1's "north" (increasing latitude)
+ *  through "east" (increasing longitude): on the sky counterclockwise for equatorial and ecliptical coordinates, as
+ *  Meeus counts position angles, but clockwise for horizontal ones, whose azimuth grows the other way. Together with
+ *  angularSeparation it locates point 2 relative to point 1. Two coordinate objects of the same kind, or four
+ *  numbers. */
+export function positionAngle<T extends Spherical>(point1: T, point2: NoInfer<T>): number;
+export function positionAngle(longitude1: number, latitude1: number, longitude2: number, latitude2: number): number;
+export function positionAngle(a: number | Spherical, b: number | Spherical, c?: number, d?: number): number {
+    return bearing(a, b, c, d);
 }
 
 /** Mean distance from Earth to Sun, in kilometers: multiply an AU value by this to convert to km. */

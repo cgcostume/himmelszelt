@@ -70,7 +70,7 @@ test("lunarEclipseState shadow radii at the Moon's distance match the similar-tr
 });
 
 test("lunarEclipseState phase is above 1 (no eclipse) for an ordinary date", () => {
-    const state = precise.eclipse.lunar(precise.julianDayUT(time(2024, 1, 1, 12, 0, 0)));
+    const state = precise.eclipse.lunar(precise.julianDay(time(2024, 1, 1, 12, 0, 0)));
 
     expect(state.phase).toBeGreaterThan(1);
 });
@@ -104,4 +104,17 @@ test("eclipse.lunar umbral magnitude is a little below the canon's", () => {
     expect(state.umbralMagnitude).toBeGreaterThan(1.31);
     expect(state.umbralMagnitude).toBeLessThan(1.359);
     expect(state.penumbralMagnitude).toBeGreaterThan(state.umbralMagnitude + 1);
+});
+
+// Before greatest eclipse at Nazas the Moon still stands off the Sun's center: the Sun's bright limb seen from the Moon
+// faces back along the same line, so both angles, counted the same way, differ by 180°.
+test("eclipse.solar positionAngle runs counterclockwise from up, as moon.brightLimbAngle does", () => {
+    for (const ns of [precise, approx]) {
+        const at = time(2024, 4, 8, 17, 30, 0);
+        const state = ns.eclipse.solar(at, SOLAR_ECLIPSE_PLACE);
+        const opposite = ns.normalizeDegrees(ns.moon.brightLimbAngle(at, SOLAR_ECLIPSE_PLACE) + 180);
+        expect(Math.abs(((state.positionAngle - opposite + 540) % 360) - 180)).toBeLessThan(1);
+        expect(state.positionAngle).toBeGreaterThanOrEqual(0);
+        expect(state.positionAngle).toBeLessThan(360);
+    }
 });

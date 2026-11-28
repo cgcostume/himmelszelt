@@ -3,35 +3,26 @@ import nutationTable from "./data/nutation.json" with { type: "json" };
 import { arcsecondsToDegrees, DEG_TO_RAD, flatTable, polynomial, RAD_TO_DEG } from "./math.js";
 import * as moon from "./moon.js";
 import * as sun from "./sun.js";
-import { type JulianDay, julianCenturiesSinceStandardEquinox } from "./time.js";
+import { type JulianEphemerisDay, julianCenturies } from "./time.js";
 
-/** Mean radius of the Earth, in kilometers. http://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html */
+/** Mean radius of the Earth, in kilometers. https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html */
 export const MEAN_RADIUS_KM = 6371.0;
 
-/** Thickness of the atmosphere if its density were uniform, in kilometers. */
-export const ATMOSPHERE_THICKNESS_KM = 7.994;
-
-/** Actual thickness of the atmosphere, in kilometers. */
-export const ATMOSPHERE_THICKNESS_NON_UNIFORM_KM = 85.0;
-
-/** Faintest apparent magnitude generally visible to the naked eye. http://www.astronomynotes.com/starprop/s4.htm */
-export const APPARENT_MAGNITUDE_LIMIT = 6.5;
-
 /** Eccentricity of Earth's orbit around the Sun, dimensionless (0 for a circle), per Meeus 25.4. */
-export function orbitEccentricity(t: JulianDay): number {
-    const T = julianCenturiesSinceStandardEquinox(t);
+export function orbitEccentricity(jde: JulianEphemerisDay): number {
+    const T = julianCenturies(jde);
     return polynomial(T, 0.016708634, -0.000042037, -0.0000001267);
 }
 
-/** Constant regardless of `t` in this approximation, but with `orbitEccentricity`'s signature, so switching the import
- *  is the only change a caller makes. http://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html */
-export function orbitEccentricityApprox(_t: JulianDay): number {
+/** Constant regardless of `jde` in this approximation, but with `orbitEccentricity`'s signature, so switching the
+ *  import is the only change a caller makes. https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html */
+export function orbitEccentricityApprox(_jde: JulianEphemerisDay): number {
     return 0.01671022;
 }
 
 /** The 63 periodic terms of the IAU 1980 nutation (Meeus table 22.A), nine numbers each: the multiples of D, M, M', F
  *  and Ω in the argument, then the coefficients of sin (Δψ) and cos (Δε), in 0.0001", each with its T term. */
-const NUTATION_TERMS = flatTable(nutationTable.terms);
+const NUTATION_TERMS = /* @__PURE__ */ flatTable(nutationTable);
 
 // The last result: a position asks for both Δψ and Δε at the same instant, and the series is the costly part. Off, every
 // call sums the series anew, to measure what the cache saves.
@@ -41,9 +32,9 @@ let nutationCached = { longitude: 0, obliquity: 0 };
 
 /** Nutation in longitude (Δψ) and in obliquity (Δε), in degrees, summed over {@link NUTATION_TERMS} with the
  *  arguments of Meeus ch. 22, which differ slightly from the Moon's own mean elements of ch. 47. */
-function nutation(t: JulianDay): { longitude: number; obliquity: number } {
-    if (CACHE_NUTATION && t === nutationAt) return nutationCached;
-    const T = julianCenturiesSinceStandardEquinox(t);
+function nutation(jde: JulianEphemerisDay): { longitude: number; obliquity: number } {
+    if (CACHE_NUTATION && jde === nutationAt) return nutationCached;
+    const T = julianCenturies(jde);
     const D = polynomial(T, 297.85036, 445267.11148, -0.0019142, 1 / 189474) * DEG_TO_RAD;
     const M = polynomial(T, 357.52772, 35999.05034, -0.0001603, -1 / 300000) * DEG_TO_RAD;
     const Mm = polynomial(T, 134.96298, 477198.867398, 0.0086972, 1 / 56250) * DEG_TO_RAD;
@@ -59,58 +50,59 @@ function nutation(t: JulianDay): { longitude: number; obliquity: number } {
         eps += (n(i + 7) + n(i + 8) * T) * Math.cos(argument);
     }
 
-    nutationAt = t;
+    nutationAt = jde;
     nutationCached = { longitude: arcsecondsToDegrees(psi * 0.0001), obliquity: arcsecondsToDegrees(eps * 0.0001) };
     return nutationCached;
 }
 
-/** Nutation in longitude (Δψ), in degrees, per Meeus table 22.A. */
-export function longitudeNutation(t: JulianDay): number {
-    return nutation(t).longitude;
+/** Nutation in longitude (Δψ), in degrees, per Meeus table 22.A: within about ±0.005 (17.2"). */
+export function longitudeNutation(jde: JulianEphemerisDay): number {
+    return nutation(jde).longitude;
 }
 
 /** Approximate nutation in longitude (Δψ), in degrees, from its four largest terms, per Meeus ch. 22: within 0.5".
  *  L and L' are the Sun's and the Moon's mean longitudes. */
-export function longitudeNutationApprox(t: JulianDay): number {
-    const L = sun.meanLongitudeApprox(t) * DEG_TO_RAD;
-    const Lm = moon.meanLongitudeApprox(t) * DEG_TO_RAD;
-    const O = moon.meanAscendingNodeLongitudeApprox(t) * DEG_TO_RAD;
+export function longitudeNutationApprox(jde: JulianEphemerisDay): number {
+    const L = sun.meanLongitudeApprox(jde) * DEG_TO_RAD;
+    const Lm = moon.meanLongitudeApprox(jde) * DEG_TO_RAD;
+    const O = moon.meanAscendingNodeLongitudeApprox(jde) * DEG_TO_RAD;
 
     return arcsecondsToDegrees(
         -17.2 * Math.sin(O) - 1.32 * Math.sin(2 * L) - 0.23 * Math.sin(2 * Lm) + 0.21 * Math.sin(2 * O),
     );
 }
 
-/** Nutation in obliquity (Δε), in degrees, per Meeus table 22.A. */
-export function obliquityNutation(t: JulianDay): number {
-    return nutation(t).obliquity;
+/** Nutation in obliquity (Δε), in degrees, per Meeus table 22.A: within about ±0.003 (9.2"). */
+export function obliquityNutation(jde: JulianEphemerisDay): number {
+    return nutation(jde).obliquity;
 }
 
 /** Approximate nutation in obliquity (Δε), in degrees, from the same four terms: within 0.1". */
-export function obliquityNutationApprox(t: JulianDay): number {
-    const L = sun.meanLongitudeApprox(t) * DEG_TO_RAD;
-    const Lm = moon.meanLongitudeApprox(t) * DEG_TO_RAD;
-    const O = moon.meanAscendingNodeLongitudeApprox(t) * DEG_TO_RAD;
+export function obliquityNutationApprox(jde: JulianEphemerisDay): number {
+    const L = sun.meanLongitudeApprox(jde) * DEG_TO_RAD;
+    const Lm = moon.meanLongitudeApprox(jde) * DEG_TO_RAD;
+    const O = moon.meanAscendingNodeLongitudeApprox(jde) * DEG_TO_RAD;
 
     return arcsecondsToDegrees(
         9.2 * Math.cos(O) + 0.57 * Math.cos(2 * L) + 0.1 * Math.cos(2 * Lm) - 0.09 * Math.cos(2 * O),
     );
 }
 
-/** True obliquity of the ecliptic (ε = ε0 + Δε), in degrees: the mean one plus the nutation in obliquity (ch. 22). */
-export function trueObliquity(t: JulianDay): number {
-    return meanObliquity(t) + obliquityNutation(t);
+/** True obliquity of the ecliptic (ε = ε0 + Δε), in degrees, about 23.44 today: the mean one plus the nutation in
+ *  obliquity, per Meeus ch. 22. */
+export function trueObliquity(jde: JulianEphemerisDay): number {
+    return meanObliquity(jde) + obliquityNutation(jde);
 }
 
 /** Approximation of {@link trueObliquity}, from the approximate chain. */
-export function trueObliquityApprox(t: JulianDay): number {
-    return meanObliquityApprox(t) + obliquityNutationApprox(t);
+export function trueObliquityApprox(jde: JulianEphemerisDay): number {
+    return meanObliquityApprox(jde) + obliquityNutationApprox(jde);
 }
 
-/** Inclination of Earth's axis of rotation, in degrees, per Meeus 22.3 from Laskar 1986. Valid for `|U| < 1`, i.e.
- *  within 10,000 years of J2000. */
-export function meanObliquity(t: JulianDay): number {
-    const U = julianCenturiesSinceStandardEquinox(t) * 0.01;
+/** Mean obliquity of the ecliptic (ε0), the inclination of Earth's axis of rotation, in degrees, about 23.44 today, per
+ *  Meeus 22.3 from Laskar 1986. Valid for `|U| < 1`, i.e. within 10,000 years of J2000. */
+export function meanObliquity(jde: JulianEphemerisDay): number {
+    const U = julianCenturies(jde) * 0.01;
 
     const e0 = polynomial(U, 0, -4680.93, -1.55, 1999.25, -51.38, -249.67, -39.05, 7.12, 27.87, 5.79, 2.45);
 
@@ -118,8 +110,8 @@ export function meanObliquity(t: JulianDay): number {
 }
 
 /** Approximation of {@link meanObliquity} per Jensen et al. 2001. */
-export function meanObliquityApprox(t: JulianDay): number {
-    const T = julianCenturiesSinceStandardEquinox(t);
+export function meanObliquityApprox(jde: JulianEphemerisDay): number {
+    const T = julianCenturies(jde);
     return (0.409093 - 0.000227 * T) * RAD_TO_DEG;
 }
 
@@ -196,51 +188,6 @@ export function atmosphericRefractionFromApparent(
 /** Meeus' `P/1010 · 283/(273+T)` scaling (ch. 16) shared by both fits, as a plain multiplier that is 1 by default. */
 function refractionConditionFactor({ heightM = 0, temperatureC = 10 }: RefractionConditions): number {
     return airPressureRatio(heightM) * (283 / (273 + temperatureC));
-}
-
-/** Options, an `Observer` among them. */
-export interface ViewDistanceOptions {
-    /** Height above sea level, in meters, as `Observer` carries it. */
-    heightM?: number;
-    /** Bend the ray by atmospheric refraction first, treating `up` as the true direction. Precise variant only. */
-    refractionCorrected?: boolean;
-}
-
-/**
- * Distance traveled through the atmosphere, in kilometers, along a view direction whose up component is `up` (the z of
- * an ENU direction, `sin(altitude)`), through the uniform-density shell of `ATMOSPHERE_THICKNESS_KM`: an air mass in
- * kilometers. A ray that hits the ground ends there, so looking down from sea level gives 0, while an elevated
- * observer's slightly downward ray still crosses some air before it reaches the ground.
- */
-export function viewDistanceWithinAtmosphere(up: number, options: ViewDistanceOptions = {}): number {
-    const { heightM = 0, refractionCorrected = false } = options;
-    let lifted = up;
-    if (refractionCorrected) {
-        const altitude = Math.asin(Math.max(-1, Math.min(1, up))) * RAD_TO_DEG;
-        lifted = Math.sin((altitude + atmosphericRefraction(altitude, { heightM })) * DEG_TO_RAD);
-    }
-    return rayThroughShell(lifted, heightM);
-}
-
-/** The same distance without refraction; it is exact and cheap, so the approximate variant needs no fit. */
-export function viewDistanceWithinAtmosphereApprox(
-    up: number,
-    options: Omit<ViewDistanceOptions, "refractionCorrected"> = {},
-): number {
-    return rayThroughShell(up, options.heightM ?? 0);
-}
-
-// Ray from radius `ro` with up component `y` against two concentric spheres: the ground (R) and the top of
-// the shell (R + t). Distances along the ray solve |o + d·v|² = ρ², i.e. d = -ro·y ± sqrt(ro²y² - ro² + ρ²).
-function rayThroughShell(y: number, heightM: number): number {
-    const R = MEAN_RADIUS_KM;
-    const top = R + ATMOSPHERE_THICKNESS_KM;
-    const ro = Math.min(R + Math.max(0, heightM) / 1000, top);
-    const b = ro * y;
-    const toGround = b * b - ro * ro + R * R;
-    // Downward and the ground in the way: the first (near) intersection with it.
-    if (y < 0 && toGround >= 0) return Math.max(0, -b - Math.sqrt(toGround));
-    return -b + Math.sqrt(b * b - ro * ro + top * top);
 }
 
 /**

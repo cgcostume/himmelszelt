@@ -3,16 +3,21 @@
 // and one rotation carries the whole catalog from the J2000 equatorial frame into the observer's ENU frame, for a
 // renderer that draws thousands of stars on the GPU (`@himmelszelt/sternenheer`). The catalog itself ships with that
 // package; here is the math only.
-import { type EquatorialCoords, equatorialToHorizontal, type HorizontalCoords, type Observer } from "./coords.js";
-import { DEG_TO_RAD, normalizeDegrees, RAD_TO_DEG } from "./math.js";
-import { apparentSiderealTime, apparentSiderealTimeApprox } from "./siderealTime.js";
 import {
-    type AstronomicalTime,
-    J2000,
-    type JulianDay,
-    julianCenturiesSinceStandardEquinox,
-    julianEphemerisDay,
-} from "./time.js";
+    type EquatorialCoords,
+    equatorialToHorizontal,
+    equatorialToHorizontalMatrix,
+    equatorialToVector,
+    type HorizontalCoords,
+    type Matrix3,
+    type Observer,
+    type Vector3,
+    vectorToEquatorial,
+} from "./coords.js";
+import * as earth from "./earth.js";
+import { DEG_TO_RAD, normalizeDegrees } from "./math.js";
+import { apparentSiderealTime, apparentSiderealTimeApprox } from "./siderealTime.js";
+import { type AstronomicalTime, J2000, type JulianEphemerisDay, julianCenturies, julianEphemerisDay } from "./time.js";
 
 /** A star as a catalog lists it: its position at equinox J2000.0 and its own motion across the sky. */
 export interface CatalogStar extends EquatorialCoords {
@@ -23,9 +28,6 @@ export interface CatalogStar extends EquatorialCoords {
     properMotionDeclination: number;
 }
 
-/** A 3 by 3 rotation, column major, as a GPU takes it: `m[column * 3 + row]`. */
-export type Matrix3 = Float32Array;
-
 const rotationZ = (angle: number): number[] => {
     const c = Math.cos(angle);
     const s = Math.sin(angle);
@@ -35,6 +37,11 @@ const rotationY = (angle: number): number[] => {
     const c = Math.cos(angle);
     const s = Math.sin(angle);
     return [c, 0, -s, 0, 1, 0, s, 0, c];
+};
+const rotationX = (angle: number): number[] => {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    return [1, 0, 0, 0, c, s, 0, -s, c];
 };
 /** `a` times `b`, both column major: `b` applied first. */
 export function multiplyMatrix3(a: ArrayLike<number>, b: ArrayLike<number>): Matrix3 {
@@ -48,29 +55,13 @@ export function multiplyMatrix3(a: ArrayLike<number>, b: ArrayLike<number>): Mat
     }
     return m;
 }
-/** `m` applied to a vector. */
-export function applyMatrix3(m: ArrayLike<number>, [x, y, z]: readonly [number, number, number]) {
+/** `m`, column major, applied to a vector. */
+export function applyMatrix3(m: ArrayLike<number>, [x, y, z]: Vector3): Vector3 {
     return [
         (m[0] ?? 0) * x + (m[3] ?? 0) * y + (m[6] ?? 0) * z,
         (m[1] ?? 0) * x + (m[4] ?? 0) * y + (m[7] ?? 0) * z,
         (m[2] ?? 0) * x + (m[5] ?? 0) * y + (m[8] ?? 0) * z,
-    ] as [number, number, number];
-}
-
-/** Equatorial coordinates in degrees as a unit vector: x towards the equinox, y towards 90° of right ascension, z
- *  towards the north celestial pole. */
-export function equatorialToVector({ rightAscension, declination }: EquatorialCoords): [number, number, number] {
-    const a = rightAscension * DEG_TO_RAD;
-    const d = declination * DEG_TO_RAD;
-    return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)];
-}
-
-/** The equatorial coordinates, in degrees, of a unit vector as `equatorialToVector` lays it out. */
-export function vectorToEquatorial([x, y, z]: readonly [number, number, number]): EquatorialCoords {
-    return {
-        rightAscension: normalizeDegrees(Math.atan2(y, x) * RAD_TO_DEG),
-        declination: Math.asin(Math.max(-1, Math.min(1, z))) * RAD_TO_DEG,
-    };
+    ];
 }
 
 /**
@@ -78,8 +69,8 @@ export function vectorToEquatorial([x, y, z]: readonly [number, number, number])
  * 21.2: the slow turning of Earth's axis, about 50 arcseconds a year, which moves every star's coordinates by far more
  * than its own motion does.
  */
-export function precessionAngles(t: JulianDay): { zeta: number; z: number; theta: number } {
-    const T = julianCenturiesSinceStandardEquinox(t);
+export function precessionAngles(jde: JulianEphemerisDay): { zeta: number; z: number; theta: number } {
+    const T = julianCenturies(jde);
     const zeta = (2306.2181 * T + 0.30188 * T * T + 0.017998 * T * T * T) / 3600;
     const z = (2306.2181 * T + 1.09468 * T * T + 0.018203 * T * T * T) / 3600;
     const theta = (2004.3109 * T - 0.42665 * T * T - 0.041833 * T * T * T) / 3600;
@@ -88,8 +79,8 @@ export function precessionAngles(t: JulianDay): { zeta: number; z: number; theta
 
 /** The rotation from the J2000.0 equatorial frame to the mean equator and equinox of the date, Meeus 21.4 as a
  *  matrix: a J2000 catalog vector times it points where the star's precessed coordinates say. */
-export function precessionMatrix(t: JulianDay): Matrix3 {
-    const { zeta, z, theta } = precessionAngles(t);
+export function precessionMatrix(jde: JulianEphemerisDay): Matrix3 {
+    const { zeta, z, theta } = precessionAngles(jde);
     return multiplyMatrix3(
         multiplyMatrix3(rotationZ(z * DEG_TO_RAD), rotationY(-theta * DEG_TO_RAD)),
         rotationZ(zeta * DEG_TO_RAD),
@@ -98,14 +89,34 @@ export function precessionMatrix(t: JulianDay): Matrix3 {
 
 /** `precessionMatrix` with the angles as Jensen et al. 2001 approximate them, linear in the centuries: ζ and z as
  *  0.01118 T, θ as 0.00972 T, in radians. Within an arcsecond of Meeus' over a century. */
-export function precessionMatrixApprox(t: JulianDay): Matrix3 {
-    const T = julianCenturiesSinceStandardEquinox(t);
+export function precessionMatrixApprox(jde: JulianEphemerisDay): Matrix3 {
+    const T = julianCenturies(jde);
     return multiplyMatrix3(multiplyMatrix3(rotationZ(0.01118 * T), rotationY(-0.00972 * T)), rotationZ(0.01118 * T));
 }
 
+/** The rotation from the mean equator and equinox of the date to the true ones, by the nutation, per Meeus ch. 23: to
+ *  the ecliptic at the mean obliquity (ε0), along it by Δψ, and back at the true obliquity (ε). Up to about 17". */
+function nutationMatrix(meanObliquity: number, longitudeNutation: number, trueObliquity: number): Matrix3 {
+    const [e0, psi, e] = [meanObliquity * DEG_TO_RAD, longitudeNutation * DEG_TO_RAD, trueObliquity * DEG_TO_RAD];
+    return multiplyMatrix3(multiplyMatrix3(rotationX(e), rotationZ(psi)), rotationX(-e0));
+}
+
+/** From J2000 to the true equator and equinox of the date: the precession, then the nutation. */
+function trueOfDateMatrix(jde: JulianEphemerisDay): Matrix3 {
+    const nutation = nutationMatrix(earth.meanObliquity(jde), earth.longitudeNutation(jde), earth.trueObliquity(jde));
+    return multiplyMatrix3(nutation, precessionMatrix(jde));
+}
+
+/** Approximation of {@link trueOfDateMatrix}, from the approximate chain. */
+function trueOfDateMatrixApprox(jde: JulianEphemerisDay): Matrix3 {
+    const e0 = earth.meanObliquityApprox(jde);
+    const nutation = nutationMatrix(e0, earth.longitudeNutationApprox(jde), earth.trueObliquityApprox(jde));
+    return multiplyMatrix3(nutation, precessionMatrixApprox(jde));
+}
+
 /** A catalog star's J2000 position moved by its proper motion to the date, in degrees. */
-export function properMotion(star: CatalogStar, t: JulianDay): EquatorialCoords {
-    const years = (t - J2000) / 365.25;
+export function properMotion(star: CatalogStar, jde: JulianEphemerisDay): EquatorialCoords {
+    const years = (jde - J2000) / 365.25;
     const cosDeclination = Math.cos(star.declination * DEG_TO_RAD);
     return {
         rightAscension: normalizeDegrees(
@@ -121,70 +132,53 @@ export function properMotion(star: CatalogStar, t: JulianDay): EquatorialCoords 
  * as a renderer's pixels are coarser than that; `equatorialToHorizontal` with the apparent sidereal time then puts the
  * star in the sky. A whole catalog is better moved at once by `horizontalMatrix`.
  */
-export function apparentPosition(star: CatalogStar, t: JulianDay): EquatorialCoords {
-    return vectorToEquatorial(applyMatrix3(precessionMatrix(t), equatorialToVector(properMotion(star, t))));
+export function apparentPosition(star: CatalogStar, jde: JulianEphemerisDay): EquatorialCoords {
+    return vectorToEquatorial(applyMatrix3(precessionMatrix(jde), equatorialToVector(properMotion(star, jde))));
 }
 
 /** `apparentPosition` with the approximate precession. */
-export function apparentPositionApprox(star: CatalogStar, t: JulianDay): EquatorialCoords {
-    return vectorToEquatorial(applyMatrix3(precessionMatrixApprox(t), equatorialToVector(properMotion(star, t))));
+export function apparentPositionApprox(star: CatalogStar, jde: JulianEphemerisDay): EquatorialCoords {
+    return vectorToEquatorial(applyMatrix3(precessionMatrixApprox(jde), equatorialToVector(properMotion(star, jde))));
 }
 
-/** A catalog star's azimuth and altitude at the time and place, from `apparentPosition`. */
-export function horizontalPosition(star: CatalogStar, time: AstronomicalTime, observer: Observer): HorizontalCoords {
-    const t = julianEphemerisDay(time);
-    return equatorialToHorizontal(apparentPosition(star, t), apparentSiderealTime(time), observer);
-}
-
-/** `horizontalPosition` with the approximate precession and sidereal time. */
-export function horizontalPositionApprox(
+/** A catalog star's azimuth and altitude at the time and place, in degrees, azimuth 0 to 360, altitude -90 to 90: its
+ *  `apparentPosition` moved on by the nutation to the true equinox, which the apparent sidereal time counts from.
+ *  Aberration, up to 20.5", is left out. The true altitude, without refraction. */
+export function horizontalPosition(
     star: CatalogStar,
-    time: AstronomicalTime,
+    time: AstronomicalTime | Date,
     observer: Observer,
 ): HorizontalCoords {
-    const t = julianEphemerisDay(time);
-    return equatorialToHorizontal(apparentPositionApprox(star, t), apparentSiderealTimeApprox(time), observer);
+    const jde = julianEphemerisDay(time);
+    const ofDate = applyMatrix3(trueOfDateMatrix(jde), equatorialToVector(properMotion(star, jde)));
+    return equatorialToHorizontal(vectorToEquatorial(ofDate), apparentSiderealTime(time), observer);
+}
+
+/** `horizontalPosition` with the approximate precession, nutation and sidereal time. */
+export function horizontalPositionApprox(
+    star: CatalogStar,
+    time: AstronomicalTime | Date,
+    observer: Observer,
+): HorizontalCoords {
+    const jde = julianEphemerisDay(time);
+    const ofDate = applyMatrix3(trueOfDateMatrixApprox(jde), equatorialToVector(properMotion(star, jde)));
+    return equatorialToHorizontal(vectorToEquatorial(ofDate), apparentSiderealTimeApprox(time), observer);
 }
 
 /**
- * The rotation from equatorial coordinates of the date into the observer's ENU frame (x east, y north, z up), from the
- * Greenwich sidereal time in degrees and the place: the matrix form of `equatorialToHorizontal`, for turning a whole
- * catalog at once. The celestial pole lands in the north at the latitude's altitude.
+ * The one rotation that turns a J2000 catalog into tonight's sky: the precession to the date, the nutation to the true
+ * equator and equinox, then the turn of Earth by the apparent sidereal time, into the observer's ENU frame. A star's
+ * J2000 vector (`equatorialToVector`) times it is the direction to look in, as `horizontalToDirection` gives it for a
+ * single star. Proper motion is the star's own and stays per star; aberration, up to 20.5", is left out.
  */
-export function equatorialToHorizontalMatrix(siderealTime: number, { latitude, longitude }: Observer): Matrix3 {
-    const theta = (siderealTime + longitude) * DEG_TO_RAD;
-    const phi = latitude * DEG_TO_RAD;
-    const [sinTheta, cosTheta, sinPhi, cosPhi] = [Math.sin(theta), Math.cos(theta), Math.sin(phi), Math.cos(phi)];
-    // Rows east, north, up; stored column major.
-    return new Float32Array([
-        -sinTheta,
-        -sinPhi * cosTheta,
-        cosPhi * cosTheta,
-        cosTheta,
-        -sinPhi * sinTheta,
-        cosPhi * sinTheta,
-        0,
-        cosPhi,
-        sinPhi,
-    ]);
+export function horizontalMatrix(time: AstronomicalTime | Date, observer: Observer): Matrix3 {
+    const jde = julianEphemerisDay(time);
+    return multiplyMatrix3(equatorialToHorizontalMatrix(apparentSiderealTime(time), observer), trueOfDateMatrix(jde));
 }
 
-/**
- * The one rotation that turns a J2000 catalog into tonight's sky: the precession to the date, then the turn of Earth
- * by the apparent sidereal time, into the observer's ENU frame. A star's J2000 vector (`equatorialToVector`) times
- * it is the direction to look in, as `horizontalToDirection` gives it for a single star. Proper motion is the star's own
- * and stays per star.
- */
-export function horizontalMatrix(time: AstronomicalTime, observer: Observer): Matrix3 {
-    const t = julianEphemerisDay(time);
-    return multiplyMatrix3(equatorialToHorizontalMatrix(apparentSiderealTime(time), observer), precessionMatrix(t));
-}
-
-/** `horizontalMatrix` with the approximate precession and sidereal time. */
-export function horizontalMatrixApprox(time: AstronomicalTime, observer: Observer): Matrix3 {
-    const t = julianEphemerisDay(time);
-    return multiplyMatrix3(
-        equatorialToHorizontalMatrix(apparentSiderealTimeApprox(time), observer),
-        precessionMatrixApprox(t),
-    );
+/** `horizontalMatrix` with the approximate precession, nutation and sidereal time. */
+export function horizontalMatrixApprox(time: AstronomicalTime | Date, observer: Observer): Matrix3 {
+    const jde = julianEphemerisDay(time);
+    const s = apparentSiderealTimeApprox(time);
+    return multiplyMatrix3(equatorialToHorizontalMatrix(s, observer), trueOfDateMatrixApprox(jde));
 }

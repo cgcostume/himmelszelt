@@ -1,4 +1,4 @@
-import { eclipse, fromDate, fromJulianDay, julianDayUT, julianEphemerisDay, toDate } from "@himmelszelt/sternzeit";
+import { eclipse, fromDate, fromJulianDay, julianDay, julianEphemerisDay, toDate } from "@himmelszelt/sternzeit";
 import { find } from "../dom";
 import { display, onDisplay, onTables, tables } from "../dunstkreis/atmosphere";
 import { figureInfo } from "../figure-info";
@@ -40,7 +40,7 @@ export function eclipsePhotosFigure(root: HTMLElement) {
     const requestRender = onDemand(render, root);
     const tiles = createTiles(canvas, requestRender, false);
     if (!tiles) noGpu(canvas);
-    const moments = ECLIPSE_PHOTOS.map((p) => julianDayUT(fromDate(new Date(p.date))));
+    const moments = ECLIPSE_PHOTOS.map((p) => julianDay(fromDate(new Date(p.date))));
     const strip = find<HTMLElement>("[data-field=strip]", root);
     const stripCanvas = find<HTMLCanvasElement>("canvas", strip);
     const stripTiles = createTiles(stripCanvas, requestRender, false);

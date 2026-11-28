@@ -128,7 +128,7 @@ In code, a moment is a JavaScript `Date` or the same moment spelled out, and eac
 
 ```ts
 import {
-    fromDate, fromJulianDay, julianDayUT, julianEphemerisDay, siderealTime,
+    fromDate, fromJulianDay, julianDay, julianEphemerisDay, siderealTime,
     toDate,
 } from "@himmelszelt/sternzeit";
 
@@ -141,7 +141,7 @@ const same = {
     hour: 20, minute: 0, second: 0, utcOffsetSeconds: 7200,
 };
 
-const jd = julianDayUT(same); // 2461305.25, the offset applied
+const jd = julianDay(same); // 2461305.25, the offset applied
 const jde = julianEphemerisDay(time); // ΔT added, for the orbits
 const theta = siderealTime(time); // Greenwich mean sidereal, in deg
 const date = toDate(fromJulianDay(jd)); // and back to a Date
@@ -283,13 +283,13 @@ finds all of them, the start and end of the <Term of="Golden hour">golden</Term>
 
 ```ts
 import {
-    fromDate, fromJulianDay, julianDayUT, sun, toDate,
+    fromDate, fromJulianDay, julianDay, sun, toDate,
 } from "@himmelszelt/sternzeit";
 
 // Midnight by the Sun at your longitude, not at Greenwich's, so the
 // day holds sunrise before sunset wherever you are.
 const offset = longitude / 360;
-const today = julianDayUT(fromDate(new Date())) + offset;
+const today = julianDay(fromDate(new Date())) + offset;
 const midnight = Math.floor(today - 0.5) + 0.5 - offset;
 const at = (minute: number) => fromJulianDay(midnight + minute / 1440);
 // One altitude a minute, computed once for every threshold below.
@@ -445,7 +445,7 @@ the same way (<Fig id="eclipse-views" />):
 
 ```ts
 import {
-    eclipse, fromDate, fromJulianDay, julianDayUT, julianEphemerisDay, moon,
+    eclipse, fromDate, fromJulianDay, julianDay, julianEphemerisDay, moon,
     toDate,
 } from "@himmelszelt/sternzeit";
 
@@ -496,7 +496,7 @@ function nextTotalLunarEclipse(from: number): Date | null {
 
 // Up to twenty years ahead; from late 2026 that is totality on
 // 2028-12-31, from 16:18 UTC.
-const next = nextTotalLunarEclipse(julianDayUT(fromDate(new Date())));
+const next = nextTotalLunarEclipse(julianDay(fromDate(new Date())));
 ```
 
 ## A month of Moons

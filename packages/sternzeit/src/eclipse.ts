@@ -1,10 +1,10 @@
 // Terms used here are explained in the himmelszelt site's glossary (site/src/data/glossary.json).
-import type { Observer } from "./coords.js";
+import type { HorizontalCoords, Observer } from "./coords.js";
 import * as earth from "./earth.js";
 import { angularSeparation, DEG_TO_RAD, normalizeDegrees, positionAngle } from "./math.js";
 import * as moon from "./moon.js";
 import * as sun from "./sun.js";
-import { type AstronomicalTime, type JulianDay, julianEphemerisDay } from "./time.js";
+import { type AstronomicalTime, type JulianEphemerisDay, julianEphemerisDay } from "./time.js";
 
 /**
  * The eclipse phase: a distance from the center, piecewise linear so that `[0, inner]` maps to `[0, 0.5]` and `[inner,
@@ -16,12 +16,13 @@ function phase(distance: number, inner: number, outer: number): number {
     return distance <= inner ? 0.5 * (distance / inner) : 0.5 + (0.5 * (distance - inner)) / (outer - inner);
 }
 
+/** How the Moon stands over the Sun's disc for one observer at one moment, as `eclipse.solar` returns it. */
 export interface SolarEclipseState {
-    /** Apparent center-to-center separation between Sun and Moon as seen by the observer, in degrees. */
+    /** Apparent center-to-center separation between Sun and Moon as seen by the observer, in degrees, 0 to 180. */
     separation: number;
-    /** Direction from the Sun's center to the Moon's center in the observer's local sky, in degrees, 0-360: from up
-     *  (towards the zenith) clockwise as the observer sees it, i.e. towards increasing azimuth. Which side of the Sun
-     *  the Moon covers it from. */
+    /** Direction from the Sun's center to the Moon's center in the observer's local sky, in degrees, 0 to 360: from up
+     *  (towards the zenith) counterclockwise as the observer sees it, i.e. towards decreasing azimuth, as
+     *  `moon.brightLimbAngle` counts. Which side of the Sun the Moon covers it from. */
     positionAngle: number;
     /**
      * How deep the eclipse is, not the Moon's phase (see `moon.phaseAngle` for that).
@@ -56,49 +57,56 @@ function classifySolarEclipse(
     };
 }
 
+/** The position angle from `a` to `b` in the observer's view, counterclockwise from the zenith: azimuth grows clockwise
+ *  on the sky, so it runs negated. */
+function counterclockwise(a: HorizontalCoords, b: HorizontalCoords): number {
+    return positionAngle(-a.azimuth, a.altitude, -b.azimuth, b.altitude);
+}
+
 /**
  * Whether, and how much, the Moon apparently covers the Sun as seen by the observer.
  * Purely angular (apparent positions and angular diameters); doesn't predict eclipse *paths*, only whether
  * one is visible from a given place at a given time.
  */
-export function solarEclipseState(time: AstronomicalTime, observer: Observer): SolarEclipseState {
-    const t = julianEphemerisDay(time);
+export function solarEclipseState(time: AstronomicalTime | Date, observer: Observer): SolarEclipseState {
+    const jde = julianEphemerisDay(time);
     const sh = sun.horizontalPosition(time, observer);
     const mh = moon.horizontalPosition(time, observer);
     const separation = angularSeparation(sh.azimuth, sh.altitude, mh.azimuth, mh.altitude);
-    const direction = positionAngle(sh.azimuth, sh.altitude, mh.azimuth, mh.altitude);
+    const direction = counterclockwise(sh, mh);
 
     return classifySolarEclipse(
         separation,
         direction,
-        sun.apparentAngularDiameter(t) / 2,
+        sun.apparentAngularDiameter(jde) / 2,
         moon.topocentricAngularDiameter(time, observer) / 2,
     );
 }
 
 /** Approximation of {@link solarEclipseState}, from the approximate chain. */
-export function solarEclipseStateApprox(time: AstronomicalTime, observer: Observer): SolarEclipseState {
-    const t = julianEphemerisDay(time);
+export function solarEclipseStateApprox(time: AstronomicalTime | Date, observer: Observer): SolarEclipseState {
+    const jde = julianEphemerisDay(time);
     const sh = sun.horizontalPositionApprox(time, observer);
     const mh = moon.horizontalPositionApprox(time, observer);
     const separation = angularSeparation(sh.azimuth, sh.altitude, mh.azimuth, mh.altitude);
-    const direction = positionAngle(sh.azimuth, sh.altitude, mh.azimuth, mh.altitude);
+    const direction = counterclockwise(sh, mh);
 
     return classifySolarEclipse(
         separation,
         direction,
-        sun.apparentAngularDiameterApprox(t) / 2,
+        sun.apparentAngularDiameterApprox(jde) / 2,
         moon.topocentricAngularDiameterApprox(time, observer) / 2,
     );
 }
 
+/** Where the Moon stands in Earth's shadow at one moment, seen from Earth's center, as `eclipse.lunar` returns it. */
 export interface LunarEclipseState {
-    /** The Moon's angular distance from the axis of Earth's shadow, as seen geocentrically, in degrees. */
+    /** The Moon's angular distance from the axis of Earth's shadow, as seen geocentrically, in degrees, 0 to 180. */
     separation: number;
     /** The Moon's linear distance from the axis of Earth's shadow at the Moon's own distance, in kilometers. */
     axisOffsetKm: number;
     /** Direction from the shadow axis to the Moon, in ecliptical degrees measured from ecliptic north through
-     *  increasing longitude, 0-360: which side of Earth's shadow the Moon is biased toward. */
+     *  increasing longitude, 0 to 360: which side of Earth's shadow the Moon is biased toward. */
     positionAngle: number;
     /** How deep the eclipse is, not the Moon's phase (see `moon.phaseAngle` for that).
      *  0 (Moon centered on the shadow axis, deepest possible eclipse) to 1 (Moon at the outer edge of the
@@ -159,34 +167,37 @@ function classifyLunarEclipse(
  * only): unlike solarEclipseState, whether a lunar eclipse *occurs* doesn't depend on the observer, only
  * whether it's *visible* does (the Moon needs to be above the local horizon, see moon.horizontalPosition).
  */
-export function lunarEclipseState(t: JulianDay): LunarEclipseState {
+export function lunarEclipseState(jde: JulianEphemerisDay): LunarEclipseState {
     // The shadow points away from the apparent Sun: aberration is the light time the shadow's light was underway, and
     // both longitudes are then referred to the true equinox of the date.
-    const shadowAxisLongitude = normalizeDegrees(sun.apparentLongitude(t) + 180);
-    const geometric = moon.position(t);
-    const moonPosition = { longitude: geometric.longitude + earth.longitudeNutation(t), latitude: geometric.latitude };
-    const offsetDeg = angularSeparation(moonPosition.longitude, moonPosition.latitude, shadowAxisLongitude, 0);
-    const direction = positionAngle(shadowAxisLongitude, 0, moonPosition.longitude, moonPosition.latitude);
-
-    const moonDistanceKm = moon.distance(t);
-    const { umbraKm, penumbraKm } = shadowRadii(sun.distance(t), moonDistanceKm);
-
-    return classifyLunarEclipse(offsetDeg, offsetDeg * DEG_TO_RAD * moonDistanceKm, direction, umbraKm, penumbraKm);
-}
-
-/** Approximation of {@link lunarEclipseState}, from the approximate chain. */
-export function lunarEclipseStateApprox(t: JulianDay): LunarEclipseState {
-    const shadowAxisLongitude = normalizeDegrees(sun.apparentLongitudeApprox(t) + 180);
-    const geometric = moon.positionApprox(t);
+    const shadowAxisLongitude = normalizeDegrees(sun.apparentLongitude(jde) + 180);
+    const geometric = moon.position(jde);
     const moonPosition = {
-        longitude: geometric.longitude + earth.longitudeNutationApprox(t),
+        longitude: geometric.longitude + earth.longitudeNutation(jde),
         latitude: geometric.latitude,
     };
     const offsetDeg = angularSeparation(moonPosition.longitude, moonPosition.latitude, shadowAxisLongitude, 0);
     const direction = positionAngle(shadowAxisLongitude, 0, moonPosition.longitude, moonPosition.latitude);
 
-    const moonDistanceKm = moon.distanceApprox(t);
-    const { umbraKm, penumbraKm } = shadowRadii(sun.distanceApprox(t), moonDistanceKm);
+    const moonDistanceKm = moon.distance(jde);
+    const { umbraKm, penumbraKm } = shadowRadii(sun.distance(jde), moonDistanceKm);
+
+    return classifyLunarEclipse(offsetDeg, offsetDeg * DEG_TO_RAD * moonDistanceKm, direction, umbraKm, penumbraKm);
+}
+
+/** Approximation of {@link lunarEclipseState}, from the approximate chain. */
+export function lunarEclipseStateApprox(jde: JulianEphemerisDay): LunarEclipseState {
+    const shadowAxisLongitude = normalizeDegrees(sun.apparentLongitudeApprox(jde) + 180);
+    const geometric = moon.positionApprox(jde);
+    const moonPosition = {
+        longitude: geometric.longitude + earth.longitudeNutationApprox(jde),
+        latitude: geometric.latitude,
+    };
+    const offsetDeg = angularSeparation(moonPosition.longitude, moonPosition.latitude, shadowAxisLongitude, 0);
+    const direction = positionAngle(shadowAxisLongitude, 0, moonPosition.longitude, moonPosition.latitude);
+
+    const moonDistanceKm = moon.distanceApprox(jde);
+    const { umbraKm, penumbraKm } = shadowRadii(sun.distanceApprox(jde), moonDistanceKm);
 
     return classifyLunarEclipse(offsetDeg, offsetDeg * DEG_TO_RAD * moonDistanceKm, direction, umbraKm, penumbraKm);
 }

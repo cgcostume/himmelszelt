@@ -8,7 +8,7 @@ import {
     type Rgb,
     temperatureFromColorIndex,
 } from "@himmelszelt/sternenheer";
-import { fromJulianDay, julianEphemerisDay, stars } from "@himmelszelt/sternzeit";
+import { equatorialToVector, fromJulianDay, julianEphemerisDay, stars } from "@himmelszelt/sternzeit";
 import { find } from "../dom";
 import { gpu, onTables, tables } from "../dunstkreis/atmosphere";
 import { onDemand } from "../frame";
@@ -164,7 +164,7 @@ export function oneStarFigure(root: HTMLElement) {
         const moved = stars.properMotion(catalog, jde);
         const apparent = stars.apparentPosition(catalog, jde);
         const turn = stars.horizontalMatrix(time, state);
-        const direction = stars.applyMatrix3(turn, stars.equatorialToVector(moved)) as Vec3;
+        const direction = stars.applyMatrix3(turn, equatorialToVector(moved)) as Vec3;
         return { jde, catalog, moved, apparent, direction };
     }
 
@@ -219,9 +219,9 @@ export function oneStarFigure(root: HTMLElement) {
         // 2. Its place at the moment and place.
         const { jde, catalog, moved, apparent, direction } = placeOf(star);
         const years = (jde - 2451545) / 365.25;
-        const j2000 = stars.equatorialToVector(catalog);
-        const ofDate = stars.equatorialToVector(apparent);
-        const movedVector = stars.equatorialToVector(moved);
+        const j2000 = equatorialToVector(catalog) as Vec3;
+        const ofDate = equatorialToVector(apparent) as Vec3;
+        const movedVector = equatorialToVector(moved) as Vec3;
         const altitude = altitudeOf(direction);
         const azimuth = azimuthOf(direction);
         set("placeVisual", skyDisc(azimuth, altitude));

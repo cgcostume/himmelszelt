@@ -23,7 +23,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { airAt, airTable, DEFAULT_ATMOSPHERE_MODEL, liftedDirection } from "@himmelszelt/dunstkreis";
-import { fromDate, julianEphemerisDay, moon, stars } from "@himmelszelt/sternzeit";
+import { equatorialToVector, fromDate, julianEphemerisDay, moon, stars } from "@himmelszelt/sternzeit";
 import sharp from "sharp";
 import { PHOTOS } from "../src/components/sternenheer/photo-options.ts";
 
@@ -242,10 +242,7 @@ function skyOf(photo, all) {
     const air = airTable(DEFAULT_ATMOSPHERE_MODEL, heightM);
     const shown = [];
     for (const star of all) {
-        const d = liftedDirection(
-            air,
-            stars.applyMatrix3(rotation, stars.equatorialToVector(stars.properMotion(star, jde))),
-        );
+        const d = liftedDirection(air, stars.applyMatrix3(rotation, equatorialToVector(stars.properMotion(star, jde))));
         const altitude = Math.asin(d[2]) / DEG;
         if (altitude < 0.5) continue;
         const [r, g, b] = airAt(air, altitude)?.transmittance ?? [0, 0, 0];
@@ -656,7 +653,7 @@ if (!args.measure) {
         const near = args.near
             ? stars.applyMatrix3(
                   stars.horizontalMatrix(sky.time, photo.place),
-                  stars.equatorialToVector({ rightAscension: ra, declination: dec }),
+                  equatorialToVector({ rightAscension: ra, declination: dec }),
               )
             : null;
         const fit = solveCamera(found, sky.shown, [w, h], focal, cropped, photo.camera.axis, near);

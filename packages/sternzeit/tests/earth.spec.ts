@@ -3,6 +3,9 @@ import * as approx from "../src/approx.js";
 import { observerGeocentric } from "../src/coords.js";
 import * as precise from "../src/index.js";
 
+// 2050 January 1, 12:00 TT.
+const J2050 = 2469807.5;
+
 test("earth.meanObliquity matches the standard J2000.0 value (23°26'21.448\")", () => {
     expect(precise.earth.meanObliquity(precise.J2000)).toBeCloseTo(23 + 26 / 60 + 21.448 / 3600, 9);
 });
@@ -15,7 +18,7 @@ test("earth nutation matches Meeus' worked example 22.a", () => {
 });
 
 test('approx nutation stays within Meeus\' stated 0.5" and 0.1" over a century', () => {
-    for (let t = precise.J2000; t < precise.J2050 + 18262; t += 17.3) {
+    for (let t = precise.J2000; t < J2050 + 18262; t += 17.3) {
         expect(Math.abs(approx.earth.longitudeNutation(t) - precise.earth.longitudeNutation(t)) * 3600).toBeLessThan(
             0.5,
         );
@@ -69,7 +72,7 @@ test("earth.airPressureRatio thins the air, and refraction with it, as the obser
     expect(precise.earth.airPressureRatio(1000)).toBeCloseTo(0.888, 3);
     expect(precise.earth.airPressureRatio(10000)).toBeCloseTo(0.3056, 4);
     // At the top of the atmosphere there is effectively nothing left to bend the light.
-    expect(precise.earth.airPressureRatio(precise.earth.ATMOSPHERE_THICKNESS_NON_UNIFORM_KM * 1000)).toBeLessThan(1e-4);
+    expect(precise.earth.airPressureRatio(85_000)).toBeLessThan(1e-4);
 
     // Horizon refraction at 1000 m: ~26', down from ~29' at sea level.
     expect(precise.earth.atmosphericRefraction(0, { heightM: 1000 }) * 60).toBeCloseTo(25.74, 2);
@@ -121,34 +124,6 @@ test("both refraction fits take the same conditions scaling", () => {
         precise.earth.atmosphericRefractionFromApparent(10, conditions) /
             precise.earth.atmosphericRefractionFromApparent(10),
     ).toBeCloseTo(factor, 12);
-});
-
-test("earth.viewDistanceWithinAtmosphere: the shell thickness straight up, sqrt(2Rt + t²) at the horizon", () => {
-    const { MEAN_RADIUS_KM: R, ATMOSPHERE_THICKNESS_KM: t } = precise.earth;
-    for (const ns of [precise, approx]) {
-        expect(ns.earth.viewDistanceWithinAtmosphere(1)).toBeCloseTo(t, 6);
-        expect(ns.earth.viewDistanceWithinAtmosphere(0)).toBeCloseTo(Math.sqrt(2 * R * t + t * t), 6);
-    }
-});
-
-test("earth.viewDistanceWithinAtmosphere ends at the ground: 0 from sea level, some air from a mountain", () => {
-    const at = (degrees: number) => Math.sin((degrees * Math.PI) / 180);
-    for (const ns of [precise, approx]) {
-        expect(ns.earth.viewDistanceWithinAtmosphere(at(-0.5))).toBe(0);
-        // From 1000 m the horizon dips ~1°: a ray at -0.5° still clears the ground and leaves the shell further
-        // out than a sea-level horizon ray, one at -2° meets the ground ~30 km away.
-        const clearing = ns.earth.viewDistanceWithinAtmosphere(at(-0.5), { heightM: 1000 });
-        expect(clearing).toBeGreaterThan(ns.earth.viewDistanceWithinAtmosphere(0));
-        const grounded = ns.earth.viewDistanceWithinAtmosphere(at(-2), { heightM: 1000 });
-        expect(grounded).toBeGreaterThan(20);
-        expect(grounded).toBeLessThan(40);
-    }
-});
-
-test("earth.viewDistanceWithinAtmosphere with refraction lifts a horizon ray, shortening its path", () => {
-    expect(precise.earth.viewDistanceWithinAtmosphere(0, { refractionCorrected: true })).toBeLessThan(
-        precise.earth.viewDistanceWithinAtmosphere(0),
-    );
 });
 
 test("earth.horizonDip is zero at sea level and about a degree from a 1000 m mountain", () => {

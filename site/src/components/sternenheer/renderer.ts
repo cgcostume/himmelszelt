@@ -54,7 +54,15 @@ import {
     MILKY_WAY_MAPS,
     starAt,
 } from "@himmelszelt/sternenheer";
-import { apparentSiderealTime, fromJulianDay, julianEphemerisDay, moon, stars, sun } from "@himmelszelt/sternzeit";
+import {
+    apparentSiderealTime,
+    equatorialToVector,
+    fromJulianDay,
+    julianEphemerisDay,
+    moon,
+    stars,
+    sun,
+} from "@himmelszelt/sternzeit";
 import { quality } from "../dunstkreis/atmosphere";
 import { createGridPass } from "./grid";
 
@@ -739,7 +747,7 @@ export function starsAbove(catalog: StarCatalog, sky: SkyAt, air: AirTable | nul
     let siriusAltitude = -90;
     for (let i = 0; i < catalog.count; i++) {
         const star = starAt(catalog, i);
-        const v = stars.applyMatrix3(sky.skyRotation, stars.equatorialToVector(star));
+        const v = stars.applyMatrix3(sky.skyRotation, equatorialToVector(star));
         const direction = air ? liftedDirection(air, v) : v;
         const altitude = Math.asin(Math.min(Math.max(direction[2], -1), 1)) / DEG;
         if (altitude > (air ? air.horizon : 0)) above++;

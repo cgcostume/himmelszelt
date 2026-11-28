@@ -1,24 +1,27 @@
 // Terms used here are explained in the himmelszelt site's glossary (site/src/data/glossary.json).
 import { DEG_TO_RAD, normalizeDegrees, RAD_TO_DEG } from "./math.js";
 
+/** A place on the celestial sphere against Earth's equator and the vernal equinox (Meeus ch. 13). */
 export interface EquatorialCoords {
-    /** Right ascension (α), in degrees: angle east of the vernal equinox along the celestial equator. */
+    /** Right ascension (α), in degrees, 0 to 360: angle east of the vernal equinox along the celestial equator. */
     rightAscension: number;
-    /** Declination (δ), in degrees. Positive north of the celestial equator. */
+    /** Declination (δ), in degrees, -90 to 90. Positive north of the celestial equator. */
     declination: number;
 }
 
+/** A place on the celestial sphere against the ecliptic, the plane of Earth's orbit (Meeus ch. 13). */
 export interface EclipticalCoords {
-    /** Ecliptical longitude (l), in degrees, measured from the vernal equinox along the ecliptic. */
+    /** Ecliptical longitude (λ), in degrees, 0 to 360, measured from the vernal equinox along the ecliptic. */
     longitude: number;
-    /** Ecliptical latitude (β), in degrees. Positive north of the ecliptic. */
+    /** Ecliptical latitude (β), in degrees, -90 to 90. Positive north of the ecliptic. */
     latitude: number;
 }
 
+/** A place in the observer's sky against the horizon (Meeus ch. 13, but with a compass azimuth). */
 export interface HorizontalCoords {
-    /** Azimuth (A), in degrees, compass convention: measured clockwise from north through east, 0-360. */
+    /** Azimuth (A), in degrees, compass convention: measured clockwise from north through east, 0 to 360. */
     azimuth: number;
-    /** Altitude (h), in degrees. Positive above, negative below the horizon. */
+    /** Altitude (h), in degrees, -90 to 90. Positive above, negative below the horizon. */
     altitude: number;
 }
 
@@ -126,11 +129,17 @@ export function equatorialToTopocentric(
     };
 }
 
+/** A vector in three dimensions, its frame stated where it is used. */
+export type Vector3 = readonly [x: number, y: number, z: number];
+
 /**
  * A unit direction in the observer's local ENU frame: x east, y north, z up. Right-handed, the geodetic standard,
  * so it drops into right-handed renderer math as is; a y-up engine (three.js, glTF) takes it as `(x, z, -y)`.
  */
-export type Direction = readonly [x: number, y: number, z: number];
+export type Direction = Vector3;
+
+/** A 3 by 3 rotation, column major, as a GPU takes it: `m[column * 3 + row]`. */
+export type Matrix3 = Float32Array;
 
 /** Horizontal coordinates as a unit ENU direction vector, the form a renderer's lighting and view rays are in. */
 export function horizontalToDirection({ azimuth, altitude }: HorizontalCoords): Direction {
@@ -138,4 +147,44 @@ export function horizontalToDirection({ azimuth, altitude }: HorizontalCoords): 
     const z = azimuth * DEG_TO_RAD;
 
     return [Math.cos(a) * Math.sin(z), Math.cos(a) * Math.cos(z), Math.sin(a)];
+}
+
+/** Equatorial coordinates in degrees as a unit vector: x towards the equinox, y towards 90° of right ascension, z
+ *  towards the north celestial pole. */
+export function equatorialToVector({ rightAscension, declination }: EquatorialCoords): Vector3 {
+    const a = rightAscension * DEG_TO_RAD;
+    const d = declination * DEG_TO_RAD;
+    return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)];
+}
+
+/** The equatorial coordinates, in degrees, of a unit vector as `equatorialToVector` lays it out: right ascension 0 to
+ *  360, declination -90 to 90, and right ascension 0 at the poles. */
+export function vectorToEquatorial([x, y, z]: Vector3): EquatorialCoords {
+    return {
+        rightAscension: normalizeDegrees(Math.atan2(y, x) * RAD_TO_DEG),
+        declination: Math.asin(Math.max(-1, Math.min(1, z))) * RAD_TO_DEG,
+    };
+}
+
+/**
+ * The rotation from equatorial coordinates of the date into the observer's ENU frame (x east, y north, z up), from the
+ * Greenwich sidereal time in degrees and the place: the matrix form of `equatorialToHorizontal`, for turning a whole
+ * catalog at once. The celestial pole lands in the north at the latitude's altitude.
+ */
+export function equatorialToHorizontalMatrix(siderealTime: number, { latitude, longitude }: Observer): Matrix3 {
+    const theta = (siderealTime + longitude) * DEG_TO_RAD;
+    const phi = latitude * DEG_TO_RAD;
+    const [sinTheta, cosTheta, sinPhi, cosPhi] = [Math.sin(theta), Math.cos(theta), Math.sin(phi), Math.cos(phi)];
+    // Rows east, north, up; stored column major.
+    return new Float32Array([
+        -sinTheta,
+        -sinPhi * cosTheta,
+        cosPhi * cosTheta,
+        cosTheta,
+        -sinPhi * sinTheta,
+        cosPhi * sinTheta,
+        0,
+        cosPhi,
+        sinPhi,
+    ]);
 }

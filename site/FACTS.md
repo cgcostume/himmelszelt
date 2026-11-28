@@ -14,7 +14,7 @@ confirmed yet.
 
 | Claim | Where | Against | Result | Status | Checked |
 |---|---|---|---|---|---|
-| `julianDayUT(same)` is 2461305.25 | Counting time, code | lib | 2461305.25 | ok | 2026-10-11 |
+| `julianDay(same)` is 2461305.25 | Counting time, code | lib | 2461305.25 | ok | 2026-10-11 |
 | Julian Day today about 2.46 million | Counting time | lib | 2461325 | ok | 2026-10-11 |
 | ΔT about a minute today, hours in antiquity | Counting time | lib | 69.1 s; 2.9 h at year 0 | ok | 2026-10-11 |
 | Sidereal time gains almost a degree a day | Counting time | lib | 0.9856° | ok | 2026-10-11 |

@@ -2,6 +2,9 @@ import { expect, test } from "@playwright/test";
 import * as approx from "../src/approx.js";
 import * as precise from "../src/index.js";
 
+// 2050 January 1, 12:00 TT.
+const J2050 = 2469807.5;
+
 // Meeus, "Astronomical Algorithms", example 25.a (1992-10-13.0 TD, JDE 2448908.5).
 const JDE = 2448908.5;
 
@@ -74,7 +77,7 @@ test("sun.apparentAngularDiameter is in degrees", () => {
 });
 
 test("approx.sun stays within a hundredth of a degree of the precise Sun, and holds together as a chain", () => {
-    for (let t = precise.J2000; t < precise.J2050; t += 11.7) {
+    for (let t = precise.J2000; t < J2050; t += 11.7) {
         expect(Math.abs(approx.sun.equationOfCenter(t) - precise.sun.equationOfCenter(t))).toBeLessThan(0.01);
         const [p, a] = [precise.sun.apparentPosition(t), approx.sun.apparentPosition(t)];
         expect(
@@ -101,4 +104,17 @@ test("sun.apparentEclipticalPosition is the apparent longitude, on the ecliptic"
         longitude: precise.sun.apparentLongitude(JDE),
         latitude: 0,
     });
+});
+
+test("sun.trueAnomaly and sun.trueLongitude stay within 0 to 360 in both entries", () => {
+    let [low, high] = [Infinity, -Infinity];
+    for (const ns of [precise, approx]) {
+        for (let t = precise.J2000; t < J2050; t += 0.37) {
+            for (const angle of [ns.sun.trueAnomaly(t), ns.sun.trueLongitude(t)]) {
+                [low, high] = [Math.min(low, angle), Math.max(high, angle)];
+            }
+        }
+    }
+    expect(low).toBeGreaterThanOrEqual(0);
+    expect(high).toBeLessThan(360);
 });

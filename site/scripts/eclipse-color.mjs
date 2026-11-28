@@ -14,7 +14,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { fromDate, julianDayUT } from "@himmelszelt/sternzeit";
+import { fromDate, julianDay } from "@himmelszelt/sternzeit";
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
 import { CLIFTON_PARK, ECLIPSE_PHOTOS } from "../src/components/nachtgestirn/eclipse-photos.ts";
@@ -86,7 +86,7 @@ for (let i = 0; i < 60; i++) {
     if (i === 59) throw new Error("the render never settled");
 }
 // The frame each tile is drawn in and Earth's shadow, from the page's own modules, so they are the figure's.
-const moments = ECLIPSE_PHOTOS.map((p) => julianDayUT(fromDate(new Date(p.date))));
+const moments = ECLIPSE_PHOTOS.map((p) => julianDay(fromDate(new Date(p.date))));
 const geometry = await page.evaluate(
     async ({ moments, place }) => {
         const { tables } = await import("/src/components/dunstkreis/atmosphere.ts");

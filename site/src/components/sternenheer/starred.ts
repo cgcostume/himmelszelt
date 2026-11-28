@@ -7,7 +7,7 @@ import {
     loadMilkyWay,
     MILKY_WAY_LUMINANCE,
 } from "@himmelszelt/sternenheer";
-import { fromDate, julianEphemerisDay, stars } from "@himmelszelt/sternzeit";
+import { equatorialToVector, fromDate, julianEphemerisDay, stars } from "@himmelszelt/sternzeit";
 import { find } from "../dom";
 import { configureCanvas, display, gpuDevice, onDisplay, SDR, gpu as shared } from "../dunstkreis/atmosphere";
 import { onDemand } from "../frame";
@@ -91,7 +91,7 @@ export function starredFigure(root: HTMLElement) {
     const table = airTable(DEFAULT_ATMOSPHERE_MODEL, 0);
     const air = { texture: createAirTexture(device, table), horizon: table.horizon };
     const { rightAscension, declination } = STARMAP.center;
-    const deneb = stars.applyMatrix3(skyRotation, stars.equatorialToVector({ rightAscension, declination })) as Vec3;
+    const deneb = stars.applyMatrix3(skyRotation, equatorialToVector({ rightAscension, declination })) as Vec3;
     const forward = normalize(liftedDirection(table, deneb) as Vec3);
 
     // The two passes, drawn and backdrop. The drawn side's map is the 4K one, or the 8K one where the view's pixels need

@@ -2,7 +2,7 @@
 // "name.field". Rows listed here show the glossary definition as their tooltip, the same one as in the text;
 // Table.astro checks every name at build time, so a typo fails the build.
 export const GLOSSARY_TERMS = {
-    julianDayUT: "Julian Day",
+    julianDay: "Julian Day",
     julianEphemerisDay: "Delta T",
     deltaT: "Delta T",
     siderealTime: "Sidereal time",

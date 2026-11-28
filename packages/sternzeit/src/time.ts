@@ -15,28 +15,19 @@ export interface AstronomicalTime {
     utcOffsetSeconds: number;
 }
 
+/** A Julian Day in UT, days since 4713 BC January 1, 12:00, as the time conversions take and return it, per Meeus
+ *  ch. 7. */
 export type JulianDay = number;
+/** A Julian Ephemeris Day (JDE): a Julian Day in TT, the uniform time every function of a bare day number takes. */
+export type JulianEphemerisDay = number;
 /** Julian centuries since a reference epoch (commonly `T`), not a {@link JulianDay}. */
 export type JulianCenturies = number;
 
-/** The J2000.0 epoch, 2000 January 1, 12:00 TT, as a Julian Day. */
-export const J2000: JulianDay = 2451545.0;
-/** 2050 January 1, 12:00 TT, as a Julian Day. */
-export const J2050: JulianDay = 2469807.5;
-/** The B1900.0 epoch, 1900 January 0.8135 TT, as a Julian Day. */
-export const B1900: JulianDay = 2415020.3135;
-/** The B1950.0 epoch, 1950 January 0.9235 TT, as a Julian Day. */
-export const B1950: JulianDay = 2433282.4235;
+/** The J2000.0 epoch, 2000 January 1, 12:00 TT, as a Julian Ephemeris Day. */
+export const J2000: JulianEphemerisDay = 2451545.0;
 
-/** The epoch Julian centuries are counted from: J2000.0. */
-export const STANDARD_EQUINOX: JulianDay = J2000;
-
-/**
- * Julian Day for a given calendar date/time, as given, without applying `utcOffsetSeconds` (see {@link julianDayUT}),
- * per Meeus ch. 7. Dates from 1582-10-15 on are Gregorian, earlier ones Julian, as in Meeus; the ten days the reform
- * skipped, 1582 October 5 to 14, never happened and give NaN. Valid for years from -4712 on.
- */
-export function julianDay(time: AstronomicalTime): JulianDay {
+/** The Julian Day of the calendar fields as they stand, `utcOffsetSeconds` not applied, per Meeus ch. 7. */
+export function calendarJulianDay(time: AstronomicalTime): JulianDay {
     let { year, month } = time;
     const { day, hour, minute, second } = time;
 
@@ -60,9 +51,14 @@ export function julianDay(time: AstronomicalTime): JulianDay {
     return toInt(365.25 * (year + 4716)) + toInt(30.600001 * (month + 1)) + day + h + b - 1524.5;
 }
 
-/** Julian Day of `time` converted to UT first. */
-export function julianDayUT(time: AstronomicalTime): JulianDay {
-    return julianDay(time.utcOffsetSeconds === 0 ? time : toUT(time));
+/**
+ * The Julian Day (UT) of a date and time, its `utcOffsetSeconds` applied, per Meeus ch. 7. Dates from 1582-10-15 on
+ * are Gregorian, earlier ones Julian, as in Meeus; the ten days the reform skipped, 1582 October 5 to 14, never
+ * happened and give NaN. Valid for years from -4712 on. A JavaScript `Date` gives the Julian Day of its instant.
+ */
+export function julianDay(time: AstronomicalTime | Date): JulianDay {
+    if (time instanceof Date) return julianDayFromDate(time);
+    return calendarJulianDay(time) - time.utcOffsetSeconds / 86_400;
 }
 
 /**
@@ -115,24 +111,25 @@ function polynomialDeltaT(y: number): number {
 
 /**
  * Julian Ephemeris Day (JDE): the Julian Day in UT moved on by {@link deltaT}, the uniform time the orbits are computed
- * in. Takes a date and time, or a Julian Day in UT. Sidereal time keeps to UT, as it follows Earth's actual rotation.
+ * in. Takes a date and time, a JavaScript `Date`, or a Julian Day in UT. Sidereal time keeps to UT, as it follows
+ * Earth's actual rotation.
  */
-export function julianEphemerisDay(time: AstronomicalTime | JulianDay): JulianDay {
-    const jd = typeof time === "number" ? time : julianDayUT(time);
+export function julianEphemerisDay(time: AstronomicalTime | Date | JulianDay): JulianEphemerisDay {
+    const jd = typeof time === "number" ? time : julianDay(time);
     return jd + deltaT(jd) / 86_400;
 }
 
 /** Julian Day at 0h UT of the UT date `time` falls on, Meeus' JD0 (ch. 12): always ending in .5. */
 export function julianDay0UT(time: AstronomicalTime): JulianDay {
-    return Math.floor(julianDayUT(time) - 0.5) + 0.5;
+    return Math.floor(julianDay(time) - 0.5) + 0.5;
 }
 
 /** Modified Julian Day (JD - 2400000.5) of `time` converted to UT first. */
 export function modifiedJulianDay(time: AstronomicalTime): JulianDay {
-    return julianDayUT(time) - 2_400_000.5;
+    return julianDay(time) - 2_400_000.5;
 }
 
-/** Inverse of {@link julianDayUT}: the instant `jd` (UT) as a calendar date/time in the zone `utcOffsetSeconds`, to the
+/** Inverse of {@link julianDay}: the instant `jd` (UT) as a calendar date/time in the zone `utcOffsetSeconds`, to the
  *  millisecond. */
 export function fromJulianDay(jd: JulianDay, utcOffsetSeconds = 0): AstronomicalTime {
     const shifted = jd + 0.5 + utcOffsetSeconds / 86_400;
@@ -198,21 +195,16 @@ export function dateFromJulianDay(jd: JulianDay): Date {
 
 /** Inverse of {@link fromDate}: the same instant as a JavaScript `Date`, its fields read as Meeus reads them. */
 export function toDate(time: AstronomicalTime): Date {
-    return dateFromJulianDay(julianDayUT(time));
+    return dateFromJulianDay(julianDay(time));
 }
 
 /** `time` converted to UT (utcOffsetSeconds = 0). */
 export function toUT(time: AstronomicalTime): AstronomicalTime {
     if (time.utcOffsetSeconds === 0) return time;
-    return fromJulianDay(julianDay(time) - time.utcOffsetSeconds / 86_400, 0);
+    return fromJulianDay(julianDay(time), 0);
 }
 
-/** Days since the standard equinox (J2000.0). */
-export function julianDaysSinceStandardEquinox(jd: JulianDay): number {
-    return jd - STANDARD_EQUINOX;
-}
-
-/** Julian centuries since the standard equinox (J2000.0). Commonly denoted `T`. */
-export function julianCenturiesSinceStandardEquinox(jd: JulianDay): JulianCenturies {
-    return julianDaysSinceStandardEquinox(jd) / 36_525;
+/** Julian centuries since J2000.0, Meeus' `T` (12.1). */
+export function julianCenturies(jd: JulianDay | JulianEphemerisDay): JulianCenturies {
+    return (jd - J2000) / 36_525;
 }

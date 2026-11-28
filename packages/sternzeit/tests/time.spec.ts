@@ -10,7 +10,6 @@ import {
     julianDay,
     julianDay0UT,
     julianDayFromDate,
-    julianDayUT,
     julianEphemerisDay,
     modifiedJulianDay,
     toDate,
@@ -41,7 +40,7 @@ test("fromJulianDay is the inverse of julianDay", () => {
 
 test("fromDate keeps the instant, whatever the runtime's time zone", () => {
     const date = new Date("2026-09-21T20:00:00+02:00");
-    expect(julianDayUT(fromDate(date))).toBeCloseTo(2461305.25, 8);
+    expect(julianDay(fromDate(date))).toBeCloseTo(2461305.25, 8);
     expect(toDate(fromDate(date)).getTime()).toBe(date.getTime());
 });
 
@@ -72,8 +71,8 @@ test("deltaT continues from the last observation and blends into the NASA extrap
 
 test("julianEphemerisDay runs ahead of UT by deltaT", () => {
     const time = { year: 2026, month: 8, day: 12, hour: 18, minute: 0, second: 0, utcOffsetSeconds: 0 };
-    const seconds = (julianEphemerisDay(time) - julianDayUT(time)) * 86400;
-    expect(seconds).toBeCloseTo(deltaT(julianDayUT(time)), 3);
+    const seconds = (julianEphemerisDay(time) - julianDay(time)) * 86400;
+    expect(seconds).toBeCloseTo(deltaT(julianDay(time)), 3);
 });
 
 // Meeus, "Astronomical Algorithms", example 7.b: before the reform, the Julian calendar.
@@ -87,12 +86,12 @@ test("julianDay counts dates before 1582 in the Julian calendar", () => {
 test("fromJulianDay shifts the clock into the requested time zone", () => {
     const time = fromJulianDay(J2000, 7200);
     expect(time).toEqual({ year: 2000, month: 1, day: 1, hour: 14, minute: 0, second: 0, utcOffsetSeconds: 7200 });
-    expect(julianDayUT(time)).toBeCloseTo(J2000, 8);
+    expect(julianDay(time)).toBeCloseTo(J2000, 8);
 });
 
 test("fromJulianDay keeps fractional seconds, to the millisecond", () => {
     const time = { ...utc(2026, 9, 21, 12, 0, 30.75), utcOffsetSeconds: 3600 };
-    expect(fromJulianDay(julianDayUT(time), 3600)).toEqual(time);
+    expect(fromJulianDay(julianDay(time), 3600)).toEqual(time);
     expect(fromJulianDay(J2000 - 0.0000001)).toEqual(utc(2000, 1, 1, 11, 59, 59.991));
 });
 
@@ -123,13 +122,13 @@ test("apparentSiderealTime matches Meeus' worked example 12.a", () => {
 
 test("julianEphemerisDay takes a Julian Day in UT as well as a date", () => {
     const time = utc(2026, 8, 12, 18);
-    expect(julianEphemerisDay(julianDayUT(time))).toBe(julianEphemerisDay(time));
+    expect(julianEphemerisDay(julianDay(time))).toBe(julianEphemerisDay(time));
 });
 
 test("julianDayFromDate and dateFromJulianDay convert an instant both ways, to the millisecond", () => {
     expect(julianDayFromDate(new Date("2000-01-01T12:00:00Z"))).toBe(J2000);
     const date = new Date("2026-09-21T20:00:00.123+02:00");
-    expect(julianDayFromDate(date)).toBeCloseTo(julianDayUT(fromDate(date)), 8);
+    expect(julianDayFromDate(date)).toBeCloseTo(julianDay(fromDate(date)), 8);
     expect(dateFromJulianDay(julianDayFromDate(date)).getTime()).toBe(date.getTime());
 });
 
@@ -142,10 +141,16 @@ test("fromDate and toDate keep the instant across the calendar reform and in loc
         "-000584-05-22T12:00:00Z",
     ]) {
         const date = new Date(iso);
-        expect(julianDayUT(fromDate(date))).toBeCloseTo(julianDayFromDate(date), 8);
+        expect(julianDay(fromDate(date))).toBeCloseTo(julianDayFromDate(date), 8);
         expect(toDate(fromDate(date)).getTime()).toBe(date.getTime());
     }
     // 1582 October 4 (Julian), the last day before the reform, was October 14 in the proleptic Gregorian calendar.
     const lastJulian = toDate({ year: 1582, month: 10, day: 4, hour: 12, minute: 0, second: 0, utcOffsetSeconds: 0 });
     expect(lastJulian.toISOString()).toBe("1582-10-14T12:00:00.000Z");
+});
+
+test("julianDay applies the time zone offset", () => {
+    const berlin = { ...utc(2026, 9, 21, 20), utcOffsetSeconds: 7200 };
+    expect(julianDay(berlin)).toBeCloseTo(2461305.25, 8);
+    expect(julianDay(berlin)).toBe(julianDay(toUT(berlin)));
 });

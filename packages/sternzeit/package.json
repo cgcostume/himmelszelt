@@ -17,8 +17,7 @@
         "sidereal-time",
         "julian-day",
         "sun-position",
-        "moon-position",
-        "webgpu"
+        "moon-position"
     ],
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",

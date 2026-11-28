@@ -41,7 +41,8 @@ const SUN_DIST = 340;
 const ORBIT_MARGIN = 32;
 
 const KM_TO_SCENE = EARTH_R / precise.earth.MEAN_RADIUS_KM;
-const ATMOSPHERE_SHELL_DIAMETER = 2 * (EARTH_R + precise.earth.ATMOSPHERE_THICKNESS_KM * KM_TO_SCENE);
+// The air drawn as a shell of uniform density, as thick as the Rayleigh scale height, 7.994 km (Nishita et al. 1993).
+const ATMOSPHERE_SHELL_DIAMETER = 2 * (EARTH_R + 7.994 * KM_TO_SCENE);
 const PAGE_ACCENT = themeColor("--accent");
 // Every stroke that was plain black on the old light page: the site's text color, so the scene follows the theme.
 const INK = themeColor("--text");

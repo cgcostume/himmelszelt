@@ -1,5 +1,5 @@
 import { type AirTable, liftedDirection } from "@himmelszelt/dunstkreis";
-import { fromDate, julianDayUT, stars } from "@himmelszelt/sternzeit";
+import { equatorialToVector, fromDate, julianDay, stars } from "@himmelszelt/sternzeit";
 import { find } from "../dom";
 import {
     configureCanvas,
@@ -194,10 +194,7 @@ export function photosFigure(root: HTMLElement) {
             svg += `<text x="${f(x + r + 4)}" y="${f(y + 4)}" class="starphoto-name">${name}</text>`;
         };
         for (const [name, rightAscension, declination] of NAMES) {
-            const direction = stars.applyMatrix3(
-                sky.skyRotation,
-                stars.equatorialToVector({ rightAscension, declination }),
-            );
+            const direction = stars.applyMatrix3(sky.skyRotation, equatorialToVector({ rightAscension, declination }));
             const point = at(direction as [number, number, number]);
             if (!point || shown >= 9) continue;
             label(name, point, 9);
@@ -232,7 +229,7 @@ export function photosFigure(root: HTMLElement) {
         // At the photograph's own pixels, whatever the screen's: a star's image is as wide in both.
         if (canvas.width !== p.width || canvas.height !== p.height)
             Object.assign(canvas, { width: p.width, height: p.height });
-        const sky = skyAt(julianDayUT(fromDate(new Date(p.date))), p.place, table.luts.model);
+        const sky = skyAt(julianDay(fromDate(new Date(p.date))), p.place, table.luts.model);
         const camera = cameraOf(p);
         const ev100 = drawnAt(p);
         const result = renderer.draw(gpu.context.getCurrentTexture(), {
@@ -300,7 +297,7 @@ export function photosFigure(root: HTMLElement) {
             const { label, matches: _, differs: __, ...p } = photo();
             return {
                 utc: new Date(p.date).toISOString(),
-                julianDay: julianDayUT(fromDate(new Date(p.date))),
+                julianDay: julianDay(fromDate(new Date(p.date))),
                 latitude: p.place.latitude,
                 longitude: p.place.longitude,
                 heightM: p.place.heightM,
