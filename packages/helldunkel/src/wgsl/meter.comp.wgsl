@@ -1,8 +1,8 @@
-// A light meter: every texel of the source counted into a histogram of luminance, or with `HD_METER_CHANNELS` 5 of red,
-// green, blue, luminance and the brightest channel, by the share of the source it covers, for `meter.ts` to read. Counts
-// are integers, the only atomics there are.
-// Requires `exposure.wgsl`. Goes with `meterSource(kind)`: the source's declaration and the entry point, by what the source is. A pass, so it declares
-// its bindings.
+// A light meter: the texels of the source counted into a histogram of luminance, or with `HD_METER_CHANNELS` 5 of red,
+// green, blue, luminance and the brightest channel, by the share of the source each covers, for `meter.ts` to read.
+// Counts are integers, the only atomics there are. Luminance alone is counted per workgroup first, in its own memory,
+// and merged once. A pass, so it declares its bindings. Requires `exposure.wgsl` and `meterresult.wgsl`, and goes with
+// `meterSource(kind)`: the source's declaration and the entry point, by what the source is.
 
 const HD_METER_BINS: u32 = 2048u;
 const HD_METER_BINS_PER_STOP: f32 = 32.0;
@@ -16,7 +16,7 @@ struct HdMeterParams {
     inner: f32,
     outer: f32,
     // What a share of 1 counts for, so that even all of the source in one bin stays within 32 bits.
-    scale: f32,
+    weight: f32,
     // The shares of the darkest and of the brightest to leave out, or `low` below 0 for a floor of `rangeStops` instead.
     low: f32,
     high: f32,
@@ -25,21 +25,22 @@ struct HdMeterParams {
     seconds: f32,
     toBrighter: f32,
     toDarker: f32,
+    // What the source holds cd/m² multiplied by, written here by the CPU or copied from a buffer on the GPU.
+    exposure: f32,
     // One texel counted in so many along either axis, and 1 to lower a dim scene's EV100 by `hdLowLightCompensation`.
     stride: f32,
     lowLight: f32,
-}
-
-// The reading, no round trip needed: its luminance, its EV100 and the EV100 adapted towards it.
-struct HdMeterResult {
-    luminance: f32,
-    ev100: f32,
-    adapted: f32,
+    // Moves the texel each cell counts, frame by frame.
+    frame: u32,
+    // How many cells each invocation counts along either axis.
+    reach: u32,
 }
 
 @group(0) @binding(1) var<uniform> hdMeterParams: HdMeterParams;
 @group(0) @binding(2) var<storage, read_write> hdMeterCounts: array<atomic<u32>>;
 @group(0) @binding(4) var<storage, read_write> hdMeterResult: HdMeterResult;
+
+var<workgroup> hdMeterLocal: array<atomic<u32>, HD_METER_BINS>;
 
 fn hdMeterFinite(value: f32) -> bool {
     return (bitcast<u32>(value) & 0x7f800000u) != 0x7f800000u;
@@ -54,15 +55,17 @@ fn hdMeterBin(value: f32) -> u32 {
     return u32(clamp(bin, 0.0, f32(HD_METER_BINS - 1u)));
 }
 
-// The texel a cell of a thinned reading counts, anywhere in the cell: a fixed grid would miss the same lamp every time, or
-// fall in step with a regular image, and this way a small bright place still counts by the area it covers.
-fn hdMeterTexel(cell: vec2u) -> vec2u {
+// The texel a cell of a thinned reading counts, anywhere in the cell and elsewhere each frame: a fixed grid would miss
+// the same lamp every time, or fall in step with a regular image, and this way a small bright place still counts by
+// the area it covers, on average over the cells and over the frames.
+fn hdMeterTexel(cell: vec2u, layer: u32) -> vec2u {
     let stride = u32(hdMeterParams.stride);
     if (stride <= 1u) {
         return cell;
     }
-    var hash = (cell.x * 1597334677u) ^ (cell.y * 3812015801u);
+    var hash = (cell.x * 1597334677u) ^ (cell.y * 3812015801u) ^ ((layer + hdMeterParams.frame * 6u) * 2246822519u);
     hash = (hash ^ (hash >> 16u)) * 2654435769u;
+    hash = hash ^ (hash >> 15u);
     return cell * stride + vec2u(hash % stride, (hash >> 16u) % stride);
 }
 
@@ -75,24 +78,44 @@ fn hdMeterFocus(direction: vec3f) -> f32 {
 }
 
 fn hdMeterCount(color: vec3f, weight: f32) {
-    let channels = array<f32, 5>(
-        color.r,
-        color.g,
-        color.b,
-        dot(color, vec3f(0.2126, 0.7152, 0.0722)),
-        max(color.r, max(color.g, color.b)),
-    );
+    let luminance = dot(color, vec3f(0.2126, 0.7152, 0.0722));
     // A half float overflows to infinity, a Sun's disc in cd/m² for one: such a place tells nothing, and is left out.
-    if (!hdMeterFinite(channels[3])) {
+    if (!hdMeterFinite(luminance)) {
         return;
     }
-    let count = u32(weight * hdMeterParams.scale + 0.5);
+    let count = u32(weight * hdMeterParams.weight + 0.5);
+    if (count == 0u) {
+        return;
+    }
     if (HD_METER_CHANNELS == 1u) {
-        atomicAdd(&hdMeterCounts[hdMeterBin(channels[3])], count);
+        atomicAdd(&hdMeterLocal[hdMeterBin(luminance)], count);
         return;
     }
+    let channels = array<f32, 5>(color.r, color.g, color.b, luminance, max(color.r, max(color.g, color.b)));
     for (var channel = 0u; channel < 5u; channel = channel + 1u) {
         atomicAdd(&hdMeterCounts[channel * HD_METER_BINS + hdMeterBin(channels[channel])], count);
+    }
+}
+
+// Before and after a workgroup counts: its own histogram cleared, then added to the whole one, its empty bins skipped.
+fn hdMeterBegin(index: u32) {
+    if (HD_METER_CHANNELS == 1u) {
+        for (var bin = index; bin < HD_METER_BINS; bin = bin + 256u) {
+            atomicStore(&hdMeterLocal[bin], 0u);
+        }
+    }
+    workgroupBarrier();
+}
+
+fn hdMeterEnd(index: u32) {
+    workgroupBarrier();
+    if (HD_METER_CHANNELS == 1u) {
+        for (var bin = index; bin < HD_METER_BINS; bin = bin + 256u) {
+            let count = atomicLoad(&hdMeterLocal[bin]);
+            if (count > 0u) {
+                atomicAdd(&hdMeterCounts[bin], count);
+            }
+        }
     }
 }
 
@@ -100,48 +123,89 @@ fn hdMeterStop(bin: u32) -> f32 {
     return HD_METER_LOWEST_STOP + f32(bin) / HD_METER_BINS_PER_STOP;
 }
 
-// Dispatched once, after the counting: the same mean as `meteredLuminance` in meter.ts.
-@compute @workgroup_size(1)
-fn hdMeterResolve() {
-    let luminance = select(0u, 3u * HD_METER_BINS, HD_METER_CHANNELS == 5u);
-    var total = 0.0;
-    for (var bin = 0u; bin < HD_METER_BINS; bin = bin + 1u) {
-        total = total + f32(atomicLoad(&hdMeterCounts[luminance + bin]));
+var<workgroup> hdMeterSums: array<f32, 256>;
+var<workgroup> hdMeterPairs: array<vec2f, 256>;
+var<workgroup> hdMeterBright: atomic<u32>;
+
+// The sum over the workgroup of what each invocation holds, in `hdMeterPairs`, by halving.
+fn hdMeterReduce(index: u32, value: vec2f) -> vec2f {
+    hdMeterPairs[index] = value;
+    workgroupBarrier();
+    for (var half = 128u; half > 0u; half = half >> 1u) {
+        if (index < half) {
+            hdMeterPairs[index] = hdMeterPairs[index] + hdMeterPairs[index + half];
+        }
+        workgroupBarrier();
     }
-    var sum = 0.0;
-    var mean = 0.0;
-    var weight = 0.0;
+    let sum = hdMeterPairs[0];
+    workgroupBarrier();
+    return sum;
+}
+
+// Dispatched once, after the counting, 256 invocations of 8 bins each: the same mean as `meteredLuminance` in meter.ts.
+@compute @workgroup_size(256)
+fn hdMeterResolve(@builtin(local_invocation_index) index: u32) {
+    let luminance = select(0u, 3u * HD_METER_BINS, HD_METER_CHANNELS == 5u);
+    let first = index * 8u;
+    var counts: array<f32, 8>;
+    var own = 0.0;
+    for (var k = 0u; k < 8u; k = k + 1u) {
+        counts[k] = f32(atomicLoad(&hdMeterCounts[luminance + first + k]));
+        own = own + counts[k];
+    }
+    // The counts of all bins before this invocation's, by an inclusive scan over the workgroup.
+    hdMeterSums[index] = own;
+    if (index == 0u) {
+        atomicStore(&hdMeterBright, HD_METER_BINS - 1u);
+    }
+    workgroupBarrier();
+    for (var offset = 1u; offset < 256u; offset = offset << 1u) {
+        let earlier = select(0.0, hdMeterSums[max(index, offset) - offset], index >= offset);
+        workgroupBarrier();
+        hdMeterSums[index] = hdMeterSums[index] + earlier;
+        workgroupBarrier();
+    }
+    let total = hdMeterSums[255];
+    let before = hdMeterSums[index] - own;
+    var sums = vec2f(0.0);
     if (hdMeterParams.low >= 0.0) {
         let from_ = hdMeterParams.low * total;
         let to_ = hdMeterParams.high * total;
-        for (var bin = 0u; bin < HD_METER_BINS; bin = bin + 1u) {
-            let count = f32(atomicLoad(&hdMeterCounts[luminance + bin]));
-            let kept = max(min(sum + count, to_) - max(sum, from_), 0.0);
-            if (bin > 0u) {
-                mean = mean + kept * hdMeterStop(bin);
-                weight = weight + kept;
+        var sum = before;
+        for (var k = 0u; k < 8u; k = k + 1u) {
+            let kept = max(min(sum + counts[k], to_) - max(sum, from_), 0.0);
+            if (first + k > 0u) {
+                sums = sums + vec2f(kept * hdMeterStop(first + k), kept);
             }
-            sum = sum + count;
+            sum = sum + counts[k];
         }
     } else {
-        var bright = 0u;
-        for (var bin = 0u; bin < HD_METER_BINS && sum < 0.99 * total; bin = bin + 1u) {
-            sum = sum + f32(atomicLoad(&hdMeterCounts[luminance + bin]));
-            bright = bin;
+        // The brightest percent begins in the first bin by which 99 % of the counts are in.
+        var sum = before;
+        for (var k = 0u; k < 8u; k = k + 1u) {
+            sum = sum + counts[k];
+            if (sum >= 0.99 * total) {
+                atomicMin(&hdMeterBright, first + k);
+                break;
+            }
         }
+        let bright = workgroupUniformLoad(&hdMeterBright);
         if (bright > 0u) {
             let floor_ = hdMeterStop(bright) - hdMeterParams.rangeStops;
-            for (var bin = 0u; bin < HD_METER_BINS; bin = bin + 1u) {
-                let count = f32(atomicLoad(&hdMeterCounts[luminance + bin]));
-                mean = mean + count * max(hdMeterStop(bin), floor_);
-                weight = weight + count;
+            for (var k = 0u; k < 8u; k = k + 1u) {
+                sums = sums + vec2f(counts[k] * max(hdMeterStop(first + k), floor_), counts[k]);
             }
         }
     }
+    let mean = hdMeterReduce(index, sums);
+    if (index != 0u) {
+        return;
+    }
     // Nothing lit tells nothing: the exposure stays where it was.
-    if (weight > 0.0) {
-        hdMeterResult.luminance = exp2(mean / weight);
-        hdMeterResult.ev100 = mean / weight + 3.0 - hdMeterParams.lowLight * hdLowLightCompensation(hdMeterResult.luminance);
+    if (mean.y > 0.0) {
+        let stops = mean.x / mean.y - log2(hdMeterParams.exposure);
+        hdMeterResult.luminance = exp2(stops);
+        hdMeterResult.ev100 = stops + 3.0 - hdMeterParams.lowLight * hdLowLightCompensation(hdMeterResult.luminance);
     } else {
         hdMeterResult.luminance = 0.0;
     }

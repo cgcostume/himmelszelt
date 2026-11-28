@@ -24,23 +24,43 @@ export {
 
 // Tone curves for a display, by name and by their id in WGSL.
 export type { ToneCurve } from "./tonemap.js";
-export { TONE_CURVE_IDS } from "./tonemap.js";
+export { MIDDLE_GRAY_GAIN, TONE_CURVE_IDS } from "./tonemap.js";
 
-// A light meter for what changes rarely, and the histogram it counts.
+// The finish of a frame: pre-exposed light in, a display's pixels out.
+export type {
+    DisplayEncodeOptions,
+    DisplayFormat,
+    DisplayOptions,
+    DisplayPass,
+    DisplayPassOptions,
+} from "./display.js";
+export { createDisplayPass, displayCanvasConfiguration } from "./display.js";
+
+// One float on the GPU, as passes read and write the camera's exposure.
+export type { GpuFloat } from "./gpufloat.js";
+
+// Auto exposure on the GPU: from a reading to the camera's exposure, adapted over time.
+export type { ExposureEncodeOptions, ExposurePass, ExposurePassOptions, ExposureState } from "./autoexposure.js";
+export { createExposurePass } from "./autoexposure.js";
+
+// A light meter, for an image now and then or thinned for every frame, and the histogram it counts.
 export type {
     MeterAdaptation,
     MeterAverage,
     MeterFocus,
+    MeterFocusRadians,
     MeterHistogram,
     MeterHistogramOf,
     MeterHistograms,
     MeterPass,
     MeterPassOptions,
+    MeterReadOptions,
     MeterReading,
 } from "./meter.js";
 export {
     adaptEV100,
     createMeterPass,
+    DEFAULT_ADAPTATION,
     METER_BINS,
     METER_BINS_PER_STOP,
     METER_LOWEST_STOP,

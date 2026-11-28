@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { TONE_CURVE_IDS } from "../src/tonemap.js";
+import { MIDDLE_GRAY_GAIN, TONE_CURVE_IDS } from "../src/tonemap.js";
+import * as curves from "./curves.js";
 import { eachOnGpu, gpuDevice } from "./gpu.js";
+
+type Rgb = [number, number, number];
 
 const wgsl = (name: string) => readFileSync(new URL(`../src/wgsl/${name}.wgsl`, import.meta.url), "utf8");
 
@@ -107,4 +110,52 @@ fn each(v: vec4f) -> vec4f {
     expect(peak("clip")).toBeGreaterThan(1.5);
     expect(peak("agx")).toBeLessThanOrEqual(1);
     expect(peak("aces")).toBeLessThanOrEqual(1);
+});
+
+test("every curve agrees with its reference on the CPU, and takes one middle gray, the gain in WGSL as in TypeScript", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const source = wgsl("tonemap");
+    expect(source).toContain(`const HD_MIDDLE_GRAY_GAIN: f32 = ${MIDDLE_GRAY_GAIN};`);
+    const code = `${source}
+fn each(v: vec4f) -> vec4f {
+    switch u32(v.w) {
+        case 1u: { return vec4f(hdToneMapNeutral(v.rgb), 0.0); }
+        case 2u: { return vec4f(hdToneMapAgx(v.rgb), 0.0); }
+        case 3u: { return vec4f(hdToneMapAces(v.rgb), 0.0); }
+        case 4u: { return vec4f(hdToneMapClip(v.rgb), 0.0); }
+        case 5u: { return vec4f(hdToneMapNeutralHdr(v.rgb, 4.0), 0.0); }
+        default: { return vec4f(hdToneMapClipHdr(v.rgb, 4.0), 0.0); }
+    }
+}`;
+    const reference = [
+        (c: Rgb) => curves.neutral(c),
+        curves.agx,
+        curves.aces,
+        (c: Rgb) => curves.clip(c),
+        (c: Rgb) => curves.neutral(c, 4),
+        (c: Rgb) => curves.clip(c, 4),
+    ];
+    const gray = 1 / 9.6;
+    const colors: Rgb[] = [
+        [gray, gray, gray],
+        [0.001, 0.002, 0.004],
+        [0.05, 0.1, 0.02],
+        [0.3, 0.2, 0.1],
+        [3, 2, 1],
+        [40, 30, 20],
+    ];
+    const inputs = reference.flatMap((_, id) => colors.map((c) => [...c, id + 1]));
+    const out = await eachOnGpu(device, code, inputs);
+    out.forEach((v, i) => {
+        const input = inputs[i] as number[];
+        const expected = reference[(input[3] ?? 1) - 1]?.(input.slice(0, 3) as Rgb) ?? [0, 0, 0];
+        for (let c = 0; c < 3; c++) expect(Math.abs((v[c] ?? 0) - (expected[c] ?? 0))).toBeLessThan(2e-5);
+    });
+    // A metered average, exposed by its own EV100, through each curve: 105, 127, 105 and 118 of 255, all within 0.6
+    // stops of 18 % in linear light, clip exactly at ISO 12232's standard output sensitivity.
+    const shown = [0, 1, 2, 3].map((id) => Math.round((out[id * colors.length]?.[0] ?? 0) * 255));
+    expect(shown).toEqual([105, 127, 105, 118]);
+    for (const value of shown) expect(Math.abs(Math.log2(curves.decode(value / 255) / 0.18))).toBeLessThan(0.6);
 });

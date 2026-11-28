@@ -2,11 +2,17 @@
  * A tone curve for a display: "neutral", Khronos PBR Neutral, which keeps colors as they are up to 0.76 and compresses
  * only above; "agx", Sobotka's, whose bright colors fade towards white as film does, flatter and grayer by day; or
  * "aces", Narkowicz's fit of the ACES filmic curve, saturated, shifting bright hues towards yellow; or "clip", none at
- * all, the exposed light cut off at 1, where it saturates, to see what the curves make of it.
+ * all, cut off at SDR white, to see what the curves make of the light.
  *
- * Every curve returns sRGB-encoded values, AgX by the construction of its fit, so a renderer writes them to a plain
- * `*unorm` or float target: a `*-srgb` one would encode them twice. Neutral and clip compress into an HDR display's
- * headroom too; AgX and ACES are SDR only and ignore it.
+ * One middle gray for all four: each multiplies the exposed light, where 1 saturates and a metered average lands at
+ * 1 / 9.6, by 1.728 first, so the scene's middle gray enters at 0.18 as each curve's reference expects it (ACES then by
+ * Narkowicz's 0.6, as his fit of pre-exposed light asks). Middle gray shows at 0.14 of SDR white through Neutral and
+ * ACES, 0.18 through clip and 0.21 through AgX, linear.
+ *
+ * Every curve is the curve and the sRGB encoding in one function: its values are encoded, AgX by the construction of
+ * its fit, whose reference decodes with a power of 2.2, so about sRGB. A renderer writes them to a plain `*unorm` or
+ * float target; a `*-srgb` one, or a canvas view of such a format, would encode them twice. Neutral and clip compress
+ * into an HDR display's headroom too; AgX and ACES are SDR only and ignore it.
  */
 export type ToneCurve = "neutral" | "agx" | "aces" | "clip";
 
@@ -14,3 +20,6 @@ const IDS = { neutral: 1, agx: 2, aces: 3, clip: 4 } as const satisfies Record<T
 
 /** Each curve's id in WGSL, for `hdToneMap(exposed, curve, headroom)` and its `HD_TONE_*` constants in `wgsl.tonemap`. */
 export const TONE_CURVE_IDS = Object.freeze(IDS);
+
+/** The gain every tone curve multiplies the exposed light by first, `HD_MIDDLE_GRAY_GAIN`: 0.18 times 9.6. */
+export const MIDDLE_GRAY_GAIN = 1.728;

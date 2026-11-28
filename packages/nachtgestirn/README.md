@@ -165,8 +165,8 @@ pipeline is made for each set of features a frame draws, in the background, the 
 is ready.
 
 `@himmelszelt/nachtgestirn/wgsl` holds the binding-free snippets `reflectance`, `hapke1963` and `surface`, with
-dunstkreis' `camera` and helldunkel's `tonemap`, `vision` and `whitebalance` bundled; the passes' own shaders and
-uniforms stay inside the package.
+dunstkreis' `camera` bundled; helldunkel's `tonemap`, `vision` and `whitebalance`, which the pass inlines, come from
+`@himmelszelt/helldunkel/wgsl` alone. The passes' own shaders and uniforms stay inside the package.
 
 ## Tests
 

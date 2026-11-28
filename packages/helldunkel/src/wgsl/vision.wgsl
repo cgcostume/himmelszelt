@@ -23,17 +23,29 @@ fn hdConeShare(luminance: f32) -> f32 {
 }
 
 // Linear sRGB in cd/m² as the eye sees it at that level: the rods' share shifted to `HD_NIGHT_BLUE` and carried by
-// their own luminance, 0.4468 of it, Y over V for a white field.
+// their own luminance, 0.4468 of it, Y over V for a white field. For a white balance as well, see the next.
 fn hdDarkAdaptedEye(rgb: vec3f) -> vec3f {
-    let xyz = HD_SRGB_TO_XYZ * max(rgb, vec3f(0.0));
+    return hdDarkAdaptedEyeBalanced(rgb, mat3x3f(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), vec3f(0.0, 0.0, 1.0)));
+}
+
+// The same for an eye adapted to the light's color by `balance`, a white balance matrix: the cones adapt, so their share
+// is balanced, the rods do not, so theirs is not. Balanced after the blue shift instead, the night's blue would be pushed
+// further by a balance on a warm white, the Moon's; before it, the rods would see a light that is not there. Which
+// share is whose follows the light as it is, unbalanced. The identity gives `hdDarkAdaptedEye`, to the bit.
+fn hdDarkAdaptedEyeBalanced(rgb: vec3f, balance: mat3x3f) -> vec3f {
+    let light = max(rgb, vec3f(0.0));
+    let xyz = HD_SRGB_TO_XYZ * light;
     let sum = xyz.x + xyz.y + xyz.z;
     if (sum <= 0.0 || xyz.x <= 0.0) {
         return vec3f(0.0);
     }
     let scotopic = xyz.y * (1.33 * (1.0 + (xyz.y + xyz.z) / xyz.x) - 1.68);
     let s = hdConeShare(xyz.y);
-    let xy = mix(HD_NIGHT_BLUE, xyz.xy / sum, s);
-    let y = mix(0.4468 * max(scotopic, 0.0), xyz.y, s);
+    let cones = HD_SRGB_TO_XYZ * max(balance * light, vec3f(0.0));
+    let coneSum = cones.x + cones.y + cones.z;
+    let chromaticity = select(HD_NIGHT_BLUE, cones.xy / coneSum, coneSum > 0.0);
+    let xy = mix(HD_NIGHT_BLUE, chromaticity, s);
+    let y = mix(0.4468 * max(scotopic, 0.0), cones.y, s);
     let shifted = vec3f(xy.x * y / xy.y, y, (1.0 - xy.x - xy.y) * y / xy.y);
     return max(HD_XYZ_TO_SRGB * shifted, vec3f(0.0));
 }

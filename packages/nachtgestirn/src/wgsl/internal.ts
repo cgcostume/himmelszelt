@@ -16,6 +16,7 @@ import relief from "./relief.comp.wgsl";
 import shadow from "./shadow.comp.wgsl";
 import shimmerSource from "./shimmer.comp.wgsl";
 
+export { tonemap, vision, whitebalance } from "@himmelszelt/helldunkel/wgsl";
 export * from "./index.js";
 export { moonOutput } from "./output.js";
 export { bc1, mips, moon, params, relief, shadow };

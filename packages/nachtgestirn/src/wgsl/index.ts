@@ -4,8 +4,8 @@
  * uses, and `hapke1963`, his law of 1963, to compare it with, as `MoonPassOptions.reflectance`.
  * Every identifier is prefixed `ng`/`NG_`, for nachtgestirn.
  *
- * `camera` is dunstkreis' and `tonemap`, `vision` and `whitebalance` helldunkel's, bundled at build time: one source,
- * nothing else to install.
+ * `camera` is dunstkreis', bundled at build time: one source, nothing else to install. helldunkel's `tonemap`, `vision`
+ * and `whitebalance`, which the pass inlines, are exported by helldunkel alone.
  */
 
 import hapke1963 from "./hapke1963.wgsl";
@@ -13,5 +13,4 @@ import reflectance from "./reflectance.wgsl";
 import surface from "./surface.wgsl";
 
 export { camera } from "@himmelszelt/dunstkreis/wgsl";
-export { tonemap, vision, whitebalance } from "@himmelszelt/helldunkel/wgsl";
 export { hapke1963, reflectance, surface };

@@ -5,11 +5,13 @@
 // display's headroom. The curves taking a headroom compress into [0, headroom] instead, encoded by the sRGB curve
 // continued beyond 1, which is how the canvas reads them. AgX and ACES are SDR only.
 //
-// Every curve returns encoded values, so write them to a plain `*unorm` or float target: a `*-srgb` one encodes again.
+// Every curve returns encoded values, the curve and the sRGB encoding in one function, so write them to a plain
+// `*unorm` or float target: a `*-srgb` one encodes them again. A renderer that must write one decodes first.
 
-// Exposed by EV100, a light meter's reading lands at 1/9.6 of saturation, its calibration K = 12.5 over ISO 100 times
-// 1.2: a camera's convention, which the ACES fit was built for. Neutral and AgX expect scene middle gray at 0.18 instead:
-// this is the gain from one to the other, 0.18 * 9.6.
+// One middle gray for every curve. Exposed by EV100, a light meter's reading lands at 1 / 9.6 of saturation: its
+// calibration K = 12.5 over ISO 100 times Lagarde and de Rousiers' 1.2. Each curve's reference expects the scene's middle
+// gray at 0.18 instead, so every curve multiplies by this gain, 0.18 * 9.6, first. Clip then shows middle gray at 18 %,
+// 118 of 255, as ISO 12232's standard output sensitivity has a camera do.
 const HD_MIDDLE_GRAY_GAIN: f32 = 1.728;
 
 fn hdEncodeSrgb(linear: vec3f) -> vec3f {
@@ -23,14 +25,15 @@ fn hdEncodeSrgbExtended(linear: vec3f, headroom: f32) -> vec3f {
     return select(1.055 * pow(x, vec3f(1.0 / 2.4)) - 0.055, x * 12.92, x <= vec3f(0.0031308));
 }
 
-// No curve: the exposed light as it is, cut off at 1, where it saturates. What the curves start from.
+// No curve: middle gray at 0.18, as every curve has it, and cut off at SDR white, 1 / 1.728 of saturation, 0.79 stops
+// below it. What the curves start from.
 fn hdToneMapClip(exposed: vec3f) -> vec3f {
-    return hdEncodeSrgb(exposed);
+    return hdEncodeSrgb(exposed * HD_MIDDLE_GRAY_GAIN);
 }
 
 // The same, cut off at the display's headroom.
 fn hdToneMapClipHdr(exposed: vec3f, headroom: f32) -> vec3f {
-    return hdEncodeSrgbExtended(exposed, headroom);
+    return hdEncodeSrgbExtended(exposed * HD_MIDDLE_GRAY_GAIN, headroom);
 }
 
 // Khronos PBR Neutral (2024): linear up to 0.76 apart from a small offset in the blacks, so colors stay as they are,
@@ -65,10 +68,12 @@ fn hdToneMapNeutralHdr(exposed: vec3f, headroom: f32) -> vec3f {
     return hdEncodeSrgbExtended(mix(color, vec3f(newPeak), g), headroom);
 }
 
-// Narkowicz's fit of the ACES filmic curve (2016), what dunstkreis used before: a toe, a straight middle and a
-// shoulder rolling off towards white. Saturated, and it shifts bright hues towards yellow and white. SDR only.
+// Narkowicz's fit of the ACES filmic curve (2016): a toe, a straight middle and a shoulder rolling off towards white.
+// Saturated, and it shifts bright hues towards yellow and white. SDR only. His fit is of pre-exposed light, "for the
+// original ACES curve just multiply input by 0.6": so it is, after the middle gray gain, and middle gray shows at 0.14
+// as ACES' own 0.18 does through the fit.
 fn hdToneMapAces(exposed: vec3f) -> vec3f {
-    let x = max(exposed, vec3f(0.0));
+    let x = max(exposed * (HD_MIDDLE_GRAY_GAIN * 0.6), vec3f(0.0));
     return hdEncodeSrgb(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14));
 }
 

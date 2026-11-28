@@ -51,3 +51,17 @@ fn each(v: vec4f) -> vec4f {
         expect(metered).toBeCloseTo(ev100FromLuminance(luminance), 4);
     });
 });
+
+test("no light reads as the meter's darkest bin, on the CPU as on the GPU", async () => {
+    expect(ev100FromLuminance(0)).toBe(-29);
+    expect(ev100FromLuminance(-1)).toBe(-29);
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const code = `${readFileSync(new URL("../src/wgsl/exposure.wgsl", import.meta.url), "utf8")}
+fn each(v: vec4f) -> vec4f {
+    return vec4f(hdEV100FromLuminance(v.x), 0.0, 0.0, 0.0);
+}`;
+    const out = await eachOnGpu(device, code, [[0], [1e-20], [2 ** -32]]);
+    for (const [value = 0] of out) expect(value).toBeCloseTo(-29, 5);
+});

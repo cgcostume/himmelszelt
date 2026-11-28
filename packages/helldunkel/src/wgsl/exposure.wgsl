@@ -12,7 +12,8 @@ fn hdExposureFromEV100(ev100: f32) -> f32 {
     return 1.0 / (1.2 * exp2(ev100));
 }
 
-// The EV100 a light meter reads for an average luminance in cd/m², log2(L · 100 / 12.5). As `ev100FromLuminance`.
+// The EV100 a light meter reads for an average luminance in cd/m², log2(L · 100 / 12.5), held at -29 from 2^-32 cd/m²
+// down. As `ev100FromLuminance`.
 fn hdEV100FromLuminance(averageLuminance: f32) -> f32 {
-    return log2(averageLuminance * 8.0);
+    return log2(max(averageLuminance, 2.3283064365386963e-10) * 8.0);
 }

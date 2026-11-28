@@ -1,4 +1,5 @@
 import { ev100FromLuminance, lowLightCompensation } from "./exposure.js";
+import { checkGpuFloat, type GpuFloat } from "./gpufloat.js";
 import * as wgsl from "./wgsl/internal.js";
 
 /** The bins of each of a meter's histograms, `HD_METER_BINS` in meter.comp.wgsl. */
@@ -9,12 +10,18 @@ export const METER_BINS_PER_STOP = 32;
 export const METER_LOWEST_STOP = -32;
 /** Readings that may be pending before a submit, each with its own slot of the parameters. */
 const SLOTS = 64;
+/** The bytes of one slot of the parameters, `HdMeterParams`. */
+const PARAMS_BYTES = 80;
 
 /** What share of the source lies in each bin, each histogram summing to 1. Bin i is centered on stop `lowest + i / perStop`. */
 export interface MeterHistogram {
+    /** By each place's red channel. */
     red: Float64Array;
+    /** By its green channel. */
     green: Float64Array;
+    /** By its blue channel. */
     blue: Float64Array;
+    /** By its luminance, Rec. 709's 0.2126 r + 0.7152 g + 0.0722 b: what a reading averages. */
     luminance: Float64Array;
     /** By each place's brightest channel: the first to clip to white, and the last to clip to black. */
     peak: Float64Array;
@@ -83,16 +90,28 @@ export function meteredLuminance(
 
 /** How fast an exposure follows its reading: time constants in seconds, towards a brighter and towards a darker scene. */
 export interface MeterAdaptation {
+    /** Towards a brighter scene, 0.4 s by default. */
     toBrighter: number;
+    /** Towards a darker scene, 1.5 s by default: the eye, too, adapts to the dark more slowly, if over minutes. */
     toDarker: number;
 }
 
+/** The time constants an exposure follows by when none are given. */
+export const DEFAULT_ADAPTATION: Readonly<MeterAdaptation> = Object.freeze({ toBrighter: 0.4, toDarker: 1.5 });
+
 /** An EV100 `seconds` further towards its target, exponentially, so a large change starts fast and a small one stays calm. */
-export function adaptEV100(current: number, target: number, seconds: number, adaptation: MeterAdaptation): number {
-    const constant = target > current ? adaptation.toBrighter : adaptation.toDarker;
+export function adaptEV100(
+    current: number,
+    target: number,
+    seconds: number,
+    adaptation: Partial<MeterAdaptation> = {},
+): number {
+    const { toBrighter, toDarker } = { ...DEFAULT_ADAPTATION, ...adaptation };
+    const constant = target > current ? toBrighter : toDarker;
     return target + (current - target) * Math.exp(-seconds / Math.max(constant, 1e-3));
 }
 
+/** What a meter is made for. */
 export interface MeterPassOptions<H extends MeterHistograms = "luminance"> {
     /**
      * What is metered: "cube" or "equirectangular", the whole sphere of such a map, each texel by its solid angle, or
@@ -101,13 +120,31 @@ export interface MeterPassOptions<H extends MeterHistograms = "luminance"> {
     source: "cube" | "2d" | "equirectangular";
     /** Which histograms it counts, compiled in: "luminance" by default, half the time of "all" or less. */
     histograms?: H;
+    /**
+     * For "cube": the cube map is cubified, laid out by rundbild's `rbSphereFromCube` as dunstkreis' and rundbild's
+     * `cubify` write it, and each texel counts by that mapping's solid angle. False by default, a plain cube map.
+     */
+    cubified?: boolean;
 }
 
 /**
  * Where a meter looks on a sphere, for what a camera calls center-weighted and spot metering: all of it within
- * `innerAngle` of `direction`, nothing past `outerAngle`, smoothly between, in radians.
+ * `innerRadius` degrees of `direction`, nothing past `outerRadius`, smoothly between. The radians under the old names,
+ * `MeterFocusRadians`, are deprecated: kept until the site uses degrees, then gone from the union.
  */
-export interface MeterFocus {
+export type MeterFocus =
+    | {
+          /** Where it looks: ENU, any length. */
+          direction: readonly [number, number, number];
+          /** The angular radius in degrees within which everything counts fully. */
+          innerRadius: number;
+          /** The angular radius in degrees past which nothing counts. */
+          outerRadius: number;
+      }
+    | MeterFocusRadians;
+
+/** @deprecated `MeterFocus` in radians, under the names it had: `innerRadius` and `outerRadius` take degrees. */
+export interface MeterFocusRadians {
     direction: readonly [number, number, number];
     innerAngle: number;
     outerAngle: number;
@@ -115,35 +152,58 @@ export interface MeterFocus {
 
 /** What one reading weighs and how it averages and adapts. */
 export interface MeterReading extends MeterAverage {
-    /** Where it looks on a sphere: not for "2d". */
+    /** Where it looks on a sphere: not for "2d". The whole source by default. */
     focus?: MeterFocus;
     /** What counts how much, in the red channel of any float or unorm 2D texture stretched over the source: not for "cube". */
     mask?: GPUTexture;
     /**
-     * Counts at most about this many texels across, the rest skipped, each kept one anywhere in its cell, so a small bright
-     * place still counts by the area it covers, on average. Every texel by default.
+     * Counts at most about this many texels across, one in each cell of the rest, anywhere in the cell, so a small
+     * bright place still counts by the area it covers, on average. Every texel by default. 256 for auto exposure each
+     * frame: a frame of any size then costs some 0.01 ms, and its reading moves by a few hundredths of a stop with `frame`.
      */
     maxSize?: number;
+    /** Moves the texel each cell of a thinned reading counts: the frame's number, so no place is missed for long. 0. */
+    frame?: number;
+    /**
+     * What the source holds cd/m² multiplied by, 1 by default: for pre-exposed light the exposure it was drawn with, as a
+     * number or as the camera's float on the GPU (`FRAME.md` R3.2). `result` then holds cd/m² and an absolute EV100.
+     */
+    exposure?: number | GpuFloat;
     /** Lowers a dim scene's EV100 by `lowLightCompensation`, in `result` and `readEV100`, so night stays dark. Off by default. */
     lowLight?: boolean;
     /** Follows the last reading over this many seconds, in `result`'s `adapted`. Without it, `adapted` takes this reading. */
-    adapt?: MeterAdaptation & { seconds: number };
+    adapt?: Partial<MeterAdaptation> & { seconds: number };
+    /** Timestamps of the reading's compute pass, which counts and resolves. */
+    timestampWrites?: GPUComputePassTimestampWrites;
 }
 
 /**
- * A light meter for what never changes or changes rarely, a loaded HDRI or a frame now and then. It counts every texel on
- * the GPU, so a Sun of a few texels counts as much as it covers. A renderer binds `result` in its own shader, with no round
- * trip; the histograms take one to the CPU.
+ * How a read on the CPU averages, and what the source holds cd/m² multiplied by, as `MeterReading.exposure`, 1 by
+ * default: a float on the GPU is read back with the counts.
+ */
+export interface MeterReadOptions extends MeterAverage {
+    exposure?: number | GpuFloat;
+}
+
+/**
+ * A light meter, for a loaded HDRI, a frame now and then, or thinned to `maxSize` 256 a frame for auto exposure. It
+ * counts on the GPU, so a Sun of a few texels counts as much as it covers. A renderer binds `result` in its own shader,
+ * or hands `ev100` to `createExposurePass`, with no round trip; the histograms take one to the CPU.
  */
 export interface MeterPass<H extends MeterHistograms = "luminance"> {
     /**
-     * Records a reading of `source`, of the pass' kind with `TEXTURE_BINDING` usage, in cd/m² or any scale of it. Several
-     * readings in one encoder or before one submit each keep their own options, up to 64: the sixty-fifth overwrites the
-     * first one's. Each writes `result` and `counts` in turn: copy them in the encoder between two readings to keep the first.
+     * Records a reading of `source`, of the pass' kind with `TEXTURE_BINDING` usage, in cd/m² or an `exposure` of it, any
+     * float format, read by `textureLoad`. A "cube" is bound as a `2d-array` view, which compatibility mode does not
+     * allow. Several readings in one encoder or before one submit each keep their own options, up to 64: the
+     * sixty-fifth overwrites the first one's. Each writes `result` and `counts` in turn: copy them in the encoder
+     * between two readings to keep the first. Above some 8K by 4K texels, a focus or mask weight under 1/32 rounds to
+     * nothing: thin such a source with `maxSize`.
      */
     encode(encoder: GPUCommandEncoder, source: GPUTexture, reading?: MeterReading): void;
-    /** The reading on the GPU, for a storage binding: three f32, its luminance, its EV100 and the EV100 adapted towards it. */
+    /** The reading on the GPU, for a storage binding: 16 bytes, `HdMeterResult` of `wgsl.meterResult`. */
     readonly result: GPUBuffer;
+    /** The reading's EV100 in `result`, byte 4, for `createExposurePass` to follow. */
+    readonly ev100: GpuFloat;
     /**
      * The counts of the reading recorded last, for a shader that draws them without a round trip, in a fixed-point weight:
      * `METER_BINS` u32 of luminance, or with "all" each of red, green, blue, luminance and the brightest channel, in that order.
@@ -154,22 +214,23 @@ export interface MeterPass<H extends MeterHistograms = "luminance"> {
      * them alone. Calls may overlap, each reads its own copy.
      */
     readHistogram(): Promise<MeterHistogramOf<H>>;
-    /** Their average luminance, by `meteredLuminance` with `average`, a floor of 10 stops by default, whatever the reading asked. */
-    readLuminance(average?: MeterAverage): Promise<number>;
-    /**
-     * The same as an EV100, lowered at low light if `lowLight` asks, off by default, whatever the reading asked. Only for
-     * light in cd/m²: an image of relative values reads an EV100 as relative as they are.
-     */
-    readEV100(average?: MeterAverage & Pick<MeterReading, "lowLight">): Promise<number>;
+    /** Their average luminance in cd/m², by `meteredLuminance` with `options`, whatever the reading asked. */
+    readLuminance(options?: MeterReadOptions): Promise<number>;
+    /** The same as an EV100, lowered at low light if `lowLight` asks, off by default, whatever the reading asked. */
+    readEV100(options?: MeterReadOptions & Pick<MeterReading, "lowLight">): Promise<number>;
+    /** Frees the meter's buffers; idempotent, and any later call throws. */
     destroy(): void;
 }
 
-/** Creates the meter, its pipeline compiled without blocking. Reads any float format through `textureLoad`. */
+const DEGREES = Math.PI / 180;
+
+/** Creates the meter, its pipelines compiled without blocking. */
 export async function createMeterPass<H extends MeterHistograms = "luminance">(
     device: GPUDevice,
     options: MeterPassOptions<H>,
 ): Promise<MeterPass<H>> {
-    const { source: kind, histograms = "luminance" } = options;
+    const { source: kind, histograms = "luminance", cubified = false } = options;
+    if (cubified && kind !== "cube") throw new Error(`helldunkel: cubified for a "${kind}" source; only for "cube"`);
     const channels = histograms === "all" ? 5 : 1;
     const bytes = METER_BINS * channels * 4;
     // Laid out by hand, so the parameters bind by a dynamic offset: one bind group serves every slot of the ring.
@@ -177,7 +238,7 @@ export async function createMeterPass<H extends MeterHistograms = "luminance">(
     const slotEntry: GPUBindGroupLayoutEntry = {
         binding: 1,
         visibility: COMPUTE,
-        buffer: { type: "uniform", hasDynamicOffset: true, minBindingSize: 64 },
+        buffer: { type: "uniform", hasDynamicOffset: true, minBindingSize: PARAMS_BYTES },
     };
     const countsEntry: GPUBindGroupLayoutEntry = { binding: 2, visibility: COMPUTE, buffer: { type: "storage" } };
     const texture = (binding: number, viewDimension: GPUTextureViewDimension): GPUBindGroupLayoutEntry => ({
@@ -198,14 +259,18 @@ export async function createMeterPass<H extends MeterHistograms = "luminance">(
     });
     const module = device.createShaderModule({
         label: "helldunkel:meter",
-        code: [wgsl.exposure, wgsl.meter, wgsl.meterSource(kind)].join("\n"),
+        code: [wgsl.exposure, wgsl.meterResult, wgsl.meter, wgsl.meterSource(kind)].join("\n"),
     });
     const constants = { HD_METER_CHANNELS: channels };
     const [pipeline, resolve] = await Promise.all([
         device.createComputePipelineAsync({
             label: "helldunkel:meter",
             layout: device.createPipelineLayout({ bindGroupLayouts: [countingLayout] }),
-            compute: { module, entryPoint: "hdMeter", constants },
+            compute: {
+                module,
+                entryPoint: "hdMeter",
+                constants: kind === "cube" ? { ...constants, HD_METER_CUBIFIED: cubified ? 1 : 0 } : constants,
+            },
         }),
         device.createComputePipelineAsync({
             label: "helldunkel:meterResolve",
@@ -215,7 +280,7 @@ export async function createMeterPass<H extends MeterHistograms = "luminance">(
     ]);
     const result = device.createBuffer({
         label: "helldunkel:meterResult",
-        size: 12,
+        size: 16,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
     });
     const allCount = device.createTexture({
@@ -230,15 +295,21 @@ export async function createMeterPass<H extends MeterHistograms = "luminance">(
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
     });
     // A ring of slots, never restarted, so that a second reading before the submit does not overwrite the first one's.
-    const slotStride = Math.max(64, device.limits.minUniformBufferOffsetAlignment);
+    const slotStride = Math.max(PARAMS_BYTES, device.limits.minUniformBufferOffsetAlignment);
     const params = device.createBuffer({
         label: "helldunkel:meterParams",
         size: SLOTS * slotStride,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
-    const values = new Float32Array(16);
+    const values = new ArrayBuffer(PARAMS_BYTES);
+    const floats = new Float32Array(values);
+    const words = new Uint32Array(values);
     let slot = 0;
-    const slotted = { buffer: params, size: 64 };
+    let destroyed = false;
+    const alive = () => {
+        if (destroyed) throw new Error("helldunkel: the meter was destroyed");
+    };
+    const slotted = { buffer: params, size: PARAMS_BYTES };
     const resolving = device.createBindGroup({
         layout: resolveLayout,
         entries: [
@@ -275,6 +346,7 @@ export async function createMeterPass<H extends MeterHistograms = "luminance">(
     const idle: GPUBuffer[] = [];
 
     const readHistogram = async (): Promise<MeterHistogramOf<H>> => {
+        alive();
         let staging = idle.pop();
         if (!staging) {
             staging = device.createBuffer({
@@ -308,45 +380,79 @@ export async function createMeterPass<H extends MeterHistograms = "luminance">(
         idle.push(staging);
         return histogram;
     };
-    const readLuminance = async (average: MeterAverage = {}) => meteredLuminance(await readHistogram(), average);
+    const readFloat = async ({ buffer, offset = 0 }: GpuFloat) => {
+        const staging = device.createBuffer({ size: 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+        const encoder = device.createCommandEncoder({ label: "helldunkel:meterReadback" });
+        encoder.copyBufferToBuffer(buffer, offset, staging, 0, 4);
+        device.queue.submit([encoder.finish()]);
+        await staging.mapAsync(GPUMapMode.READ);
+        const [value = 1] = new Float32Array(staging.getMappedRange().slice(0));
+        staging.destroy();
+        return value;
+    };
+    const readLuminance = async ({ exposure = 1, ...average }: MeterReadOptions = {}) => {
+        const [histogram, scale] = await Promise.all([
+            readHistogram(),
+            typeof exposure === "number" ? exposure : readFloat(exposure),
+        ]);
+        return meteredLuminance(histogram, average) / scale;
+    };
 
     return {
         counts,
         result,
+        ev100: { buffer: result, offset: 4 },
         encode(encoder, source, reading = {}) {
-            const { focus, mask, adapt, maxSize, rangeStops = 10, percentiles } = reading;
+            alive();
+            const { focus, mask, adapt, maxSize, rangeStops = 10, percentiles, exposure = 1, frame = 0 } = reading;
             const stride = maxSize ? Math.max(Math.ceil(source.width / maxSize), 1) : 1;
-            const texels = (source.width * source.height * (kind === "cube" ? 6 : 1)) / stride ** 2;
+            const layers = kind === "cube" ? 6 : 1;
+            const cells = [Math.ceil(source.width / stride), Math.ceil(source.height / stride)] as const;
+            const texels = cells[0] * cells[1] * layers;
+            // About 64 cells an invocation for a large source, one for a small one: few histograms to merge, yet
+            // enough workgroups to fill the GPU.
+            const reach = Math.min(Math.max(Math.round(Math.sqrt(texels / (256 * 64))), 1), 8);
             const [x = 0, y = 0, z = 1] = focus?.direction ?? [];
             const length = Math.hypot(x, y, z) || 1;
-            values.set([
+            const [inner, outer] = !focus
+                ? [undefined, undefined]
+                : "innerRadius" in focus
+                  ? [focus.innerRadius * DEGREES, focus.outerRadius * DEGREES]
+                  : [focus.innerAngle, focus.outerAngle];
+            const { toBrighter, toDarker } = { ...DEFAULT_ADAPTATION, ...adapt };
+            if (typeof exposure !== "number") checkGpuFloat(exposure, "the meter's exposure", GPUBufferUsage.COPY_SRC);
+            floats.set([
                 x / length,
                 y / length,
                 z / length,
-                focus ? Math.cos(focus.innerAngle) : 2,
-                focus ? Math.cos(focus.outerAngle) : 2,
+                inner === undefined ? 2 : Math.cos(inner),
+                outer === undefined ? 2 : Math.cos(outer),
                 Math.floor(2 ** 31 / texels),
                 percentiles ? percentiles[0] : -1,
                 percentiles ? percentiles[1] : 1,
                 rangeStops,
                 adapt?.seconds ?? 0,
-                adapt?.toBrighter ?? 0,
-                adapt?.toDarker ?? 0,
+                toBrighter,
+                toDarker,
+                typeof exposure === "number" ? exposure : 1,
                 stride,
                 reading.lowLight ? 1 : 0,
             ]);
+            words[15] = frame >>> 0;
+            words[16] = reach;
             const offset = slot * slotStride;
             slot = (slot + 1) % SLOTS;
             device.queue.writeBuffer(params, offset, values);
+            if (typeof exposure !== "number")
+                encoder.copyBufferToBuffer(exposure.buffer, exposure.offset ?? 0, params, offset + 48, 4);
             encoder.clearBuffer(counts);
-            const pass = encoder.beginComputePass({ label: "helldunkel:meter" });
+            const pass = encoder.beginComputePass({
+                label: "helldunkel:meter",
+                ...(reading.timestampWrites && { timestampWrites: reading.timestampWrites }),
+            });
             pass.setPipeline(pipeline);
             pass.setBindGroup(0, countingFor(source, kind === "cube" ? allCount : (mask ?? allCount)), [offset]);
-            pass.dispatchWorkgroups(
-                Math.ceil(source.width / stride / 16),
-                Math.ceil(source.height / stride / 16),
-                kind === "cube" ? 6 : 1,
-            );
+            pass.dispatchWorkgroups(Math.ceil(cells[0] / (16 * reach)), Math.ceil(cells[1] / (16 * reach)), layers);
             pass.setPipeline(resolve);
             pass.setBindGroup(0, resolving, [offset]);
             pass.dispatchWorkgroups(1);
@@ -354,11 +460,13 @@ export async function createMeterPass<H extends MeterHistograms = "luminance">(
         },
         readHistogram,
         readLuminance,
-        readEV100: async ({ lowLight, ...average } = {}) => {
-            const luminance = await readLuminance(average);
+        readEV100: async ({ lowLight, ...options } = {}) => {
+            const luminance = await readLuminance(options);
             return ev100FromLuminance(luminance) - (lowLight ? lowLightCompensation(luminance) : 0);
         },
         destroy() {
+            if (destroyed) return;
+            destroyed = true;
             counts.destroy();
             result.destroy();
             allCount.destroy();

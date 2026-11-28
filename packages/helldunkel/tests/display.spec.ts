@@ -1,0 +1,243 @@
+import { expect, test } from "@playwright/test";
+import {
+    createDisplayPass,
+    createExposurePass,
+    createMeterPass,
+    darkAdaptedEye,
+    displayCanvasConfiguration,
+    exposureFromEV100,
+    MOON_WHITE,
+    whiteBalance,
+} from "../dist/index.js";
+import * as curves from "./curves.js";
+import { gpuDevice } from "./gpu.js";
+
+type Rgb = [number, number, number];
+const [WIDTH, HEIGHT] = [8, 4];
+
+/** An rgba32float source of these colors, row by row, and the next pixels repeating them. */
+function source(device: GPUDevice, colors: Rgb[]) {
+    const texture = device.createTexture({
+        size: [WIDTH, HEIGHT],
+        format: "rgba32float",
+        usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
+    });
+    const data = new Float32Array(WIDTH * HEIGHT * 4);
+    for (let i = 0; i < WIDTH * HEIGHT; ++i) data.set([...(colors[i % colors.length] as Rgb), 1], i * 4);
+    device.queue.writeTexture({ texture }, data, { bytesPerRow: WIDTH * 16 }, [WIDTH, HEIGHT]);
+    return texture;
+}
+
+async function shown(device: GPUDevice, target: GPUTexture): Promise<number[][]> {
+    const float = target.format === "rgba16float";
+    const bytesPerRow = 256;
+    const staging = device.createBuffer({
+        size: bytesPerRow * HEIGHT,
+        usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
+    });
+    const encoder = device.createCommandEncoder();
+    encoder.copyTextureToBuffer({ texture: target }, { buffer: staging, bytesPerRow }, [WIDTH, HEIGHT]);
+    device.queue.submit([encoder.finish()]);
+    await staging.mapAsync(GPUMapMode.READ);
+    const mapped = staging.getMappedRange();
+    const pixels: number[][] = [];
+    for (let y = 0; y < HEIGHT; ++y)
+        for (let x = 0; x < WIDTH; ++x) {
+            if (float) {
+                const half = new Uint16Array(mapped, y * bytesPerRow + x * 8, 4);
+                pixels.push(Array.from(half, fromHalf));
+            } else pixels.push(Array.from(new Uint8Array(mapped, y * bytesPerRow + x * 4, 4), (v) => v / 255));
+        }
+    staging.unmap();
+    staging.destroy();
+    return pixels;
+}
+
+function fromHalf(bits: number) {
+    const exponent = (bits >> 10) & 31;
+    const mantissa = bits & 1023;
+    return exponent === 0 ? mantissa * 2 ** -24 : (1 + mantissa / 1024) * 2 ** (exponent - 15);
+}
+
+function target(device: GPUDevice, format: GPUTextureFormat) {
+    return device.createTexture({
+        size: [WIDTH, HEIGHT],
+        format,
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC,
+    });
+}
+
+const COLORS: Rgb[] = [
+    [1 / 9.6, 1 / 9.6, 1 / 9.6],
+    [0.01, 0.02, 0.04],
+    [0.3, 0.2, 0.1],
+    [2, 1.5, 1],
+    [30, 20, 10],
+];
+
+test("the display pass shows each curve as its snippet does, opaque", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const light = source(device, COLORS);
+    const pass = await createDisplayPass(device);
+    const out = target(device, "rgba8unorm");
+    for (const [toneMap, reference] of [
+        ["neutral", (c: Rgb) => curves.neutral(c)],
+        ["agx", curves.agx],
+        ["aces", curves.aces],
+        ["clip", (c: Rgb) => curves.clip(c)],
+    ] as const) {
+        const encoder = device.createCommandEncoder();
+        pass.encode(encoder, light, out, { toneMap, dither: false });
+        device.queue.submit([encoder.finish()]);
+        const pixels = await shown(device, out);
+        pixels.forEach((pixel, i) => {
+            const expected = reference(COLORS[i % COLORS.length] as Rgb);
+            for (let c = 0; c < 3; c++)
+                expect(Math.abs((pixel[c] ?? 0) - (expected[c] ?? 0))).toBeLessThanOrEqual(0.6 / 255);
+            expect(pixel[3]).toBe(1);
+        });
+    }
+    light.destroy();
+    out.destroy();
+    pass.destroy();
+});
+
+test("on rgba16float into a headroom, white balanced, and at night as the eye sees, its exposure read on the GPU", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    // Moonlight, pre-exposed at EV100 -2: some 0.01 to 3 cd/m², where the rods and the cones share.
+    const exposure = exposureFromEV100(-2);
+    const night: Rgb[] = [
+        [0.003, 0.003, 0.002],
+        [0.05, 0.04, 0.03],
+        [0.4, 0.3, 0.2],
+        [3, 2.4, 1.8],
+    ];
+    const light = source(
+        device,
+        night.map((c) => c.map((v) => v * exposure) as Rgb),
+    );
+    const camera = device.createBuffer({
+        size: 128,
+        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
+    });
+    device.queue.writeBuffer(camera, 96, new Float32Array([exposure]));
+    const pass = await createDisplayPass(device, { format: "rgba16float" });
+    const out = target(device, "rgba16float");
+    const balance = whiteBalance(MOON_WHITE, 0.7);
+    const encoder = device.createCommandEncoder();
+    pass.encode(encoder, light, out, {
+        headroom: 4,
+        whiteBalance: balance,
+        darkAdapted: true,
+        exposure: { buffer: camera, offset: 96 },
+    });
+    device.queue.submit([encoder.finish()]);
+    const pixels = await shown(device, out);
+    pixels.forEach((pixel, i) => {
+        const seen = darkAdaptedEye(night[i % night.length] as Rgb, balance).map((v) => v * exposure) as Rgb;
+        const expected = curves.neutral(seen, 4);
+        for (let c = 0; c < 3; c++) expect(Math.abs((pixel[c] ?? 0) - (expected[c] ?? 0))).toBeLessThan(2e-3);
+    });
+    for (const made of [light, out, camera]) made.destroy();
+    pass.destroy();
+});
+
+test("the dither averages out, and what cannot be shown throws", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const flat = source(device, [[0.05, 0.05, 0.05]]);
+    const pass = await createDisplayPass(device);
+    const out = target(device, "rgba8unorm");
+    const expected = curves.neutral([0.05, 0.05, 0.05])[0];
+    let sum = 0;
+    for (let frame = 0; frame < 8; ++frame) {
+        const encoder = device.createCommandEncoder();
+        pass.encode(encoder, flat, out, { frame });
+        device.queue.submit([encoder.finish()]);
+        for (const pixel of await shown(device, out)) sum += pixel[0] ?? 0;
+    }
+    expect(Math.abs(sum / (8 * WIDTH * HEIGHT) - expected)).toBeLessThan(0.3 / 255);
+    const encoder = device.createCommandEncoder();
+    expect(() => pass.encode(encoder, flat, out, { headroom: 2 })).toThrow(/headroom 2 on "rgba8unorm"/);
+    const other = target(device, "rgba16float");
+    expect(() => pass.encode(encoder, flat, other)).toThrow(/format "rgba16float"/);
+    await expect(createDisplayPass(device, { format: "bgra8unorm" })).rejects.toThrow(/bgra8unorm-storage/);
+    expect(displayCanvasConfiguration(device, { headroom: 4 })).toMatchObject({
+        format: "rgba16float",
+        toneMapping: { mode: "extended" },
+    });
+    expect(displayCanvasConfiguration(device).format).toBe("rgba8unorm");
+    for (const made of [flat, out, other]) made.destroy();
+    pass.destroy();
+    pass.destroy();
+    expect(() => pass.encode(device.createCommandEncoder(), flat, out)).toThrow(/destroyed/);
+});
+
+/** The exposure's state and what it wrote to the camera, read back. */
+async function readCamera(device: GPUDevice, camera: GPUBuffer) {
+    const staging = device.createBuffer({ size: 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    const encoder = device.createCommandEncoder();
+    encoder.copyBufferToBuffer(camera, 96, staging, 0, 4);
+    device.queue.submit([encoder.finish()]);
+    await staging.mapAsync(GPUMapMode.READ);
+    const [value = 0] = new Float32Array(staging.getMappedRange().slice(0));
+    staging.destroy();
+    return value;
+}
+
+test("auto exposure follows the meter on the GPU into the camera's float, compensated, limited and adapted", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const camera = device.createBuffer({
+        size: 128,
+        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
+    });
+    const pass = await createExposurePass(device);
+    // Before any reading, EV100 14.
+    let encoder = device.createCommandEncoder();
+    pass.apply(encoder, { buffer: camera, offset: 96 });
+    device.queue.submit([encoder.finish()]);
+    expect((await readCamera(device, camera)) / exposureFromEV100(14)).toBeCloseTo(1, 5);
+    // A scene of 64 cd/m², EV100 9, drawn pre-exposed at that first exposure, metered through the camera's float.
+    const scene = source(device, [[64, 64, 64].map((v) => v * exposureFromEV100(14)) as Rgb]);
+    const meter = await createMeterPass(device, { source: "2d" });
+    const frame = (seconds: number, exposureCompensation = 0) => {
+        const encoder = device.createCommandEncoder();
+        meter.encode(encoder, scene, { exposure: exposureFromEV100(14), maxSize: 256 });
+        pass.encode(encoder, meter.ev100, { seconds, exposureCompensation });
+        pass.apply(encoder, { buffer: camera, offset: 96 });
+        device.queue.submit([encoder.finish()]);
+    };
+    frame(0);
+    // Within the histogram's bins, a 32nd of a stop.
+    const first = await pass.readExposure();
+    expect(Math.abs(first.target - 9)).toBeLessThan(1 / 64);
+    expect(first.ev100).toBe(first.target);
+    expect((await readCamera(device, camera)) / exposureFromEV100(first.ev100)).toBeCloseTo(1, 5);
+    // One stop brighter asked for: one time constant towards darker scenes goes 63 % of the way.
+    frame(1.5, 1);
+    const state = await pass.readExposure();
+    expect(state.target).toBeCloseTo(first.target - 1, 4);
+    expect(state.ev100).toBeCloseTo(first.target - 1 + Math.exp(-1), 4);
+    // Held within limits, and a number as the source; two steps before one submit each keep their own options.
+    encoder = device.createCommandEncoder();
+    pass.encode(encoder, 20, { maxEV100: 16 });
+    pass.encode(encoder, 20, { exposureCompensation: 2, seconds: 0 });
+    device.queue.submit([encoder.finish()]);
+    expect((await pass.readExposure()).ev100).toBeCloseTo(18, 4);
+    encoder = device.createCommandEncoder();
+    pass.encode(encoder, 20, { maxEV100: 16 });
+    device.queue.submit([encoder.finish()]);
+    expect((await pass.readExposure()).ev100).toBeCloseTo(16, 4);
+    expect(() => pass.encode(device.createCommandEncoder(), 0, { minEV100: 3, maxEV100: 2 })).toThrow(/above maxEV100/);
+    for (const made of [scene, camera]) made.destroy();
+    meter.destroy();
+    pass.destroy();
+    expect(() => pass.apply(device.createCommandEncoder(), { buffer: camera })).toThrow(/destroyed/);
+});

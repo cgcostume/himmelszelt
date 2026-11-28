@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { coneShare, darkAdaptedEye } from "../src/vision.js";
-import { gpuDevice } from "./gpu.js";
+import { applyWhiteBalance, MOON_WHITE, whiteBalance } from "../src/white.js";
+import { eachOnGpu, gpuDevice } from "./gpu.js";
 
 const wgsl = (name: string) => readFileSync(new URL(`../src/wgsl/${name}.wgsl`, import.meta.url), "utf8");
 const luminance = ([r, g, b]: readonly number[]) => 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
@@ -82,4 +83,53 @@ test("vision.wgsl compiles and agrees with its TypeScript twin", async () => {
     });
     buffer.destroy();
     staging.destroy();
+});
+
+test("an eye adapted to the Moon's white balances its cones and leaves the rods' blue alone", () => {
+    const balance = whiteBalance(MOON_WHITE);
+    // Bright: the cones alone, so the balance as a camera's.
+    const day = darkAdaptedEye([200, 150, 100], balance);
+    const balanced = applyWhiteBalance([200, 150, 100], balance);
+    for (let c = 0; c < 3; c++) expect(day[c] ?? 0).toBeCloseTo(balanced[c] ?? 0, 0);
+    // Dark: the rods alone, and the balance changes nothing.
+    const night = MOON_WHITE.map((c) => c * 0.001) as [number, number, number];
+    const rods = darkAdaptedEye(night, balance);
+    const plain = darkAdaptedEye(night);
+    for (let c = 0; c < 3; c++) expect(rods[c] ?? 0).toBeCloseTo(plain[c] ?? 0, 9);
+    // Balanced after the blue shift instead, the blue is pushed further: blue over red twice as high, 5.8 against 2.8.
+    const after = applyWhiteBalance(plain, balance);
+    const blue = (rgb: readonly number[]) => (rgb[2] ?? 0) / (rgb[0] || 1);
+    expect(blue(after) / blue(rods)).toBeCloseTo(2.09, 1);
+});
+
+test("hdDarkAdaptedEyeBalanced agrees with its TypeScript twin, and is hdDarkAdaptedEye for the identity, to the bit", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const balance = whiteBalance(MOON_WHITE, 0.7);
+    const code = `${wgsl("vision")}
+const BALANCE = mat3x3f(${balance.join(", ")});
+fn each(v: vec4f) -> vec4f {
+    if (v.w > 0.5) {
+        return vec4f(hdDarkAdaptedEyeBalanced(v.rgb, BALANCE), 0.0);
+    }
+    let identity = mat3x3f(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), vec3f(0.0, 0.0, 1.0));
+    return vec4f(hdDarkAdaptedEyeBalanced(v.rgb, identity) - hdDarkAdaptedEye(v.rgb), 0.0);
+}`;
+    const colors = [
+        [100, 50, 20],
+        [0.3, 0.2, 0.1],
+        [0.02, 0.015, 0.01],
+        [0.001, 0.002, 0.004],
+        [0, 0, 0],
+    ];
+    const out = await eachOnGpu(device, code, [...colors.map((c) => [...c, 1]), ...colors.map((c) => [...c, 0])]);
+    colors.forEach((v, i) => {
+        const expected = darkAdaptedEye(v as [number, number, number], balance);
+        for (let c = 0; c < 3; c++) {
+            const e = expected[c] ?? 0;
+            expect(Math.abs((out[i]?.[c] ?? 0) - e)).toBeLessThanOrEqual(Math.abs(e) * 1e-4 + 1e-9);
+            expect(out[colors.length + i]?.[c]).toBe(0);
+        }
+    });
 });

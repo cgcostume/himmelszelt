@@ -1,49 +1,34 @@
 # @himmelszelt/helldunkel
 
 From light to pixels: how bright a scene in cd/m² is shown, how its range is folded into the display's, and how the
-result is written. Plain functions, binding-free WGSL and a small WebGPU pass, the light meter, with no dependency on
-any other package.
+result is written. Plain functions, binding-free WGSL and three small WebGPU passes, the light meter, auto exposure and
+the display pass, with no dependency on any other package.
 
 *Helldunkel* is the German word for *clair-obscur* and *chiaroscuro*, the interplay of light and shadow.
 
-- `exposureFromEV100(ev100)`: what luminance in cd/m² is multiplied by, 1 / (1.2 · 2^EV100), the convention of cameras,
-  Frostbite and Unreal (Lagarde & de Rousiers 2014). About 15 for a sunny day, 0 in twilight.
-- `ev100FromLuminance(luminance)`: what a light meter reads for an average luminance, log2(L · 100 / 12.5).
-  `hdExposureFromEV100` and `hdEV100FromLuminance` in `wgsl.exposure` are the same two on the GPU.
-- `localAdaptation(sceneEV100, objectEV100, strength)`: the stops an object far brighter than its scene is drawn darker,
-  as the eye adapts to what it looks at: the Moon's disc in a night sky. 0 for a camera, the whole difference for the eye.
-- `lowLightCompensation(luminance)`: the stops a dim scene is exposed darker than metered, so night stays dark rather than
-  lifted to day: Krawczyk et al.'s (2005) key over middle gray, 0 from about 1.25 cd/m² up, -2.6 at night. Subtract it
-  from a metered EV100; `hdLowLightCompensation` in `wgsl.exposure`, and the meter's `lowLight` reading applies it.
-- `whiteBalance(white)`: a camera's white balance, the 3x3 matrix over linear sRGB that shows a reference white as D65,
-  the working white of linear sRGB, at its own luminance, by the linear Bradford transform (Lam 1985), as ICC profiles
-  (ICC.1:2022, Annex E) and raw converters adapt, column-major for WGSL's `mat3x3f`. Apply it before the exposure, by
-  `applyWhiteBalance(rgb, balance)` or `hdApplyWhiteBalance(rgb, balance)` in `wgsl.whitebalance`;
-  `hdWhiteBalanceMatrix(white, 1.0)` builds the same matrix on the GPU, for a white metered there. The whites:
-  `whiteFromChromaticity([x, y])`, `planckianWhite(kelvin)` (Kang et al. 2002), `daylightWhite(kelvin)` (the CIE
-  daylight locus, D65 at 6,504 K), all at unit luminance, `D65_WHITE`, whose balance is `NO_WHITE_BALANCE`, the
-  identity, which changes nothing, and the CIE's standard white points A, D50, D55, D65, D75 and E as chromaticities,
-  `WHITE_POINTS` (CIE 15:2018). For a sky,
-  `SUN_WHITE`, the Sun above the air, about 6,000 K, a camera's daylight, and `MOON_WHITE`, the Moon above the air,
-  about 4,750 K, on which the Moon is a neutral gray high in the sky and only the air colors it lower down.
-  `whiteBalance(white, degree)` goes only part of the way, as an eye does: `adaptationDegree(luminance, surround)` is
-  CIECAM02's degree of adaptation, 1 by day and about two thirds for the Moon in a night sky, and
-  `hdWhiteBalanceMatrix(white, degree)` its matrix on the GPU.
-- `wgsl.tonemap`, from `@himmelszelt/helldunkel/wgsl`: exposed, scene-linear Rec. 709 to sRGB-encoded values, by
-  `hdToneMapNeutral` (Khronos PBR Neutral), `hdToneMapAgx` (Sobotka's AgX in Wrensch's fit), `hdToneMapAces` (Narkowicz's
-  ACES fit) or `hdToneMapClip`, none. `hdToneMapNeutralHdr` and `hdToneMapClipHdr` compress into a display's headroom,
-  for a float canvas with extended tone mapping; AgX and ACES are SDR only. `hdToneMap(exposed, curve, headroom)` takes
-  a curve by its id, `HD_TONE_NEUTRAL`, `HD_TONE_AGX`, `HD_TONE_ACES` or `HD_TONE_CLIP`, numbered as `TONE_CURVE_IDS`
-  numbers the `ToneCurve` names in TypeScript, for a uniform. Every curve returns sRGB-encoded values, AgX by the
-  construction of its fit: write them to a plain `*unorm` or float target, since a `*-srgb` one encodes them again. `hdDitherBlue(color, pixel, levels, noise)` adds a step of blue noise
-  (Ulichney's void and cluster, 1993) before an 8-bit target rounds, tiled from the texture `blueNoiseTexture(device)`
-  makes; dunstkreis' sky pass and gewoelk's and sternenheer's compose dither by it. `hdBlueNoise(noise, pixel, frame)`
-  reads it, moved along by the golden ratio each frame for a pass whose grain may change. `hdDither(color, pixel,
-  levels)` adds interleaved gradient noise (Jimenez 2014) instead: no texture and cheaper, but its diagonal order shows
-  in dark, flat areas. `hdDitherBy(color, noise, levels)` takes noise of your own, and `hdBayer(pixel)` gives Bayer's
-  8x8 thresholds. Every identifier is prefixed `hd`/`HD_`.
-- `blueNoiseTexture(device)`: the blue noise as a 64x64 r8unorm texture, made once per device and shared, from 4 KB of
-  ranks carried in the code (`blueNoiseData()`, `pnpm data:bluenoise` regenerates them).
+## Install
+
+```sh
+pnpm add @himmelszelt/helldunkel
+```
+
+## Quick start
+
+A frame drawn pre-exposed into an rgba16float texture, shown on a canvas:
+
+```js
+import { createDisplayPass, displayCanvasConfiguration } from "@himmelszelt/helldunkel";
+
+context.configure(displayCanvasConfiguration(device));
+const display = await createDisplayPass(device);
+
+const encoder = device.createCommandEncoder();
+// ... draw the scene into `scene`, cd/m² times the camera's exposure ...
+display.encode(encoder, scene, context.getCurrentTexture());
+device.queue.submit([encoder.finish()]);
+```
+
+Or the tone curve alone, in a shader of your own:
 
 ```js
 import { exposureFromEV100 } from "@himmelszelt/helldunkel";
@@ -56,27 +41,205 @@ fn show(luminance: vec3f, exposure: f32) -> vec3f {
 }`;
 ```
 
-- `createMeterPass(device, { source, histograms })`: a light meter over a cube map, an equirectangular panorama or an
-  image. On the GPU it counts every texel, by the solid angle it covers, into a histogram of luminance, and averages it.
-  `histograms: "all"` counts red, green, blue and the brightest channel too, for a figure that draws them, and
-  `readHistogram()` then returns all five; by default they are absent from its type. Measured under Dawn on an RX 7900
-  XT, "all" takes 0.860 ms against 0.435 at 1920x1080, 2.605 against 0.889 on a 4096x2048 panorama and 0.472 against
-  0.336 on a cube of 6 x 512, and `counts` and each readback take 40 KB instead of 8. `encode` takes where it looks (`focus`, center-weighted or spot), a `mask`, how it
-  averages (a floor of `rangeStops`, or `percentiles`) how fast it follows (`adapt`) and how many texels it counts (`maxSize`). A renderer binds `result` in its
-  own shader, with no round trip; `readHistogram()`, `readLuminance(average?)` and `readEV100(average?)`, whose
-  average may also ask for `lowLight`, read it back, each averaging as it is told rather than as the reading did, and
-  overlapping reads are fine. Several
-  readings before one submit, up to 64, each keep their own options; each writes `result` and `counts` in turn.
-- `adaptEV100(current, target, seconds, { toBrighter, toDarker })`: the same following on the CPU.
-- `veilingGlare(angle, age, pigment)` and `hdVeil` in `wgsl.glare`: the eye's veil around a bright point source, CIE's
-  general disability glare equation (CIE 146:2002), in cd/m² per lux at the eye, to add before the exposure. The Sun's
-  veil in a sky, computed from the source itself rather than blurred out of the image. At a two-hundredth of its strength it is a camera lens's.
-- `meanVeilingGlare(radius, sourceRadius, age, pigment)`: that veil on average over a field around the source, for
-  metering a frame with the Sun or the Moon in it; finite where the equation at the source is not.
-- `darkAdaptedEye(rgb)` and `hdDarkAdaptedEye` in `wgsl.vision`: linear sRGB in cd/m² as the eye sees it at night, Jensen et
-  al.'s blue shift (Night Rendering, 2000) on Larson et al.'s scotopic luminance. Below 0.01 cd/m² the rods see alone,
-  above 4 the cones, `coneShare` between; the rods' light takes the chromaticity (0.25, 0.25), so colors fade and the
-  moonlit night turns blue. Per pixel, before the exposure; a camera, which has no rods, sees none of it.
+## What it does
 
-Gamut mapping and Display P3 are planned. `@himmelszelt/dunstkreis` bundles this package's curves for its sky pass, so
-installing it needs nothing else. Part of the [himmelszelt monorepo](https://github.com/cgcostume/himmelszelt).
+- **Exposure** in EV100, the convention of cameras, Frostbite and Unreal (Lagarde & de Rousiers 2014):
+  `exposureFromEV100(ev100)`, what luminance in cd/m² is multiplied by, 1 / (1.2 · 2^EV100), so 1 is the luminance
+  that just saturates; about 15 for a sunny day, 0 in twilight. `ev100FromLuminance(luminance)`, what a light meter
+  reads for an average luminance, log2(L · 100 / 12.5), held at -29 from 2^-32 cd/m² down. `hdExposureFromEV100` and
+  `hdEV100FromLuminance` in `wgsl.exposure` are the same two on the GPU. `lowLightCompensation(luminance)`: the stops a
+  dim scene is exposed darker than metered, so night stays dark rather than lifted to day, Krawczyk et al.'s (2005)
+  key over middle gray, 0 from about 1.25 cd/m² up, -2.6 at night; `hdLowLightCompensation` on the GPU.
+  `localAdaptation(sceneEV100, objectEV100, strength)`: the stops an object far brighter than its scene is drawn
+  darker, as the eye adapts to what it looks at, the Moon's disc in a night sky.
+- **A light meter**, `createMeterPass`: every texel counted on the GPU by the solid angle or the area it covers into a
+  histogram of luminance and averaged, for a loaded HDRI, or thinned to 256 texels across for auto exposure each frame.
+- **Auto exposure on the GPU**, `createExposurePass`: from a metered EV100 to the camera's exposure float, compensated,
+  limited and adapted over time, with no readback in the frame.
+- **White balance**, the 3x3 matrix over linear sRGB that shows a reference white as D65 at its own luminance, by the
+  linear Bradford transform (Lam 1985) as ICC profiles (ICC.1:2022, Annex E) and raw converters adapt, fully as a camera
+  or partly as an eye, by CIECAM02's degree of adaptation.
+- **Night vision**, Jensen et al.'s blue shift (Night Rendering, 2000) on Larson et al.'s scotopic luminance (1997):
+  below 4 cd/m² the rods take over, colors fade, and the moonlit night turns blue.
+- **Tone curves** into a display's range with their sRGB encoding, SDR and HDR: Khronos PBR Neutral, AgX, ACES and none.
+- **The display pass**, `createDisplayPass`: the one finish of a frame, white balance, night vision, tone curve,
+  headroom and dither, pre-exposed light in, the canvas out.
+- **The eye's veil** around a bright point source, CIE's disability glare equation (CIE 146:2002).
+- **Dither** by blue noise (Ulichney 1993), interleaved gradient noise (Jimenez 2014) or Bayer's matrix.
+
+## Use
+
+### Tone curves
+
+`wgsl.tonemap`, from `@himmelszelt/helldunkel/wgsl`: exposed, scene-linear Rec. 709 to sRGB-encoded values, by
+`hdToneMapNeutral` (Khronos PBR Neutral), `hdToneMapAgx` (Sobotka's AgX in Wrensch's minimal fit), `hdToneMapAces`
+(Narkowicz's ACES fit) or `hdToneMapClip`, none. `hdToneMapNeutralHdr` and `hdToneMapClipHdr` compress into a
+display's headroom, for a float canvas with extended tone mapping; AgX and ACES are SDR only and ignore a headroom.
+`hdToneMap(exposed, curve, headroom)` takes a curve by its id, `HD_TONE_NEUTRAL`, `HD_TONE_AGX`, `HD_TONE_ACES` or
+`HD_TONE_CLIP`, numbered as `TONE_CURVE_IDS` numbers the `ToneCurve` names in TypeScript, for a uniform.
+
+**One middle gray for every curve.** Exposed by its own EV100, a metered average lands at 1 / 9.6 of saturation, the
+meter's calibration K = 12.5 over ISO 100 times 1.2. Each curve's reference expects the scene's middle gray at 0.18,
+so every curve multiplies by `MIDDLE_GRAY_GAIN`, 1.728, first, and ACES then by Narkowicz's 0.6, which his fit of
+pre-exposed light asks for ACES' own middle gray. A metered average shows at 105 of 255 through Neutral and ACES, 127
+through AgX, and 118 through clip, 18 % in linear light, as ISO 12232's standard output sensitivity has a camera
+render it. Clip cuts off at SDR white, 1 / 1.728 of saturation, 0.79 stops below it.
+
+**Every curve is the curve and the sRGB encoding in one function**, AgX by the construction of its fit, whose reference
+decodes with a power of 2.2, so about sRGB. Write their values to a plain `*unorm` or float target: a canvas or a view of
+a `*-srgb` format encodes them again. A renderer that must write one decodes first, by the sRGB curve.
+
+`hdEncodeSrgb(linear)` and `hdEncodeSrgbExtended(linear, headroom)` are the encodings alone. `hdDitherBlue(color,
+pixel, levels, noise)` adds a step of blue noise before an 8-bit target rounds, tiled from the texture
+`blueNoiseTexture(device)` makes: 64x64 r8unorm, made once per device and shared, from 4 KB of ranks carried in the code
+(`blueNoiseData()`; `pnpm data:bluenoise` regenerates them). A package that bundles helldunkel keeps its own cache, 4 KB
+on the device per copy. `hdBlueNoise(noise, pixel, frame)` reads it, moved along by the golden ratio each frame;
+`hdDither(color, pixel, levels)` adds interleaved gradient noise instead, no texture and cheaper, but its diagonal order
+shows in dark, flat areas; `hdDitherBy(color, noise, levels)` takes noise of your own, and `hdBayer(pixel)` gives
+Bayer's 8x8 thresholds.
+
+### The display pass
+
+`createDisplayPass(device, { format })` makes the finish of a frame, `format` the target's: "rgba8unorm" by default,
+"rgba16float" for an HDR display, "bgra8unorm" on a device with "bgra8unorm-storage". `displayCanvasConfiguration(device,
+{ headroom })` is the canvas configuration it writes: rgba16float with extended tone mapping above a headroom of 1,
+storage usage, opaque. `encode(encoder, source, target, options)` reads pre-exposed scene-linear light, cd/m² times the
+camera's exposure, any float format, and writes opaque pixels of the same size. The options, `DisplayOptions`, grow
+without a break:
+
+| Option | Default | |
+|---|---|---|
+| `toneMap` | "neutral" | the `ToneCurve` |
+| `headroom` | 1 | times SDR white the display shows; above 1 only on "rgba16float" |
+| `dither` | on for 8 bits, off for float | blue noise, moved along by `frame` |
+| `whiteBalance` | `NO_WHITE_BALANCE` | from `whiteBalance(white, degree)` |
+| `darkAdapted` | false | night vision, which works on cd/m² and so needs `exposure` |
+| `exposure` | 1 | what the source holds cd/m² multiplied by: a number, or the camera's float on the GPU |
+| `frame`, `timestampWrites` | 0, none | |
+
+The steps, in this order: white balance and night vision in one step, then the tone curve with its encoding and
+headroom, then dither and the store. A white balance models the adaptation of the eye's cones, or of a camera, to the
+light's color; night vision models the rods taking over, which have no color and do not adapt to one. So the cones'
+share is balanced and the rods' is not: `darkAdaptedEye(rgb, balance)`. Night vision first and the balance after would
+balance the rods' blue as well, and a balance on the Moon's warm white would push it further, up to twice in blue over
+red. The veil of the Sun and the Moon is not drawn yet.
+
+### The light meter
+
+`createMeterPass(device, { source, histograms, cubified })`: `source` "cube", "equirectangular" or "2d"; `histograms`
+"luminance" by default, or "all" to count red, green, blue and the brightest channel too, for a figure that draws them;
+`cubified` for a cube map laid out by rundbild's `rbSphereFromCube`, as dunstkreis' and rundbild's `cubify` write it.
+`encode(encoder, source, reading)` takes:
+
+- `focus`: where it looks, center-weighted or spot, `{ direction, innerRadius, outerRadius }` in degrees;
+- `mask`: what counts how much, the red channel of a texture stretched over a "2d" or "equirectangular" source;
+- `rangeStops` (10) or `percentiles`: how it averages, a floor below the brightest percent or a filter;
+- `maxSize`: about how many texels across it counts, one in each cell anywhere in the cell, and `frame`, which moves
+  that texel each frame, so no small bright place is missed for long;
+- `exposure`: what the source holds cd/m² multiplied by, for pre-exposed light the camera's exposure, as a number or
+  its float on the GPU, so the reading is absolute;
+- `lowLight`: lowers a dim scene's EV100 by `lowLightCompensation`, off by default, so night stays dark;
+- `adapt`: `{ seconds, toBrighter, toDarker }`, following the last reading in `result`'s `adapted`.
+
+A renderer binds `result`, 16 bytes declared by `wgsl.meterResult` as `HdMeterResult`, in its own shader, with no round
+trip; `ev100` points at its EV100, for `createExposurePass`. `counts` holds the histograms in a fixed-point weight,
+`METER_BINS` (2048) bins each, `METER_BINS_PER_STOP` (32) to a stop, bin 0 centered on `METER_LOWEST_STOP` (-32).
+`readHistogram()`, `readLuminance(options?)` and `readEV100(options?)` read it back, each averaging as it is told rather
+than as the reading did, overlapping reads fine. `meteredLuminance(histogram, average)` is the average on the CPU, and
+`adaptEV100(current, target, seconds, adaptation)` the following, by `DEFAULT_ADAPTATION`, 0.4 s towards brighter and
+1.5 s towards darker. Several readings before one submit, up to 64, each keep their own options.
+
+### Auto exposure
+
+`createExposurePass(device, { ev100 })`, off unless made: an application with its own exposure writes the camera's
+float itself. Each frame, in one encoder:
+
+```js
+exposure.apply(encoder, { buffer: camera, offset: 96 });          // after the CPU wrote the camera
+// ... draw the scene, pre-exposed by the camera's float ...
+meter.encode(encoder, scene, { maxSize: 256, frame, exposure: { buffer: camera, offset: 96 } });
+exposure.encode(encoder, meter.ev100, { seconds, exposureCompensation });
+```
+
+`encode` follows its source, an EV100 as a number or a float on the GPU, another package's analytic value for one;
+`exposureCompensation` in stops, `minEV100` and `maxEV100` (-29 and 35, the meter's range), `adapt` and `seconds` (0,
+at once). `readExposure()` reads the state back late, a hint for the CPU.
+
+### White balance
+
+`whiteBalance(white, degree)` builds the matrix, column-major for WGSL's `mat3x3f`; apply it before the exposure by
+`applyWhiteBalance(rgb, balance)` or `hdApplyWhiteBalance(rgb, balance)` in `wgsl.whitebalance`, and build it on the GPU
+for a white metered there by `hdWhiteBalanceMatrix(white, degree)`. The whites, all at unit luminance:
+`whiteFromChromaticity([x, y])`, `planckianWhite(kelvin)` (Kang et al. 2002), `daylightWhite(kelvin)` (the CIE daylight
+locus, D65 at 6,504 K), `D65_WHITE`, whose balance is `NO_WHITE_BALANCE`, the identity, and the CIE's standard white
+points A, D50, D55, D65, D75 and E as chromaticities, `WHITE_POINTS` (CIE 15:2018). For a sky, `SUN_WHITE`, the Sun
+above the air, about 6,000 K, a camera's daylight, and `MOON_WHITE`, the Moon above the air, about 4,750 K, on which the
+Moon is a neutral gray high in the sky. `adaptationDegree(luminance, surround)` is CIECAM02's degree of adaptation, 1 by
+day and about two thirds for the Moon in a night sky.
+
+### Night vision and the veil
+
+`darkAdaptedEye(rgb, balance?)` and `hdDarkAdaptedEye`, `hdDarkAdaptedEyeBalanced` in `wgsl.vision`: linear sRGB in
+cd/m² as the eye sees it at night; below 0.01 cd/m² the rods see alone, above 4 the cones, `coneShare` between, and the
+rods' light takes the chromaticity (0.25, 0.25). A camera, which has no rods, sees none of it.
+
+`veilingGlare(angle, age, pigment)` and `hdVeil` in `wgsl.glare`: the eye's veil around a bright point source, in cd/m²
+per lux at the eye, to add before the exposure, at an angle in degrees. At a two-hundredth of its strength it is a
+camera lens's. `meanVeilingGlare(radius, sourceRadius, age, pigment)`: that veil on average over a field around the
+source, for metering a frame with the Sun or the Moon in it.
+
+## Units and conventions
+
+Luminance in cd/m², illuminance in lux, exposure in EV100 with K = 12.5, angles in degrees, linear sRGB (Rec. 709
+primaries, D65), directions ENU. "Exposed" light is cd/m² times `exposureFromEV100`, 1 where it saturates; a pass that
+reads pre-exposed light takes the exposure it was drawn with as `exposure`. One float on the GPU is a `GpuFloat`,
+`{ buffer, offset }`, copied rather than bound, so the buffer needs `COPY_SRC` to be read and `COPY_DST` to be written.
+Every WGSL identifier is prefixed `hd`/`Hd`/`HD_`; `./wgsl` holds binding-free snippets only.
+
+## Quality and cost
+
+Measured under Dawn on an RX 7900 XT, GPU timestamps, medians of 41 runs, quantization off:
+
+| | ms |
+|---|---|
+| meter, 1920x1080, every texel | 0.057 |
+| meter, 1920x1080 to 3840x2160, `maxSize` 256 | 0.016 to 0.019 |
+| meter, 4096x2048 panorama, every texel | 0.106 |
+| meter, cube of 6 x 512, every texel | 0.058 |
+| exposure step | 0.004 |
+| display pass, 1920x1080 / 2560x1440 / 3840x2160, rgba8unorm with dither | 0.046 / 0.078 / 0.177 |
+
+A thinned reading at `maxSize` 256, moved by `frame`, lands within 0.001 stops of counting every texel on average over
+frames and spreads by 0.006 stops from frame to frame, on a frame with 1.4 % of small lamps 14 stops over the sky.
+`histograms: "all"` counts five histograms in global atomics instead of one in each workgroup's memory, for `counts`
+and readbacks of 40 KB instead of 8. Above some 8K by 4K texels, a focus or mask weight under 1/32 rounds to nothing:
+thin such a source with `maxSize`.
+
+## Device requirements
+
+WebGPU's default limits. The meter binds a cube as a `2d-array` view, which compatibility mode does not allow.
+"bgra8unorm-storage" for a display pass writing "bgra8unorm"; a canvas configured "rgba8unorm" needs none.
+
+## References
+
+- Lagarde, de Rousiers 2014, Moving Frostbite to Physically Based Rendering: EV100 and saturation-based exposure.
+- ISO 12232: saturation-based speed, 18 % gray at 12.7 % of saturation, and the standard output sensitivity, 18 % at
+  118 of 255. ISO 2720: the reflected light meter's calibration K.
+- Krawczyk, Myszkowski, Seidel 2005, Perceptual effects in real-time tone mapping: the low-light key.
+- Khronos PBR Neutral, 2024, reference code under the Apache License 2.0.
+- Sobotka, AgX; Wrensch 2023, Minimal AgX implementation, MIT License.
+- Narkowicz 2016, ACES filmic tone mapping curve.
+- Lam 1985; ICC.1:2022 Annex E: the linear Bradford transform. CIE 159:2004, CIECAM02. Kang et al. 2002: the
+  Planckian locus. CIE 15:2018: the daylight locus and the white points. IEC 61966-2-1: sRGB.
+- Jensen et al. 2000, Night Rendering, section 3.1: the blue shift; Larson, Rushmeier, Piatko 1997: scotopic
+  luminance. Thejll et al. 2014: the Moon's color.
+- CIE 146:2002, after Vos and van den Berg: disability glare.
+- Ulichney 1993: void and cluster; Jimenez 2014: interleaved gradient noise; Bayer 1973.
+
+## License
+
+MIT. Part of the [himmelszelt monorepo](https://github.com/cgcostume/himmelszelt).
+
+## Development
+
+`pnpm build`, `pnpm test`, and `pnpm test:gpu` for the tests that run on a GPU under Dawn.

@@ -10,16 +10,17 @@ export function exposureFromEV100(ev100: number): number {
 
 /**
  * The EV100 a light meter reads for an average luminance in cd/m²: log2(L · S / K), with ISO S = 100 and the meter's
- * calibration K = 12.5. Exposed so, the average lands at about a tenth of saturation.
+ * calibration K = 12.5 (ISO 2720). Exposed so, the average lands at 1 / 9.6 of saturation. Held at -29 from 2^-32 cd/m²
+ * down, the meter's darkest bin, so nothing and no light read as that and not as -Infinity.
  */
 export function ev100FromLuminance(averageLuminance: number): number {
-    return Math.log2((averageLuminance * 100) / 12.5);
+    return Math.log2(Math.max(averageLuminance, 2 ** -32) * 8);
 }
 
 /**
  * The stops a dim scene's exposure is lowered by, so it looks as dim as the eye finds it, rather than metered up to the
- * brightness of day: Krawczyk et al.'s key of a scene's average luminance in cd/m², 1.03 - 2 / (2 + log10(L + 1)), over
- * middle gray. Zero from about 1.25 cd/m² up, the end of the mesopic range, falling to -2.6 at night. Subtract it from
+ * brightness of day: Krawczyk et al.'s (2005) key of a scene's average luminance in cd/m²,
+ * 1.03 - 2 / (2 + log10(L + 1)), over middle gray. Zero from about 1.25 cd/m² up, the end of the mesopic range, falling to -2.6 at night. Subtract it from
  * a metered EV100.
  */
 export function lowLightCompensation(averageLuminance: number): number {
