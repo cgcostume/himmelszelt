@@ -80,7 +80,7 @@ Sources: reviews/2026-11-28-site-inventory.md (site, part B), PLAN.md, himmelsze
       Source: site B.7.
 - [ ] **site-023** [P2] Run the site tests against the built site too, where drafts publish as placeholders
       Source: site B.7.
-- [ ] **site-030** [P1] Repair the site's browser tests: 7 of 19 fail on a fresh server, none from the changes of 2026-11-28
+- [x] **site-030** [P1] Repair the site's browser tests: 7 of 19 fail on a fresh server, none from the changes of 2026-11-28
       Five click or scroll to controls that the redesign folded or moved (`choose` in `tests/fixtures.ts` clicks a
       label inside a closed option group): rundbild's two lighting tests, nachtgestirn's Moon figure and textured
       view, sternenheer's stars figure. Two fail on values: sternenheer's meter reads EV -2.5 on a moonless night
@@ -89,6 +89,11 @@ Sources: reviews/2026-11-28-site-inventory.md (site, part B), PLAN.md, himmelsze
 
 ## Later
 
+      Done 2026-11-28, uncommitted: 19 of 19 pass in three full runs. `reveal` and `press` in `tests/fixtures.ts`
+      open the options panel, the group or the combo as a user would. Both value failures were stale tests: the
+      stars figure floors its metered EV at -2.5 on purpose (`renderer.ts:267`), and the 4K map is the globe's at
+      the page's top, shared with the Moon figure, which itself reaches 2K at most. The textured test moved to
+      sternzeit's Moon view, the only one left.
 - [ ] **site-024** [P3] Build Tafeln, a site section referencing every schematic figure, each embeddable, themed and downloadable as SVG
       Once dunstkreis and nachtgestirn stand; figures stay in their chapters. Until then, new figures take colors only
       from tokens, a switchable UI, no reach into the chapter's DOM. Source: PLAN (Later), site B.8.
