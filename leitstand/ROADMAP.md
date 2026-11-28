@@ -5,8 +5,9 @@ once the contract it follows is. **Status: the order was approved by Daniel on 2
 
 ## Now
 
-M1. Open: Daniel's answers to the decisions in `REVIEW-QUEUE.md`, the hero's measurement (needs an idle GPU), and
-the drafts of `FRAME.md` and `API.md`.
+M2, freezing the APIs. M1 is done but for the details of the report (fam-018): the hero is measured, the frame
+contract's and the conventions' choices are decided. In work: the star tiers from Tycho-2, the cleanup of
+figure-only code, then the contract's adoption package by package.
 
 ## M0 Leitstand (done 2026-11-28)
 

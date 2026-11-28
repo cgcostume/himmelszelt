@@ -314,17 +314,22 @@ ng nachtgestirn.
 
 ## 3. Open choices
 
+All answered on 2026-11-28: 1 to 4 and 9 by Daniel in so many words, 5 to 8, 10 and 11 as recommended, offered as
+a block and not objected to. Each can be reopened until its package is frozen.
+
+
 1. **Internals and research helpers** (sh Q3, ng Q5, gw Q8, dk Q5): an `./internals` or `./research` subpath outside
-   semver, or not exported. Recommended: not exported. The site imports package source directly (CLAUDE.md), so
+   semver, or not exported. Decided 2026-11-28: not exported. The site imports package source directly (CLAUDE.md), so
    chapter-only helpers need no public entry; tests import `src`.
 2. **Foreign snippets and values** (dk Q2, rb Q8, hd Q7): re-export another package's WGSL and functions as a
-   convenience, rename them, or not at all. Recommended: not at all (A4, A5); a snippet that needs one inlines it under
+   convenience, rename them, or not at all. Decided 2026-11-28: not at all (A4, A5), the `hz` shared source
+   excepted, which is the same in every package by design; a snippet that needs one inlines it under
    its own prefix. This also ends the version skew question.
 3. **Default output contract** (ng Q1, sh Q2, gw Q3): compositor-first (linear rgba16float, no background, no tone
    curve) or canvas-first. Decided 2026-11-28 (Q-04): `output: "display"` is the default in all four passes, for
    now; `output: "scene"` is the compositor's.
 4. **`update` signature**: `update(params, encoder?)` (fam-005) or `update(encoder, params)` with the encoder required
-   (gw-015). Recommended: fam-005; sh and ng do no GPU work in `update`, and a required encoder burdens the simple case.
+   (gw-015). Decided 2026-11-28: fam-005, `update(params, encoder?)`; sh and ng do no GPU work in `update`, and a required encoder burdens the simple case.
 5. **Views as targets**: `GPUTexture | { view: GPUTextureView; width: number; height: number }`, or a view plus a `size`
    in options. Recommended: the union, additive and explicit.
 6. **True or shown directions** (ng Q2): recommended true everywhere, each pass lifting by the air it is given.
@@ -333,7 +338,7 @@ ng nachtgestirn.
 8. **Shipped data and semver** (sz Q8, also sh catalogs, ng maps): a refreshed ΔT table, catalog or map is a patch or a
    minor. Recommended: minor, since results change.
 9. **Light as `Rgb`** (proposed here): per-channel lux everywhere (C6), or a scalar plus a color for sources above the
-   air. Recommended: `Rgb`, as dk's readbacks return; ng's `SUN_ILLUMINANCE` times `SUN_COLOR` builds it.
+   air. Decided 2026-11-28: `Rgb`, as dk's readbacks return; ng's `SUN_ILLUMINANCE` times `SUN_COLOR` builds it.
 10. **Air input** (sh Q4, ng Q3, dk Q1): dk's GPU air texture as the one contract, a CPU table too, or the air kit as
     its own package. Recommended: in dk for 1.0, both sh and ng accepting dk's `AirTable` and air texture.
 11. **Precise and approximate on the CPU** (B7): keep two schemes (subpath for sz, suffix for a single pair) or one.

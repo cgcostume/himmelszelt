@@ -711,8 +711,8 @@
         {
             "id": "M1",
             "title": "Measure and agree",
-            "state": "wip",
-            "note": "Open: Daniel's answers on API.md (Q-19) and fam-018's details. The hero is measured, FRAME.md's choices are decided."
+            "state": "check",
+            "note": "The hero is measured, FRAME.md's and API.md's choices are decided. Left: the report's details (fam-018) and folding the decisions into both documents' rules."
         },
         {
             "id": "M2",

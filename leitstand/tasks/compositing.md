@@ -39,12 +39,13 @@ per-package changes the contract asks for are tasks in each package's file; thes
 
 ## The contract
 
-- [ ] **co-004** [P0] Write `FRAME.md`: camera struct, pre-exposed scene-linear rgba16float, alpha as transmittance, order, depth, one finish
+- [x] **co-004** [P0] Write `FRAME.md`: camera struct, pre-exposed scene-linear rgba16float, alpha as transmittance, order, depth, one finish
       The breaking part, so it decides what 1.0 means. No code. Drafted 2026-11-28 by a Fable agent: twelve rules
-      and sixteen open choices in `FRAME.md`. Waits for Daniel's reading and approval.
-- [ ] **co-005** [P0] Write `API.md`: the family's conventions for options, defaults, lifecycle, units, names and what `/wgsl` exports
+      and sixteen open choices in `FRAME.md`. Its choices for the freeze were decided on 2026-11-28; choices 6 to 10
+      (reuse over time, compute only, the engine's world, the environment, GPU features) are decided with M3.
+- [x] **co-005** [P0] Write `API.md`: the family's conventions for options, defaults, lifecycle, units, names and what `/wgsl` exports
       See `family.md`. Drafted 2026-11-28 by an Opus agent: rules A to G, eleven open choices and a freeze checklist
-      in `API.md`. Waits for Daniel's reading and approval.
+      in `API.md`. Every open choice was answered on 2026-11-28.
 - [ ] **co-006** [P0] helldunkel `createDisplayPass`: pre-exposed scene-linear in, canvas out; the hero uses it for its finish
       Check: picture unchanged, the site's `voxelTone` and `weatherCompose` shaders gone.
 - [ ] **co-007** [P0] Adopt the contract in dunstkreis: `output: "scene" | "display"`, shared camera buffer, veil out of scene output

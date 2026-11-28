@@ -5,7 +5,6 @@ answer. Each line names where the full question and the recommendation stand. Mo
 
 ## To read and approve
 
-- [ ] **Q-19** `API.md`, the family's conventions (draft, 353 lines): rules A to G and a freeze checklist. Its open choices 1, 2, 4 and 9 need an answer: internals not exported at all, no re-exports of another package's WGSL, `update(params, encoder?)`, light as RGB lux everywhere.
 
 ## Decisions that block M1 and M2
 

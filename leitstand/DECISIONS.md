@@ -4,6 +4,12 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **The API conventions' open choices** (Q-19): internals and research helpers are not exported at all; no
+  re-exports of another package's snippets or functions, the `hz` source excepted; `update(params, encoder?)` in
+  every package; light is RGB in lux everywhere. The six further choices stand as `API.md` recommends them
+  (targets as a texture or a view with its size, true directions, four quality levels, refreshed data as a minor
+  release, the air in dunstkreis, both schemes for precise and approximate): offered as a block, not objected to.
+
 - **One version for all seven packages** (Q-12), released together.
 - **The camera, the lights and the timer are a neutral shared source**, prefix `hz`, in `reisszeug`, inlined into
   every package and not renamed; no core package, and not dunstkreis' (Q-18, fam-020).
