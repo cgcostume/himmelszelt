@@ -1,0 +1,126 @@
+{
+    "updated": "2026-11-28",
+    "goal": "1.0.0 of every @himmelszelt/* library, and every chapter published",
+    "states": ["todo", "wip", "check", "ok", "n/a"],
+    "criteria": [
+        {
+            "id": "api",
+            "label": "API",
+            "group": "library",
+            "what": "Reviewed for scope, consistency, simplicity and defaults; frozen."
+        },
+        {
+            "id": "quality",
+            "label": "Quality",
+            "group": "library",
+            "what": "Code reviewed and tidied, no dead code, lint and types clean."
+        },
+        {
+            "id": "sota",
+            "label": "State of the art",
+            "group": "library",
+            "what": "Checked against the current literature and the best implementations."
+        },
+        {
+            "id": "correct",
+            "label": "Correctness",
+            "group": "library",
+            "what": "One more independent check of the physics and the math."
+        },
+        {
+            "id": "compose",
+            "label": "Composable",
+            "group": "library",
+            "what": "Runs in both reference integrations, ray marched and rasterized."
+        },
+        {
+            "id": "scale",
+            "label": "Scalable",
+            "group": "library",
+            "what": "A sparse tier and a full tier, both measured."
+        },
+        {
+            "id": "tests",
+            "label": "Tests",
+            "group": "library",
+            "what": "Cover what matters, and would catch a real regression."
+        },
+        {
+            "id": "sources",
+            "label": "Sources",
+            "group": "library",
+            "what": "Papers and data cited in the source code."
+        },
+        { "id": "docs", "label": "Docs", "group": "library", "what": "README and API reference match the code." },
+        {
+            "id": "license",
+            "label": "Licenses",
+            "group": "library",
+            "what": "Code, data and third-party pieces credited where they ship."
+        },
+        {
+            "id": "npm",
+            "label": "npm",
+            "group": "library",
+            "what": "package.json, tarball, dist, changelog, publish dry run."
+        },
+        { "id": "figures", "label": "Figures", "group": "chapter", "what": "All built, no planned boxes left." },
+        {
+            "id": "bench",
+            "label": "Benchmarks",
+            "group": "chapter",
+            "what": "Measured on an idle GPU, shown on the page."
+        },
+        {
+            "id": "text",
+            "label": "Text",
+            "group": "chapter",
+            "what": "Follows WRITING.md, helps both audiences, every fact logged in FACTS.md."
+        },
+        {
+            "id": "design",
+            "label": "Design",
+            "group": "chapter",
+            "what": "UI, style and controls consistent with the redesign; logos and credits placed."
+        },
+        {
+            "id": "downloads",
+            "label": "Downloads",
+            "group": "chapter",
+            "what": "Figures and data downloadable where it helps."
+        },
+        {
+            "id": "review",
+            "label": "Daniel",
+            "group": "chapter",
+            "what": "Peer reviewed by Daniel by hand, signed off. Nothing publishes without it."
+        }
+    ],
+    "rows": [
+        { "id": "helldunkel", "prefix": "hd" },
+        { "id": "rundbild", "prefix": "rb" },
+        { "id": "sternzeit", "prefix": "sz" },
+        { "id": "dunstkreis", "prefix": "dk" },
+        { "id": "nachtgestirn", "prefix": "ng" },
+        { "id": "sternenheer", "prefix": "sh" },
+        { "id": "gewoelk", "prefix": "gw" }
+    ],
+    "cells": {},
+    "tracks": [
+        { "id": "integration-march", "label": "Reference integration, ray marched", "state": "todo", "note": "" },
+        { "id": "integration-raster", "label": "Reference integration, rasterized", "state": "todo", "note": "" },
+        { "id": "sparse-tier", "label": "Sparse tier under 1 ms at 1440p", "state": "todo", "note": "" },
+        { "id": "weather", "label": "Weather presets, worked out", "state": "todo", "note": "" },
+        { "id": "landing", "label": "Landing page redesign", "state": "todo", "note": "" },
+        { "id": "api-reference", "label": "API reference on the site", "state": "todo", "note": "" },
+        {
+            "id": "release",
+            "label": "Release process",
+            "state": "todo",
+            "note": "Versions, changelogs, publish workflow."
+        },
+        { "id": "ux", "label": "UX redesign finished everywhere", "state": "todo", "note": "" },
+        { "id": "themes", "label": "Light theme, phone, no WebGPU", "state": "todo", "note": "" }
+    ],
+    "milestones": []
+}

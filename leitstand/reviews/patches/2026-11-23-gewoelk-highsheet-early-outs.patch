@@ -1,0 +1,87 @@
+diff --git a/packages/gewoelk/src/wgsl/highsheet.comp.wgsl b/packages/gewoelk/src/wgsl/highsheet.comp.wgsl
+index f7930c0..de29f28 100644
+--- a/packages/gewoelk/src/wgsl/highsheet.comp.wgsl
++++ b/packages/gewoelk/src/wgsl/highsheet.comp.wgsl
+@@ -115,7 +115,11 @@ fn gwHighDensity(over: vec2f, lod: f32) -> f32 {
+     let g = over + gwHigh.offset;
+     let along = gwHigh.wind;
+     let w = vec2f(dot(g, along), dot(g, vec2f(along.y, -along.x)));
+-    let detail = textureSampleLevel(gwHighMap, gwHighMapSampler, w / gwHigh.tile, lod);
++    // Far out the patches go one by one, long before the horizon, where a tile would repeat in rows.
++    let within = select(1.0, 1.0 - smoothstep(GW_HIGH_REACH_FROM * gwHigh.reach, gwHigh.reach, length(over)), gwHigh.reach > 0.0);
++    if (within <= 0.0) {
++        return 0.0;
++    }
+     // The bands lie at their own angle to the wind, stretched along it.
+     let c = cos(gwHigh.bandAngle);
+     let s = sin(gwHigh.bandAngle);
+@@ -125,12 +129,22 @@ fn gwHighDensity(over: vec2f, lod: f32) -> f32 {
+     let soft = 0.02 + 0.3 * gwHigh.edge;
+     // The last twentieth of the coverage fades what the field's peaks would keep, so a sheet blends out to none.
+     let patched = smoothstep(1.0 - gwHigh.coverage - soft, 1.0 - gwHigh.coverage + soft, broad) * smoothstep(0.0, 0.05, gwHigh.coverage);
++    if (patched <= 0.0) {
++        return 0.0;
++    }
+     // Flakes: the same field read again, smaller and turned, opens sky inside the patches and frays their edges.
+-    let f = vec2f(0.454 * w.x - 0.891 * w.y, 0.891 * w.x + 0.454 * w.y) / (4.0 * gwHigh.flakeSize);
+-    let flake = textureSampleLevel(gwHighMap, gwHighMapSampler, f + 0.37, max(lod - log2(4.0 * gwHigh.flakeSize / gwHigh.tile), 0.0)).b;
+-    // Far out the patches go one by one, long before the horizon, where a tile would repeat in rows.
+-    let within = select(1.0, 1.0 - smoothstep(GW_HIGH_REACH_FROM * gwHigh.reach, gwHigh.reach, length(over)), gwHigh.reach > 0.0);
+-    let stays = patched * mix(1.0, smoothstep(0.3, 0.7, flake), gwHigh.flakes) * within;
++    var flaked = 1.0;
++    if (gwHigh.flakes != 0.0) {
++        let f = vec2f(0.454 * w.x - 0.891 * w.y, 0.891 * w.x + 0.454 * w.y) / (4.0 * gwHigh.flakeSize);
++        let flake = textureSampleLevel(gwHighMap, gwHighMapSampler, f + 0.37, max(lod - log2(4.0 * gwHigh.flakeSize / gwHigh.tile), 0.0)).b;
++        flaked = mix(1.0, smoothstep(0.3, 0.7, flake), gwHigh.flakes);
++    }
++    // Clear sky reads nothing more: every term below is a share of what stays.
++    let stays = patched * flaked * within;
++    if (stays <= 0.0) {
++        return 0.0;
++    }
++    let detail = textureSampleLevel(gwHighMap, gwHighMapSampler, w / gwHigh.tile, lod);
+     // Softness: the puffs read from a coarser level of the map, a blur that spreads each one past its rim.
+     let blurred = textureSampleLevel(gwHighMap, gwHighMapSampler, w / gwHigh.tile, lod + gwHigh.softness * GW_HIGH_SOFT_LEVELS).r * (1.0 + 0.4 * gwHigh.softness);
+     // Towards a patch's edge the puffs shrink a little and thin a lot: cut alone, the last of each would stand as a
+@@ -147,17 +161,24 @@ fn gwHighDensity(over: vec2f, lod: f32) -> f32 {
+     let size = GW_HIGH_BILLOW_CELLS * gwHigh.billowSize;
+     let fine = max(lod + log2(gwHigh.tile / size), 0.0);
+     let creep = vec2f(0.8, 0.6) * gwHigh.billowShift;
+-    let one = textureSampleLevel(gwHighMap, gwHighMapSampler, (w + creep) / size, fine).a;
+-    let two = textureSampleLevel(gwHighMap, gwHighMapSampler, (vec2f(w.y, -w.x) + creep) / (size * 1.62), max(fine - 0.7, 0.0)).a;
+     // A puff is a mound, as dense as it is tall: no level top, no rim. The billows cut into it lump by lump, most where
+     // it is thin, at the noise's own resolution, finer than the map's, and over a toe, so no outline.
+     let whole = left.x;
+     let eaten = GW_HIGH_EATEN * gwHigh.billows;
+-    let dense = gwHighCut(whole * (1.0 + eaten) - eaten * (0.6 * one + 0.4 * two), GW_HIGH_TOE);
++    var lumps = 0.0;
++    if (whole > 0.0 && eaten != 0.0) {
++        let one = textureSampleLevel(gwHighMap, gwHighMapSampler, (w + creep) / size, fine).a;
++        let two = textureSampleLevel(gwHighMap, gwHighMapSampler, (vec2f(w.y, -w.x) + creep) / (size * 1.62), max(fine - 0.7, 0.0)).a;
++        lumps = 0.6 * one + 0.4 * two;
++    }
++    let dense = gwHighCut(whole * (1.0 + eaten) - eaten * lumps, GW_HIGH_TOE);
+     // The veil's fibers: the same noise drawn out along the wind, cutting its thin places into lines.
+-    let drawn = vec2f(w.x / max(gwHigh.stretch, 1.0), w.y) + creep;
+-    let fiber = textureSampleLevel(gwHighMap, gwHighMapSampler, drawn / (size * GW_HIGH_FIBER), max(fine - log2(GW_HIGH_FIBER), 0.0)).a;
+-    let veil = left.y * (1.0 - 0.7 * gwHigh.striation * fiber * (1.0 - 0.5 * left.y));
++    var veil = left.y;
++    if (left.y > 0.0 && gwHigh.striation != 0.0) {
++        let drawn = vec2f(w.x / max(gwHigh.stretch, 1.0), w.y) + creep;
++        let fiber = textureSampleLevel(gwHighMap, gwHighMapSampler, drawn / (size * GW_HIGH_FIBER), max(fine - log2(GW_HIGH_FIBER), 0.0)).a;
++        veil = left.y * (1.0 - 0.7 * gwHigh.striation * fiber * (1.0 - 0.5 * left.y));
++    }
+     return clamp(dense + veil * (1.0 - 0.6 * dense), 0.0, 1.0);
+ }
+ 
+@@ -219,6 +240,10 @@ fn gwHighAlong(v: vec3f, spread: f32) -> vec4f {
+     let texel = gwHigh.tile / f32(textureDimensions(gwHighMap).x);
+     let lod = max(log2(t * spread / texel) + 0.5 * log2(1.0 / mu), 0.0);
+     let density = gwHighDensity(over, lod) * gwHighKept(over);
++    // No cloud here, no light of its own: its neighbors towards the sun are not asked.
++    if (density <= 0.0) {
++        return vec4f(0.0, 0.0, 0.0, lit);
++    }
+     let tau = gwHigh.opticalDepth * density;
+     let through = exp(-tau / mu);
+     let sine = dot(sun, up);
