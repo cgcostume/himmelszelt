@@ -4,6 +4,12 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **16-bit floats inside a frame** (Q-03): layers between passes are pre-exposed scene-linear rgba16float, the final
+  output rgba8 or a float canvas for HDR. Resource awareness is a goal in itself. A precise mode (rgba32float,
+  unexposed) may stay as an option where it makes a visible or measurable difference, as precise and approximate
+  do elsewhere. Smaller formats were asked about: none below 16 bits is a storage format for compute passes in
+  core WebGPU, see co-027.
+
 - **The roadmap's order stands as written** (Q-01): measure and agree, freeze the APIs, compose, weather, harden,
   chapters, release.
 

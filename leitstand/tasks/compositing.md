@@ -25,6 +25,11 @@ per-package changes the contract asks for are tasks in each package's file; thes
 - [ ] **co-009** [P0] Adopt the contract in nachtgestirn: `output`, alpha as transmittance, no whole-frame finish, dunstkreis' air texture
 - [ ] **co-010** [P0] Adopt the contract in gewoelk: one `update`, one `quality`, alpha is cloud transmittance only, lights as one group
       Each of co-007 to co-010 checks: chapter figures unchanged, GPU tests green, no rgba32float left in a frame.
+- [ ] **co-027** [P2] Check smaller frame formats once the fused pass exists: `rg11b10ufloat` for the opaque sky layer, 4 bytes a pixel
+      No alpha, so not for layers; 5 and 6 bit mantissas, so smooth sky gradients need dither before the store; as a
+      storage format it needs an optional feature (`texture-formats-tier1`, to verify). Measure memory and banding
+      first: with the fused pass the fast tier has no full-size intermediate left to shrink.
+- [ ] **co-028** [P2] A precise mode for reference and export: unexposed rgba32float through the frame, as an option of the composing layer
 
 ## Example 1: the whole sky, ray marched
 
