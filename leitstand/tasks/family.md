@@ -74,7 +74,8 @@ decided once, written into `API.md` (co-005), and then applied by the task named
 
 ## npm
 
-- [ ] **fam-014** [P0] Declarations for the WGSL chunks: seven `.d.ts` files import chunks that have none, so `wgsl.*` is `any`
+- [x] **fam-014** [P0] Declarations for the WGSL chunks: seven `.d.ts` files import chunks that have none, so `wgsl.*` is `any`
+      Done 2026-11-28, uncommitted: in a declaration a `.wgsl` import resolves to a string declaration, so no d.ts imports a chunk; `tests/dist-types.spec.ts` in every package typechecks a consumer of every entry with `skipLibCheck: false`.
       TS7016 for strict consumers without `skipLibCheck`. Found by the release audit and the sternenheer review.
 - [ ] **fam-015** [P1] Module-level work made lazy or pure, so one small import tree-shakes: 85 kB in gewoelk, 25 kB in nachtgestirn
 - [ ] **fam-016** [P2] Strip WGSL comments at build time: 16 to 29 % of each dist

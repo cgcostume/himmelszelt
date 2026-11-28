@@ -18,8 +18,13 @@ Sources: reviews/2026-11-28-release-readiness.md (release N: section 11, item N)
 
 ## package.json and tarballs
 
-- [ ] **rel-004** [P0] Add `publishConfig: { access: "public", provenance: true }` to all seven package.json files
+- [x] **rel-004** [P0] Add `publishConfig: { access: "public", provenance: true }` to all seven package.json files
+      Done 2026-11-28, uncommitted. Provenance works only from CI with OIDC: a local publish fails by design (rel-023).
       A scoped package's first publish needs `access: public`. Source: release 7.
+- [ ] **rel-038** [P1] nachtgestirn ships no license file for NASA's maps, only `maps/README.md`: add one as sternenheer's `data/LICENSE.md`
+- [ ] **rel-039** [P2] sternenheer ships its whole `scripts/` folder; list what the `data` bin needs, as nachtgestirn does
+- [ ] **rel-040** [P1] The GPU packages' d.ts need WebGPU types: say so in each README, or add `@webgpu/types` as an optional peer
+      The declarations check passes on TypeScript 7, whose DOM library has WebGPU; older compilers need the types.
 - [ ] **rel-005** [P1] Rewrite the `description` of sz and dk without "a TypeScript port of osgHimmel"; drop dk's `bruneton` and sz's `webgpu` keywords
       dk's description also says "Bruneton precomputed model", wrong: the tables are Hillaire's. sz's omits ΔT, eclipses
       and librations. Source: release 4, section 1.
@@ -34,7 +39,8 @@ Sources: reviews/2026-11-28-release-readiness.md (release N: section 11, item N)
 
 ## dist and types
 
-- [ ] **rel-010** [P0] Emit d.ts for the WGSL string chunks so dist d.ts imports resolve (dk, gw, hd, ng, rb, sh)
+- [x] **rel-010** [P0] Emit d.ts for the WGSL string chunks so dist d.ts imports resolve (dk, gw, hd, ng, rb, sh)
+      Done 2026-11-28, uncommitted: in a declaration a `.wgsl` import resolves to a string declaration, so no d.ts imports a chunk; `tests/dist-types.spec.ts` in every package typechecks a consumer of every entry with `skipLibCheck: false`.
       Seven d.ts files import `./spiral-*.js`, `./voxel.comp-*.js`, `./whitebalance-*.js` with no d.ts: TS7016 under
       `skipLibCheck: false`, and the `wgsl` namespace's members are `any` otherwise. Fix in rolldown-plugin-dts or emit
       one d.ts per entry. Affected: dk index and wgsl, gw index, hd wgsl, ng index, rb index and wgsl, sh index. Source:
