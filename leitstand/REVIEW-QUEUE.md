@@ -12,6 +12,7 @@ answer. Each line names where the full question and the recommendation stand. Mo
 
 - [ ] **Q-07** The last family rule: the shape of the report every pass gives, `pass.report()` with memory, resources, what was rebuilt, timings and counts (fam-018). Claude's proposal from Daniel's wish for one debug interface. fam-001 to fam-017 are approved.
 - [ ] **Q-09** gewoelk, what is left of the cleanup: adaptive stride out (no gain, 3 to 12 % slower), god rays keep or remove, and one `createClouds` with `update` and `encode` for both models. Recommended: stride out, god rays out, `createClouds` yes. The old sheets are decided: they go. (`tasks/gewoelk.md`)
+- [ ] **Q-20** Extras, after the audit (`reviews/2026-11-28-gewoelk-extras-cost.md`): rework contrails as a trail map inside the high sheet (3 to 5 days, estimated 0.02 ms on, nothing off), or cut them from 1.0? Corona kept, rainbows kept with shipped tables, god rays cut. Recommended: rework, but after the sheet's own performance work, and cut if it misses the budget.
 - [ ] **Q-10** The per-package decisions at the end of each file in `tasks/`: some sixty questions in all, each with a recommendation. Claude brings them package by package when its freeze starts, not all at once.
 
 ## Decisions that block the release

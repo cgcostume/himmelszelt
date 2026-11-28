@@ -249,6 +249,11 @@ Decided 2026-11-28: an extra is in 1.0 only if it is really cheap when on, free 
       Audit: `reviews/2026-11-28-gewoelk-extras-cost.md`. Off must leave no binding, buffer, table or branch; on, a
       few hundredths of a millisecond at 1440p. What does not fit moves to a subpath that costs nothing unless
       imported (gw-021), or out of 1.0. Covers gw-048 and gw-072 (the rainbow table's 50 ms in `update`).
+      Audited 2026-11-28, measured at 2560x1440 under Dawn, medium quality. Corona: under 0.003 ms, keep; give
+      it a droplet radius per kind of cloud and none on the ice sheet. Rainbow: free on the GPU, 47 to 72 ms of
+      CPU in `update`, so ship tables per drop size and move the optics to a subpath. God rays: 0.07 ms at medium,
+      0.4 to 0.6 at high, no visible gain, cut (gw-042, Q-09). Contrails: 0.006 ms per trail, 0.10 ms at 16
+      trails with a sheet, up to 0.18 ms without one, 4 to 7 times over budget: gw-091.
 - [ ] **gw-091** [P1] Rework contrails: Daniel finds them not good enough yet
       Daniel, 2026-11-28: it is the look. Check their scale against real ones (width behind the aircraft and
       after minutes, length, height, speed across the sky); their puffiness (the wake's Crow instability breaks a
@@ -256,6 +261,14 @@ Decided 2026-11-28: an extra is in 1.0 only if it is really cheap when on, free 
       the high sheet: carried by its wind, sheared and widened over time, eroded by the same noise, and lasting
       only where the sheet's air is moist enough for cirrus, so they move and change with the rest of that sheet.
       And all of it within gw-090's budget.
+      Audit's findings: drawn at the sheet's 7 km where cruise is 9 to 12 km, so 1.5 times too large and too
+      fast across the sky; no Crow puffs, only noise scaled to the width; every trail the same recipe; never
+      sheared, not eroded or shaded by the sheet, lifetime a caller's number; lit as a flat patch, so too dense
+      near the horizon. Proposed: aged capsules splatted into a trail map of two cascades that moves with the
+      sheet's wind and joins its density before erosion; puffs from the span, widening by shear, the sheet's
+      broad field as moisture mask, a flight level of its own. Estimated 0.01 to 0.02 ms to bake, under 0.01 ms
+      to read, 5 to 21 MiB, nothing when off; 3 to 5 days. The literature numbers are from memory: fact check
+      first (Freudenthaler 1995, Crow 1970).
 
 ## Research
 
