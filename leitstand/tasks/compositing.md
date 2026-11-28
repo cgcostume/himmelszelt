@@ -8,7 +8,7 @@ per-package changes the contract asks for are tasks in each package's file; thes
 - [ ] **co-001** [P0] Measure the hero whole: per-stage GPU timestamps and CPU time in its status line, a bench row at 2560x1440
       No whole-frame measurement exists; every budget in the study is a sum of estimates. Needs an idle GPU.
 - [x] **co-002** [P0] Remove the per-frame CPU ray traces: cache `skyAt`'s air terms and the Moon's refraction table until inputs move
-      Done 2026-11-28 (uncommitted): `skyAt` reads bend and transmittance from the air table by `airAt`, one table per
+      Done 2026-11-28 (f29b3dc): `skyAt` reads bend and transmittance from the air table by `airAt`, one table per
       model and height shared with the stars pass' texture (`site/src/components/sternenheer/renderer.ts`). Measured
       in Chromium at five moments: the traces 1.7 to 2.1 ms and the Moon's table 2.3 ms before, 0.07 to 0.17 ms and
       0.04 to 0.12 ms after, some 4 ms a frame down to 0.1 to 0.3. Values agree within 4e-4 relative. Not compared
@@ -25,7 +25,8 @@ per-package changes the contract asks for are tasks in each package's file; thes
 ## The contract
 
 - [ ] **co-004** [P0] Write `FRAME.md`: camera struct, pre-exposed scene-linear rgba16float, alpha as transmittance, order, depth, one finish
-      The breaking part, so it decides what 1.0 means. No code. Needs Daniel's approval, decisions D2, D6, D8.
+      The breaking part, so it decides what 1.0 means. No code. Drafted 2026-11-28 by a Fable agent: twelve rules
+      and sixteen open choices in `FRAME.md`. Waits for Daniel's reading and approval.
 - [ ] **co-005** [P0] Write `API.md`: the family's conventions for options, defaults, lifecycle, units, names and what `/wgsl` exports
       See `family.md`. Needs Daniel's approval.
 - [ ] **co-006** [P0] helldunkel `createDisplayPass`: pre-exposed scene-linear in, canvas out; the hero uses it for its finish
