@@ -123,3 +123,85 @@ Runner-ups with API cost only: dunstkreis' ground grid and duplicate shimmer pas
 ## Where a measurement would be needed
 
 The meter with 1 against 5 channels; the gewoelk march with the god rays text and bindings 7 and 9 stripped (registers, occupancy); `COPY_SRC` on 3D storage textures; dunstkreis sky pipeline compile time with and without `grid.wgsl`; nachtgestirn's generic against its fixed pipeline for the frames before the variant is ready.
+
+## Measured
+
+Measured 2026-11-28 under Dawn in Node (`webgpu` 0.6.1, instance created with `disable-dawn-features=timestamp_quantization`, timestamp queries around each pass), on an AMD Radeon RX 7900 XT (RDNA 3, Navi 31) that Dawn reports as "radv: Mesa 26.2.6". A is each package built from the working tree as it stood (other agents' uncommitted changes included), B a copy of its `src` with one change, built to a scratch `dist` with the package's own `rolldown.config.ts`; nothing in the repository was edited. Both builds were loaded into one process and device, taken in turn round after round, the order flipped each round, every frame submitted and waited on, after a warm-up of 50 to 100 frames each. Medians and percentiles are over all frames; the difference is the median of the rounds' B/A ratios, with the lowest and highest round in brackets. One more check rendered one frame of every A and B at 640x360 and compared them: bit for bit identical in all four cases, and the meters' results identical. Every run waited for no `scripts/bench.mjs` to run and held the shared GPU lock. GPU load over the 2 s before each run: 0 to 2 %, apart from a single first sample of 16 to 90 % in some runs, the end of the run before it (it fell to 0 within 0.2 s).
+
+### 1. helldunkel's meter: five histograms against one
+
+Default reading (`encode(encoder, source)`), rgba16float sources filled on the GPU with a scene of eight stops of gradient, three of cloudy noise, grain and a small bright spot, so neighboring texels share bins as in a real image. The timed pass holds the counting and the one-thread resolve; the `clearBuffer` before it is outside.
+
+| Source | Variant | Median | p10 | p90 | Rounds | Frames |
+|---|---|---|---|---|---|---|
+| 2D 1920x1080 | A, 5 histograms | 0.860 ms | 0.839 | 0.885 | 9 | 2700 |
+| 2D 1920x1080 | B, luminance only | 0.435 ms | 0.413 | 0.464 | 9 | 2700 |
+| Equirectangular 4096x2048 | A | 2.605 ms | 2.582 | 2.627 | 9 | 2700 |
+| Equirectangular 4096x2048 | B | 0.889 ms | 0.866 | 0.915 | 9 | 2700 |
+| Cube 6 x 512 | A | 0.472 ms | 0.449 | 0.530 | 9 | 2700 |
+| Cube 6 x 512 | B | 0.336 ms | 0.313 | 0.367 | 9 | 2700 |
+
+B against A: 2D -49.5 % (-49.7 to -49.1), -0.43 ms; equirectangular -65.9 % (-66.0 to -65.8), -1.72 ms; cube -28.7 % (-33.7 to -27.7), -0.14 ms. **Real**, far beyond the 15 % threshold and the rounds' spread. Memory: `counts` 40960 B to 8192 B, 32 KB less, and as much less for each staging buffer `readHistogram` creates. The absolute numbers depend on how the scene spreads over the bins (contention on the atomics); the site's 1.18 ms on a 4K HDRI in Chromium is another scene.
+
+### 2. gewoelk's layered march without the god rays and adaptive stride leftovers
+
+`createLayeredCloudPass` with `quality: "medium"`, `background: false`, weather "towering" (deep towers at 0.3), into a 2560x1440 rgba16float target, so the march runs at 1280x720; `godRays` and `adaptiveStride` off in A. B: `godrays.comp.wgsl` no longer concatenated, bindings 7 and 9 gone from the shader and the bind group, `gwLayerClear`, `GW_LAYER_ADAPTIVE` and the `stride` variable removed.
+
+| Pass | Variant | Median | p10 | p90 | Rounds | Frames |
+|---|---|---|---|---|---|---|
+| `gewoelk:layers` (march) | A | 1.688 ms | 1.587 | 1.797 | 9 | 1350 |
+| `gewoelk:layers` (march) | B | 1.687 ms | 1.580 | 1.797 | 9 | 1350 |
+
+Frame time: 0.0 % (-0.6 to +0.5). **Noise**: the dead code and idle bindings cost the march nothing. RADV's statistics agree: A and B both 72 VGPRs, 20 waves per SIMD, no scratch, 33504 against 33516 B of code (A spills 10 SGPRs, B 8). The high sheet and the composition were unchanged too (-0.9 % and -1.2 %, inside their spread).
+
+Cold pipeline creation of the march alone, 16 repetitions, each on a fresh device after a throwaway pipeline, the source salted with a unique comment so Dawn's module and pipeline dedup cannot hit, and `MESA_SHADER_CACHE_DISABLE=true RADV_DEBUG=nocache` so neither of the driver's caches can (the same source compiled twice on one device took 0.4 ms for the module the second time, and the full 87 ms for the pipeline, so no driver cache was in play):
+
+| Step | Variant | Median | p10 | p90 | Repetitions |
+|---|---|---|---|---|---|
+| Shader module (Tint parse) | A, 1534 lines, 80.0 KB | 8.6 ms | 8.3 | 8.8 | 16 |
+| Shader module | B, 1248 lines, 64.0 KB | 6.1 ms | 6.1 | 6.4 | 16 |
+| Pipeline | A | 87.7 ms | 87.4 | 88.7 | 16 |
+| Pipeline | B | 82.5 ms | 81.9 | 83.0 | 16 |
+| Total | A | 96.2 ms | 95.8 | 97.4 | 16 |
+| Total | B | 88.7 ms | 88.1 | 89.4 | 16 |
+
+Total -8.0 % (-13.1 to -6.8), -7.5 ms, consistent in every repetition but under 15 %: **small but real**, 7.5 ms once per pass creation, nothing per frame.
+
+### 3. `COPY_SRC` on gewoelk's textures
+
+B drops `COPY_SRC` from the `usage` of `clouds.ts`, `layerpass.ts` and `highsheet.ts` (maps, voxel volumes, detail noise, outputs, depth); the keyframe copies keep it. Both at 2560x1440: the layered pass as in 2, the voxel pass with the medium sampling's options (`scale` 0.5, 256 steps, grid 256 x 64, keyframes off), timed over its march and composition.
+
+| Pass | Variant | Median | p10 | p90 | Rounds | Frames |
+|---|---|---|---|---|---|---|
+| `gewoelk:layers` (layered march) | A | 1.679 ms | 1.586 | 1.798 | 9 | 1350 |
+| `gewoelk:layers` (layered march) | B | 1.679 ms | 1.597 | 1.801 | 9 | 1350 |
+| `gewoelk:clouds` (voxel march + compose) | A | 1.377 ms | 1.172 | 1.519 | 9 | 1350 |
+| `gewoelk:clouds` (voxel march + compose) | B | 1.375 ms | 1.162 | 1.503 | 9 | 1350 |
+
+Layered -0.2 % (-1.1 to +1.0), voxel -0.4 % (-1.5 to +0.9). **Noise**: on RADV the flag costs nothing. Another driver (a tiled mobile GPU, Metal, D3D12) may lay textures out differently; this measurement cannot speak for those.
+
+### 4. dunstkreis' sky pipeline with and without `grid.wgsl`
+
+B leaves `grid.wgsl` out of `skySource()` and drops `dkDebugOverlay` and the `DK_DEBUG_GRID` branch from `sky.comp.wgsl` (the override itself stays in `features.wgsl`). Descriptors captured from `createSkyPass` and `createCubePass` with default options, then compiled alone, 12 repetitions, caches defeated as in 2.
+
+| Pipeline | Variant | Median total | p10 | p90 | Repetitions |
+|---|---|---|---|---|---|
+| `dunstkreis:sky` | A, 2253 lines | 299.1 ms | 296.6 | 304.2 | 12 |
+| `dunstkreis:sky` | B, 2140 lines | 295.4 ms | 293.4 | 299.5 | 12 |
+| `dunstkreis:skyCube` | A | 238.4 ms | 236.8 | 240.8 | 12 |
+| `dunstkreis:skyCube` | B | 235.3 ms | 232.6 | 237.1 | 12 |
+
+Sky -1.4 % (-13.7 to +6.3), -3.7 ms, of which 0.6 ms in the module; cube -1.7 % (-3.4 to +0.3), -3.2 ms. **Noise** by the 15 % rule; even taken at face value, about 3 ms of a 300 ms compile.
+
+Frame time of the sky pass at 2560x1440, default options:
+
+| Variant | Median | p10 | p90 | Rounds | Frames |
+|---|---|---|---|---|---|
+| A | 0.372 ms | 0.354 | 0.404 | 9 | 1800 |
+| B | 0.368 ms | 0.350 | 0.390 | 9 | 1800 |
+
+-1.8 % (-6.1 to +2.9): **unchanged**, and the images were identical.
+
+### Worth acting on
+
+Only the meter. Counting luminance alone halves the pass on a 1080p frame and cuts it by two thirds on a 4K panorama (1.7 ms saved per reading here), plus 32 KB of buffer and of every readback, so the `histograms: "luminance" | "all"` option the audit proposes pays off for every meter user. gewoelk's god rays and adaptive stride leftovers cost no frame time, no registers and no occupancy; removing them saves about 7.5 ms of cold compile per layered pass, which is a reason to drop them as planned (gw-042) but not an urgent one. `COPY_SRC` measured free on RADV, and `grid.wgsl` costs about 3 ms of a 300 ms sky compile and nothing per frame: neither is worth a change for performance, only for tidiness or API reasons.

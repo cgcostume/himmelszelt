@@ -137,6 +137,7 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 
 ## Figure-only cost
 
-- [ ] **hd-042** [P1] The meter counts five histograms a texel and resolves one: an override `HD_METER_CHANNELS`, the site asking for all five
+- [ ] **hd-042** [P0] The meter counts five histograms a texel and resolves one: an override `HD_METER_CHANNELS`, the site asking for all five
       Four of five atomic adds per texel and 32 of the 40 KB of counts serve two figures. Audit: `reviews/2026-11-28-illustration-only-features.md`.
-      Measure 1 against 5 channels first.
+      Measured 2026-11-28 under Dawn, A/B in one process: one histogram is 49.5 % faster at 1920x1080 (0.860 to
+      0.435 ms), 65.9 % at 4096x2048 (2.605 to 0.889 ms), 28.7 % on a cube of 6 x 512; pictures and readings equal.

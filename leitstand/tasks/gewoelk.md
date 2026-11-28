@@ -314,4 +314,6 @@ Audit: `reviews/2026-11-28-illustration-only-features.md`. Not acted on yet.
 
 - [ ] **gw-092** [P1] God rays and adaptive stride leave text, bindings 7 and 9, placeholder textures and a dead variable in every march
       Both are compiled out by overrides but concatenated in; with Q-09 they go entirely (gw-042).
-- [ ] **gw-093** [P2] `COPY_SRC` on every texture for inspection: measure whether it costs, and set it only for a debug pass
+      Measured 2026-11-28: no frame time (1.688 against 1.687 ms), 7.5 ms of 96 ms cold compile.
+- [x] **gw-093** [P2] `COPY_SRC` on every texture for inspection: measure whether it costs, and set it only for a debug pass
+      Measured 2026-11-28 on RADV: free, 0.2 to 0.4 % in both models. Left as it is; other drivers unmeasured.
