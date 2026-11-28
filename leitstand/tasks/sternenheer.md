@@ -224,6 +224,16 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
       BT and VT by ESA's formulas; the stars brighter than VT 1.9 come from the supplement. Yale leaves, the
       constellation figures are matched anew. Check what the cut does to the Milky Way map's calibration, which
       stands for the stars no catalog tier draws. The license is ESA's for all of it; the README says what a commercial user does (sh-057, sh-060).
+      Designed 2026-11-28: `reviews/2026-11-28-star-tiers-design.md`, with counts from the real data. To V 9.0
+      131,085 stars, to 10.5 586,700, all 2,557,763; files 0.81, 2.27 and 9.72 MB. One order for all tiers: by
+      cell, brightest first, blocks of 64; a tier file is a run of whole blocks per cell. The first 25,024 stars
+      carry proper motion. Corrections to the plan: the Hipparcos table stays a build input, since the supplement
+      has no colors for the brightest stars (Sirius would be Sun-colored), 351 naked-eye stars lack a motion in
+      Tycho-2, and four naked-eye stars are in neither file; an override list for some 24 of the very brightest;
+      6,541 pairs share one mean place; beyond V 11.5 Tycho-2 overlaps NASA's map. The Milky Way's calibration
+      is tied to the files that leave: the design scales the map by the stars drawn, and today's picture with
+      Tycho-2 loaded holds 146 % of the anchor. Binning tier 1 every frame would be some 0.08 ms at 1080p; with
+      block lists by view and exposure about 0.045 to 0.05 ms. Open with Daniel: Q-21.
 - [ ] **sh-063** [P0] Reference pictures of today's stars and Milky Way, before anything changes: fixed views and moments, kept for comparison
       Daniel's bar, 2026-11-28: faster is welcome, worse is not. Wide, 40 and 10 degrees, with and without the
       air, by night and in twilight; the comparison and its tolerance as a test. Before sh-062 and co-034.
