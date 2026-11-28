@@ -9,7 +9,7 @@ From `reviews/2026-11-28-api-gewoelk.md`; the number in brackets at a task's end
       frame, which it cannot today. Replaces `createCloudPass({ high, deep })` plus site glue (clouds.ts:310-317,
       hero.ts:324-387). Needs decision D1 and D5.
 - [x] **gw-002** [P0] Drop the old sheets from the types: `SheetParams`, `SheetNoise`, `DEFAULT_SHEET*`, `MAX_SHEETS`, `sheets` (10.P0.1)
-      Done 2026-11-28, uncommitted: types, defaults, `Weather.sheet` and the uniform's sheets block are gone;
+      Done 2026-11-28 (3a44e87): types, defaults, `Weather.sheet` and the uniform's sheets block are gone;
       `PARAMS_SIZE` 624 to 368, `dist/index.js` 315 to 298 kB.
       `CloudParams.sheets` is required (params.ts:224) and `DEFAULT_CLOUD_PARAMS.sheets` is `[DEFAULT_SHEET]` enabled
       (params.ts:309), so the README quick start draws the bad cirrus; `Weather.sheet` is required (weather.ts:17).
@@ -117,7 +117,7 @@ From `reviews/2026-11-28-api-gewoelk.md`; the number in brackets at a task's end
 ## Quality
 
 - [x] **gw-039** [P0] Delete the fiber code in `sheet.wgsl`; move `gwOver`, `gwAirAt`, `gwGround`, `gwGroundShadow` to their own file (10.P0.1)
-      Done 2026-11-28, uncommitted: `sheet.wgsl` deleted, the shared helpers are in `ray.wgsl`. Rendered under Dawn
+      Done 2026-11-28 (3a44e87): `sheet.wgsl` deleted, the shared helpers are in `ray.wgsl`. Rendered under Dawn
       before and after, with and without a high sheet: identical in every channel.
       About 270 of its 369 lines go. Needs decision D2.
 - [ ] **gw-040** [P0] Give the layered pass its own uniform packer instead of a fake voxel `CloudParams` (10.P0.2)

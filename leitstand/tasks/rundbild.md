@@ -9,7 +9,7 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
       `wgsl/index.ts:17-27`: `panoramaPass`, `environment`, `irradiance`, `bc6h`, `panoramaOutput`, `cubeOutput`. Unused
       outside; public, they freeze bindings. Needs decision D2.
 - [x] **rb-002** [P0] Freeze `ground`'s five documented functions and hide `rbGroundedGap`, or move it to `./experimental` (10.P0.2)
-      Done 2026-11-28, uncommitted: nothing outside the package calls `rbGroundedGap`; it stays in the string, since `rbGroundedDirection` calls it, and the docs name it internal and list the five public functions.
+      Done 2026-11-28 (e09ad1e): nothing outside the package calls `rbGroundedGap`; it stays in the string, since `rbGroundedDirection` calls it, and the docs name it internal and list the five public functions.
       `ground.wgsl`, README:60 still lists it under "Status". Needs decision D3.
 - [ ] **rb-003** [P1] Add `decodeRgbe(file, { half: true })` returning `Uint16Array`, or `createRgbeTexture(device, file)` (`rgbe.ts:37`) (10.P1.2)
       The passes want filterable rgba16float; site (`hdri.ts:234-340`) and chapter convert by hand. Needs decision D4.
@@ -17,9 +17,9 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
       `environment.ts:55-64, 118-123`: an rgba32float panorama, what `decodeRgbe` yields, fails validation today.
 - [ ] **rb-005** [P1] Default `createPanoramaPass` to `projection: "equirectangular"`, `format: "rgba16float"` (`panorama.ts:16-18`) (10.P1.4)
 - [x] **rb-006** [P1] Add `destroy()` to `PanoramaPass` and `CubeFromPanoramaPass`, a no-op today (`panorama.ts:42`, `environment.ts:67`) (10.P1.7)
-      Done 2026-11-28, uncommitted: both have a `destroy()`, a no-op today.
+      Done 2026-11-28 (e09ad1e): both have a `destroy()`, a no-op today.
 - [x] **rb-007** [P1] Change blend to `encode(encoder, a, b, target, { t, scaleA, scaleB })` (`environment.ts:134-141`) (10.P1.8)
-      Done 2026-11-28, uncommitted: `encode(encoder, a, b, target, { t, scaleA, scaleB })`. Both sources stay positional, a reading of API.md E3 to confirm with Q-19.
+      Done 2026-11-28 (e09ad1e): `encode(encoder, a, b, target, { t, scaleA, scaleB })`. Both sources stay positional, a reading of API.md E3 to confirm with Q-19.
       Matches BC6H's options object (`bc6h.ts:30`); breaks positional callers, so before the freeze.
 - [ ] **rb-008** [P1] Add `cubeFaceSizeFor(width)` and `createCubeTexture(device, size, options)` with usage and view dimension (10.P1.12)
       The chapter spells them out (`rundbild.mdx:221-229`).
@@ -39,9 +39,9 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 ## Correctness
 
 - [x] **rb-016** [P1] Stop two blends per submit sharing the last `t`: a uniform ring, or throw on a second (`environment.ts:162`) (10.P1.5)
-      Done 2026-11-28, uncommitted: a ring of 64 uniform slots, one per encode, never restarted; the 65th blend before a submit would overwrite the first, documented. Tested with two blends before one submit.
+      Done 2026-11-28 (e09ad1e): a ring of 64 uniform slots, one per encode, never restarted; the 65th blend before a submit would overwrite the first, documented. Tested with two blends before one submit.
 - [x] **rb-017** [P1] Validate inputs in `CubeFromPanoramaPass.encode` and `EnvironmentBlendPass.encode` (`environment.ts:97, 161`) (10.P1.6)
-      Done 2026-11-28, uncommitted: formats, layers, usages, square targets, target not a source, finite numbers.
+      Done 2026-11-28 (e09ad1e): formats, layers, usages, square targets, target not a source, finite numbers.
       Same checks as `panorama.ts:103-114`: format, layers, usage, square. README:31's rgba16float rule is unchecked.
 - [ ] **rb-018** [P2] Throw on truncated scanlines in `decodeRgbe`'s RLE loop (`rgbe.ts:60-83`) (10.P2.9)
 - [ ] **rb-019** [P2] Check `samples` on cube-from-panorama as `panorama.ts:62` does (`environment.ts:79`) (10.P2.10)
@@ -53,7 +53,7 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 - [ ] **rb-021** [P1] Resolve duplicate `rb` definitions from dunstkreis re-exporting `cube` verbatim (`dunstkreis/src/wgsl/index.ts:58`) (10.P1.9)
       Document "include each `rb` snippet once", or dunstkreis stops re-exporting it. Needs decision D8.
 - [x] **rb-022** [P1] Add `UNIFORM` usage to `IrradiancePass.sh` (`ibl.ts:89`) (10.P1.11)
-      Done 2026-11-28, uncommitted.
+      Done 2026-11-28 (e09ad1e).
       A rasterizer binds the 144 bytes as a uniform; vertex-stage storage may be missing in compatibility mode.
 - [ ] **rb-023** [P2] Export `createCubeMipPass` over `rbCubeMip` for dunstkreis to use (`environment.comp.wgsl:382`) (10.P2.1)
       dunstkreis keeps its own copy (`mipmap.comp.wgsl`). Needs decision D5.
@@ -68,7 +68,7 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 ## Tests
 
 - [x] **rb-027** [P1] Test irradiance and SH against closed forms: constant L gives E = pi L, `sh[0]` = 2 sqrt(pi) L (10.P1.10)
-      Done 2026-11-28, uncommitted: constant and linear environments, within 0.5 % (`tests/ibl.spec.ts`).
+      Done 2026-11-28 (e09ad1e): constant and linear environments, within 0.5 % (`tests/ibl.spec.ts`).
       Plus a linear environment and the `readSH` layout; `tests/passes.spec.ts:8` only compiles today.
 - [ ] **rb-028** [P2] Test blend `scales`, `mixCoefficients`, `rbCubeMip`, and panorama alpha at the rim with `samples` > 1 (sec. 9)
 - [ ] **rb-029** [P2] Test the rgba32float paths with and without "float32-filterable", and malformed RGBE files (sec. 9)

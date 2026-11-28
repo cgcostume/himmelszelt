@@ -571,7 +571,7 @@
         "gewoelk": {
             "api": {
                 "state": "wip",
-                "note": "Reviewed 2026-11-28. Open: 13 P0, 5 P1, 3 P2. `./wgsl` publishes binding-free snippets only (c15a372). Old sheets removed, uncommitted. Not frozen."
+                "note": "Reviewed 2026-11-28. Open: 13 P0, 5 P1, 3 P2. `./wgsl` publishes binding-free snippets only (c15a372). Old sheets removed (3a44e87). Not frozen."
             },
             "quality": {
                 "state": "todo"

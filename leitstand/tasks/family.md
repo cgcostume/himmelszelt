@@ -43,7 +43,7 @@ decided once, written into `API.md` (co-005), and then applied by the task named
       (`halo` to `spread`, `HaloLevel` to `SpreadLevel`, `haloWeights` to `spreadWeights`), the chapter with it.
       The veil's full term is veiling glare (CIE): the option stays `veil`, its docs say so. Write the vocabulary
       into `API.md` B and the site's glossary.
-      Renamed 2026-11-28, uncommitted: sternenheer's package, its 18 site components and its chapter say `spread`
+      Renamed 2026-11-28 (6b5980b): sternenheer's package, its 18 site components and its chapter say `spread`
       (`SpreadLevel`, `spreadWeights`, `StarsParams.spread`). Left: the vocabulary in `API.md` B and the glossary
       (fam-019), a comment in helldunkel's `tonemap.wgsl:49`, the bench row's name (sh-036).
 - [ ] **fam-019** [P2] Write the glow vocabulary into `API.md` B and the site's glossary

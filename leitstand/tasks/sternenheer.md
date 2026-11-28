@@ -102,7 +102,7 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       check with `report()` and RADV's shader stats that off equals a build without them. And nothing in the bin
       or compose design may exist for the lines' sake: they reuse the stars' tiles or bring their own.
       stars.ts:573-576, 611, 758-770, 924-929: about 1 MB at 1440p and one pipeline compile when off.
-      Done 2026-11-28, uncommitted: the lines have their own uniform and a compose variant appended only for
+      Done 2026-11-28 (6b5980b): the lines have their own uniform and a compose variant appended only for
       their pipeline; nothing of them is created until a frame draws them, and a frame without them frees their
       buffers. At 1440p, off: 17.0 MB where it was 18.0 to 18.3 MB, one pipeline fewer. Pictures with and without
       lines differ by 4.8e-7 at most, the noise of summing order. A test checks that off leaves no line buffer,
