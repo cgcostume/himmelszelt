@@ -250,7 +250,12 @@ Decided 2026-11-28: an extra is in 1.0 only if it is really cheap when on, free 
       few hundredths of a millisecond at 1440p. What does not fit moves to a subpath that costs nothing unless
       imported (gw-021), or out of 1.0. Covers gw-048 and gw-072 (the rainbow table's 50 ms in `update`).
 - [ ] **gw-091** [P1] Rework contrails: Daniel finds them not good enough yet
-      What exactly is wrong is to be asked; the audit judges shape, persistence, spreading, light and shadow.
+      Daniel, 2026-11-28: it is the look. Check their scale against real ones (width behind the aircraft and
+      after minutes, length, height, speed across the sky); their puffiness (the wake's Crow instability breaks a
+      young trail into puffs) and how spread and puffiness vary along a trail and between trails. They belong to
+      the high sheet: carried by its wind, sheared and widened over time, eroded by the same noise, and lasting
+      only where the sheet's air is moist enough for cirrus, so they move and change with the rest of that sheet.
+      And all of it within gw-090's budget.
 
 ## Research
 
