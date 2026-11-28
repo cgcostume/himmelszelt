@@ -4,6 +4,10 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **Tone curve ids and one `hdToneMap` exported once by helldunkel** (fam-010).
+- **Tables and grids rebuild past a tolerance** (fam-012), and the tolerance is configurable in each package, so a
+  chapter's figure can set it as it needs: zero where a figure shows the table itself change, wider elsewhere.
+
 - **Every package reports about itself through one interface** (fam-013, widened by Daniel): memory held, and a
   debug report in the same shape everywhere. The shape is proposed in fam-018, to be approved with `API.md`.
 

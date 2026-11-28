@@ -43,7 +43,10 @@ decided once, written into `API.md` (co-005), and then applied by the task named
 ## Scalable
 
 - [ ] **fam-012** [P1] Tables and grids rebuild past a tolerance, not on any float change of the Sun, the height or the clock
-      dunstkreis' sky view and gewoelk's voxel light grid rebuild every frame under a running clock.
+      dunstkreis' sky view and gewoelk's voxel light grid rebuild every frame under a running clock. Decided
+      2026-11-28: the tolerance is an option of the package with a sensible default, in the input's own unit (degrees
+      for the Sun, meters or a ratio for the height), 0 for exact; the chapters set it per figure. `report().rebuilt`
+      shows its effect (fam-018).
 - [ ] **fam-013** [P1] Every pass reports `memoryBytes`, and creates optional resources only when their feature is on
 - [ ] **fam-018** [P1] One report in the same shape from every pass: memory, what was rebuilt, GPU time per stage, counts
       Asked for by Daniel on 2026-11-28 with fam-013. Proposed: `pass.report()` returns `{ memoryBytes, resources:
