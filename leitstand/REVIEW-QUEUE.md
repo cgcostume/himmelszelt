@@ -14,7 +14,7 @@ answer. Each line names where the full question and the recommendation stand. Mo
 
 ## Decisions that block the release
 
-- [ ] **Q-11** The Yale catalog, decided 2026-11-28: the original ships unaltered and all else is derived from it (sh-057, as-018). Left: is the conversion done at load in the browser, so that it works for everyone down the line (recommended), and shall Claude draft the letter to Yale (sh-058)?
+- [ ] **Q-11** Stars. Checked 2026-11-28 (`reviews/2026-11-28-star-catalog-terms.md`): no open catalog has Hipparcos' stars without ESA's data, and Gaia is non-commercial too since 2025; Yale's "no altered copies" is a Debian packager's reading, the old ADC policy said public domain unless the ReadMe says otherwise, and it says nothing. To decide: (a) Claude drafts letters to ESA (data.licences@esa.int) and to Yale; (b) meanwhile Hipparcos as a data package of its own under CC BY-NC, one install; (c) Yale stays the MIT package's base, parsed at load from the unaltered file, or shipped derived as today on the ADC policy. Recommended: a yes, b yes, c parsed at load.
 - [ ] **Q-12** Versioning and publishing: which tool (changesets or by hand), all packages at one version or each its own? (`tasks/release.md`)
 - [ ] **Q-13** The API reference: TypeDoc pages on the site, or a table per chapter? (`tasks/release.md`)
 

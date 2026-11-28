@@ -197,6 +197,15 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
       the repository and the tarball; `data bright` still makes the compact form for a machine's own use, with
       the note that publishing it needs the authors' leave. Check that the stars drawn are the same.
 - [ ] **sh-058** [P1] Ask Yale's observatory for leave to ship the compact binary; with it the 89 kB form is the default again
+- [ ] **sh-060** [P0] Ask ESA for leave to ship a reformatted Hipparcos subset in an MIT package, credited "Credit: ESA"
+      Its archive terms name the way: data.licences@esa.int. With it the 118,218 stars ship in the package and
+      Yale is not needed. Checked 2026-11-28 (`reviews/2026-11-28-star-catalog-terms.md`): ESA's CC BY-NC 3.0 IGO
+      on Hipparcos and Tycho-2 is confirmed and recent (2024 to 2025), Gaia DR3 is under it too since 2025, and no
+      catalog reaches magnitude 8 to 9 with V and B-V without ESA's data: SKY2000 and the USNO catalogs take
+      their bright stars from Hipparcos and Tycho. Claude drafts the letter, Daniel sends it.
+- [ ] **sh-061** [P1] Until ESA answers: the Hipparcos binary as a data package of its own under CC BY-NC 3.0 IGO, one install
+      As Celestia labels its `stars.dat`. Keeps the MIT package clean and gives the 118 thousand stars without a
+      build step; who uses it commercially asks ESA. Needs Daniel's word (Q-11).
 
 ## Figure-only cost
 
