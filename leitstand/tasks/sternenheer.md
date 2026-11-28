@@ -224,4 +224,7 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
       BT and VT by ESA's formulas; the stars brighter than VT 1.9 come from the supplement. Yale leaves, the
       constellation figures are matched anew. Check what the cut does to the Milky Way map's calibration, which
       stands for the stars no catalog tier draws. The license is ESA's for all of it; the README says what a commercial user does (sh-057, sh-060).
+- [ ] **sh-063** [P0] Reference pictures of today's stars and Milky Way, before anything changes: fixed views and moments, kept for comparison
+      Daniel's bar, 2026-11-28: faster is welcome, worse is not. Wide, 40 and 10 degrees, with and without the
+      air, by night and in twilight; the comparison and its tolerance as a test. Before sh-062 and co-034.
 

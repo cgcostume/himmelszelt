@@ -4,6 +4,10 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **The stars with the Milky Way are the quality bar**: as they look today they may get faster, never worse. So
+  reference pictures come first, every step is compared against them, and a cheaper path is a lower tier the
+  user chooses, not a change of the default look.
+
 - **The API conventions' open choices** (Q-19): internals and research helpers are not exported at all; no
   re-exports of another package's snippets or functions, the `hz` source excepted; `update(params, encoder?)` in
   every package; light is RGB in lux everywhere. The six further choices stand as `API.md` recommends them
