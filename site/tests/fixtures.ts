@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
 
 /** Berlin, 21 June 2026 at 10 UT: the Sun some 55 degrees up, so every figure has daylight and shadows. */
 export const MOMENT_AND_PLACE = {
@@ -39,9 +39,32 @@ export const test = base.extend<{ problems: string[] }>({
     ],
 });
 
+/** Opens what folds `control` away, as a user would: its figure's options panel, its option group, its combo's list. */
+export async function reveal(control: Locator) {
+    const panel = control.locator("xpath=ancestor::*[@data-field='optionsPanel' or @data-env='optionsPanel'][1]");
+    if ((await panel.count()) && (await panel.evaluate((element) => (element as HTMLElement).hidden))) {
+        const frame = control.locator("xpath=ancestor::figure[1]");
+        await frame.locator('[data-field="options"], [data-env="options"]').first().click();
+    }
+    const group = control.locator("xpath=ancestor::details[contains(@class, 'sky-group')][1]");
+    if ((await group.count()) && !(await group.evaluate((element) => (element as HTMLDetailsElement).open))) {
+        await group.locator(":scope > summary").click();
+    }
+    const list = control.locator("xpath=ancestor::*[contains(@class, 'combo-list')][1]");
+    if ((await list.count()) && !(await list.evaluate((element) => element.matches(":popover-open")))) {
+        await list.locator("xpath=preceding-sibling::button[contains(@class, 'combo-button')][1]").click();
+    }
+}
+
+/** Clicks `control` once whatever folds it away is open. */
+export async function press(control: Locator) {
+    await reveal(control);
+    await control.click();
+}
+
 /** Clicks the button of a radio group whose input is hidden behind its label. */
 export async function choose(page: Page, name: string, value: string) {
-    await page.locator(`label:has(input[name="${name}"][value="${value}"])`).click();
+    await press(page.locator(`label:has(input[name="${name}"][value="${value}"])`));
 }
 
 export { expect };

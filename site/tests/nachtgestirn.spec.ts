@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures.js";
+import { expect, press, test } from "./fixtures.js";
 
 const ev = async (page: import("@playwright/test").Page) =>
     Number(await page.locator('#moon [data-field="ev"]').textContent());
@@ -8,7 +8,7 @@ test("the Moon figure renders without WebGPU errors and reports the Moon", async
     await page.locator("#moon").scrollIntoViewIfNeeded();
     await page.waitForTimeout(4000);
     await expect(page.locator('#moon [data-field="moon"]')).toContainText("% lit");
-    for (const name of ["shadows", "relief"]) await page.locator(`#moon [data-field="${name}"]`).click();
+    for (const name of ["earthshine", "eclipse", "night"]) await press(page.locator(`#moon [data-field="${name}"]`));
     await page.waitForTimeout(1000);
     expect(problems).toEqual([]);
 });
@@ -26,39 +26,40 @@ test("the meter exposes a full Moon by looney 11 and a day Moon for the sky", as
     expect(problems).toEqual([]);
 });
 
-test("the maps follow the disc's size, and the switch picks one", async ({ page, problems }) => {
+test("the Moon figure's maps follow the disc's size", async ({ page, problems }) => {
     const maps: string[] = [];
     page.on("request", (request) => {
         const name = /moon-(color|height)-[^/?]+/.exec(request.url())?.[0];
         if (name) maps.push(name);
     });
-    await page.goto("nachtgestirn/");
+    // Straight to the figure: the globe at the top of the page needs the 4K maps for its own disc, and they are shared.
+    await page.goto("nachtgestirn/#moon");
     const canvas = page.locator('#moon [data-field="canvas"]');
     await canvas.scrollIntoViewIfNeeded();
     await page.waitForTimeout(3000);
-    expect(maps.some((name) => name.includes("4k"))).toBe(false);
+    expect(maps).toContain("moon-color-1k.webp");
+    expect(maps.some((name) => /-(2k|4k)\./.test(name))).toBe(false);
+    // Zoomed in all the way, the disc some 500 pixels wide in this view, the 2K maps.
     await canvas.hover();
     for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -400);
-    await expect.poll(() => maps.includes("moon-color-4k.webp"), { timeout: 10_000 }).toBe(true);
-    await page.locator('label:has(input[name="moon-maps"][value="small"])').click();
-    await expect.poll(() => maps.includes("moon-color-512.webp"), { timeout: 10_000 }).toBe(true);
+    await expect.poll(() => maps.includes("moon-color-2k.webp"), { timeout: 10_000 }).toBe(true);
     expect(problems).toEqual([]);
 });
 
-test("the textured Moon view draws behind sternzeit's overlay, from the place and locked", async ({
-    page,
-    problems,
-}) => {
-    await page.goto("nachtgestirn/?date=2026-11-12T16:00Z&lat=52.52&lon=13.405&h=1");
-    const figure = page.locator("#moon-face");
+test("sternzeit's Moon view, textured, draws behind its overlay, from the place too", async ({ page, problems }) => {
+    await page.goto("sternzeit/?date=2026-11-12T16:00Z&lat=52.52&lon=13.405&h=1");
+    const figure = page.locator("#moon-view");
     await figure.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(3000);
+    await figure.locator('[data-field="textured"]').click();
+    await expect(figure.locator(".moon-view")).toHaveClass(/textured/, { timeout: 10_000 });
+    await expect(figure.locator(".moon-panel > canvas")).toBeVisible();
+    await page.waitForTimeout(2000);
     await expect(figure.locator(".moon-panel > svg .moon-grid").first()).toBeAttached();
     // The overlay leaves the disc to the canvas.
     await expect(figure.locator(".moon-panel > svg .moon-day")).toHaveCount(0);
-    await figure.locator('[data-field="lockMoon"]').click();
+    await figure.locator('[data-parallax-from="place"]').click();
     await figure.locator('[data-field="annotations"]').click();
-    await expect(figure.locator(".moon-panel > svg")).toBeHidden();
+    await expect(figure.locator(".moon-panel > svg .moon-grid").first()).toBeHidden();
     await page.waitForTimeout(1500);
     expect(problems).toEqual([]);
 });
