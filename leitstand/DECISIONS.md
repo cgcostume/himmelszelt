@@ -4,6 +4,11 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **Two `encode` calls before one submit both keep their settings** (fam-006): no `queue.writeBuffer` inside `encode`.
+- **One name per concept across packages** (fam-007): `ev100FromLuminance`, `liftedDirection`, the white balance
+  builders and appliers, and whatever else names one thing twice.
+- **Angles in degrees, and the unit in the name** (fam-008), in every public type.
+
 - **Everything specific to a pass stays internal, useful shader fragments are exported** (fam-003): uniform packers
   and sizes, sub-pass uniforms and layouts are not public; a snippet's own input struct and the function that fills
   it are, since the snippet is useless without them.
