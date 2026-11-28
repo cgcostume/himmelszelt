@@ -40,7 +40,7 @@ function towards(ra: number, de: number, fov: number): Partial<StarsParams> {
         skyRotation: new Float32Array([0, 1, 2].flatMap((j) => [d[j] ?? 0, e2[j] ?? 0, e3[j] ?? 0])),
         inverseViewProjection: new Float32Array([0, -t, 0, 0, 0, 0, t, 0, 0, 0, 0, 1, 1, 0, 0, 0]),
         horizonZ: -1,
-        halo: 0,
+        spread: 0,
     };
 }
 

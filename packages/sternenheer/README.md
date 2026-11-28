@@ -25,18 +25,18 @@ package bundles at build time.
 - **Their colors**, from the color index B-V in the catalog by way of a temperature and the Planckian locus,
   `colorFromColorIndex`, Ballesteros' temperature, which the shipped catalog holds, or Jensen et al.'s.
 - **Points, not discs**: a star's core stops at a knee, display white by default (`knee`, against `displayEV100`
-  when a later pass exposes), and the light beyond goes into a halo, so a brighter star, or one zoomed in on, grows a
-  wider halo, never a fatter core. The halo shows `halo` of that light, 1 by default, all of it and no more: it moves
+  when a later pass exposes), and the light beyond is spread around it, so a brighter star, or one zoomed in on, grows a
+  wider spread, never a fatter core. The spread light shows `spread` of that light, 1 by default, all of it and no more: it moves
   light and adds none. Its profile is the eye's glare, a Moffat profile of β 3/2 that falls with the cube of the
   distance as CIE's glare equation does, 0.1 arcminutes of the viewer's field wide (against `viewerFov`), fitted to
-  photographs and fixed, so narrow that it is the finest level the grid draws, so a halo is as wide on the screen at any resolution. It is drawn as Gaussians on a grid at half the
+  photographs and fixed, so narrow that it is the finest level the grid draws, so a star's spread light is as wide on the screen at any resolution. It is drawn as Gaussians on a grid at half the
   target's size, halved level by level and added back up, each level its share of the profile: one cost whatever the
-  number of stars. Only its display is shaped, rising with the logarithm of its light. `halo: 0` skips its passes and
+  number of stars. Only its display is shaped, rising with the logarithm of its light. `spread: 0` skips its passes and
   frees their memory.
 - **Artistic offsets**, `starCompensation` and `milkyWayCompensation`, in stops: 0, the default, is physical, and
   anything else a deliberate departure, the layer's light times 2^stops before the exposure, so they compose with
   EV100 and with nachtgestirn's `exposureCompensation`. The stars' offset acts before the knee, the faint and deep
-  stars' too, so bright stars grow their halos and faint ones come up, as in a longer exposure.
+  stars' too, so bright stars grow their spread light and faint ones come up, as in a longer exposure.
 - **The viewer's veil**, CIE's glare equation of a point source by the angle on the viewer's own field of view,
   `glare` and `viewerFov`, off by default: at the angle of a pixel it counts the viewer's own scatter twice.
 - **The Milky Way**: the Milky Way layer of NASA's Deep Star Maps 2020, the light of the stars of Gaia DR2 too faint
@@ -72,15 +72,17 @@ package bundles at build time.
   the shipped catalog, and `constellations` on the pass and in the parameters draws them, all, a set such as `ZODIAC`,
   or a few by their abbreviations. A muted hint on the display, the same at any exposure, each line stopping short of
   its two stars; `constellationOpacity`, `constellationColor`, `constellationWidth` and `constellationGap` set its look.
+  Off, as by default, they cost nothing: their buffers and pipelines are made when a frame first draws them, and the
+  compose pass is compiled without them.
 - **Night vision**: `darkAdapted` on the pass turns the composed light into what the eye sees, helldunkel's blue
   shift for the rods.
 - **Tiles**: the first pass bins every star's image into the tiles of the target it reaches, the last sums the
   stars of each pixel's tile and the Milky Way behind, so a pixel costs the stars near it rather than the catalog. A
   tile holds `capacity` stars; a full one keeps its brightest, the same ones every frame.
 - **For figures and debuggers**: `readStars(first, count)` reads how the last frame drew a star, its light at the eye
-  and the shares its core and its halo show; `setCatalog` replaces the catalog of a pass already made. With `debug`
+  and the shares its core and its spread light show; `setCatalog` replaces the catalog of a pass already made. With `debug`
   on the pass, `inspect()` hands out what a frame left between its passes: each tile's count of stars and of line
-  pieces, the halos' levels, how many stars were drawn and passed the knee, and each pass' milliseconds on the GPU's
+  pieces, the spread grid's levels, how many stars were drawn and passed the knee, and each pass' milliseconds on the GPU's
   clock where the device has "timestamp-query". Off, nothing of it is kept or timed.
 
 ## Quick start

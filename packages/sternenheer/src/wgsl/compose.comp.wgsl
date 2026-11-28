@@ -1,8 +1,7 @@
 // The stars and the Milky Way along every pixel's ray, over a background in cd/m² where there is one, then exposed and
 // tone mapped like dunstkreis' sky, or left linear. Requires `params.wgsl`, `camera.wgsl`, `air.wgsl` and
 // `seeing.wgsl` (dunstkreis'), `glare.wgsl`, `whitebalance.wgsl`, `tonemap.wgsl` and `vision.wgsl` (helldunkel's) and
-// `stars.wgsl`, and an
-// output binding, `starsOutput(format)`.
+// `stars.wgsl`, and an output binding, `starsOutput(format)`.
 
 @group(0) @binding(0) var<uniform> shParams: ShParams;
 @group(0) @binding(1) var<storage, read> shCatalog: array<u32>;
@@ -13,12 +12,8 @@
 @group(0) @binding(5) var shMilkyWay: texture_2d<f32>;
 @group(0) @binding(6) var shMilkyWaySampler: sampler;
 @group(0) @binding(7) var shBackground: texture_2d<f32>;
-// The halos, the finest level of their grid added up, `halo.comp.wgsl`.
-@group(0) @binding(8) var shHalos: texture_2d<f32>;
-// The constellations' lines in pieces, binned into tiles, `lines.comp.wgsl`.
-@group(0) @binding(9) var<storage, read> shPieces: array<ShPiece>;
-@group(0) @binding(10) var<storage, read> shLineCounts: array<u32>;
-@group(0) @binding(11) var<storage, read> shLineEntries: array<u32>;
+// The spread light, the finest level of their grid added up, `spread.comp.wgsl`.
+@group(0) @binding(8) var shSpread: texture_2d<f32>;
 // Named by `stars.wgsl`, read by the other passes only.
 @group(0) @binding(12) var<storage, read> shFaint: array<u32>;
 @group(0) @binding(13) var<storage, read> shFaintColors: array<vec4f>;
@@ -89,32 +84,16 @@ fn shDeepTake(pixel: vec2u) -> vec3f {
     return vec3f(steps) * (SH_DEEP_STEP / shParams.displayExposure);
 }
 
-// The halos at a pixel, in cd/m²: every star's light beyond its knee spread into its halo, shown rising only
-// logarithmically towards the halo's knee, its hue kept, so a brighter star's halo grows wider rather than whiter.
-fn shHaloAt(pixel: vec2f) -> vec3f {
-    let uv = (pixel + f32(SH_HALO_MARGIN)) / vec2f(shHaloSize() * SH_HALO_SCALE);
-    let light = textureSampleLevel(shHalos, shMilkyWaySampler, uv, 0.0).rgb;
+// The spread light at a pixel, in cd/m²: every star's light beyond its knee spread into its spread light, shown rising only
+// logarithmically towards the spread's knee, its hue kept, so a brighter star's spread grows wider rather than whiter.
+fn shSpreadAt(pixel: vec2f) -> vec3f {
+    let uv = (pixel + f32(SH_SPREAD_MARGIN)) / vec2f(shSpreadSize() * SH_SPREAD_SCALE);
+    let light = textureSampleLevel(shSpread, shMilkyWaySampler, uv, 0.0).rgb;
     let brightest = max(light.r, max(light.g, light.b));
     if (brightest <= 0.0) {
         return vec3f(0.0);
     }
-    return light * (SH_HALO_KNEE * log(1.0 + brightest / SH_HALO_KNEE) / (brightest * shParams.displayExposure));
-}
-
-// How much of a constellation's line covers the pixel: the nearest piece's, antialiased over a pixel, fading out
-// towards the two stars the line joins, so it points at them without touching them.
-fn shLinesAt(pixel: vec2f, tile: u32) -> f32 {
-    let count = min(shLineCounts[tile], SH_LINE_CAPACITY);
-    var cover = 0.0;
-    for (var k = 0u; k < count; k = k + 1u) {
-        let piece = shPieces[shLineEntries[tile * SH_LINE_CAPACITY + k]];
-        let along = piece.b - piece.a;
-        let t = clamp(dot(pixel - piece.a, along) / max(dot(along, along), 1e-6), 0.0, 1.0);
-        let distance = length(pixel - (piece.a + along * t));
-        let gap = smoothstep(shParams.lineGap, shParams.lineGap + 3.0, min(length(pixel - piece.starA), length(pixel - piece.starB)));
-        cover = max(cover, piece.shown * gap * clamp(0.5 * shParams.lineWidth + 0.5 - distance, 0.0, 1.0));
-    }
-    return cover;
+    return light * (SH_SPREAD_KNEE * log(1.0 + brightest / SH_SPREAD_KNEE) / (brightest * shParams.displayExposure));
 }
 
 // The Milky Way's light along a true direction: the map, in J2000 equatorial coordinates with right ascension
@@ -135,13 +114,15 @@ fn shMilkyWayAt(direction: vec3f, pixel: vec2f) -> vec3f {
     return light * (shParams.milkyWayLuminance * shParams.milkyWay);
 }
 
-@compute @workgroup_size(8, 8, 1)
-fn shCompose(@builtin(global_invocation_id) id: vec3u) {
-    if (id.x >= shParams.width || id.y >= shParams.height) {
-        return;
-    }
-    let pixel = vec2f(id.xy) + 0.5;
-    let view = shPixelRay(pixel);
+// The tile a pixel's stars are binned into.
+fn shTileOf(pixel: vec2u) -> u32 {
+    return (pixel.y / shParams.tileSize) * shParams.tilesX + pixel.x / shParams.tileSize;
+}
+
+// The light along a pixel's ray in cd/m², the background not yet added, and 1 where the pixel sees sky, else 0.
+fn shSkyLight(pixel: vec2u) -> vec4f {
+    let center = vec2f(pixel) + 0.5;
+    let view = shPixelRay(center);
     var color = vec3f(0.0);
     var sky = view.z >= shParams.horizonZ && dot(view, shParams.occluder.xyz) < shParams.occluder.w;
     var transmittance = vec3f(1.0);
@@ -156,27 +137,28 @@ fn shCompose(@builtin(global_invocation_id) id: vec3u) {
     // Also where the ground or the Moon hides the sky, so no star's light is left in the sums.
     var deep = vec3f(0.0);
     if ((shParams.flags & SH_FLAG_DEEP) != 0u) {
-        deep = shDeepTake(id.xy);
+        deep = shDeepTake(pixel);
     }
     if (sky) {
         if ((shParams.flags & SH_FLAG_STARS) != 0u) {
-            color = color + shStarsAt(pixel, (id.y / shParams.tileSize) * shParams.tilesX + id.x / shParams.tileSize) + deep;
-            if (shParams.halo > 0.0) {
-                color = color + shHaloAt(pixel);
+            color = color + shStarsAt(center, shTileOf(pixel)) + deep;
+            if (shParams.spread > 0.0) {
+                color = color + shSpreadAt(center);
             }
         }
         if ((shParams.flags & SH_FLAG_MILKY_WAY) != 0u) {
-            color = color + shMilkyWayAt(direction, pixel) * transmittance;
-        }
-        if (shParams.lineOpacity > 0.0) {
-            // A hint on the display, not light in the sky: the same however the image is exposed.
-            let cover = shLinesAt(pixel, (id.y / shParams.tileSize) * shParams.tilesX + id.x / shParams.tileSize);
-            color = color + shParams.lineColor * (shParams.lineOpacity * cover / shParams.displayExposure);
+            color = color + shMilkyWayAt(direction, center) * transmittance;
         }
     }
+    return vec4f(color, select(0.0, 1.0, sky));
+}
+
+// The background under `color`, then the eye at night, the white balance, the exposure and the tone curve, written.
+fn shFinish(pixel: vec2u, light: vec3f) {
+    var color = light;
     var alpha = 0.0;
     if (SH_BACKGROUND) {
-        color = color + textureLoad(shBackground, vec2i(id.xy), 0).rgb;
+        color = color + textureLoad(shBackground, vec2i(pixel), 0).rgb;
         alpha = 1.0;
         if (SH_DARK_ADAPTED) {
             color = hdDarkAdaptedEye(color);
@@ -186,8 +168,16 @@ fn shCompose(@builtin(global_invocation_id) id: vec3u) {
     if (SH_TONE_MAP != 0u) {
         color = shToneMap(color);
         if (SH_DITHER) {
-            color = clamp(hdDitherBlue(color, id.xy, 255.0, shBlueNoise), vec3f(0.0), hdEncodeSrgbExtended(vec3f(SH_HEADROOM), SH_HEADROOM));
+            color = clamp(hdDitherBlue(color, pixel, 255.0, shBlueNoise), vec3f(0.0), hdEncodeSrgbExtended(vec3f(SH_HEADROOM), SH_HEADROOM));
         }
     }
-    shOutputStore(id.xy, vec4f(color, alpha));
+    shOutputStore(pixel, vec4f(color, alpha));
+}
+
+@compute @workgroup_size(8, 8, 1)
+fn shCompose(@builtin(global_invocation_id) id: vec3u) {
+    if (id.x >= shParams.width || id.y >= shParams.height) {
+        return;
+    }
+    shFinish(id.xy, shSkyLight(id.xy).rgb);
 }

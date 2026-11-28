@@ -181,7 +181,7 @@ fn shPixelsPerRadian(direction: vec3f, pixel: vec2f) -> f32 {
     return length(shProject(turned).xy - pixel) / 1e-3;
 }
 
-// The size of the halos' grid in texels: the target and its margin, at the grid's scale.
-fn shHaloSize() -> vec2u {
-    return (vec2u(shParams.width, shParams.height) + 2u * SH_HALO_MARGIN + SH_HALO_SCALE - 1u) / SH_HALO_SCALE;
+// The size of the spread grid in texels: the target and its margin, at the grid's scale.
+fn shSpreadSize() -> vec2u {
+    return (vec2u(shParams.width, shParams.height) + 2u * SH_SPREAD_MARGIN + SH_SPREAD_SCALE - 1u) / SH_SPREAD_SCALE;
 }

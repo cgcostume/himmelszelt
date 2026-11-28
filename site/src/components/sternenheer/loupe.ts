@@ -10,7 +10,7 @@ import { starPicker } from "./starpicker";
 
 const SIZE = 33;
 const TARGET = 257;
-// The view's height in pixels, for the halo's width, which is in the viewer's field.
+// The view's height in pixels, for the spread's width, which is in the viewer's field.
 const VIEW_HEIGHT = 1080;
 const REACH = (SIZE - 1) / 2;
 // The first view of the chapter: 120° down some 1,080 pixels.
@@ -128,7 +128,7 @@ export function loupeFigure(root: HTMLElement) {
                     ev100: s.ev100,
                     psfPixels: s.psf,
                     knee: s.knee ? 1 : NO_KNEE,
-                    halo: s.knee ? 1 : 0,
+                    spread: s.knee ? 1 : 0,
                     parts: true,
                 },
             );
@@ -240,8 +240,8 @@ export function loupeFigure(root: HTMLElement) {
             if (r > REACH + 1e-6) continue;
             const v = full * p.exposure;
             if (v <= 10 ** DECADES.bottom) continue;
-            const halo = full - core > 0.02 * full;
-            svg += `<circle cx="${f(x(r))}" cy="${f(y(v))}" r="2" class="${halo ? "loupe-dot-halo" : "loupe-dot"}"/>`;
+            const spreading = full - core > 0.02 * full;
+            svg += `<circle cx="${f(x(r))}" cy="${f(y(v))}" r="2" class="${spreading ? "loupe-dot-spread" : "loupe-dot"}"/>`;
         }
         drawSvg(profile, svg, 1);
     }
@@ -279,16 +279,16 @@ export function loupeFigure(root: HTMLElement) {
         const width = ledger.clientWidth || 600;
         const e = p.illuminance;
         const core = sums.core / e;
-        const halo = Math.max(sums.halo / e, 0);
-        const flattened = Math.max((sums.haloLinear - sums.halo) / e, 0);
-        const rest = 1 - core - halo - flattened;
+        const spread = Math.max(sums.spread / e, 0);
+        const flattened = Math.max((sums.spreadLinear - sums.spread) / e, 0);
+        const rest = 1 - core - spread - flattened;
         const parts: [number, string, string][] = [
             [core, "core", "loupe-core"],
-            [halo, "halo", "loupe-halo"],
-            [flattened, "flattened by the halo's curve", "loupe-flat"],
+            [spread, "spread light", "loupe-spread"],
+            [flattened, "flattened by the spread's curve", "loupe-flat"],
             [Math.max(rest, 0), "outside the target", "loupe-rest"],
         ];
-        const total = Math.max(1, core + halo + flattened);
+        const total = Math.max(1, core + spread + flattened);
         const [top, bar] = [4, 14];
         const scale = (width - 2) / total;
         let svg = "";

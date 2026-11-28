@@ -14,8 +14,8 @@ interface Props {
 const { id = "passes" } = Astro.props;
 const THUMBS = [
     ["tiles", "The tile lists, by the stars that reach each tile, the full ones in the accent"],
-    ["points", "The halos' grid as the bin pass leaves it: each star's light past the knee, a point"],
-    ["spread", "The halos: the grid halved and added back up, each level its share"],
+    ["points", "The spread grid as the bin pass leaves it: each star's light past the knee, a point"],
+    ["spread", "The spread light: the grid halved and added back up, each level its share"],
     ["lines", "The lines' tiles, by the pieces of the constellations' lines in each"],
     ["image", "The frame as the last pass leaves it, tone mapped"],
 ];
@@ -50,7 +50,7 @@ const THUMBS = [
     </p>
     <figcaption class="figure-caption">
         The passes of one frame of sternenheer's stars, 960 by 540 pixels, looking south 35° up at the chosen moment and
-        place: what they read at the left, a box per dispatch, and what each leaves for the next on its arrow, the halos
+        place: what they read at the left, a box per dispatch, and what each leaves for the next on its arrow, the spread light
         on their logarithmic curve. Dimmed, what does not run.
     </figcaption>
 </figure>

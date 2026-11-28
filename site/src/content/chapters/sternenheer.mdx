@@ -265,30 +265,30 @@ hand and open it stop by stop: the stars come up in order of their magnitudes, t
 
 A screen shows nothing brighter than its white. A Gaussian that passes it burns out into a disc, wider the brighter the
 star, until Sirius is a white coin: the classic mistake, and nothing an eye ever saw. sternenheer keeps the core a
-point. Its exposed luminance stops at a knee, display white by default, `knee`, and the light beyond goes into a halo
-around the star instead. The core whitens as far as its light passes the knee, as a sensor's channels fill up one after
-the other, and the star's color lives on in the halo.
+point. Its exposed luminance stops at a knee, display white by default, `knee`, and the light beyond is spread around
+the star instead. The core whitens as far as its light passes the knee, as a sensor's channels fill up one after the
+other, and the star's color lives on in that spread light.
 
-The halo moves that light and adds none: summed, its pixels hold what the knee took from the core, and `halo` says how
+The spread moves light and adds none: summed, its pixels hold what the knee took from the core, and `spread` says how
 much of it they show, all of it by default. It falls with the cube of the distance from the star, as CIE's equation has
 the glare a bright point throws in the eye <Cite id="cie2002" />, over a width set in your own field of view, so it is
 as wide on any screen. Held against three photographs, the width that fits them best is a tenth of an arcminute, so
-narrow that a halo is a glow of a few pixels that widens with a star's light alone. Only its display is shaped: it
-brightens with the logarithm of its light, so a star a hundred times brighter gets a wider halo, not a burnt-out one. A
-glow around a point is how a picture says bright: it is what makes a light look brighter than the white of the screen
-<Cite id="spencer1995" />. The halo is a sign for it, the light spread rather than shown.
+narrow that a star's spread light is a glow of a few pixels that widens with its light alone. Only its display is
+shaped: it brightens with the logarithm of its light, so a star a hundred times brighter spreads wider instead of
+burning out. A glow around a point is how a picture says bright: it is what makes a light look brighter than the white
+of the screen <Cite id="spencer1995" />. The point spread is a sign for it, the light spread rather than shown.
 
-Zoom into <Fig id="stars" />: more stars come up, the ones already there grow their halos, and every core stays a point.
-Switch the figure's `glare` off, and every star shrinks to its spot. The eye's own <Term of="Veiling glare">veiling
-glare</Term>, CIE's equation <Cite id="cie2002" />, is a parameter of the pass too, `glare`, by the angle the picture
-spans at your eye, but off by default: at the angle of a pixel it counts the scatter of the viewer's eye twice, once in
-the picture and once in the eye that looks at it, and swells every star into a blob.
+Zoom into <Fig id="stars" />: more stars come up, the ones already there spread their light wider, and every core stays
+a point. Switch the figure's `glare` off, and every star shrinks to its spot. The eye's own
+<Term of="Veiling glare">veiling glare</Term>, CIE's equation <Cite id="cie2002" />, is a parameter of the pass too,
+`glare`, by the angle the picture spans at your eye, but off by default: at the angle of a pixel it counts the scatter
+of the viewer's eye twice, once in the picture and once in the eye that looks at it, and swells every star into a blob.
 
 ```ts
 pass.update({
     psfPixels: 0.7, // the core's width, the standard deviation in pixels
     knee: 1, // where a core stops brightening, in units of display white
-    halo: 1, // how much of the light beyond the knee its halo shows
+    spread: 1, // how much of the light beyond the knee is spread around it
     magnitudeLimit: 6.5, // only for a chart: the exposure decides otherwise
 });
 ```
@@ -297,7 +297,7 @@ Together, these steps take one row of the catalog to a few pixels, and two more 
 explain: [the sky's turning](#the-sky-turning) puts the star in its place tonight, and [the air](#through-the-air)
 lifts, dims and reddens it near the horizon. Each step comes with its numbers and the function that computes it, and the
 stars to follow are ones that films made famous, from Vega in Contact to Canopus in Dune (<Fig id="onestar" />). Open
-the exposure stop by stop, and the core's peak stays at the knee while the halo takes a larger share of the light.
+the exposure stop by stop, and the core's peak stays at the knee while the spread light takes a larger share of it.
 
 <OneStar
     try={{
@@ -309,15 +309,15 @@ the exposure stop by stop, and the core's peak stays at the knee while the halo 
 
 <Controls />
 
-Where a star's light goes past the knee can be measured: the pass draws a single star as readily as nine thousand,
-hands its pixels back, and tells for each star what its core and its halo show, `readStars`. Vega, in the view of the
+Where a star's light goes past the knee can be measured: the pass draws a single star as readily as nine thousand, hands
+its pixels back, and tells for each star what its core and its spread light show, `readStars`. Vega, in the view of the
 whole sky at a moonless night's exposure, peaks at some 90 times display white, the knee leaves its core about a
-hundredth of its light, and the halo takes the rest (<Fig id="loupe" />). With the halo's curve undone, the pixels hold
-that light to a tenth of a percent, on a target 129 pixels wide as on one of 1,025. On the curve, as a screen shows
-them, the 33 by 33 pixels around the star hold a tenth of Vega's light. Below the knee the sums hold, for a star of
-magnitude 6 to within a twentieth of a percent. Switch the `knee` off, and the pixels add up to all of Vega's light again, but a screen clips
-them at its white and shows a sixteenth of it, in a burnt-out disc. Zoom in, and fainter stars reach the knee, a
-magnitude and a half fainter for every doubling, while a dark sky behind them stays as it was.
+hundredth of its light, and the spread light takes the rest (<Fig id="loupe" />). With the spread light's curve undone,
+the pixels hold that light to a tenth of a percent, on a target 129 pixels wide as on one of 1,025. On the curve, as a
+screen shows them, the 33 by 33 pixels around the star hold a tenth of Vega's light. Below the knee the sums hold, for a
+star of magnitude 6 to within a twentieth of a percent. Switch the `knee` off, and the pixels add up to all of Vega's
+light again, but a screen clips them at its white and shows a sixteenth of it, in a burnt-out disc. Zoom in, and fainter
+stars reach the knee, a magnitude and a half fainter for every doubling, while a dark sky behind them stays as it was.
 
 <Loupe />
 
@@ -491,9 +491,9 @@ held them would show each of them twice: once as the pass' sharp point, and once
 the picture, 5 arcminutes in the large map and 10 in the small, a sixth and a third of the Moon's width.
 
 And the baked one behaves like a patch of sky, not like a star. Its light is a luminance, so it does not brighten as the
-view zooms in; it spreads into a blur. It never twinkles, has neither knee nor halo, and stays when the stars are
-switched off. The air does treat it as it treats the whole map, pixel by pixel, so it rises and reddens near the horizon
-as it should. But its light is counted twice, which undoes the calibration that follows.
+view zooms in; it spreads into a blur. It never twinkles, has neither knee nor spread light, and stays when the stars
+are switched off. The air does treat it as it treats the whole map, pixel by pixel, so it rises and reddens near the
+horizon as it should. But its light is counted twice, which undoes the calibration that follows.
 
 Even the background has points left, the brightest of the stars it does hold, and the script that makes the shipped maps
 takes those out too. Every texel more than 2.5 times as bright as the median of the 5 by 5 around it comes down to that
@@ -567,11 +567,12 @@ things do not hold. The sky between the stars is 4 to 65 times darker than in th
 itself at night, which with the sunlit dust between the planets is most of the natural night sky's light <Cite
 id="masana2021" />, it scatters the light of towns besides, and neither sternenheer nor dunstkreis draws any of that
 yet. In so dark a sky the stars show one to four magnitudes fainter than a camera finds them, and the Milky Way stands
-out four to five times as strongly. A bright star's halo is drawn four and two times as wide as Antares' in the two
-processed photographs, and a third as wide as Rigel's in the one of Orion: no single width matches all three, so the
-pass keeps the narrowest, and two of the photographs widen their stars by their processing more than any halo would. And
-four of the photographs hold something sternenheer has no data for: Saturn, Mars, Venus, the Orion Nebula. Drag the line
-across Orion and pick the last catalog button, Tycho-2: the photograph's faintest stars fill in, and many more besides.
+out four to five times as strongly. A bright star's spread light is drawn four and two times as wide as Antares' in the
+two processed photographs, and a third as wide as Rigel's in the one of Orion: no single width matches all three, so the
+pass keeps the narrowest, and two of the photographs widen their stars by their processing more than any point spread
+would. And four of the photographs hold something sternenheer has no data for: Saturn, Mars, Venus, the Orion Nebula.
+Drag the line across Orion and pick the last catalog button, Tycho-2: the photograph's faintest stars fill in, and many
+more besides.
 
 ## Twelve stops in eight bits
 
@@ -629,11 +630,11 @@ the data comes from](#the-data-and-its-scripts).
 
 A night sky is a strange picture to draw. Nearly every pixel is nearly empty, and what light there is sits in points,
 the brightest a million times the faintest. The GPU's own ways of drawing a point fit it badly. A point primitive in
-WebGPU is one pixel, with no size to set: a star drawn so hops from pixel to pixel as the sky turns, and cannot carry a
-halo. A quad per star, the usual answer, costs by its area, and the areas could not differ more: a faint star needs a
-few pixels, the halo of Sirius reaches across the picture, and every quad is blended into a float target on top of the
-others. sternenheer turns the question around. It asks for every pixel which stars reach it, in compute passes
-throughout, like dunstkreis and nachtgestirn, and writes into a texture you own.
+WebGPU is one pixel, with no size to set: a star drawn so hops from pixel to pixel as the sky turns, and cannot carry
+its spread light. A quad per star, the usual answer, costs by its area, and the areas could not differ more: a faint
+star needs a few pixels, the spread light of Sirius reaches across the picture, and every quad is blended into a float
+target on top of the others. sternenheer turns the question around. It asks for every pixel which stars reach it, in
+compute passes throughout, like dunstkreis and nachtgestirn, and writes into a texture you own.
 
 The first pass runs once per star. It moves the star by its proper motion, turns it into your sky, lifts it
 by the air, and drops it if it stands below the horizon, outside the picture or fainter than the magnitude limit. It
@@ -655,31 +656,32 @@ along the Milky Way in a wide view.
 The same pass looks after the light beyond the knee. For a star that passes it, that light is added as one point to a
 second, coarser grid: half the target's size, with 64 pixels of margin around it, so a bright star just outside the
 picture still throws its glow in. The point is shared among the four texels around it by how close each lies, so the
-halo glides with the star instead of hopping. Adding has to be atomic again, and WGSL's atomics are integers, so the
-pass keeps each float as its bits and swaps them in until no other star got in between. A small pass turns the grid into
-a texture of levels, as a bloom chain does <Cite id="jimenez2014" />: it halves the grid level by level, each texel
+spread light glides with the star instead of hopping. Adding has to be atomic again, and WGSL's atomics are integers, so
+the pass keeps each float as its bits and swaps them in until no other star got in between. A small pass turns the grid
+into a texture of levels, as a bloom chain does <Cite id="jimenez2014" />: it halves the grid level by level, each texel
 the mean of the four below it, and adds the levels back up from the coarsest. Each level holds the light about twice as
 wide as the one below and gets its share of it, for a profile that falls with the cube of the distance is a sum of
-Gaussians of every width, and each level stands for those of its own. The shares add up to 1, so the halos move light
+Gaussians of every width, and each level stands for those of its own. The shares add up to 1, so the levels move light
 and add none, at the cost of blurring a half-size image whatever the number of stars: a target of 1920 by 1080 takes a
-grid of 1,024 by 604 texels, of which the default halo needs three levels, and `halo: 0` none, nor their memory.
+grid of 1,024 by 604 texels, of which the default spread needs three levels, and `spread: 0` none, nor their memory.
 
-The constellations' lines have a pass of their own. Each line is cut into eight pieces along the great
-circle between its two stars, so it stays a curve where the projection bends, and each piece is put into the tiles it
-crosses, sixteen to a tile, the way the stars are.
+The constellations' lines have a pass of their own. Each line is cut into eight pieces along the great circle between
+its two stars, so it stays a curve where the projection bends, and each piece is put into the tiles it crosses, sixteen
+to a tile, the way the stars are. Off, as by default, they cost nothing: no buffer and no pass is made for them, and the
+last pass is compiled without a line of their code.
 
-The last pass runs once per pixel. It finds the pixel's ray and asks whether it sees sky at all: above
-the horizon, and not behind the Moon, whose disc the pass takes as `occluder`. Then it adds up, in cd/m²: the stars of
-its tile, each a Gaussian around its center, capped at the knee; the halos, one lookup into the pyramid's sum; the Milky
-Way, looked up along the ray as it ran before the air bent it, and dimmed by the air; the lines; and the background,
+The last pass runs once per pixel. It finds the pixel's ray and asks whether it sees sky at all: above the horizon, and
+not behind the Moon, whose disc the pass takes as `occluder`. Then it adds up, in cd/m²: the stars of its tile, each a
+Gaussian around its center, capped at the knee; the spread light, one lookup into the pyramid's sum; the Milky Way,
+looked up along the ray as it ran before the air bent it, and dimmed by the air; the lines; and the background,
 dunstkreis' sky. With `darkAdapted` the sum passes through [the eye at night](#the-eye-at-night). Last comes the
 exposure, one multiplication by what the <Term of="EV100">EV100</Term> says, as in dunstkreis, then one of helldunkel's
 tone curves, and for an 8-bit target a dither if you ask for it. One write per pixel, no blending, and no texture
-besides yours and the halos' pyramid.
+besides yours and the spread light's pyramid.
 
 A renderer with more to draw over the stars does not want them tone mapped yet. With `toneMap: false` the pass writes
 the light linear into a float target, and at an exposure of 1 that is cd/m², the next pass' background. The knee, the
-cut-off and the halo are matters of the display, though, and need the exposure the picture is finally shown at:
+cut-off and the spread light are matters of the display, though, and need the exposure the picture is finally shown at:
 `displayEV100`. The sky at the top is built this way, three passes in a row: dunstkreis' sky in cd/m², the stars over
 it, and nachtgestirn's Moon over both, which alone exposes and tone maps. The passes `sky` and `moon` are made as their
 chapters show:
@@ -691,7 +693,7 @@ const starsPass = await createStarsPass(device, {
     format: "rgba32float", toneMap: false, catalog, milkyWay,
 });
 
-// Per frame: the stars linear, their knee and halos by the display's EV100.
+// Per frame: the stars linear, their knee and spread by the display's EV100.
 starsPass.update({ skyRotation, ev100: UNIT_EV100, displayEV100: ev100 });
 sky.encode(encoder, skyTexture);
 starsPass.encode(encoder, starsTexture, { background: skyTexture });
@@ -702,9 +704,9 @@ A frame can also be taken apart. Made with `debug`, the pass keeps what each of 
 it out with `inspect`, and times every pass on the GPU's clock where the browser allows it. Drawn as a graph, a frame
 reads from left to right: the catalogs, the lines and the maps go in, each dispatch runs over its stars, line pieces,
 levels or pixels, and what it leaves rides on the arrow to the next, the tiles and how full each one is, the light past
-the knee as the bin pass left it in the halos' grid, the halos as that grid spreads them, the tiles the lines cross, and
-the frame they make (<Fig id="passes" />). The figure exposes for a moonless night, EV<sub>100</sub> −9, or for the sky
-where the Sun or the Moon lights it brighter. Off, as by default, nothing of it is kept and nothing costs. Lower the
+the knee as the bin pass left it in the spread grid, the spread light as that grid widens it, the tiles the lines cross,
+and the frame they make (<Fig id="passes" />). The figure exposes for a moonless night, EV<sub>100</sub> −9, or for the
+sky where the Sun or the Moon lights it brighter. Off, as by default, nothing of it is kept and nothing costs. Lower the
 capacity, and the tiles along the Milky Way fill up and keep only their brightest stars; widen the tiles, and every
 pixel has more stars to look through. Switch the Moon and the air off, and their passes dim in the graph.
 
@@ -713,21 +715,21 @@ pixel has more stars to look through. Switch the Moon and the air off, and their
 <Controls />
 
 What the tiles buy is easy to count. A pixel looks through the stars of its own tile, never more than `capacity`,
-instead of every quad that covers it, and the halos, which would make the brightest quads as large as the picture, cost
-it one lookup. Nothing is blended, so the target can be any format a compute pass writes, `rgba32float` too, which
-WebGPU blends only with the optional feature `float32-blendable`.
+instead of every quad that covers it, and the spread light, which would make the brightest quads as large as the
+picture, costs it one lookup. Nothing is blended, so the target can be any format a compute pass writes, `rgba32float`
+too, which WebGPU blends only with the optional feature `float32-blendable`.
 
 ## What it costs
 
 A night sky is a backdrop: whatever else a frame shows stands in front of it, and a renderer has little time to spare
-for what lies behind. The sky this chapter opens with, both catalogs with their halos and the Milky Way through the air,
-takes sternenheer 0.14 ms on a target of 1920 by 1080 pixels, under a hundredth of the 16.7 ms a frame at 60 Hz has. It
-holds 41 MiB on the GPU, less than three half float render targets of that size, and downloads 1.4 MiB.
+for what lies behind. The sky this chapter opens with, both catalogs with their spread light and the Milky Way through
+the air, takes sternenheer 0.14 ms on a target of 1920 by 1080 pixels, under a hundredth of the 16.7 ms a frame at 60 Hz
+has. It holds 41 MiB on the GPU, less than three half float render targets of that size, and downloads 1.4 MiB.
 
 The time does not go where the stars are. The catalog alone takes 0.04 ms, and the chapter's sky, with 118,000 stars,
-their halos, the map and the air, only some three times that. Half of a frame is the last pass, which visits every
-pixel, so the cost follows the target, not the sky: 3840 by 2160 pixels, four times as many, take three times as long.
-Twinkling, the constellations' lines and the 4K map together add a seventh, and the larger map holds 32 MiB more
+their spread light, the map and the air, only some three times that. Half of a frame is the last pass, which visits
+every pixel, so the cost follows the target, not the sky: 3840 by 2160 pixels, four times as many, take three times as
+long. Twinkling, the constellations' lines and the 4K map together add a seventh, and the larger map holds 32 MiB more
 (<Fig id="costs" />).
 
 <Costs />
@@ -875,12 +877,11 @@ temperature formula osgHimmel took from them, and with the blue shift the eye at
 
 Fernando Ballesteros derived the temperature from the color index by treating a star as a black body seen through two
 filters <Cite id="ballesteros2012" />, and Bongsoon Kang and his colleagues at Dong-A University and Samsung fitted the
-Planckian locus that turns the temperature into a color, for televisions that change their white
-<Cite id="kang2002" />. Greg Spencer and his colleagues worked out in 1995 why a bright point shows with a glow around
-it, in the eye and in a picture, the reasoning behind the halo <Cite id="spencer1995" />, and Jorge Jimenez showed the
-chain of blurs that spreads it <Cite id="jimenez2014" />. Gregory Ward Larson, Holly Rushmeier and Christine Piatko
-fitted the rods' luminance to a color's three numbers in 1997, the brightness the eye at night goes by
-<Cite id="larson1997" />.
+Planckian locus that turns the temperature into a color, for televisions that change their white <Cite id="kang2002" />.
+Greg Spencer and his colleagues worked out in 1995 why a bright point shows with a glow around it, in the eye and in a
+picture, the reasoning behind the spread light <Cite id="spencer1995" />, and Jorge Jimenez showed the chain of blurs
+that spreads it <Cite id="jimenez2014" />. Gregory Ward Larson, Holly Rushmeier and Christine Piatko fitted the rods'
+luminance to a color's three numbers in 1997, the brightness the eye at night goes by <Cite id="larson1997" />.
 
 Andrew Young worked out how the twinkling scales with the air, which Dainis Dravins and his colleagues measured over
 three papers in the nineties <Cite id="dravins1998" />. The constellations' figures are Olaf Frohn's, from his

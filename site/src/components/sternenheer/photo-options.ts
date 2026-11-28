@@ -64,7 +64,7 @@ export interface StarPhoto {
  *  stars in cd/m², as the stars' light in the same picture scales it, with its red and blue over its green in linear
  *  sRGB; what the Milky Way's brightest part adds to that sky, in cd/m²; the sky from 3° to 8° over the horizon, alike;
  *  how far a star's blue falls behind its red per magnitude of B-V; the width of a faint star's image in pixels; and
- *  the radius in arcminutes at which the brightest star's halo has fallen to a twentieth of display white over the
+ *  the radius in arcminutes at which the brightest star's spread light has fallen to a twentieth of display white over the
  *  sky. */
 export interface Measured {
     limitingMagnitude: number;
@@ -75,7 +75,7 @@ export interface Measured {
     horizonColor: readonly [number, number];
     starColor: number;
     sharpness: number;
-    halo: number;
+    spread: number;
 }
 
 /** EV100 of a camera's exposure: the aperture's square over the seconds, less the stops of the sensitivity over 100. */
@@ -129,7 +129,7 @@ export const PHOTOS: readonly StarPhoto[] = [
                 horizonColor: [1.28, 0.74],
                 starColor: 0.08,
                 sharpness: 1.11,
-                halo: 2.7,
+                spread: 2.7,
             },
             drawn: {
                 limitingMagnitude: 10.9,
@@ -140,7 +140,7 @@ export const PHOTOS: readonly StarPhoto[] = [
                 horizonColor: [1.86, 0.36],
                 starColor: 1.05,
                 sharpness: 0.86,
-                halo: 11,
+                spread: 11,
             },
         },
         when: "August 18, 2017, 23:49 local time",
@@ -151,7 +151,7 @@ export const PHOTOS: readonly StarPhoto[] = [
         matches:
             "Every star stands on its star: 796 of them fit to 2.8 arcminutes, a pixel of this picture, down to Antares 4° over the horizon, where the air lifts it by a seventh of a degree. The Milky Way's clouds and dark lanes lie where the photograph has them, and against the stars its brightest part adds 21.4 magnitudes per square arcsecond to the sky, the photograph's 21.0: three tenths less light.",
         differs:
-            "The photograph's sky between the stars is nearly seven times as bright, 22.8 against 24.9, and nearly four times as bright low over the horizon: the air's own glow and a town's light, which neither sternenheer nor dunstkreis draws. In so dark a sky the stars show a magnitude fainter, to 10.9 against 10.0, and the Milky Way drawn stands out 27 to one where the photograph's does seven to one. The stars drawn keep the colors the photograph's have lost, the halo around Antares is four times as wide, and Saturn, the bright point right of the Milky Way, is missing: sternenheer has no planets yet. The photograph is processed, its stars 2.3 stops brighter than f/1.8, 13 s and ISO 4000 give, and balanced towards blue, where sternenheer shows starlight as warm as it is.",
+            "The photograph's sky between the stars is nearly seven times as bright, 22.8 against 24.9, and nearly four times as bright low over the horizon: the air's own glow and a town's light, which neither sternenheer nor dunstkreis draws. In so dark a sky the stars show a magnitude fainter, to 10.9 against 10.0, and the Milky Way drawn stands out 27 to one where the photograph's does seven to one. The stars drawn keep the colors the photograph's have lost, the spread light around Antares is four times as wide, and Saturn, the bright point right of the Milky Way, is missing: sternenheer has no planets yet. The photograph is processed, its stars 2.3 stops brighter than f/1.8, 13 s and ISO 4000 give, and balanced towards blue, where sternenheer shows starlight as warm as it is.",
     },
     {
         label: "Orion, 35 mm",
@@ -191,7 +191,7 @@ export const PHOTOS: readonly StarPhoto[] = [
                 horizonColor: [1, 1],
                 starColor: 0.3,
                 sharpness: 0.94,
-                halo: 19.4,
+                spread: 19.4,
             },
             drawn: {
                 limitingMagnitude: 11.5,
@@ -202,7 +202,7 @@ export const PHOTOS: readonly StarPhoto[] = [
                 horizonColor: [1, 1],
                 starColor: 1.16,
                 sharpness: 0.76,
-                halo: 6.9,
+                spread: 6.9,
             },
         },
         when: "January 2, 2022, 22:03 local time",
@@ -213,7 +213,7 @@ export const PHOTOS: readonly StarPhoto[] = [
         matches:
             "The camera's own JPEG, and one of the closest fits: 706 stars to a third of an arcminute, a quarter of a pixel. Its stars are 0.4 stops brighter than sternenheer draws them for f/1.8, 13 s and ISO 1250, no more than a camera's ISO rating and its tone curve leave open: light in lux lands on the pixels where a sensor puts it. A faint star's image is nearly as wide in both.",
         differs:
-            "The sky is another one: 20.8 magnitudes per square arcsecond in the photograph and an orange brown, as lamps color a hazy night, against 25.2 and a pale yellow drawn, 65 times darker. In its bright sky the photograph loses the stars at magnitude 10.3, while sternenheer shows every star it has, to 11.5 with the Hipparcos stars, and with Tycho-2's far more than the photograph. The stars' colors are drawn almost four times as strong, 1.16 magnitudes per B-V against 0.30, and the photograph's blue stars owe a violet fringe to the lens. Rigel's halo is drawn a third as wide, 7 against 19 arcminutes: this lens spreads more light around a bright star than the other two photographs show, and no single halo width matches all three photographs. The Orion Nebula glows pink in the sword, where sternenheer has only its stars.",
+            "The sky is another one: 20.8 magnitudes per square arcsecond in the photograph and an orange brown, as lamps color a hazy night, against 25.2 and a pale yellow drawn, 65 times darker. In its bright sky the photograph loses the stars at magnitude 10.3, while sternenheer shows every star it has, to 11.5 with the Hipparcos stars, and with Tycho-2's far more than the photograph. The stars' colors are drawn almost four times as strong, 1.16 magnitudes per B-V against 0.30, and the photograph's blue stars owe a violet fringe to the lens. Rigel's spread light is drawn a third as wide, 7 against 19 arcminutes: this lens spreads more light around a bright star than the other two photographs show, and no single spread width matches all three photographs. The Orion Nebula glows pink in the sword, where sternenheer has only its stars.",
     },
     {
         label: "by moonlight, 16 mm",
@@ -256,7 +256,7 @@ export const PHOTOS: readonly StarPhoto[] = [
                 horizonColor: [0.91, 1.29],
                 starColor: 0.05,
                 sharpness: 0.99,
-                halo: 7.2,
+                spread: 7.2,
             },
             drawn: {
                 limitingMagnitude: 9.3,
@@ -267,7 +267,7 @@ export const PHOTOS: readonly StarPhoto[] = [
                 horizonColor: [1.27, 0.91],
                 starColor: 1.26,
                 sharpness: 0.86,
-                halo: 14.4,
+                spread: 14.4,
             },
         },
         when: "January 20, 2020, 04:48 local time",
@@ -318,7 +318,7 @@ export const PHOTOS: readonly StarPhoto[] = [
                 horizonColor: [1.02, 1.62],
                 starColor: 0,
                 sharpness: 0.78,
-                halo: 5.8,
+                spread: 5.8,
             },
             drawn: {
                 limitingMagnitude: 10.8,
@@ -329,7 +329,7 @@ export const PHOTOS: readonly StarPhoto[] = [
                 horizonColor: [1.34, 0.79],
                 starColor: 1.17,
                 sharpness: 0.78,
-                halo: 11.7,
+                spread: 11.7,
             },
         },
         when: "August 16, 2024, 01:45 local time",
@@ -340,7 +340,7 @@ export const PHOTOS: readonly StarPhoto[] = [
         matches:
             "Its place and moment come from GPS, to the second, and 220 stars fit to 3.4 arcminutes, a pixel of this picture. Its stars are 0.9 stops brighter than f/1.8, 13 s and ISO 1250 give, little more than the JPEG of Orion, though Capture One made this one, and a faint star's image is as wide in both, 2.3 arcminutes.",
         differs:
-            "The Moon, 82% lit, had set 4° under the horizon behind the mountains, and the photograph's sky still glows blue with its light: 22.5 magnitudes per square arcsecond against 24.1 drawn, four times as bright, red 0.36 and blue 2.41 of green against a pale blue-gray. In that sky the photograph keeps half of its stars only to magnitude 6.8, where sternenheer draws them to 10.8, the mountains hiding some, and its Milky Way stands out two to one against the sky, where sternenheer's does nine to one. The stars' colors are gone from the photograph, 0.00 magnitudes per B-V against 1.17 drawn, and Altair's halo is drawn twice as wide, 12 against 6 arcminutes.",
+            "The Moon, 82% lit, had set 4° under the horizon behind the mountains, and the photograph's sky still glows blue with its light: 22.5 magnitudes per square arcsecond against 24.1 drawn, four times as bright, red 0.36 and blue 2.41 of green against a pale blue-gray. In that sky the photograph keeps half of its stars only to magnitude 6.8, where sternenheer draws them to 10.8, the mountains hiding some, and its Milky Way stands out two to one against the sky, where sternenheer's does nine to one. The stars' colors are gone from the photograph, 0.00 magnitudes per B-V against 1.17 drawn, and Altair's spread is drawn twice as wide, 12 against 6 arcminutes.",
     },
     {
         label: "twilight, 17 mm",
@@ -381,7 +381,7 @@ export const PHOTOS: readonly StarPhoto[] = [
                 horizonColor: [2.74, 1.35],
                 starColor: 0.01,
                 sharpness: 0.81,
-                halo: 22.3,
+                spread: 22.3,
             },
             drawn: {
                 limitingMagnitude: 9.6,
@@ -392,7 +392,7 @@ export const PHOTOS: readonly StarPhoto[] = [
                 horizonColor: [1.19, 1.02],
                 starColor: 1.21,
                 sharpness: 0.79,
-                halo: 9.9,
+                spread: 9.9,
             },
         },
         when: "April 17, 2020, 21:02 local time",
@@ -403,7 +403,7 @@ export const PHOTOS: readonly StarPhoto[] = [
         matches:
             "Twilight, the Sun 12.6° under the horizon, and the sky between the stars as bright in both, 20.8 and 20.7 magnitudes per square arcsecond, and blue in both: red 0.10 and blue 4.59 of green in the photograph, 0.67 and 2.64 drawn. The camera's clock ran on standard time: only an hour later the stars put the ridge 8 km to the southwest where the terrain has it, 2.4° up. 600 stars fit to 0.6 arcminutes, a fifth of a pixel, and the stars are 0.8 stops brighter than f/2.8, 15 s and ISO 1000 give.",
         differs:
-            "Low over the horizon, towards the Sun, dunstkreis draws the twilight five times as bright as the photograph shows it, warm and burnt out at white, where the photograph's sky stays blue: as in the moonlit photograph, a disagreement for dunstkreis. The pink low in the southwest lies on thin clouds, which nothing draws. In the bright sky the photograph loses the stars at magnitude 7.7, sternenheer at 9.6. Sirius' halo is drawn less than half as wide, 10 against 22 arcminutes, and Venus, the brightest point, is missing: sternenheer has no planets yet.",
+            "Low over the horizon, towards the Sun, dunstkreis draws the twilight five times as bright as the photograph shows it, warm and burnt out at white, where the photograph's sky stays blue: as in the moonlit photograph, a disagreement for dunstkreis. The pink low in the southwest lies on thin clouds, which nothing draws. In the bright sky the photograph loses the stars at magnitude 7.7, sternenheer at 9.6. Sirius' spread light is drawn less than half as wide, 10 against 22 arcminutes, and Venus, the brightest point, is missing: sternenheer has no planets yet.",
     },
     {
         label: "the Pleiades, 150 mm",
@@ -442,7 +442,7 @@ export const PHOTOS: readonly StarPhoto[] = [
                 horizonColor: [1, 1],
                 starColor: NaN,
                 sharpness: 0.78,
-                halo: 1.2,
+                spread: 1.2,
             },
             drawn: {
                 limitingMagnitude: 10.5,
@@ -453,7 +453,7 @@ export const PHOTOS: readonly StarPhoto[] = [
                 horizonColor: [1, 1],
                 starColor: NaN,
                 sharpness: 0.77,
-                halo: 1.2,
+                spread: 1.2,
             },
         },
         when: "March 23, 2020, 21:57 local time",
@@ -462,7 +462,7 @@ export const PHOTOS: readonly StarPhoto[] = [
         license: "CC0",
         licenseUrl: CC0,
         matches:
-            "The longest lens of the six, its frame 6.5° wide, as narrow as a 300 mm lens draws on 35 mm film: 85 stars fit to a tenth of an arcminute, half a pixel of this picture, and both pictures show every star of the catalog in the frame, down to magnitude 10.5, where the catalog thins out. Its stars are 0.4 stops fainter than f/2.8, 2 s and ISO 12800 give, and a faint star's image and Alcyone's halo are as wide in both, 0.2 and 1.2 arcminutes.",
+            "The longest lens of the six, its frame 6.5° wide, as narrow as a 300 mm lens draws on 35 mm film: 85 stars fit to a tenth of an arcminute, half a pixel of this picture, and both pictures show every star of the catalog in the frame, down to magnitude 10.5, where the catalog thins out. Its stars are 0.4 stops fainter than f/2.8, 2 s and ISO 12800 give, and a faint star's image and Alcyone's spread are as wide in both, 0.2 and 1.2 arcminutes.",
         differs:
             "The photograph's processing has cut its sky to black, so neither the sky's brightness nor its color can be held against sternenheer's, and the cluster's stars are too bright for its pixels to show their colors. It shows many stars fainter than the catalog's, which Tycho-2 adds.",
     },

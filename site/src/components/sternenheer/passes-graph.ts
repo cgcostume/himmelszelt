@@ -5,7 +5,7 @@
 
 import { escapeText } from "../sternzeit/figure";
 
-/** The canvases, as passes.ts names them: tile lists, halos' grid, halos, line tiles, frame. */
+/** The canvases, as passes.ts names them: tile lists, spread grid, spread light, line tiles, frame. */
 export type Thumb = "tiles" | "points" | "spread" | "lines" | "image";
 
 /** What the graph shows besides its shape: what runs, and the numbers under the thumbnails and in the inputs. */
@@ -24,8 +24,8 @@ type Arrow = { points: [number, number][]; on: boolean; head?: boolean; label?: 
 
 const TITLES: Record<Thumb, string> = {
     tiles: "(a) the tile lists",
-    points: "(b) the halos' grid",
-    spread: "(c) the halos",
+    points: "(b) the spread grid",
+    spread: "(c) the spread light",
     lines: "(d) the lines' tiles",
     image: "(e) the frame",
 };
@@ -88,7 +88,7 @@ export function layout(width: number, s: GraphState) {
         "+ the Milky Way",
         "+ the stars of the tile",
         "+ the deep stars' light",
-        "+ the halos",
+        "+ the spread light",
         "+ the lines",
         "the eye at night",
         "× the exposure",
@@ -98,21 +98,28 @@ export function layout(width: number, s: GraphState) {
 
     if (width >= WIDE) {
         const g = width / 1140;
-        const X = { input: 0, pass: 140 * g, t1: 290 * g, halo: 475 * g, t2: 600 * g, comp: 790 * g, out: 985 * g };
-        const W = { input: 110 * g, pass: 120 * g, thumb: 160 * g, halo: 100 * g, comp: 170 * g, out: width - 985 * g };
+        const X = { input: 0, pass: 140 * g, t1: 290 * g, spread: 475 * g, t2: 600 * g, comp: 790 * g, out: 985 * g };
+        const W = {
+            input: 110 * g,
+            pass: 120 * g,
+            thumb: 160 * g,
+            spread: 100 * g,
+            comp: 170 * g,
+            out: width - 985 * g,
+        };
         const th = (W.thumb * 9) / 16;
         const lane = th + 48;
-        const cy = { tiles: top + 6 + th / 2, halos: top + lane + 6 + th / 2, lines: top + 2 * lane + 6 + th / 2 };
+        const cy = { tiles: top + 6 + th / 2, spread: top + lane + 6 + th / 2, lines: top + 2 * lane + 6 + th / 2 };
         const deepY = top + 3 * lane + 22;
 
         const catalog = box(X.input, cy.tiles, W.input, ...inputs.catalog, "input");
-        const binH = cy.halos - cy.tiles + 52;
+        const binH = cy.spread - cy.tiles + 52;
         const bin = { x: X.pass, y: cy.tiles - 26, w: W.pass, h: binH };
         boxes.push({ rect: bin, name: "bin", sub: "per star: count, prepare, place", kind: "pass", on: true });
         const tiles = thumb("tiles", X.t1, cy.tiles, W.thumb);
-        const grid = thumb("points", X.t1, cy.halos, W.thumb);
-        const halo = box(X.halo, cy.halos, W.halo, "halo", "a dispatch per level", "pass");
-        const spread = thumb("spread", X.t2, cy.halos, W.thumb);
+        const grid = thumb("points", X.t1, cy.spread, W.thumb);
+        const widen = box(X.spread, cy.spread, W.spread, "spread", "a dispatch per level", "pass");
+        const spread = thumb("spread", X.t2, cy.spread, W.thumb);
         const lineInput = box(X.input, cy.lines, W.input, ...inputs.lines, "input");
         const linePass = box(X.pass, cy.lines, W.pass, "lines", "per piece of a line", "pass");
         const lineTiles = thumb("lines", X.t1, cy.lines, W.thumb);
@@ -126,16 +133,16 @@ export function layout(width: number, s: GraphState) {
         const lines = steps(W.comp - 16);
         boxes.push({ rect: compose, name: "compose", sub: "per pixel, in cd/m²", kind: "pass", on: true, lines });
         const moon = box(X.out, cy.tiles, W.out, "nachtgestirn's Moon", "a pass over every pixel", "pass", s.moon);
-        const frame = thumb("image", X.out, cy.halos, W.out);
+        const frame = thumb("image", X.out, cy.spread, W.out);
 
         arrows.push(
             { points: [right(catalog), [bin.x, cy.tiles]], on: true },
             { points: [[bin.x + bin.w, cy.tiles], left(tiles)], on: true },
-            { points: [[bin.x + bin.w, cy.halos], left(grid)], on: true },
+            { points: [[bin.x + bin.w, cy.spread], left(grid)], on: true },
             { points: [right(tiles), [compose.x, cy.tiles]], on: true },
-            { points: [right(grid), left(halo)], on: true },
-            { points: [right(halo), left(spread)], on: true },
-            { points: [right(spread), [compose.x, cy.halos]], on: true },
+            { points: [right(grid), left(widen)], on: true },
+            { points: [right(widen), left(spread)], on: true },
+            { points: [right(spread), [compose.x, cy.spread]], on: true },
             { points: [right(lineInput), left(linePass)], on: true },
             { points: [right(linePass), left(lineTiles)], on: true },
             { points: [right(lineTiles), [compose.x, cy.lines]], on: true },
@@ -153,8 +160,8 @@ export function layout(width: number, s: GraphState) {
             },
             {
                 points: [
-                    [compose.x + compose.w, cy.halos],
-                    [frame.x, cy.halos],
+                    [compose.x + compose.w, cy.spread],
+                    [frame.x, cy.spread],
                 ],
                 on: !s.moon,
             },
@@ -171,10 +178,10 @@ export function layout(width: number, s: GraphState) {
         const bin = box(X.pass, cyTiles, W.pass, "bin", "per star: count, prepare, place", "pass");
         const tiles = thumb("tiles", X.thumb, cyTiles, W.thumb);
         y += lane;
-        const cyHalos = y + lane / 2 - 10;
-        const grid = thumb("points", X.input, cyHalos, W.input);
-        const halo = box(X.pass, cyHalos, W.pass, "halo", "a dispatch per level", "pass");
-        const spread = thumb("spread", X.thumb, cyHalos, W.thumb);
+        const cySpread = y + lane / 2 - 10;
+        const grid = thumb("points", X.input, cySpread, W.input);
+        const widen = box(X.pass, cySpread, W.pass, "spread", "a dispatch per level", "pass");
+        const spread = thumb("spread", X.thumb, cySpread, W.thumb);
         y += lane + 8;
         const cyLines = y + lane / 2 - 18;
         const lineInput = box(X.input, cyLines, W.input, ...inputs.lines, "input");
@@ -219,8 +226,8 @@ export function layout(width: number, s: GraphState) {
                 ],
                 on: true,
             },
-            { points: [right(grid), left(halo)], on: true },
-            { points: [right(halo), left(spread)], on: true },
+            { points: [right(grid), left(widen)], on: true },
+            { points: [right(widen), left(spread)], on: true },
             into(right(spread)),
             { points: [right(lineInput), left(linePass)], on: true },
             { points: [right(linePass), left(lineTiles)], on: true },

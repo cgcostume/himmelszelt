@@ -12,7 +12,7 @@ import StarGroups from "./StarGroups.astro";
 /**
  * The stars figure: sternenheer's stars and Milky Way over dunstkreis' sky in cd/m², nachtgestirn's Moon over them,
  * composed and tone mapped by the Moon pass, in the shared frame, a wide view towards the south. Its buttons pick the
- * catalog and the light of the stars and the Milky Way; its options switch the air, the twinkling, the halo and the eye
+ * catalog and the light of the stars and the Milky Way; its options switch the air, the twinkling, the spread light and the eye
  * at night, the Moon, and set the exposure.
  */
 interface Props {
@@ -80,7 +80,7 @@ const TONE = {
                 <button type="button" class="view-toggle" data-field="twinkle" aria-pressed="false" title="The twinkling: each star's light flickers by the air's turbulence, more near the horizon, where its colors come apart. Runs on while pressed">twinkle</button>
             </OptionGroup>
             <OptionGroup name="eye">
-                <button type="button" class="view-toggle" data-field="glare" aria-pressed="true" title="The halo around a bright star: the light its core cannot show, spread around it, falling with the cube of the distance, wider the brighter the star">glare</button>
+                <button type="button" class="view-toggle" data-field="glare" aria-pressed="true" title="The spread light around a bright star: the light its core cannot show, spread around it, falling with the cube of the distance, wider the brighter the star">glare</button>
                 <button type="button" class="view-toggle" data-field="eye" aria-pressed="true" title="As the dark-adapted eye sees the night rather than a camera: below some 4 cd/m² the rods take over from the cones, colors fade and what is left shifts towards blue">night vision</button>
             </OptionGroup>
             <Lens />
@@ -92,10 +92,10 @@ const TONE = {
             </OptionGroup>
         </Fragment>
     </SkyFrame>
-    <label class="figure-slider" title="How much of the light past a star's knee its halo shows: none at the left, all of it at the right, where the halo adds no light and takes none">
-        <span class="note">halo</span>
-        <span class="figure-slider-rail"><input type="range" data-field="halo" min="0" max="1" step="0.05" value="1" aria-label="The share of the light past the knee the halos show" /></span>
-        <output data-field="haloValue"></output>
+    <label class="figure-slider" title="How much of the light past a star's knee its spread light shows: none at the left, all of it at the right, where the spread light adds no light and takes none">
+        <span class="note">spread</span>
+        <span class="figure-slider-rail"><input type="range" data-field="spread" min="0" max="1" step="0.05" value="1" aria-label="The share of the light past the knee the spread light shows" /></span>
+        <output data-field="spreadValue"></output>
     </label>
     <p class="view-status"><span data-field="status" /> <span class="sky-timing" data-field="timing" /></p>
     <figcaption class="figure-caption">

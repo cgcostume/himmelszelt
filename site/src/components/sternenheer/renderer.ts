@@ -217,9 +217,9 @@ export interface StarsFrame {
     /** The stars twinkling, at the time given in seconds. */
     twinkle: boolean;
     time: number;
-    /** The halos around bright stars, and their strength, the share of the light past the knee they show, 1 by default. */
+    /** The spread light around bright stars, and their strength, the share of the light past the knee they show, 1 by default. */
     glare: boolean;
-    halo?: number;
+    spread?: number;
     /** A lens's veil around the Sun and the Moon, dunstkreis' default; on by default. */
     veil?: boolean;
     /** Artistic offsets in stops on the stars' and the Milky Way's light, 0 by default, physical. */
@@ -570,7 +570,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                 moonIlluminance: frame.moon ? s.moonIlluminance : 0,
                 moonAngularDiameter: frame.moon ? s.moonAngularDiameter : 0,
             });
-            // The stars pass writes cd/m² for the Moon pass to expose; its cut-off, knee and halo follow the display's.
+            // The stars pass writes cd/m² for the Moon pass to expose; its cut-off, knee and spread follow the display's.
             starsPass.pass.update({
                 ...view,
                 skyRotation: s.skyRotation,
@@ -584,7 +584,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                 air: theAir && { texture: theAir.texture, horizon: theAir.table.horizon },
                 seeing: frame.twinkle && theAir ? theAir.seeing : null,
                 time: frame.time,
-                halo: frame.glare ? (frame.halo ?? 1) : 0,
+                spread: frame.glare ? (frame.spread ?? 1) : 0,
                 constellations: frame.constellations,
                 faintStars: frame.faintStars ? Number.POSITIVE_INFINITY : 0,
                 deepStars: frame.deepStars ? Number.POSITIVE_INFINITY : 0,

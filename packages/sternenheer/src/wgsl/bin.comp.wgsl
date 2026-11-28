@@ -1,6 +1,6 @@
 // Every star of the catalog onto the target: where it shows, lifted by the air, how bright, dimmed by it and
 // twinkling, how wide its image is, and into which tiles of the target it reaches, so the compose pass sums only the
-// stars near each pixel; and the light beyond a star's knee into the halos' grid. Three steps: `shBin` draws each
+// stars near each pixel; and the light beyond a star's knee into the spread grid. Three steps: `shBin` draws each
 // star's image and counts the stars per tile, `shTilePrepare` empties the tiles more reach than one holds, and
 // `shTilePlace` puts each star into its tiles, a full one keeping its brightest. The deep stars, by the million, go
 // into no tile: `shDeepSplat` adds each one's light to the pixels around it. Requires `params.wgsl`, `camera.wgsl`,
@@ -15,8 +15,8 @@
 @group(0) @binding(3) var<storage, read_write> shTileCounts: array<atomic<u32>>;
 @group(0) @binding(4) var<storage, read_write> shTileEntries: array<atomic<u32>>;
 @group(0) @binding(12) var<storage, read_write> shTilePlaced: array<atomic<u32>>;
-// The halos' finest level, three floats a texel as bits, summed atomically: `halo.comp.wgsl` spreads it.
-@group(0) @binding(5) var<storage, read_write> shHaloSums: array<atomic<u32>>;
+// The spread grid's finest level, three floats a texel as bits, summed atomically: `spread.comp.wgsl` spreads it.
+@group(0) @binding(5) var<storage, read_write> shSpreadSums: array<atomic<u32>>;
 // The faint stars, packed, and the colors of their color indices.
 @group(0) @binding(6) var<storage, read> shFaint: array<u32>;
 @group(0) @binding(7) var<storage, read> shFaintColors: array<vec4f>;
@@ -30,10 +30,10 @@
 @group(0) @binding(15) var shAir: texture_2d<f32>;
 
 // Adds to a float kept as bits: exchanged until no other star got in between.
-fn shHaloAdd(at: u32, value: f32) {
-    var old = atomicLoad(&shHaloSums[at]);
+fn shSpreadAdd(at: u32, value: f32) {
+    var old = atomicLoad(&shSpreadSums[at]);
     loop {
-        let result = atomicCompareExchangeWeak(&shHaloSums[at], old, bitcast<u32>(bitcast<f32>(old) + value));
+        let result = atomicCompareExchangeWeak(&shSpreadSums[at], old, bitcast<u32>(bitcast<f32>(old) + value));
         if (result.exchanged) {
             break;
         }
@@ -41,11 +41,11 @@ fn shHaloAdd(at: u32, value: f32) {
     }
 }
 
-// A star's excess light into the four texels of the finest level around it, by their shares, so its halo moves
+// A star's excess light into the four texels of the finest level around it, by their shares, so its spread light moves
 // smoothly.
-fn shHaloSplat(pixel: vec2f, light: vec3f) {
-    let size = shHaloSize();
-    let at = (pixel + f32(SH_HALO_MARGIN)) / f32(SH_HALO_SCALE) - 0.5;
+fn shSpreadSplat(pixel: vec2f, light: vec3f) {
+    let size = shSpreadSize();
+    let at = (pixel + f32(SH_SPREAD_MARGIN)) / f32(SH_SPREAD_SCALE) - 0.5;
     let base = floor(at);
     let share = at - base;
     for (var k = 0u; k < 4u; k = k + 1u) {
@@ -57,13 +57,13 @@ fn shHaloSplat(pixel: vec2f, light: vec3f) {
         let weight = mix(1.0 - share.x, share.x, offset.x) * mix(1.0 - share.y, share.y, offset.y);
         let index = (u32(texel.y) * size.x + u32(texel.x)) * 3u;
         for (var c = 0u; c < 3u; c = c + 1u) {
-            shHaloAdd(index + c, light[c] * weight);
+            shSpreadAdd(index + c, light[c] * weight);
         }
     }
 }
 
 // A star's image on the target: where it shows, lifted by the air, its light dimmed by it and twinkling, how wide its
-// core is and how far it is drawn. The light beyond the knee goes into the halos' grid here. `seed` tells the stars
+// core is and how far it is drawn. The light beyond the knee goes into the spread grid here. `seed` tells the stars
 // apart for the twinkling.
 struct ShImage {
     shown: bool,
@@ -74,14 +74,14 @@ struct ShImage {
     radius: f32,
     ratio: f32,
     // The core's light in lux per channel, the luminance at its center per lux, and the share the knee leaves it; the
-    // star's whole light in its brightest channel, before the knee, and as a luminance, and what its halo shows of it.
+    // star's whole light in its brightest channel, before the knee, and as a luminance, and what its spread light shows of it.
     light: vec3f,
     peak: f32,
     pixelsPerRadian: f32,
     core: f32,
     brightest: f32,
     whole: f32,
-    halo: f32,
+    spread: f32,
 }
 
 fn shStarImage(seed: u32, magnitude: f32, trueDirection: vec3f, color: vec3f) -> ShImage {
@@ -109,8 +109,8 @@ fn shStarImage(seed: u32, magnitude: f32, trueDirection: vec3f, color: vec3f) ->
         return image;
     }
     let pixel = projected.xy;
-    // Nothing of a star this far outside the target reaches it, nor its halo, which the grid's margin bounds.
-    let reach = max(shParams.maxRadius, f32(SH_HALO_MARGIN + 2u * SH_HALO_SCALE));
+    // Nothing of a star this far outside the target reaches it, nor its spread light, which the grid's margin bounds.
+    let reach = max(shParams.maxRadius, f32(SH_SPREAD_MARGIN + 2u * SH_SPREAD_SCALE));
     if (any(pixel < vec2f(-reach)) || any(pixel > vec2f(f32(shParams.width), f32(shParams.height)) + reach)) {
         return image;
     }
@@ -123,18 +123,18 @@ fn shStarImage(seed: u32, magnitude: f32, trueDirection: vec3f, color: vec3f) ->
     let peak = 1.0 / (2.0 * SH_PI * sigmaRadians * sigmaRadians);
     let brightest = max(max(light.r, light.g), light.b);
     // The core stays a point: its exposed peak stops at the knee, and whitens as far as it would pass it, as the eye's
-    // or a sensor's channels saturate. The light beyond it, which keeps the star's color, goes into the halos' grid, a
-    // point of light there that `halo.comp.wgsl` spreads into the halo's profile, its share `halo` of it.
+    // or a sensor's channels saturate. The light beyond it, which keeps the star's color, goes into the spread grid, a
+    // point of light there that `spread.comp.wgsl` widens into the point spread's profile, its share `spread` of it.
     let exposedPeak = brightest * peak * shParams.displayExposure;
     let core = min(1.0, shParams.knee / max(exposedPeak, 1e-30));
     let coreLight = mix(vec3f(brightest), light, core);
-    var halo = 0.0;
-    if (core < 1.0 && shParams.halo > 0.0) {
-        let excess = max(light - coreLight * core, vec3f(0.0)) * shParams.halo;
-        halo = dot(excess, SH_LUMINANCE);
+    var spread = 0.0;
+    if (core < 1.0 && shParams.spread > 0.0) {
+        let excess = max(light - coreLight * core, vec3f(0.0)) * shParams.spread;
+        spread = dot(excess, SH_LUMINANCE);
         // Exposed, over the pixels: the Gaussian's peak times its area, in units of display white times pixels.
         let exposed = excess * (peak * shParams.displayExposure * 2.0 * SH_PI * sigma * sigma);
-        shHaloSplat(pixel, exposed / f32(SH_HALO_SCALE * SH_HALO_SCALE));
+        shSpreadSplat(pixel, exposed / f32(SH_SPREAD_SCALE * SH_SPREAD_SCALE));
     }
     // Cut where the exposed image falls below the threshold: the core's Gaussian radius there.
     let ratio = exposedPeak * core / shParams.threshold;
@@ -153,7 +153,7 @@ fn shStarImage(seed: u32, magnitude: f32, trueDirection: vec3f, color: vec3f) ->
     image.core = core;
     image.brightest = brightest;
     image.whole = dot(light, SH_LUMINANCE);
-    image.halo = halo;
+    image.spread = spread;
     return image;
 }
 
@@ -237,7 +237,7 @@ fn shBin(@builtin(global_invocation_id) id: vec3u) {
     if (pixel.x + radius < 0.0 || pixel.y + radius < 0.0 || pixel.x - radius > f32(shParams.width) || pixel.y - radius > f32(shParams.height)) {
         return;
     }
-    shSplats[i] = ShSplat(pixel, image.sigma, radius, image.light, image.peak, image.whole, image.core, image.brightest, image.halo);
+    shSplats[i] = ShSplat(pixel, image.sigma, radius, image.light, image.peak, image.whole, image.core, image.brightest, image.spread);
     let tiles = shTilesOf(pixel, radius);
     for (var y = tiles.z; y <= tiles.w; y = y + 1u) {
         for (var x = tiles.x; x <= tiles.y; x = x + 1u) {

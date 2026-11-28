@@ -167,7 +167,7 @@ export function starsFigure(root: HTMLElement) {
             time: (performance.now() - startedAt) / 1000,
             glare: pressed("glare"),
             veil: maybe("veil") ? pressed("veil") : true,
-            halo: Number(maybe<HTMLInputElement>("halo")?.value ?? 1),
+            spread: Number(maybe<HTMLInputElement>("spread")?.value ?? 1),
             starCompensation: offsetOf(root, "stars").stops,
             milkyWayCompensation: offsetOf(root, "milkyWay").stops,
             darkAdapted: pressed("eye"),
@@ -236,19 +236,19 @@ export function starsFigure(root: HTMLElement) {
             });
             if (input) paintRange(input);
         }
-        // The halo's strength with its reading.
-        const halo = maybe<HTMLInputElement>("halo");
-        const showHalo = () => {
-            if (!halo) return;
-            paintRange(halo);
-            const value = maybe("haloValue");
-            if (value) value.textContent = Number(halo.value).toFixed(2);
+        // The spread's strength with its reading.
+        const spread = maybe<HTMLInputElement>("spread");
+        const showSpread = () => {
+            if (!spread) return;
+            paintRange(spread);
+            const value = maybe("spreadValue");
+            if (value) value.textContent = Number(spread.value).toFixed(2);
         };
-        halo?.addEventListener("input", () => {
-            showHalo();
+        spread?.addEventListener("input", () => {
+            showSpread();
             requestRender();
         });
-        showHalo();
+        showSpread();
         bindStarGroups(root, requestRender);
         for (const name of ["maps"])
             for (const input of root.querySelectorAll<HTMLInputElement>(`input[name="${root.id}-${name}"]`))

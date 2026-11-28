@@ -16,10 +16,11 @@ struct ShParams {
     years: f32,
     psfPixels: f32,
     // How many of a tile entry's low bits hold the star, the rest its brightness; the time in seconds, for the
-    // twinkling; free; how strong the eye's veil around a bright star is, 1 for the eye's own, 0 for none.
+    // twinkling; the stops below 1 the Milky Way's map spans, each channel's logarithm, 0 for a map read linear; how
+    // strong the eye's veil around a bright star is, 1 for the eye's own, 0 for none.
     indexBits: u32,
     time: f32,
-    free2: f32,
+    milkyWayStops: f32,
     glare: f32,
     // What the stars' and the Milky Way's light are multiplied by, 1 for as measured; stars fainter than this
     // magnitude are left out; the bend of the projection.
@@ -38,34 +39,23 @@ struct ShParams {
     threshold: f32,
     maxRadius: f32,
     // The magnitude below which the faint stars are drawn, for a compact layout, whose order is not the brightest
-    // first; free.
+    // first, and how many of the faint stars after the catalog's are drawn.
     faintLimit: f32,
-    free1: f32,
+    faintCount: u32,
     // The target's size in pixels, what a texel of value 1 of the Milky Way's map stands for in cd/m², and how many
     // degrees of the viewer's own field of view a pixel of the target spans, for the veil, which is the viewer's eye's.
     width: u32,
     height: u32,
     milkyWayLuminance: f32,
     screenDegreesPerPixel: f32,
-    // What luminance is multiplied by where the image is finally shown, for the cut-off, the knee and the halo: the
+    // What luminance is multiplied by where the image is finally shown, for the cut-off, the knee and the spread light: the
     // exposure itself unless a later pass exposes; the exposed luminance at which a star's core stops brightening and
-    // its excess light goes into its halo; the share of that light the halo shows, 0 for none; how many levels the
-    // halos' grid has.
+    // its excess light goes into its spread light; the share of that light the spread light shows, 0 for none; how many levels the
+    // spread grid has.
     displayExposure: f32,
     knee: f32,
-    halo: f32,
-    haloLevels: u32,
-    // The constellations' lines: their color in units of display white and how much of it shows, 0 for none; their
-    // width in pixels and how far from a star they stop, in pixels; and which constellations show, a bit each.
-    lineColor: vec3f,
-    lineOpacity: f32,
-    lineWidth: f32,
-    lineGap: f32,
-    // How many of the faint stars after the catalog's are drawn.
-    faintCount: u32,
-    // The stops below 1 the Milky Way's map spans, each channel's logarithm; 0 for a map read linear.
-    milkyWayStops: f32,
-    constellations: vec4u,
+    spread: f32,
+    spreadLevels: u32,
     // What hides the stars behind it, the Moon say: towards its center as it shows, and the cosine of its angular
     // radius, above 1 for none.
     occluder: vec4f,
@@ -74,16 +64,16 @@ struct ShParams {
     seeing: DkSeeing,
     // The white balance, helldunkel's `whiteBalance`, on the composed light before the exposure; the identity for none.
     whiteBalance: mat3x3f,
-    // The share of a halo's light each level of the halos' grid spreads, four a vec4, finest first, adding up to 1:
-    // the halo's profile at its width, `haloWeights`.
-    haloWeights: array<vec4f, 3>,
+    // The share of a spread's light each level of the spread grid spreads, four a vec4, finest first, adding up to 1:
+    // the spread's profile at its width, `spreadWeights`.
+    spreadWeights: array<vec4f, 3>,
 }
 
 // One star binned into the tiles its image reaches: where it is on the target, in pixels, its image's width there, the
 // radius its light is drawn to, 0 for a star not drawn, its core's light at the eye in lux per channel, the luminance
 // at its center per lux, its whole light at the eye in lux as a luminance, the share of its core's light the core
 // shows under the knee, its whole light in its brightest channel, which a full tile keeps the brightest by, and the
-// light its halo shows in lux, as a luminance.
+// light its spread light shows in lux, as a luminance.
 struct ShSplat {
     pixel: vec2f,
     sigma: f32,
@@ -93,7 +83,7 @@ struct ShSplat {
     whole: f32,
     core: f32,
     brightest: f32,
-    halo: f32,
+    spread: f32,
 }
 
 const SH_FLAG_AIR: u32 = 1u;
@@ -113,27 +103,14 @@ const SH_STAR_FIELDS: u32 = 8u;
 // Words per star in the compact catalog, and per block of 64 compact faint or deep stars.
 const SH_COMPACT_STAR_WORDS: u32 = 3u;
 const SH_BLOCK_WORDS: u32 = 97u;
-// The exposed luminance, in units of display white, the halo's light rises towards logarithmically.
-const SH_HALO_KNEE: f32 = 0.25;
-// The halos' grid: a texel of its finest level spans so many pixels of the target, and it reaches so many pixels past
-// the target's edges, so a bright star just outside still throws its halo in. Each level halves the one before.
-const SH_HALO_SCALE: u32 = 2u;
-const SH_HALO_MARGIN: u32 = 64u;
+// The exposed luminance, in units of display white, the spread's light rises towards logarithmically.
+const SH_SPREAD_KNEE: f32 = 0.25;
+// The spread grid: a texel of its finest level spans so many pixels of the target, and it reaches so many pixels past
+// the target's edges, so a bright star just outside still throws its spread light in. Each level halves the one before.
+const SH_SPREAD_SCALE: u32 = 2u;
+const SH_SPREAD_MARGIN: u32 = 64u;
 // What half floats hold, in units of display white.
-const SH_HALO_MOST: f32 = 6e4;
-
-// A piece of a constellation's line on the target, in pixels: its two ends, the two stars its line joins, and whether
-// it shows.
-struct ShPiece {
-    a: vec2f,
-    b: vec2f,
-    starA: vec2f,
-    starB: vec2f,
-    shown: f32,
-    pad0: f32,
-    pad1: f32,
-    pad2: f32,
-}
+const SH_SPREAD_MOST: f32 = 6e4;
 
 // What the deep stars' pass takes per frame besides: the view's axis and the cosine of the angle from it past which no
 // star reaches the target, and the magnitude down to which the deep stars are drawn.
@@ -151,7 +128,3 @@ struct ShDeep {
 // a deep star's light reaches at most.
 const SH_DEEP_STEP: f32 = 1.0 / 262144.0;
 const SH_DEEP_REACH: i32 = 3;
-
-// The pieces a constellation's line is drawn in, and how many of them a tile holds.
-const SH_LINE_PIECES: u32 = 8u;
-const SH_LINE_CAPACITY: u32 = 16u;

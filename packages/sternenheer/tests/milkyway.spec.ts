@@ -49,7 +49,7 @@ async function drawMilkyWay(
         toneMap: false,
         background: false,
     });
-    pass.update({ ev100: -Math.log2(1.2), halo: 0, inverseViewProjection: camera(forward, fov) });
+    pass.update({ ev100: -Math.log2(1.2), spread: 0, inverseViewProjection: camera(forward, fov) });
     const target = device.createTexture({
         size: [size, size],
         format: "rgba32float",

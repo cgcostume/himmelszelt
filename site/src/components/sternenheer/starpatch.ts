@@ -16,8 +16,8 @@ import {
 const UNIT_EV100 = -Math.log2(1.2);
 const FORMAT: GPUTextureFormat = "rgba32float";
 const Y = [0.2126, 0.7152, 0.0722] as const;
-// The exposed luminance the pass' halo rises towards logarithmically, SH_HALO_KNEE in its params.wgsl.
-const HALO_KNEE = 0.25;
+// The exposed luminance the pass' spread rises towards logarithmically, SH_SPREAD_KNEE in its params.wgsl.
+const SPREAD_KNEE = 0.25;
 
 export interface PatchStar {
     magnitude: number;
@@ -29,16 +29,16 @@ export interface PatchView {
     size: number;
     /** Degrees of sky the patch spans across, at its center. */
     fovDegrees: number;
-    /** The exposure the image is shown at, for the knee, the halo and the cut-off. */
+    /** The exposure the image is shown at, for the knee, the spread light and the cut-off. */
     ev100: number;
-    halo?: number;
+    spread?: number;
     knee?: number;
     psfPixels?: number;
     /** Pixels across the target the pass draws, the patch at its center; `size` by default. A larger one holds more of
-     *  the halo's wide wings. */
+     *  the spread's wide wings. */
     target?: number;
     /** Degrees of the viewer's field the target's height spans, as a view of `viewerTarget` pixels would at the pass'
-     *  30°; the target's own by default. The halo's width is in the viewer's field, so this sets it in pixels. */
+     *  30°; the target's own by default. The spread's width is in the viewer's field, so this sets it in pixels. */
     viewerTarget?: number;
     /** Where the star stands, in pixels right and down from the patch's center. */
     offset?: readonly [number, number];
@@ -52,12 +52,12 @@ export interface PatchSums {
     /** The pixels as drawn, over the patch and over the whole target. */
     patch: number;
     target: number;
-    /** The core alone, the halo off. */
+    /** The core alone, the spread light off. */
     core: number;
-    /** The halo as shown: the target's sum less the core's. */
-    halo: number;
-    /** The halo before its log curve, undone per pixel: what the target holds of the light the halo spread. */
-    haloLinear: number;
+    /** The spread light as shown: the target's sum less the core's. */
+    spread: number;
+    /** The spread light before its log curve, undone per pixel: what the target holds of the light the knee sent it. */
+    spreadLinear: number;
 }
 
 export interface StarPatch {
@@ -72,7 +72,7 @@ export interface StarPatch {
     exposure: number;
     /** Pixels across the target that was drawn. */
     target: number;
-    /** What the pass says of the star: its light at the eye and the shares its core and its halo show. */
+    /** What the pass says of the star: its light at the eye and the shares its core and its spread light show. */
     split: StarImage;
     sums?: PatchSums;
     /** With `parts`: the core alone, laid out as `rgb`. */
@@ -205,7 +205,7 @@ async function draw(device: GPUDevice, star: PatchStar, view: PatchView): Promis
         displayEV100: view.ev100,
         starLight: illuminance / illuminanceFromMagnitude(0),
         knee: view.knee ?? 1,
-        halo: view.halo ?? 1,
+        spread: view.spread ?? 1,
         viewerFov: (30 * target) / (view.viewerTarget ?? target),
         psfPixels: sigma,
         maxRadius: Math.max(256, target),
@@ -235,7 +235,7 @@ async function draw(device: GPUDevice, star: PatchStar, view: PatchView): Promis
         }
         return rgb;
     };
-    const none: StarImage = { drawn: false, pixel: [0, 0], light: 0, core: 0, halo: 0 };
+    const none: StarImage = { drawn: false, pixel: [0, 0], light: 0, core: 0, spread: 0 };
     const image = split ?? none;
     const patch: StarPatch = {
         size,
@@ -278,14 +278,14 @@ async function draw(device: GPUDevice, star: PatchStar, view: PatchView): Promis
                 whole += l;
                 if (x >= first && x < first + size && y >= first && y < first + size) patchSum += l;
                 coreSum += lum(core, o) * omega;
-                // The halo's log curve undone: m = K ln(1 + b / K) of the exposed brightest channel.
+                // The spread's log curve undone: m = K ln(1 + b / K) of the exposed brightest channel.
                 const m = Math.max(...shown) * exposure;
-                const scale = m > 1e-12 ? (HALO_KNEE * Math.expm1(Math.min(m / HALO_KNEE, 80))) / m : 1;
+                const scale = m > 1e-12 ? (SPREAD_KNEE * Math.expm1(Math.min(m / SPREAD_KNEE, 80))) / m : 1;
                 linear += lum(shown) * scale * omega;
             }
         }
         patch.core = cut(core);
-        patch.sums = { patch: patchSum, target: whole, core: coreSum, halo: whole - coreSum, haloLinear: linear };
+        patch.sums = { patch: patchSum, target: whole, core: coreSum, spread: whole - coreSum, spreadLinear: linear };
     }
     return patch;
 }

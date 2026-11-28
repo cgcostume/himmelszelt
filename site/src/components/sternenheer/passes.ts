@@ -56,8 +56,8 @@ import { bindStarGroups, picked } from "./stargroups";
 const [WIDTH, HEIGHT] = [960, 540];
 const VIEW = { yaw: Math.PI, pitch: (35 * Math.PI) / 180, fov: (120 * Math.PI) / 180 };
 const EV100 = -9;
-// The halos' logarithmic curve, SH_HALO_KNEE in the pass' params.wgsl.
-const HALO_KNEE = 0.25;
+// The spread light's logarithmic curve, SH_SPREAD_KNEE in the pass' params.wgsl.
+const SPREAD_KNEE = 0.25;
 // The sky pass writes cd/m² when its exposure is 1: EV100 of -log2(1.2).
 const UNIT_EV100 = -Math.log2(1.2);
 
@@ -387,7 +387,7 @@ export function passesFigure(root: HTMLElement) {
         paint(canvas, t.columns, t.rows, rgba);
     }
 
-    /** A level of the halos' grid as light, in units of display white on the halos' curve, the target's part of it. */
+    /** A level of the spread grid as light, in units of display white on the spread light's curve, the target's part of it. */
     function light(
         canvas: HTMLCanvasElement,
         level: { width: number; height: number; own: Float32Array; sum: Float32Array },
@@ -403,7 +403,7 @@ export function passesFigure(root: HTMLElement) {
                 const at = ((y + y0) * level.width + x + x0) * 4;
                 const c = [0, 1, 2].map((k) => values[at + k] ?? 0);
                 const top = Math.max(...c);
-                const shaped = top > 0 ? (HALO_KNEE * Math.log1p(top / HALO_KNEE)) / top : 0;
+                const shaped = top > 0 ? (SPREAD_KNEE * Math.log1p(top / SPREAD_KNEE)) / top : 0;
                 rgba.set([...c.map((v) => encode(v * shaped)), 255], (y * w + x) * 4);
             }
         }
@@ -421,14 +421,14 @@ export function passesFigure(root: HTMLElement) {
             lines: `${thousands(lineTiles)} tiles crossed`,
             image: `${thousands(inspection.stars.drawn)} stars drawn, EV100 ${ev100 < 0 ? "−" : ""}${Math.abs(ev100).toFixed(1)}`,
         };
-        const halo = inspection.halo;
-        const finest = halo?.levels[0];
-        if (halo && finest) {
-            const margin = halo.margin / halo.scale;
+        const spread = inspection.spread;
+        const finest = spread?.levels[0];
+        if (spread && finest) {
+            const margin = spread.margin / spread.scale;
             light(canvases.points, finest, "own", margin);
             light(canvases.spread, finest, "sum", margin);
-            notes.points = `half size, ${thousands(inspection.stars.halos)} stars`;
-            notes.spread = `${halo.levels.length} levels added up`;
+            notes.points = `half size, ${thousands(inspection.stars.spreading)} stars`;
+            notes.spread = `${spread.levels.length} levels added up`;
         }
         paint(canvases.image, WIDTH, HEIGHT, new Uint8ClampedArray(image.buffer as ArrayBuffer));
         Object.assign(shown, { notes, stars: `${thousands(inspection.stars.count)} stars` });

@@ -15,7 +15,7 @@ export interface BudgetRow {
      *  row is left out of a run. */
     deepStars?: boolean;
     milkyWay: "small" | "large" | null;
-    halo: boolean;
+    spread: boolean;
     air: boolean;
     twinkle: boolean;
     constellations: boolean;
@@ -33,26 +33,26 @@ const CATALOG = {
     ...HD,
     faintStars: false,
     milkyWay: null,
-    halo: false,
+    spread: false,
     air: false,
     twinkle: false,
     constellations: false,
     capacity: 64,
 } as const;
-// The sky the chapter opens with: both catalogs, the halos, the 2K map, the air.
-const SKY = { ...CATALOG, halo: true, faintStars: true, capacity: 256, milkyWay: "small", air: true } as const;
+// The sky the chapter opens with: both catalogs, the spread light, the 2K map, the air.
+const SKY = { ...CATALOG, spread: true, faintStars: true, capacity: 256, milkyWay: "small", air: true } as const;
 
 /** The configurations at 1920 by 1080, each adding to the one before, then the chapter's sky at other sizes, and with
  *  the deep stars. */
 export const BUDGET_ROWS: readonly BudgetRow[] = [
     { id: "catalog", label: "the catalog alone", note: "9,093 stars as points", ...CATALOG },
-    { id: "halo", label: "with halos", note: "the light past the knee", ...CATALOG, halo: true },
+    { id: "spread", label: "with spread light", note: "the light past the knee", ...CATALOG, spread: true },
     {
         id: "faint",
         label: "with the faint stars",
         note: "108,883 more, 256 a tile",
         ...CATALOG,
-        halo: true,
+        spread: true,
         faintStars: true,
         capacity: 256,
     },
@@ -86,7 +86,7 @@ export const BUDGET_ROWS: readonly BudgetRow[] = [
         label: "with the faint stars",
         note: "8 bytes a star",
         ...CATALOG,
-        halo: true,
+        spread: true,
         faintStars: true,
         capacity: 256,
         full: true,
@@ -118,9 +118,9 @@ export const MEMORY_PARTS = {
         "deepSums",
         "noDeepSums",
     ],
-    lines: ["lines", "linePieces"],
+    lines: ["lines", "linePieces", "lineParams"],
     tiles: ["tileCounts", "tileEntries", "lineCounts", "lineEntries"],
-    halos: ["haloSums", "haloDown", "haloUp", "haloSteps"],
+    spread: ["spreadSums", "spreadDown", "spreadUp", "spreadSteps"],
     map: ["milkyway"],
 } as const;
 
@@ -192,7 +192,7 @@ export function timeParts({ passes, frame }: RowMeasure): [name: string, ms: num
 
 /** The bytes a pass holds, summed into the bar's parts; a label the list does not know counts with the stars. */
 export function memoryParts(memory: Record<string, number>): Record<keyof typeof MEMORY_PARTS, number> {
-    const parts = { stars: 0, lines: 0, tiles: 0, halos: 0, map: 0 };
+    const parts = { stars: 0, lines: 0, tiles: 0, spread: 0, map: 0 };
     for (const [label, bytes] of Object.entries(memory)) {
         const part = (Object.keys(MEMORY_PARTS) as (keyof typeof MEMORY_PARTS)[]).find((name) =>
             (MEMORY_PARTS[name] as readonly string[]).includes(label),

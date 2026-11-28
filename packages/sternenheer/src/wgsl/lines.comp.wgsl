@@ -1,7 +1,7 @@
 // The constellations' lines onto the target: every line in pieces short enough to stay straight on a bent projection,
 // each along the great circle between its two stars as the air lifts them, binned into the tiles it crosses, so the
-// compose pass looks only at the pieces near each pixel. Requires `params.wgsl`, `camera.wgsl`, `air.wgsl` and
-// `seeing.wgsl` (dunstkreis') and `stars.wgsl`.
+// compose pass looks only at the pieces near each pixel. Requires `params.wgsl`, `lineparams.wgsl`, `camera.wgsl`, `air.wgsl`
+// and `seeing.wgsl` (dunstkreis') and `stars.wgsl`.
 
 @group(0) @binding(0) var<uniform> shParams: ShParams;
 @group(0) @binding(1) var<storage, read> shCatalog: array<u32>;
@@ -13,6 +13,7 @@
 @group(0) @binding(6) var<storage, read> shFaint: array<u32>;
 @group(0) @binding(7) var<storage, read> shFaintColors: array<vec4f>;
 @group(0) @binding(15) var shAir: texture_2d<f32>;
+@group(0) @binding(17) var<uniform> shLineParams: ShLineParams;
 
 // A star's direction as it shows, and whether it shows above the horizon.
 fn shShown(direction: vec3f) -> vec4f {
@@ -38,7 +39,7 @@ fn shLinePieces(@builtin(global_invocation_id) id: vec3u) {
     }
     shPieces[id.x] = ShPiece(vec2f(0.0), vec2f(0.0), vec2f(0.0), vec2f(0.0), 0.0, 0.0, 0.0, 0.0);
     let stars = shLines[index];
-    if (((shParams.constellations[stars.x >> 5u] >> (stars.x & 31u)) & 1u) == 0u) {
+    if (((shLineParams.constellations[stars.x >> 5u] >> (stars.x & 31u)) & 1u) == 0u) {
         return;
     }
     let first = shShown(shStarDirection(stars.y));
@@ -54,7 +55,7 @@ fn shLinePieces(@builtin(global_invocation_id) id: vec3u) {
     // The stars the line stops short of, far away where the projection does not reach them.
     let starA = shProject(first.xyz);
     let starB = shProject(second.xyz);
-    let reach = shParams.lineWidth + 1.0;
+    let reach = shLineParams.width + 1.0;
     let size = vec2f(f32(shParams.width), f32(shParams.height));
     if (any(max(a.xy, b.xy) < vec2f(-reach)) || any(min(a.xy, b.xy) > size + reach)) {
         return;

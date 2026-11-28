@@ -35,7 +35,7 @@ const first = PHOTOS[0];
                     </StarGroups>
                     <span class="view-buttons">
                         <button type="button" class="view-toggle" data-field="air" aria-pressed="true" title="The air: dunstkreis' sky behind the stars, lit by the Moon where it is up, and every star lifted, dimmed and reddened; off, the stars from space, over black">air</button>
-                        <button type="button" class="view-toggle" data-field="glare" aria-pressed="true" title="The halo around a star too bright for its pixel: the light beyond display white spread around it, falling with the cube of the distance">glare</button>
+                        <button type="button" class="view-toggle" data-field="glare" aria-pressed="true" title="The spread light around a star too bright for its pixel: the light beyond display white spread around it, falling with the cube of the distance">glare</button>
                     </span>
                     <span class="view-buttons">
                         <button type="button" class="view-icon" data-field="names" aria-pressed="false" data-setting="labels" title="The annotations over the photograph: the brightest stars in the frame, ringed and named, where the fit puts them" aria-label="Annotations"><Icon name="labels" /></button>
@@ -64,12 +64,12 @@ const first = PHOTOS[0];
             </span>
             <output data-field="ev"></output>
         </label>
-        <label class="figure-slider" style="--output-ch: 13rem" title="How much of the light past a star's knee its halo shows: none at the left, all of it at the right, where the halo adds no light and takes none">
-            <span class="note">halo</span>
+        <label class="figure-slider" style="--output-ch: 13rem" title="How much of the light past a star's knee its spread light shows: none at the left, all of it at the right, where the spread light adds no light and takes none">
+            <span class="note">spread</span>
             <span class="figure-slider-rail">
-                <input type="range" data-field="halo" min="0" max="1" step="0.05" value="1" aria-label="The share of the light past the knee the halos show" />
+                <input type="range" data-field="spread" min="0" max="1" step="0.05" value="1" aria-label="The share of the light past the knee the spread light shows" />
             </span>
-            <output data-field="haloValue"></output>
+            <output data-field="spreadValue"></output>
         </label>
         <div class="photo-picker">
             <p class="photo-credit" data-field="credit" aria-live="polite"></p>

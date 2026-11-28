@@ -71,7 +71,7 @@ export {
 
 export type {
     EncodeOptions,
-    HaloLevel,
+    SpreadLevel,
     StarImage,
     StarsInspection,
     StarsParams,
@@ -81,8 +81,8 @@ export type {
 export {
     createStarsPass,
     deepStarBlocks,
-    haloGrid,
-    haloLevels,
-    haloLevelWidth,
-    haloWeights,
+    spreadGrid,
+    spreadLevels,
+    spreadLevelWidth,
+    spreadWeights,
 } from "./stars.js";

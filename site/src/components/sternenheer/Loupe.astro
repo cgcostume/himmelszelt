@@ -9,7 +9,7 @@ import StarPicker from "./StarPicker.astro";
 /**
  * One star under a loupe: the pass' own pixels of it, magnified, its profile on a logarithmic scale, its pixels added up
  * from the center out against the star's light, and where that light goes. Sliders for the magnitude, the exposure, the
- * zoom and the core's width, and a switch for the knee and the halo. The stars are those films made famous, each one's
+ * zoom and the core's width, and a switch for the knee and the spread light. The stars are those films made famous, each one's
  * magnitude read from the catalog's CSV at build time.
  */
 interface Props {
@@ -37,7 +37,7 @@ const VEGA = 7001;
         <div class="loupe-grid as-seen">
             <canvas data-field="grid" aria-label="The star's pixels as sternenheer's pass draws them, magnified, rendered with WebGPU"></canvas>
             <span class="view-buttons">
-                <button type="button" class="view-toggle" data-field="knee" aria-pressed="true" title="The knee and the halo: the core stops brightening at display white and the light beyond goes into a halo; off, a plain Gaussian, which the screen clips">knee</button>
+                <button type="button" class="view-toggle" data-field="knee" aria-pressed="true" title="The knee and the spread light: the core stops brightening at display white and the light beyond goes into spread light; off, a plain Gaussian, which the screen clips">knee</button>
             </span>
         </div>
         <div class="loupe-plots">
@@ -77,7 +77,7 @@ const VEGA = 7001;
     <p class="view-status" data-field="status" aria-live="polite"></p>
     <figcaption class="figure-caption">
         One star under a loupe, drawn by sternenheer's pass alone: (a) its pixels, magnified, over black; (b) each
-        pixel's luminance over its distance from the center, on a logarithmic scale, the halo's in gold, dashed the
+        pixel's luminance over its distance from the center, on a logarithmic scale, the spread's in gold, dashed the
         <Term of="Point spread function">point spread function</Term> without the knee; (c) the pixels added up from
         the center out, against the star's light at the eye.
     </figcaption>

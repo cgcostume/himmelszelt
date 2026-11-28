@@ -73,7 +73,7 @@ export interface StarsParams {
     /** A white balance, `@himmelszelt/helldunkel`'s `whiteBalance(white)`, on the composed light, background included,
      *  before the exposure: `NO_WHITE_BALANCE` by default, the identity. */
     whiteBalance: WhiteBalance;
-    /** The exposure in EV100 the image is finally shown at, for the cut-off, the knee and the halo, when a later pass
+    /** The exposure in EV100 the image is finally shown at, for the cut-off, the knee and the spread light, when a later pass
      *  exposes what this one writes linear; null by default, `ev100`. */
     displayEV100: number | null;
     /** The z below which a ray hits the ground; -1 by default, the whole sphere. */
@@ -91,13 +91,13 @@ export interface StarsParams {
      *  and the star brightens, as it does in a telescope. */
     psfPixels: number;
     /** The exposed luminance, in units of display white, at which a star's core stops brightening, 1 by default: the
-     *  core stays a point, and the light beyond goes into its halo. */
+     *  core stays a point, and the light beyond goes into its spread light. */
     knee: number;
-    /** How much of the light beyond the knee its halo shows, 1 by default, all of it, 0 for none, which also skips the
-     *  halos' passes and frees their memory. The halo spreads that light, and adds none: it is a sign that a star is
+    /** How much of the light beyond the knee its spread light shows, 1 by default, all of it, 0 for none, which also skips the
+     *  spread passes and frees their memory. The spread light moves that light, and adds none: it is a sign that a star is
      *  brighter than the display shows, as a glow in the eye or a lens around a bright light, and grows wider with the
      *  star's light. */
-    halo: number;
+    spread: number;
     /** How the air's turbulence makes the stars twinkle: `@himmelszelt/dunstkreis`' `seeingUniformData(seeing)`, the
      *  `DkSeeing` block, with the observer's speed in `speed` from above the atmosphere. Null by default, no
      *  twinkling; the stars twinkle through the air only. */
@@ -109,7 +109,7 @@ export interface StarsParams {
     /** The viewer's eye's veil around a bright star, CIE's glare equation by the angle on the viewer's own field of
      *  view, 1 for the eye's own, 0 for none, a camera. */
     glare: number;
-    /** How many degrees of the viewer's field of view the target's height spans, for the veil and the halo: 30 by
+    /** How many degrees of the viewer's field of view the target's height spans, for the veil and the spread light: 30 by
      *  default, a screen at arm's length. */
     viewerFov: number;
     /** What the stars' light is multiplied by, and the Milky Way's, 1 for as measured. */
@@ -118,7 +118,7 @@ export interface StarsParams {
     /** Artistic offsets in stops, 0 by default, which is physical: the stars' light and the Milky Way's multiplied by
      *  2^stops before the exposure, +1 twice as bright, -1 half. Anything else is a deliberate departure from the
      *  calibration, for a filmic or a designed sky. The stars' offset acts before the knee, so bright stars grow their
-     *  halos and fainter ones come up, as in a longer exposure; the faint and the deep stars follow it too. */
+     *  spread light and fainter ones come up, as in a longer exposure; the faint and the deep stars follow it too. */
     starCompensation: number;
     milkyWayCompensation: number;
     /** Stars fainter than this magnitude are left out; 99 by default, all of them. */
@@ -145,20 +145,20 @@ export interface StarsParams {
 }
 
 /** One star as the last frame drew it, `readStars`: whether it was drawn, where on the target in pixels, its light at
- *  the eye in lux as a luminance, after the air, and the shares of that light its core and its halo show. What is
- *  left, past the knee and not shown by the halo, is not drawn. */
+ *  the eye in lux as a luminance, after the air, and the shares of that light its core and its spread light show. What is
+ *  left, past the knee and not shown by the spread light, is not drawn. */
 export interface StarImage {
     drawn: boolean;
     pixel: [number, number];
     light: number;
     core: number;
-    halo: number;
+    spread: number;
 }
 
-/** A level of the halos' grid, `inspect`: its size in texels, a texel spanning `scale` × 2^level pixels of the target,
+/** A level of the spread grid, `inspect`: its size in texels, a texel spanning `scale` × 2^level pixels of the target,
  *  the light the bin pass put into it and what it holds added up with the levels above, exposed luminance in units of
- *  display white, four floats a texel, before the halo's logarithmic curve. */
-export interface HaloLevel {
+ *  display white, four floats a texel, before the spread's logarithmic curve. */
+export interface SpreadLevel {
     width: number;
     height: number;
     own: Float32Array;
@@ -180,12 +180,12 @@ export interface StarsInspection {
         lines: Uint32Array;
         lineCapacity: number;
     };
-    /** How many stars the pass holds, how many it drew, and how many of those passed the knee into a halo. */
-    stars: { count: number; drawn: number; halos: number };
-    /** The halos' grid, finest level first, `margin` pixels past the target's edges, and the share each level took;
-     *  null where the frame drew no halos. */
-    halo: { margin: number; scale: number; weights: number[]; levels: HaloLevel[] } | null;
-    /** Milliseconds per pass on the GPU's clock, by name, those that ran: "lines", "bin", "deep", "halo", "compose";
+    /** How many stars the pass holds, how many it drew, and how many of those passed the knee into spread light. */
+    stars: { count: number; drawn: number; spreading: number };
+    /** The spread grid, finest level first, `margin` pixels past the target's edges, and the share each level took;
+     *  null where the frame drew no spread light. */
+    spread: { margin: number; scale: number; weights: number[]; levels: SpreadLevel[] } | null;
+    /** Milliseconds per pass on the GPU's clock, by name, those that ran: "lines", "bin", "deep", "spread", "compose";
      *  null without "timestamp-query". */
     milliseconds: Record<string, number> | null;
 }
@@ -198,7 +198,7 @@ export interface EncodeOptions {
 }
 
 /** A stars pass: compute passes over the catalog, binning every star's image into the tiles of the target it reaches,
- *  over the deep stars, the constellations' lines and the halos' pyramid, and over the pixels, summing them and the
+ *  over the deep stars, the constellations' lines and the spread pyramid, and over the pixels, summing them and the
  *  Milky Way behind, over a background, into a target the caller owns. It creates no device, canvas or context of its
  *  own. */
 export interface StarsPass {
@@ -219,19 +219,21 @@ export interface StarsPass {
 }
 
 const TONE_CURVES: Record<string, number> = { neutral: 1, agx: 2, aces: 3, clip: 4 };
-/** Byte size of ShParams in params.wgsl: a mat4x4, a mat3x3 of three padded columns, eleven vec4-sized rows, the
- *  seeing's two, the white balance, another padded mat3x3, and the halo's twelve weights. */
-export const PARAMS_SIZE = (16 + 12 + 44 + 8 + 12 + 12) * 4;
+/** Byte size of ShParams in params.wgsl: a mat4x4, a mat3x3 of three padded columns, eight vec4-sized rows, the
+ *  seeing's two, the white balance, another padded mat3x3, and the spread's twelve weights. */
+export const PARAMS_SIZE = (16 + 12 + 32 + 8 + 12 + 12) * 4;
+/** Byte size of ShLineParams in lineparams.wgsl: the lines' color, opacity, width and gap, and the constellations. */
+export const LINE_PARAMS_SIZE = 48;
 const PIECE_SIZE = 48;
 const LINE_PIECES = 8;
 const LINE_CAPACITY = 16;
 const SPLAT_SIZE = 48;
 
-/** The halo's width, in arcminutes of the viewer's field of view as `viewerFov` sets it: its light falls to a third at
- *  this radius and with the cube of the distance beyond. Fitted to photographs: so narrow that the halo is the finest
+/** The spread's width, in arcminutes of the viewer's field of view as `viewerFov` sets it: its light falls to a third at
+ *  this radius and with the cube of the distance beyond. Fitted to photographs: so narrow that the spread light is the finest
  *  level of its grid, some 1.2 pixels, and widens with a star's light alone. Fixed, as the levels a width needs change
  *  in steps a slider would show. */
-const HALO_WIDTH = 0.1;
+const SPREAD_WIDTH = 0.1;
 
 const DEFAULTS: StarsParams = {
     skyRotation: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]),
@@ -246,7 +248,7 @@ const DEFAULTS: StarsParams = {
     air: null,
     psfPixels: 0.7,
     knee: 1,
-    halo: 1,
+    spread: 1,
     seeing: null,
     scintillation: 1,
     time: 0,
@@ -268,16 +270,16 @@ const DEFAULTS: StarsParams = {
     maxRadius: 256,
 };
 
-const HALO_SCALE = 2;
-const HALO_MARGIN = 64;
-const HALO_LEVELS = 12;
+const SPREAD_SCALE = 2;
+const SPREAD_MARGIN = 64;
+const SPREAD_LEVELS = 12;
 
-/** The halos' grid for a target, as params.wgsl has it: its finest level half the target's size and a margin, and how
+/** The spread grid for a target, as params.wgsl has it: its finest level half the target's size and a margin, and how
  *  many levels it has, each half the one before, rounded up. */
-export function haloGrid(width: number, height: number): { width: number; height: number; levels: number } {
-    const size = (n: number) => Math.floor((n + 2 * HALO_MARGIN + HALO_SCALE - 1) / HALO_SCALE);
+export function spreadGrid(width: number, height: number): { width: number; height: number; levels: number } {
+    const size = (n: number) => Math.floor((n + 2 * SPREAD_MARGIN + SPREAD_SCALE - 1) / SPREAD_SCALE);
     const [w, h] = [size(width), size(height)];
-    return { width: w, height: h, levels: Math.max(1, Math.min(HALO_LEVELS, Math.floor(Math.log2(Math.min(w, h))))) };
+    return { width: w, height: h, levels: Math.max(1, Math.min(SPREAD_LEVELS, Math.floor(Math.log2(Math.min(w, h))))) };
 }
 
 /** The error function, after Abramowitz and Stegun 7.1.26, within 1.5e-7. */
@@ -287,36 +289,36 @@ function erf(x: number): number {
     return Math.sign(x) * (1 - poly * Math.exp(-x * x));
 }
 
-/** A halo's width in pixels of a target `height` pixels high, from arcminutes of the viewer's field. */
-function haloPixels(params: StarsParams, height: number): number {
-    return (HALO_WIDTH * height) / (60 * params.viewerFov);
+/** A spread's width in pixels of a target `height` pixels high, from arcminutes of the viewer's field. */
+function spreadPixels(params: StarsParams, height: number): number {
+    return (SPREAD_WIDTH * height) / (60 * params.viewerFov);
 }
 
-/** How many of the grid's `most` levels a halo `width` pixels wide needs: up to one 64 times as wide, past which some
- *  1.5% of its light lies, which the last level takes, so a narrow halo halves the grid fewer times. */
-export function haloLevels(width: number, most: number): number {
+/** How many of the grid's `most` levels spread light `width` pixels wide needs: up to one 64 times as wide, past which some
+ *  1.5% of its light lies, which the last level takes, so a narrow spread halves the grid fewer times. */
+export function spreadLevels(width: number, most: number): number {
     let levels = 1;
-    while (levels < most && haloLevelWidth(levels - 1) < 64 * width) levels++;
+    while (levels < most && spreadLevelWidth(levels - 1) < 64 * width) levels++;
     return levels;
 }
 
-/** How wide a point of light ends up that the halos' grid takes at `level`, in pixels: the standard deviation the
+/** How wide a point of light ends up that the spread grid takes at `level`, in pixels: the standard deviation the
  *  splat, the halvings, the tents and the last lookup add up to. */
-export function haloLevelWidth(level: number): number {
-    return HALO_SCALE * Math.sqrt((17 * 4 ** level - 5) / 36);
+export function spreadLevelWidth(level: number): number {
+    return SPREAD_SCALE * Math.sqrt((17 * 4 ** level - 5) / 36);
 }
 
 /**
- * The share of a halo's light each of the grid's `levels` takes, finest first, for a halo `width` pixels wide: a Moffat
+ * The share of a spread's light each of the grid's `levels` takes, finest first, for spread light `width` pixels wide: a Moffat
  * profile of β 3/2, (1 + r² / α²)^-3/2, which falls with the cube of the distance as the eye's glare does, written as
  * Gaussians of every width, α² / 2t for t of a gamma distribution of shape 1/2, whose CDF is erf √t. Each level takes
  * those nearest its own width, the finest also all narrower ones, the coarsest all wider ones: the shares add up to 1.
  */
-export function haloWeights(width: number, levels: number): Float64Array {
+export function spreadWeights(width: number, levels: number): Float64Array {
     const weights = new Float64Array(levels);
     let narrower = 1;
     for (let level = 0; level < levels; level++) {
-        const edge = level + 1 < levels ? Math.sqrt(haloLevelWidth(level) * haloLevelWidth(level + 1)) : 0;
+        const edge = level + 1 < levels ? Math.sqrt(spreadLevelWidth(level) * spreadLevelWidth(level + 1)) : 0;
         const wider = edge > 0 && width > 0 ? erf(width / (Math.SQRT2 * edge)) : 0;
         weights[level] = narrower - wider;
         narrower = wider;
@@ -334,8 +336,6 @@ interface Frame {
     milkyWay: number | null;
     /** The stops the Milky Way's map spans, 0 by default, read linear. */
     milkyWayStops?: number;
-    /** Whether the pass has lines to draw; false by default. */
-    lines?: boolean;
     /** How many faint stars the pass holds; 0 by default. */
     faintStars?: number;
     /** How many of them are drawn, and the magnitude below which, for a compact layout; by default `faintStars` of the
@@ -462,6 +462,7 @@ export function paramsData(params: StarsParams, frame: Frame): ArrayBuffer {
     const twinkle = air !== null && seeing !== null && params.scintillation > 0;
     u[32] = frame.indexBits ?? 17;
     f[33] = params.time;
+    f[34] = frame.milkyWayStops ?? 0;
     f[35] = params.glare;
     f[36] = params.starLight * 2 ** params.starCompensation;
     f[37] = params.milkyWay * 2 ** params.milkyWayCompensation;
@@ -484,39 +485,43 @@ export function paramsData(params: StarsParams, frame: Frame): ArrayBuffer {
     f[51] = params.viewerFov / frame.height;
     f[52] = 1 / (1.2 * 2 ** (params.displayEV100 ?? params.ev100));
     f[53] = params.knee;
-    f[54] = params.halo;
-    const width = haloPixels(params, frame.height);
-    const levels = haloLevels(width, haloGrid(frame.width, frame.height).levels);
+    f[54] = params.spread;
+    const width = spreadPixels(params, frame.height);
+    const levels = spreadLevels(width, spreadGrid(frame.width, frame.height).levels);
     u[55] = levels;
-    const mask = constellationMask(params.constellations);
-    const lines = frame.lines === true && mask.some((bits) => bits !== 0);
-    f.set(params.constellationColor, 56);
-    f[59] = lines ? params.constellationOpacity : 0;
-    f[60] = params.constellationWidth;
-    f[61] = params.constellationGap;
-    u[62] = frame.faintDrawn ?? Math.max(0, Math.min(Math.floor(params.faintStars), frame.faintStars ?? 0));
     f[46] = frame.faintLimit ?? 99;
-    f[63] = frame.milkyWayStops ?? 0;
-    u.set(mask, 64);
+    u[47] = frame.faintDrawn ?? Math.max(0, Math.min(Math.floor(params.faintStars), frame.faintStars ?? 0));
     const { occluder } = params;
     f.set(
         occluder
             ? [...Array.from(occluder.direction), Math.cos((occluder.angularDiameter * Math.PI) / 360)]
             : [0, 0, 1, 2],
-        68,
+        56,
     );
     if (twinkle) {
-        f.set(seeing.subarray(0, 8), 72);
-        f[73] = (seeing[1] ?? 0) * params.scintillation ** 2;
+        f.set(seeing.subarray(0, 8), 60);
+        f[61] = (seeing[1] ?? 0) * params.scintillation ** 2;
     }
     const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = params.whiteBalance;
-    f.set([m0, m1, m2, 0, m3, m4, m5, 0, m6, m7, m8], 80);
-    f.set(haloWeights(width, levels), 92);
+    f.set([m0, m1, m2, 0, m3, m4, m5, 0, m6, m7, m8], 68);
+    f.set(spreadWeights(width, levels), 80);
+    return data;
+}
+
+/** Packs the constellations' lines of `params` as ShLineParams, for the passes that draw them. */
+export function lineParamsData(params: StarsParams): ArrayBuffer {
+    const data = new ArrayBuffer(LINE_PARAMS_SIZE);
+    const f = new Float32Array(data);
+    f.set(params.constellationColor, 0);
+    f[3] = params.constellationOpacity;
+    f[4] = params.constellationWidth;
+    f[5] = params.constellationGap;
+    new Uint32Array(data).set(constellationMask(params.constellations), 8);
     return data;
 }
 
 /** The passes a frame may run, in their order, as `inspect` names their times. */
-const PASS_NAMES = ["lines", "bin", "deep", "halo", "compose"] as const;
+const PASS_NAMES = ["lines", "bin", "deep", "spread", "compose"] as const;
 const LUMINANCE = [0.2126, 0.7152, 0.0722] as const;
 
 /** A half float's bits as a number. */
@@ -558,31 +563,25 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         label: "sternenheer:bin",
         code: [...shared, wgsl.bin, wgsl.stars].join("\n"),
     });
-    const composeModule = device.createShaderModule({
-        label: "sternenheer:compose",
-        code: [
-            wgsl.starsOutput(format),
-            ...shared,
-            wgsl.whitebalance,
-            wgsl.tonemap,
-            wgsl.vision,
-            wgsl.compose,
-            wgsl.stars,
-        ].join("\n"),
-    });
-    const linesModule = device.createShaderModule({
-        label: "sternenheer:lines",
-        code: [...shared, wgsl.lines, wgsl.stars].join("\n"),
-    });
-    const haloModule = device.createShaderModule({
-        label: "sternenheer:halo",
-        code: [wgsl.air, wgsl.seeing, wgsl.params, wgsl.halo].join("\n"),
+    const composeCode = [
+        wgsl.starsOutput(format),
+        ...shared,
+        wgsl.whitebalance,
+        wgsl.tonemap,
+        wgsl.vision,
+        wgsl.compose,
+        wgsl.stars,
+    ];
+    const composeModule = device.createShaderModule({ label: "sternenheer:compose", code: composeCode.join("\n") });
+    const spreadModule = device.createShaderModule({
+        label: "sternenheer:spread",
+        code: [wgsl.air, wgsl.seeing, wgsl.params, wgsl.spread].join("\n"),
     });
     const pipeline = (module: GPUShaderModule, entryPoint: string, label = entryPoint) =>
         device.createComputePipelineAsync({
             label: `sternenheer:${label}`,
             layout: "auto",
-            compute: { module, entryPoint, ...(module === haloModule ? {} : { constants: layouts }) },
+            compute: { module, entryPoint, ...(module === spreadModule ? {} : { constants: layouts }) },
         });
     const deepStars = catalog ? (options.deepStars ?? null) : null;
     if (deepStars && deepStars.blockSize !== 64) throw new Error("sternenheer: deep stars come in blocks of 64");
@@ -594,39 +593,27 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         SH_COMPACT_FAINT: compactFaint ? 1 : 0,
         SH_COMPACT_DEEP: deepStars?.compact !== false ? 1 : 0,
     };
-    const [
-        binPipeline,
-        preparePipeline,
-        placePipeline,
-        deepPipeline,
-        linesPipeline,
-        haloDown,
-        haloUp,
-        composePipeline,
-    ] = await Promise.all([
-        pipeline(binModule, "shBin"),
-        pipeline(binModule, "shTilePrepare"),
-        pipeline(binModule, "shTilePlace"),
-        deepStars ? pipeline(binModule, "shDeepSplat", "deep") : null,
-        pipeline(linesModule, "shLinePieces", "lines"),
-        pipeline(haloModule, "shHaloDown"),
-        pipeline(haloModule, "shHaloUp"),
-        device.createComputePipelineAsync({
-            label: "sternenheer:compose",
-            layout: "auto",
-            compute: {
-                module: composeModule,
-                entryPoint: "shCompose",
-                constants: {
-                    SH_TONE_MAP: toneMap === false ? 0 : (TONE_CURVES[toneMap] ?? 1),
-                    SH_HEADROOM: headroom,
-                    SH_DITHER: dither ? 1 : 0,
-                    SH_BACKGROUND: background ? 1 : 0,
-                    SH_DARK_ADAPTED: darkAdapted ? 1 : 0,
-                },
-            },
-        }),
-    ]);
+    const composeConstants = {
+        SH_TONE_MAP: toneMap === false ? 0 : (TONE_CURVES[toneMap] ?? 1),
+        SH_HEADROOM: headroom,
+        SH_DITHER: dither ? 1 : 0,
+        SH_BACKGROUND: background ? 1 : 0,
+        SH_DARK_ADAPTED: darkAdapted ? 1 : 0,
+    };
+    const [binPipeline, preparePipeline, placePipeline, deepPipeline, spreadDown, spreadUp, composePipeline] =
+        await Promise.all([
+            pipeline(binModule, "shBin"),
+            pipeline(binModule, "shTilePrepare"),
+            pipeline(binModule, "shTilePlace"),
+            deepStars ? pipeline(binModule, "shDeepSplat", "deep") : null,
+            pipeline(spreadModule, "shSpreadDown"),
+            pipeline(spreadModule, "shSpreadUp"),
+            device.createComputePipelineAsync({
+                label: "sternenheer:compose",
+                layout: "auto",
+                compute: { module: composeModule, entryPoint: "shCompose", constants: composeConstants },
+            }),
+        ]);
     const uniform = device.createBuffer({
         label: "sternenheer:params",
         size: PARAMS_SIZE,
@@ -668,7 +655,7 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
           }
         : null;
     if (deep && deepStars) device.queue.writeBuffer(deep.stars, 0, deepStars.data);
-    // Bound where there are no deep stars, and as the halos' grid where there are no halos: the passes name them
+    // Bound where there are no deep stars, and as the spread grid where there are no spread light: the passes name them
     // whatever the flags say.
     const noSums = device.createBuffer({ label: "sternenheer:noDeepSums", size: 16, usage: GPUBufferUsage.STORAGE });
     let sums: { buffer: GPUBuffer; width: number; height: number } | null = null;
@@ -755,20 +742,65 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         for (let sum = faintCodes[0] ?? 0; sum < wanted && code < 255; sum += faintCodes[++code] ?? 0);
         return { faintDrawn: faintCount, faintLimit: code * 0.0625 - 2 + 0.03 };
     }
-    // A line at least, as the stars: the compose pass binds the pieces whether or not there are lines.
-    const lineCount = Math.max(constellations?.count ?? 0, 1);
-    const lineBuffer = device.createBuffer({
-        label: "sternenheer:lines",
-        size: lineCount * 16,
-        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-    });
-    if (constellations) device.queue.writeBuffer(lineBuffer, 0, constellations.data);
-    const pieces = device.createBuffer({
-        label: "sternenheer:linePieces",
-        size: lineCount * LINE_PIECES * PIECE_SIZE,
-        usage: GPUBufferUsage.STORAGE,
-    });
-    // Bound where there is no map, or no background, or no halos: the bindings stay in the layout whatever the flags
+    // The constellations' lines, made when a frame first draws them: their pipelines, kept once compiled, and their
+    // buffers and tiles, freed when a frame draws none. Off, nothing of theirs exists, nor any of their code in compose.
+    let linePipelines: { pieces: GPUComputePipeline; compose: GPUComputePipeline } | null = null;
+    type Lines = {
+        data: GPUBuffer;
+        pieces: GPUBuffer;
+        params: GPUBuffer;
+        counts: GPUBuffer;
+        entries: GPUBuffer;
+        width: number;
+        height: number;
+    };
+    let lines: Lines | null = null;
+    function freeLines() {
+        for (const buffer of lines ? [lines.data, lines.pieces, lines.params, lines.counts, lines.entries] : [])
+            buffer.destroy();
+        lines = null;
+    }
+    function linesFor(width: number, height: number, set: ConstellationLines): Lines {
+        if (lines && lines.width === width && lines.height === height) return lines;
+        freeLines();
+        if (!linePipelines) {
+            const piecesModule = device.createShaderModule({
+                label: "sternenheer:lines",
+                code: [...shared, wgsl.lineParams, wgsl.lines, wgsl.stars].join("\n"),
+            });
+            const composeLinesModule = device.createShaderModule({
+                label: "sternenheer:composeLines",
+                code: [...composeCode, wgsl.lineParams, wgsl.composeLines].join("\n"),
+            });
+            linePipelines = {
+                pieces: device.createComputePipeline({
+                    label: "sternenheer:lines",
+                    layout: "auto",
+                    compute: { module: piecesModule, entryPoint: "shLinePieces", constants: layouts },
+                }),
+                compose: device.createComputePipeline({
+                    label: "sternenheer:composeLines",
+                    layout: "auto",
+                    compute: { module: composeLinesModule, entryPoint: "shComposeLines", constants: composeConstants },
+                }),
+            };
+        }
+        const n = Math.ceil(width / tileSize) * Math.ceil(height / tileSize);
+        const buffer = (label: string, size: number, usage: number) => device.createBuffer({ label, size, usage });
+        const { STORAGE, COPY_DST, UNIFORM } = GPUBufferUsage;
+        lines = {
+            width,
+            height,
+            data: buffer("sternenheer:lines", set.data.byteLength, STORAGE | COPY_DST),
+            pieces: buffer("sternenheer:linePieces", set.count * LINE_PIECES * PIECE_SIZE, STORAGE),
+            params: buffer("sternenheer:lineParams", LINE_PARAMS_SIZE, UNIFORM | COPY_DST),
+            counts: buffer("sternenheer:lineCounts", n * 4, STORAGE | COPY_DST | readable),
+            entries: buffer("sternenheer:lineEntries", n * LINE_CAPACITY * 4, STORAGE),
+        };
+        device.queue.writeBuffer(lines.data, 0, set.data);
+        return lines;
+    }
+    // Bound where there is no map, or no background, or no spread light: the bindings stay in the layout whatever the flags
     // say.
     const blank = device.createTexture({
         label: "sternenheer:blank",
@@ -793,17 +825,15 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         counts: GPUBuffer;
         placed: GPUBuffer;
         entries: GPUBuffer;
-        lineCounts: GPUBuffer;
-        lineEntries: GPUBuffer;
         tiles: number;
         width: number;
         height: number;
     };
     let tiles: Tiles | null = null;
-    // The halos' grid: the finest level summed by the bin pass, the coarser ones halved from it, and each level added up
+    // The spread grid: the finest level summed by the bin pass, the coarser ones halved from it, and each level added up
     // with those above it, the finest of those what compose reads; and which level each dispatch writes, a uniform's
-    // alignment apart. Made when a frame first draws halos, freed when one draws none.
-    type Halos = {
+    // alignment apart. Made when a frame first draws spread light, freed when one draws none.
+    type SpreadGrid = {
         key: string;
         sums: GPUBuffer;
         down: GPUTexture[];
@@ -811,21 +841,21 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         steps: GPUBuffer;
         levels: number;
     };
-    let halos: Halos | null = null;
-    const haloSampler = device.createSampler({ magFilter: "linear", minFilter: "linear" });
+    let pyramid: SpreadGrid | null = null;
+    const spreadSampler = device.createSampler({ magFilter: "linear", minFilter: "linear" });
     const STEP = 256;
 
-    function freeHalos() {
-        halos?.sums.destroy();
-        for (const texture of [...(halos?.down.slice(1) ?? []), ...(halos?.up ?? [])]) texture.destroy();
-        halos?.steps.destroy();
-        halos = null;
+    function freeSpread() {
+        pyramid?.sums.destroy();
+        for (const texture of [...(pyramid?.down.slice(1) ?? []), ...(pyramid?.up ?? [])]) texture.destroy();
+        pyramid?.steps.destroy();
+        pyramid = null;
     }
-    function halosFor(width: number, height: number): Halos {
+    function spreadFor(width: number, height: number): SpreadGrid {
         const key = `${width} ${height}`;
-        if (halos?.key === key) return halos;
-        freeHalos();
-        const grid = haloGrid(width, height);
+        if (pyramid?.key === key) return pyramid;
+        freeSpread();
+        const grid = spreadGrid(width, height);
         const size = (level: number) => [Math.ceil(grid.width / 2 ** level), Math.ceil(grid.height / 2 ** level)];
         const usage =
             GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | (debug ? GPUTextureUsage.COPY_SRC : 0);
@@ -833,31 +863,31 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
             device.createTexture({ label, size: size(at), format: "rgba16float", usage });
         const levels = Array.from({ length: grid.levels }, (_, at) => at);
         const steps = device.createBuffer({
-            label: "sternenheer:haloSteps",
+            label: "sternenheer:spreadSteps",
             size: STEP * grid.levels,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
         });
         const numbers = new Uint32Array((STEP / 4) * grid.levels);
         for (const at of levels) numbers[(STEP / 4) * at] = at;
         device.queue.writeBuffer(steps, 0, numbers);
-        halos = {
+        pyramid = {
             key,
             levels: grid.levels,
             sums: device.createBuffer({
-                label: "sternenheer:haloSums",
+                label: "sternenheer:spreadSums",
                 size: grid.width * grid.height * 12,
                 usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | readable,
             }),
             // The first level is the sums themselves: no texture of its own to halve from.
-            down: levels.map((at) => (at === 0 ? noBackground : level("sternenheer:haloDown", at))),
-            up: levels.map((at) => level("sternenheer:haloUp", at)),
+            down: levels.map((at) => (at === 0 ? noBackground : level("sternenheer:spreadDown", at))),
+            up: levels.map((at) => level("sternenheer:spreadUp", at)),
             steps,
         };
-        return halos;
+        return pyramid;
     }
 
-    /** The halos' grid halved level by level, as far as `levels`, then added back up, each level its share. */
-    function encodeHalos(pass: GPUComputePassEncoder, h: Halos, levels: number) {
+    /** The spread grid halved level by level, as far as `levels`, then added back up, each level its share. */
+    function encodeSpread(pass: GPUComputePassEncoder, h: SpreadGrid, levels: number) {
         const run = (pipeline: GPUComputePipeline, entries: GPUBindGroupEntry[], target: GPUTexture, at: number) => {
             pass.setPipeline(pipeline);
             const step = { binding: 6, resource: { buffer: h.steps, offset: STEP * at, size: 16 } };
@@ -872,7 +902,7 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         for (let at = 1; at < levels; at++) {
             const target = h.down[at] as GPUTexture;
             run(
-                haloDown,
+                spreadDown,
                 [
                     ...common,
                     { binding: 2, resource: target.createView() },
@@ -885,13 +915,13 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         for (let at = levels - 1; at >= 0; at--) {
             const target = h.up[at] as GPUTexture;
             run(
-                haloUp,
+                spreadUp,
                 [
                     ...common,
                     { binding: 2, resource: target.createView() },
                     { binding: 3, resource: (h.down[at] ?? noBackground).createView() },
                     { binding: 4, resource: (h.up[at + 1] ?? noBackground).createView() },
-                    { binding: 5, resource: haloSampler },
+                    { binding: 5, resource: spreadSampler },
                 ],
                 target,
                 at,
@@ -905,8 +935,6 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         tiles?.counts.destroy();
         tiles?.placed.destroy();
         tiles?.entries.destroy();
-        tiles?.lineCounts.destroy();
-        tiles?.lineEntries.destroy();
         const n = Math.ceil(width / tileSize) * Math.ceil(height / tileSize);
         const counter = (label: string, read = 0) =>
             device.createBuffer({ label, size: n * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | read });
@@ -919,12 +947,6 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
             entries: device.createBuffer({
                 label: "sternenheer:tileEntries",
                 size: n * capacity * 4,
-                usage: GPUBufferUsage.STORAGE,
-            }),
-            lineCounts: counter("sternenheer:lineCounts", readable),
-            lineEntries: device.createBuffer({
-                label: "sternenheer:lineEntries",
-                size: n * LINE_CAPACITY * 4,
                 usage: GPUBufferUsage.STORAGE,
             }),
         };
@@ -944,7 +966,14 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
               }
             : null;
     // What the last frame drew, for `inspect`.
-    let last: { width: number; height: number; ran: Set<string>; halos: Halos | null; levels: number } | null = null;
+    let last: {
+        width: number;
+        height: number;
+        ran: Set<string>;
+        pyramid: SpreadGrid | null;
+        lines: Lines | null;
+        levels: number;
+    } | null = null;
 
     function begin(encoder: GPUCommandEncoder, name: (typeof PASS_NAMES)[number], ran: Set<string>) {
         ran.add(name);
@@ -1002,7 +1031,7 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                     pixel: [f[at] ?? 0, f[at + 1] ?? 0] as [number, number],
                     light: drawn ? whole : 0,
                     core: drawn ? core / whole : 0,
-                    halo: drawn ? (f[at + 11] ?? 0) / whole : 0,
+                    spread: drawn ? (f[at + 11] ?? 0) / whole : 0,
                 };
             });
         },
@@ -1025,7 +1054,7 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
             if (!last || !tiles || !splats) throw new Error("sternenheer: no frame drawn to inspect");
             const t = tiles;
             const frame = last;
-            const h = frame.halos;
+            const h = frame.pyramid;
             const starBytes = count * SPLAT_SIZE;
             // What each piece takes of the read-back buffer: textures by rows of 256 bytes.
             const rowBytes = (texture: GPUTexture) => Math.ceil((texture.width * 8) / 256) * 256;
@@ -1042,7 +1071,8 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
             const source = splats;
             const bytes = await read((encoder, buffer) => {
                 encoder.copyBufferToBuffer(t.counts, 0, buffer, offsets[0] ?? 0, t.tiles * 4);
-                encoder.copyBufferToBuffer(t.lineCounts, 0, buffer, offsets[1] ?? 0, t.tiles * 4);
+                if (frame.lines)
+                    encoder.copyBufferToBuffer(frame.lines.counts, 0, buffer, offsets[1] ?? 0, t.tiles * 4);
                 encoder.copyBufferToBuffer(source, 0, buffer, offsets[2] ?? 0, starBytes);
                 if (h) encoder.copyBufferToBuffer(h.sums, 0, buffer, offsets[3] ?? 0, h.sums.size);
                 if (clock) encoder.copyBufferToBuffer(clock.resolved, 0, buffer, offsets[4] ?? 0, clock.resolved.size);
@@ -1052,11 +1082,11 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                 }
             }, size);
             const splat = new Float32Array(bytes, offsets[2], starBytes / 4);
-            let [drawn, halosDrawn] = [0, 0];
+            let [drawn, spreading] = [0, 0];
             for (let i = 0; i < count; i++) {
                 if ((splat[i * 12 + 3] ?? 0) <= 0) continue;
                 drawn++;
-                if ((splat[i * 12 + 11] ?? 0) > 0) halosDrawn++;
+                if ((splat[i * 12 + 11] ?? 0) > 0) spreading++;
             }
             const rgba = (texture: GPUTexture, at: number) => {
                 const halves = new Uint16Array(bytes, at, (rowBytes(texture) * texture.height) / 2);
@@ -1066,7 +1096,7 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                         out[y * texture.width * 4 + x] = fromHalf(halves[(y * rowBytes(texture)) / 2 + x] ?? 0);
                 return out;
             };
-            let halo: StarsInspection["halo"] = null;
+            let spread: StarsInspection["spread"] = null;
             if (h) {
                 const finest = new Float32Array(bytes, offsets[3], h.sums.size / 4);
                 const first = h.up[0] as GPUTexture;
@@ -1076,10 +1106,10 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                     own[i * 4 + 3] = 1;
                 }
                 const downs = used - 1;
-                halo = {
-                    margin: HALO_MARGIN,
-                    scale: HALO_SCALE,
-                    weights: Array.from(haloWeights(haloPixels(params, frame.height), used)),
+                spread = {
+                    margin: SPREAD_MARGIN,
+                    scale: SPREAD_SCALE,
+                    weights: Array.from(spreadWeights(spreadPixels(params, frame.height), used)),
                     levels: h.up.slice(0, used).map((texture, level) => ({
                         width: texture.width,
                         height: texture.height,
@@ -1108,8 +1138,8 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                     lines: new Uint32Array(bytes.slice(offsets[1] ?? 0, (offsets[1] ?? 0) + t.tiles * 4)),
                     lineCapacity: LINE_CAPACITY,
                 },
-                stars: { count: catalog ? count : 0, drawn, halos: halosDrawn },
-                halo,
+                stars: { count: catalog ? count : 0, drawn, spreading },
+                spread,
                 milliseconds,
             };
         },
@@ -1130,7 +1160,6 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                     stars: catalog !== null,
                     milkyWay: milkyWay?.luminance ?? null,
                     milkyWayStops: milkyWay?.stops ?? 0,
-                    lines: catalog !== null && constellations !== null,
                     faintStars: faintCount,
                     faintDrawn,
                     faintLimit,
@@ -1143,37 +1172,40 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
             const splatBuffer = splats as GPUBuffer;
             const drawsLines =
                 catalog !== null &&
-                constellations !== null &&
                 params.constellationOpacity > 0 &&
                 (params.constellations === null || params.constellations.length > 0);
-            encoder.clearBuffer(t.lineCounts);
-            if (drawsLines) {
+            const l = drawsLines && constellations ? linesFor(width, height, constellations) : null;
+            if (!l) freeLines();
+            if (l && linePipelines && constellations) {
+                device.queue.writeBuffer(l.params, 0, lineParamsData(params));
+                encoder.clearBuffer(l.counts);
                 const bind = device.createBindGroup({
-                    layout: linesPipeline.getBindGroupLayout(0),
+                    layout: linePipelines.pieces.getBindGroupLayout(0),
                     entries: [
                         { binding: 0, resource: { buffer: uniform } },
                         { binding: 1, resource: { buffer: stars } },
-                        { binding: 2, resource: { buffer: lineBuffer } },
-                        { binding: 3, resource: { buffer: pieces } },
-                        { binding: 4, resource: { buffer: t.lineCounts } },
-                        { binding: 5, resource: { buffer: t.lineEntries } },
+                        { binding: 2, resource: { buffer: l.data } },
+                        { binding: 3, resource: { buffer: l.pieces } },
+                        { binding: 4, resource: { buffer: l.counts } },
+                        { binding: 5, resource: { buffer: l.entries } },
                         { binding: 6, resource: { buffer: faintBuffer } },
                         air,
+                        { binding: 17, resource: { buffer: l.params } },
                     ],
                 });
                 const pass = begin(encoder, "lines", ran);
-                pass.setPipeline(linesPipeline);
+                pass.setPipeline(linePipelines.pieces);
                 pass.setBindGroup(0, bind);
                 pass.dispatchWorkgroups(Math.ceil((constellations.count * LINE_PIECES) / 64));
                 pass.end();
             }
             encoder.clearBuffer(t.counts);
             encoder.clearBuffer(t.placed);
-            // The halos only where a frame draws them: none, and nothing of theirs is made or run.
-            const h = catalog && params.halo > 0 && params.starLight > 0 ? halosFor(width, height) : null;
-            if (!h) freeHalos();
+            // The spread light only where a frame draws them: none, and nothing of theirs is made or run.
+            const h = catalog && params.spread > 0 && params.starLight > 0 ? spreadFor(width, height) : null;
+            if (!h) freeSpread();
             if (h) encoder.clearBuffer(h.sums);
-            const haloSums = h ? h.sums : noSums;
+            const spreadSums = h ? h.sums : noSums;
             if (catalog) {
                 const buffers: Record<number, GPUBindingResource> = {
                     0: { buffer: uniform },
@@ -1181,7 +1213,7 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                     2: { buffer: splatBuffer },
                     3: { buffer: t.counts },
                     4: { buffer: t.entries },
-                    5: { buffer: haloSums },
+                    5: { buffer: spreadSums },
                     6: { buffer: faintBuffer },
                     7: { buffer: faintColors },
                     12: { buffer: t.placed },
@@ -1211,7 +1243,7 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                     layout: deepPipeline.getBindGroupLayout(0),
                     entries: [
                         { binding: 0, resource: { buffer: uniform } },
-                        { binding: 5, resource: { buffer: haloSums } },
+                        { binding: 5, resource: { buffer: spreadSums } },
                         { binding: 7, resource: { buffer: faintColors } },
                         { binding: 8, resource: { buffer: deep.params } },
                         { binding: 9, resource: { buffer: deep.stars } },
@@ -1226,15 +1258,24 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                 pass.dispatchWorkgroups(deepDrawn);
                 pass.end();
             }
-            const levels = haloLevels(haloPixels(params, height), haloGrid(width, height).levels);
+            const levels = spreadLevels(spreadPixels(params, height), spreadGrid(width, height).levels);
             if (h) {
-                const pass = begin(encoder, "halo", ran);
-                encodeHalos(pass, h, levels);
+                const pass = begin(encoder, "spread", ran);
+                encodeSpread(pass, h, levels);
                 pass.end();
             }
             // The compose pass reads no catalog, so its layout, derived from the shader, has no binding for it.
+            const compose = l && linePipelines ? linePipelines.compose : composePipeline;
+            const lineEntries = l
+                ? [
+                      { binding: 9, resource: { buffer: l.pieces } },
+                      { binding: 10, resource: { buffer: l.counts } },
+                      { binding: 11, resource: { buffer: l.entries } },
+                      { binding: 17, resource: { buffer: l.params } },
+                  ]
+                : [];
             const bind = device.createBindGroup({
-                layout: composePipeline.getBindGroupLayout(0),
+                layout: compose.getBindGroupLayout(0),
                 entries: [
                     { binding: 0, resource: { buffer: uniform } },
                     { binding: 2, resource: { buffer: splatBuffer } },
@@ -1244,16 +1285,14 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                     { binding: 6, resource: sampler },
                     { binding: 7, resource: (encodeOptions.background ?? noBackground).createView() },
                     { binding: 8, resource: (h ? (h.up[0] as GPUTexture) : noBackground).createView() },
-                    { binding: 9, resource: { buffer: pieces } },
-                    { binding: 10, resource: { buffer: t.lineCounts } },
-                    { binding: 11, resource: { buffer: t.lineEntries } },
+                    ...lineEntries,
                     { binding: 14, resource: { buffer: deepDrawn > 0 && sums ? sums.buffer : noSums } },
                     air,
                     { binding: 16, resource: blueNoise.createView() },
                 ],
             });
             const output = device.createBindGroup({
-                layout: composePipeline.getBindGroupLayout(1),
+                layout: compose.getBindGroupLayout(1),
                 entries: [{ binding: 0, resource: target.createView() }],
             });
             const pass = encodeOptions.timestampWrites
@@ -1262,13 +1301,13 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                       timestampWrites: encodeOptions.timestampWrites,
                   })
                 : begin(encoder, "compose", ran);
-            pass.setPipeline(composePipeline);
+            pass.setPipeline(compose);
             pass.setBindGroup(0, bind);
             pass.setBindGroup(1, output);
             pass.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
             pass.end();
             if (clock) encoder.resolveQuerySet(clock.queries, 0, PASS_NAMES.length * 2, clock.resolved, 0);
-            if (debug) last = { width, height, ran, halos: h, levels };
+            if (debug) last = { width, height, ran, pyramid: h, lines: l, levels };
         },
         destroy() {
             uniform.destroy();
@@ -1277,9 +1316,6 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
             tiles?.counts.destroy();
             tiles?.placed.destroy();
             tiles?.entries.destroy();
-            tiles?.lineCounts.destroy();
-            tiles?.lineEntries.destroy();
-            lineBuffer.destroy();
             faintBuffer.destroy();
             faintColors.destroy();
             deep?.stars.destroy();
@@ -1287,8 +1323,8 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
             deep?.params.destroy();
             sums?.buffer.destroy();
             noSums.destroy();
-            pieces.destroy();
-            freeHalos();
+            freeLines();
+            freeSpread();
             clock?.queries.destroy();
             clock?.resolved.destroy();
             blank.destroy();

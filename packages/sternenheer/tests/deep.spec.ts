@@ -121,7 +121,7 @@ test("the deep stars' light adds up on the target, whether or not a star alone s
             usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC,
         });
         // Written in cd/m²: an exposure of 1.
-        pass.update({ ...east, ev100: -Math.log2(1.2), displayEV100, halo: 0 });
+        pass.update({ ...east, ev100: -Math.log2(1.2), displayEV100, spread: 0 });
         const encoder = device.createCommandEncoder();
         pass.encode(encoder, target);
         encoder.copyTextureToBuffer(

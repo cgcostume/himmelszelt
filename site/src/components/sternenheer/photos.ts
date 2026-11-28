@@ -108,7 +108,7 @@ export function photosFigure(root: HTMLElement) {
     const marks = find<SVGSVGElement>("[data-field=marks]", root);
     const slider = find<HTMLInputElement>("[data-field=split]", root);
     const exposure = find<HTMLInputElement>("[data-field=exposure]", root);
-    const haloStrength = find<HTMLInputElement>("[data-field=halo]", root);
+    const spreadStrength = find<HTMLInputElement>("[data-field=spread]", root);
     const note = find("[data-field=note]", root);
     const pressed = (name: string) => find(`[data-field=${name}]`, root).getAttribute("aria-pressed") === "true";
     const requestRender = onDemand(render, root);
@@ -256,7 +256,7 @@ export function photosFigure(root: HTMLElement) {
             twinkle: false,
             time: 0,
             glare: pressed("glare"),
-            halo: Number(haloStrength.value),
+            spread: Number(spreadStrength.value),
             // A camera, not an eye: no shift towards blue in the dark.
             darkAdapted: false,
             moon: true,
@@ -351,15 +351,15 @@ export function photosFigure(root: HTMLElement) {
         paintRange(exposure);
         requestRender();
     });
-    function showHalo() {
-        find("[data-field=haloValue]", root).textContent = Number(haloStrength.value).toFixed(2);
-        paintRange(haloStrength);
+    function showSpread() {
+        find("[data-field=spreadValue]", root).textContent = Number(spreadStrength.value).toFixed(2);
+        paintRange(spreadStrength);
     }
-    haloStrength.addEventListener("input", () => {
-        showHalo();
+    spreadStrength.addEventListener("input", () => {
+        showSpread();
         requestRender();
     });
-    showHalo();
+    showSpread();
     slider.addEventListener("input", drawMarks);
     // The line dragged on the picture itself, which full screen needs, as the slider is outside it.
     const drag = (event: PointerEvent) => {

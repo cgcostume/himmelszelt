@@ -39,8 +39,12 @@ function wgslSource(name: string): string {
 const PASSES: Record<string, readonly string[]> = {
     bin: ["air", "seeing", "params", "camera", "glare", "bin", "stars"],
     compose: ["air", "seeing", "params", "camera", "glare", "whitebalance", "tonemap", "vision", "compose", "stars"],
-    halo: ["air", "seeing", "params", "halo"],
-    lines: ["air", "seeing", "params", "camera", "lines", "stars"],
+    spread: ["air", "seeing", "params", "spread"],
+    lines: ["air", "seeing", "params", "lineparams", "camera", "lines", "stars"],
+    composelines: [
+        ...["air", "seeing", "params", "camera", "glare", "whitebalance", "tonemap", "vision", "compose", "stars"],
+        ...["lineparams", "composelines"],
+    ],
 };
 
 for (const [name, fragments] of Object.entries(PASSES)) {
@@ -68,7 +72,7 @@ function starsSource(): Promise<typeof import("../src/stars.js")> {
 }
 
 test("the params pack to the uniform's size with the flags, the tiles' index bits and the seeing where the shader reads them", async () => {
-    const { PARAMS_SIZE, paramsData } = await starsSource();
+    const { LINE_PARAMS_SIZE, lineParamsData, PARAMS_SIZE, paramsData } = await starsSource();
     const seeing = seeingUniformData({ speed: 7700 });
     const params = {
         skyRotation: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]),
@@ -84,7 +88,7 @@ test("the params pack to the uniform's size with the flags, the tiles' index bit
         air: { texture: {} as GPUTexture, horizon: -0.5 },
         psfPixels: 0.8,
         knee: 1,
-        halo: 1,
+        spread: 1,
         seeing,
         scintillation: 0.5,
         time: 0,
@@ -105,7 +109,7 @@ test("the params pack to the uniform's size with the flags, the tiles' index bit
         constellationGap: 7,
         maxRadius: 256,
     } satisfies StarsParams;
-    const frame = { width: 640, height: 480, tileSize: 16, capacity: 64, stars: true, milkyWay: 1.7e-3, lines: true };
+    const frame = { width: 640, height: 480, tileSize: 16, capacity: 64, stars: true, milkyWay: 1.7e-3, faintDrawn: 7 };
     const data = paramsData(params, { ...frame, indexBits: 14 });
     expect(data.byteLength).toBe(PARAMS_SIZE);
     const u = new Uint32Array(data);
@@ -115,27 +119,29 @@ test("the params pack to the uniform's size with the flags, the tiles' index bit
     expect(u[32]).toBe(14);
     expect(u[42]).toBe(40);
     expect(f[52]).toBeCloseTo(f[28] ?? 0, 6);
-    // 640 by 480 and a margin of 64 either side at half size: 384 by 304, room for eight levels, of which a halo 0.1
+    // 640 by 480 and a margin of 64 either side at half size: 384 by 304, room for eight levels, of which spread light 0.1
     // arcminutes of a 30° field wide, a thirty-eighth of a pixel, needs two.
     expect(u[55]).toBe(2);
     // The artistic offsets in stops on the multipliers: twice the stars, half of half the Milky Way.
     expect([f[36], f[37]]).toEqual([2, 0.25]);
-    // The halo's shares, finest level first, all of its light.
-    const shares = Array.from(f.subarray(92, 100));
+    // The spread's shares, finest level first, all of its light.
+    const shares = Array.from(f.subarray(80, 88));
     expect(shares.reduce((sum, w) => sum + w, 0)).toBeCloseTo(1, 5);
-    expect(f[97]).toBe(0);
+    expect(f[85]).toBe(0);
+    expect(u[47]).toBe(7);
     expect(u[48]).toBe(640);
     expect(f[28]).toBeCloseTo(1 / (1.2 * 2 ** -6), 4);
-    // Orion and the Great Bear, the 60th and the 83rd of the 88: a bit each.
-    expect(f[59]).toBeCloseTo(0.3, 6);
-    expect(u[65]).toBe(1 << (59 - 32));
-    expect(u[66]).toBe(1 << (82 - 64));
     // The seeing as given, its variance by the square of the strength, the speed in orbit.
-    expect(f[72]).toBeCloseTo(seeing[0] ?? 0, 9);
-    expect(f[73]).toBeCloseTo((seeing[1] ?? 0) * 0.25, 9);
-    expect(f[77]).toBe(7700);
+    expect(f[60]).toBeCloseTo(seeing[0] ?? 0, 9);
+    expect(f[61]).toBeCloseTo((seeing[1] ?? 0) * 0.25, 9);
+    expect(f[65]).toBe(7700);
     // The white balance in three padded columns.
-    expect([f[80], f[84], f[88], f[90], f[83]]).toEqual([Math.fround(1.1), 0, Math.fround(0.2), Math.fround(0.9), 0]);
+    expect([f[68], f[72], f[76], f[78], f[71]]).toEqual([Math.fround(1.1), 0, Math.fround(0.2), Math.fround(0.9), 0]);
+    // The lines in a uniform of their own: Orion and the Great Bear, the 60th and the 83rd of the 88, a bit each.
+    const lines = lineParamsData(params);
+    expect(lines.byteLength).toBe(LINE_PARAMS_SIZE);
+    expect(Array.from(new Float32Array(lines, 0, 6))).toEqual([0.45, 0.6, 0.85, 0.3, 1.25, 7].map(Math.fround));
+    expect(Array.from(new Uint32Array(lines, 32, 4))).toEqual([0, 1 << (59 - 32), 1 << (82 - 64), 0]);
     // No twinkling without the air, nor without a seeing.
     expect(new Uint32Array(paramsData({ ...params, air: null }, frame))[40]).toBe(2 + 4);
     expect(new Uint32Array(paramsData({ ...params, seeing: null }, frame))[40]).toBe(1 + 2 + 4);
@@ -158,8 +164,8 @@ async function drawStars(
         background: false,
         ...options,
     });
-    // Written in cd/m², an exposure of 1, no halos.
-    pass.update({ ev100: -Math.log2(1.2), halo: 0, ...params });
+    // Written in cd/m², an exposure of 1, no spread light.
+    pass.update({ ev100: -Math.log2(1.2), spread: 0, ...params });
     const target = device.createTexture({
         size: [size, size],
         format: "rgba32float",
@@ -212,7 +218,7 @@ test("a star low over the horizon lands where dunstkreis' table lifts it, dimmed
         {
             inverseViewProjection: camera(shown, fov),
             air: { texture, horizon: table.horizon },
-            // Every core whole, none of its light given to a halo.
+            // Every core whole, none of its light given to spread light.
             knee: 1e30,
             threshold: 1e-9,
             maxRadius: 16,

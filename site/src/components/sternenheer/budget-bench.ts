@@ -123,7 +123,7 @@ function timing(encoder: GPUCommandEncoder, querySet: GPUQuerySet, frame: number
  * Measures `rows` on `device`: each row's pass made as a renderer would for it, drawn into an offscreen target of the
  * row's size over a black background, the rows in turn round after round, so what else loads the GPU meanwhile falls
  * on all of them alike. A frame's time is from its first pass' start to its last one's end, the clearing of the tile
- * lists and the halos' grid between them included. Per round the median over the frames, or their mean where the
+ * lists and the spread grid between them included. Per round the median over the frames, or their mean where the
  * browser rounds the timestamps, which the mean evens out; then the median over the rounds. Without the GPU's clock,
  * from submitting to done, a frame as a whole. Null when stopped by `signal`.
  */
@@ -246,7 +246,7 @@ export async function measureBudget(
                 ev100: BENCH_SKY.ev100,
                 horizonZ: 0,
                 air: row.air ? air : null,
-                halo: row.halo ? 1 : 0,
+                spread: row.spread ? 1 : 0,
                 seeing: row.twinkle ? seeing : null,
                 constellations: row.constellations ? null : [],
             });

@@ -38,7 +38,7 @@ interface Choice {
 type Vec3 = [number, number, number];
 const DEG = 180 / Math.PI;
 const Y: Rgb = [0.2126, 0.7152, 0.0722];
-// The patch: 31 pixels of 2 arcminutes, on a target eight times as wide, so the halo spreads as over a whole view, and
+// The patch: 31 pixels of 2 arcminutes, on a target eight times as wide, so the spread light widens as over a whole view, and
 // its width in the viewer's field as on a view 1,080 pixels high.
 const SIZE = 31;
 const VIEW_HEIGHT = 1080;
@@ -130,7 +130,7 @@ export function oneStarFigure(root: HTMLElement) {
     const header = root.dataset.header ?? "";
     const picker = starPicker(find("[data-star-picker]", root));
     const slider = field<HTMLInputElement>("exposure");
-    const haloButton = field("halo");
+    const spreadButton = field("spread");
     const canvas = field<HTMLCanvasElement>("patch");
     const pixelsVisual = field("pixelsVisual");
     Object.assign(canvas, { width: SIZE, height: SIZE });
@@ -309,7 +309,7 @@ export function oneStarFigure(root: HTMLElement) {
             return;
         }
         const { bv, miss } = colorIndexOf(atEye.color);
-        const halo = haloButton.getAttribute("aria-pressed") === "true" ? 1 : 0;
+        const spread = spreadButton.getAttribute("aria-pressed") === "true" ? 1 : 0;
         const ticket = ++drawing;
         const device = gpu.device;
         const eye = atEye;
@@ -320,7 +320,7 @@ export function oneStarFigure(root: HTMLElement) {
                 size: SIZE,
                 fovDegrees: SIZE * PIXEL_DEGREES,
                 ev100,
-                halo,
+                spread,
                 knee: KNEE,
                 psfPixels: PSF_PIXELS,
                 target: TARGET,
@@ -331,8 +331,8 @@ export function oneStarFigure(root: HTMLElement) {
             const sigma = Math.max(PSF_PIXELS, 0.6);
             const peak = 1 / (2 * Math.PI * sigma * sigma * patch.pixelSolidAngle);
             const centerLuminance = eye.lux * peak;
-            // What the pass says the core and the halo show of the star's light.
-            const { core, halo: spread } = patch.split;
+            // What the pass says the core and the spread light show of the star's light.
+            const { core, spread: shown } = patch.split;
             canvas.hidden = false;
             profile.style.display = "";
             noPixels.hidden = true;
@@ -344,7 +344,7 @@ export function oneStarFigure(root: HTMLElement) {
                     ["center", `${sci(centerLuminance)} cd/m²`],
                     ["exposed", `${sci(centerLuminance * patch.exposure, 1)} × white`],
                     ["core keeps", `${sci(core * 100, 1)}%`],
-                    ["halo", halo ? `${sci(spread * 100, 1)}%` : "off"],
+                    ["spread", spread ? `${sci(shown * 100, 1)}%` : "off"],
                     ["pixel", `${fixed(pixelRadians * DEG * 60, 0)}′, ${sci(patch.pixelSolidAngle, 1)} sr`],
                 ]),
             );
@@ -395,8 +395,8 @@ export function oneStarFigure(root: HTMLElement) {
         requestRender();
     });
     paintRange(slider);
-    haloButton.addEventListener("click", () => {
-        haloButton.setAttribute("aria-pressed", String(haloButton.getAttribute("aria-pressed") !== "true"));
+    spreadButton.addEventListener("click", () => {
+        spreadButton.setAttribute("aria-pressed", String(spreadButton.getAttribute("aria-pressed") !== "true"));
         requestRender();
     });
     onChange(requestRender);

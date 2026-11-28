@@ -1,17 +1,17 @@
 import { expect, test } from "@playwright/test";
 import {
     createStarsPass,
-    haloLevelWidth,
-    haloWeights,
     illuminanceFromMagnitude,
     type StarsParams,
+    spreadLevelWidth,
+    spreadWeights,
 } from "../dist/index.js";
 import { gpuDevice } from "./gpu.js";
 
 const DEG = Math.PI / 180;
 const Y = [0.2126, 0.7152, 0.0722] as const;
-// The halo's logarithmic curve, SH_HALO_KNEE in params.wgsl.
-const HALO_KNEE = 0.25;
+// The spread's logarithmic curve, SH_SPREAD_KNEE in params.wgsl.
+const SPREAD_KNEE = 0.25;
 // An exposure of 1: the pass writes cd/m².
 const UNIT_EV100 = -Math.log2(1.2);
 
@@ -62,9 +62,9 @@ async function drawOne(device: GPUDevice, size: number, fov: number, magnitude: 
     return { pixels, star, inspection, solidAngle, exposure: 1 / (1.2 * 2 ** displayEV100), pixelSolidAngle: w * w };
 }
 
-/** The halo's light per pixel as it was spread, its logarithmic curve undone, in cd/m²: a pixel's light less the core's
+/** The spread's light per pixel as it was spread, its logarithmic curve undone, in cd/m²: a pixel's light less the core's
  *  Gaussian, which the star's own numbers give. */
-function haloLight(drawn: Awaited<ReturnType<typeof drawOne>>, size: number, x: number, y: number): number {
+function spreadLight(drawn: Awaited<ReturnType<typeof drawOne>>, size: number, x: number, y: number): number {
     const at = (y * size + x) * 4;
     const shown = Math.max(drawn.pixels[at] ?? 0, drawn.pixels[at + 1] ?? 0, drawn.pixels[at + 2] ?? 0);
     const luminance = Y.reduce((sum, c, i) => sum + c * (drawn.pixels[at + i] ?? 0), 0);
@@ -76,74 +76,74 @@ function haloLight(drawn: Awaited<ReturnType<typeof drawOne>>, size: number, x: 
             Math.exp(-((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2) / (2 * sigma * sigma))) /
         (2 * Math.PI * sigma * sigma * drawn.pixelSolidAngle);
     const m = Math.max(shown - core, 0) * drawn.exposure;
-    const undo = m > 1e-12 ? (HALO_KNEE * Math.expm1(Math.min(m / HALO_KNEE, 80))) / m : 1;
+    const undo = m > 1e-12 ? (SPREAD_KNEE * Math.expm1(Math.min(m / SPREAD_KNEE, 80))) / m : 1;
     return Math.max(luminance - core, 0) * undo;
 }
 
-test("the halo's shares add up to all of its light, and its width moves it to coarser levels", () => {
+test("the spread's shares add up to all of its light, and its width moves it to coarser levels", () => {
     for (const width of [0, 0.3, 1, 4, 30, 300]) {
-        const weights = haloWeights(width, 10);
+        const weights = spreadWeights(width, 10);
         expect(weights.reduce((sum, w) => sum + w, 0)).toBeCloseTo(1, 12);
         expect(Math.min(...weights)).toBeGreaterThanOrEqual(0);
     }
-    expect(haloWeights(0, 8)[0]).toBe(1);
+    expect(spreadWeights(0, 8)[0]).toBe(1);
     // A level's width nearly doubles from one to the next.
-    expect(haloLevelWidth(5) / haloLevelWidth(4)).toBeCloseTo(2, 2);
+    expect(spreadLevelWidth(5) / spreadLevelWidth(4)).toBeCloseTo(2, 2);
     const mean = (w: Float64Array) => w.reduce((sum, v, k) => sum + v * k, 0);
-    expect(mean(haloWeights(8, 10))).toBeGreaterThan(mean(haloWeights(2, 10)) + 1.5);
+    expect(mean(spreadWeights(8, 10))).toBeGreaterThan(mean(spreadWeights(2, 10)) + 1.5);
 });
 
-test("the halo shows the light the knee sends it, and its share", async () => {
+test("the spread light shows the light the knee sends it, and its share", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
     // Sirius-bright in a view a pixel of 5 arcminutes: its peak far past the knee.
     const [size, fov] = [512, 40 * DEG];
-    for (const halo of [1, 0.3]) {
-        const drawn = await drawOne(device, size, fov, -1.5, { halo });
+    for (const spread of [1, 0.3]) {
+        const drawn = await drawOne(device, size, fov, -1.5, { spread });
         const { star, inspection } = drawn;
         expect(star.drawn).toBe(true);
         expect(star.light).toBeCloseTo(illuminanceFromMagnitude(-1.5), 9);
-        // The core keeps little, the halo its share of the rest.
+        // The core keeps little, the spread light its share of the rest.
         expect(star.core).toBeLessThan(0.05);
-        expect(star.halo).toBeCloseTo(halo * (1 - star.core), 2);
+        expect(star.spread).toBeCloseTo(spread * (1 - star.core), 2);
         // The grid as spread, before the curve: its finest level summed over its texels, two by two pixels each.
-        const levels = inspection.halo?.levels ?? [];
+        const levels = inspection.spread?.levels ?? [];
         const finest = levels[0];
-        if (!finest) throw new Error("no halos");
-        let spread = 0;
+        if (!finest) throw new Error("no spread light");
+        let held = 0;
         for (let i = 0; i < finest.width * finest.height; i++)
-            spread += Y.reduce((sum, c, k) => sum + c * (finest.sum[i * 4 + k] ?? 0), 0) * 4;
-        const sent = (star.light * star.halo * drawn.exposure) / drawn.pixelSolidAngle;
-        expect(Math.abs(spread / sent - 1)).toBeLessThan(0.01);
+            held += Y.reduce((sum, c, k) => sum + c * (finest.sum[i * 4 + k] ?? 0), 0) * 4;
+        const sent = (star.light * star.spread * drawn.exposure) / drawn.pixelSolidAngle;
+        expect(Math.abs(held / sent - 1)).toBeLessThan(0.01);
         // And on the target, the curve undone per pixel: all of it but what falls past the target's edges.
         let shown = 0;
         for (let y = 0; y < size; y++)
-            for (let x = 0; x < size; x++) shown += haloLight(drawn, size, x, y) * drawn.solidAngle(x, y);
-        expect(Math.abs(shown / (star.light * star.halo) - 1)).toBeLessThan(0.02);
+            for (let x = 0; x < size; x++) shown += spreadLight(drawn, size, x, y) * drawn.solidAngle(x, y);
+        expect(Math.abs(shown / (star.light * star.spread) - 1)).toBeLessThan(0.02);
     }
 });
 
-test("a halo holds the same light whatever the target's resolution", async () => {
+test("spread light holds the same light whatever the target's resolution", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
     const fov = 40 * DEG;
-    // The light the halo shows, its curve undone, summed over the target, of the light the knee sent it: the knee
+    // The light the spread light shows, its curve undone, summed over the target, of the light the knee sent it: the knee
     // itself takes more where a pixel spans more sky.
     const shown = async (size: number) => {
         const drawn = await drawOne(device, size, fov, -1.5, {});
         let sum = 0;
         for (let y = 0; y < size; y++)
-            for (let x = 0; x < size; x++) sum += haloLight(drawn, size, x, y) * drawn.solidAngle(x, y);
-        return sum / (drawn.star.light * drawn.star.halo);
+            for (let x = 0; x < size; x++) sum += spreadLight(drawn, size, x, y) * drawn.solidAngle(x, y);
+        return sum / (drawn.star.light * drawn.star.spread);
     };
     const [small, large] = [await shown(128), await shown(512)];
     expect(Math.abs(small - 1)).toBeLessThan(0.02);
     expect(Math.abs(large - 1)).toBeLessThan(0.02);
 });
 
-test("without a halo nothing of it is made or run", async () => {
+test("without spread light nothing of it is made or run", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
@@ -170,8 +170,8 @@ test("without a halo nothing of it is made or run", async () => {
         format: "rgba32float",
         usage: GPUTextureUsage.STORAGE_BINDING,
     });
-    const frame = (halo: number) => {
-        pass.update({ halo, displayEV100: -9, inverseViewProjection: eastward(40 * DEG) });
+    const frame = (spread: number) => {
+        pass.update({ spread, displayEV100: -9, inverseViewProjection: eastward(40 * DEG) });
         const passes: string[] = [];
         const encoder = device.createCommandEncoder();
         const watched = new Proxy(encoder, {
@@ -189,10 +189,10 @@ test("without a halo nothing of it is made or run", async () => {
         device.queue.submit([encoder.finish()]);
         return passes;
     };
-    expect(frame(0)).not.toContain("sternenheer:halo");
-    expect(made.filter((label) => /halo/i.test(label))).toEqual([]);
-    expect(frame(1)).toContain("sternenheer:halo");
-    expect(made.filter((label) => /halo/i.test(label)).length).toBeGreaterThan(0);
+    expect(frame(0)).not.toContain("sternenheer:spread");
+    expect(made.filter((label) => /spread/i.test(label))).toEqual([]);
+    expect(frame(1)).toContain("sternenheer:spread");
+    expect(made.filter((label) => /spread/i.test(label)).length).toBeGreaterThan(0);
     await device.queue.onSubmittedWorkDone();
     target.destroy();
     pass.destroy();

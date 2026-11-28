@@ -48,7 +48,7 @@
 .loupe-dot {
     fill: var(--accent);
 }
-.loupe-dot-halo {
+.loupe-dot-spread {
     fill: var(--golden-hour);
 }
 .loupe-knee {
@@ -68,7 +68,7 @@
 .loupe-core {
     fill: var(--accent);
 }
-.loupe-halo {
+.loupe-spread {
     fill: var(--golden-hour);
 }
 .loupe-flat {
