@@ -94,6 +94,10 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 
 ## Decisions for Daniel
 
+**Settled by earlier decisions:** 2 was done with fam-001. 6: BC6H moves to its own subpath (rb-036). 8: a snippet is
+exported only by its owner (helldunkel's decision 7), so dunstkreis stops re-exporting `cube` (rb-021). Open with
+Daniel since 2026-11-29: 1, 3, 4, 5 and 7.
+
 1. Specular IBL (prefiltered GGX and split-sum LUT) in 1.0, or 1.x? No recommendation; the report only notes that a
    rasterizer gets diffuse light alone without it.
 2. Take the pass WGSL out of `./wgsl` for 1.0, as for helldunkel? Recommended: yes, since nobody outside uses it and

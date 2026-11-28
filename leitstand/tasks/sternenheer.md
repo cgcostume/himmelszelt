@@ -74,6 +74,7 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       where the Milky Way practically does not show. His eye: +1 to +2 stops over that "looks always more
       fitting", and the figure by hand at -9 is "a tint too bright". Analytic, no readback; the level of the
       night as one named value, chosen from pictures.
+      Decided 2026-11-29: Daniel chose EV100 -6.5 for a moonless night from the sheet `night-levels.png`.
 - [ ] **sh-065** [P1] Fact check the dark-adapted eye's blue tint: its strength, and whether bright stars keep their color
       Asked for by Daniel on 2026-11-28: the blue may be too strong, and stars at the horizon should turn
       more orange through the air. Check the extinction's reddening and what the eye's shift leaves of it.
