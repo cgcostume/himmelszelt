@@ -173,7 +173,7 @@ test("the reading on the GPU matches the CPU's, follows a mask and adapts withou
         await staging.mapAsync(GPUMapMode.READ);
         const [luminance = 0, ev100 = 0, adapted = 0] = new Float32Array(staging.getMappedRange().slice(0));
         staging.unmap();
-        return { luminance, ev100, adapted, cpu: await meter.readLuminance() };
+        return { luminance, ev100, adapted, cpu: await meter.readLuminance(reading) };
     };
     const whole = await read({});
     expect(whole.luminance).toBeCloseTo(whole.cpu, 3);
@@ -259,9 +259,100 @@ test("at low light the meter's EV100 on the GPU and the CPU is lowered alike", a
     const expected = Math.log2((0.01 * 100) / 12.5) - lowLightCompensation(0.01);
     // Within the histogram's bins, a 32nd of a stop.
     expect(ev100).toBeCloseTo(expected, 1);
-    expect(await meter.readEV100()).toBeCloseTo(ev100, 3);
+    expect(await meter.readEV100({ lowLight: true })).toBeCloseTo(ev100, 3);
+    // How a read averages is its own: the reading's `lowLight` does not carry over.
+    expect(await meter.readEV100()).toBeCloseTo(Math.log2((0.01 * 100) / 12.5), 1);
     expect(expected).toBeGreaterThan(Math.log2((0.01 * 100) / 12.5) + 2);
     night.destroy();
     meter.destroy();
     staging.destroy();
+});
+
+test("two readings before one submit each keep their options, in one encoder or in two", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    // The upper half 8, the lower 2: a spot on the zenith reads 8, one on the nadir 2.
+    const sky = image(device, (_, y) => (y < SIZE / 2 ? 8 : 2));
+    const meter = await createMeterPass(device, { source: "equirectangular" });
+    const spot = (z: number) => ({ focus: { direction: [0, 0, z], innerAngle: 0.5, outerAngle: 0.6 } }) as const;
+    const usage = GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST;
+    const kept = [0, 1, 2, 3].map(() => device.createBuffer({ size: 12, usage }));
+    const [first, second, third, fourth] = kept as [GPUBuffer, GPUBuffer, GPUBuffer, GPUBuffer];
+    const encoder = device.createCommandEncoder();
+    meter.encode(encoder, sky, spot(1));
+    encoder.copyBufferToBuffer(meter.result, 0, first, 0, 12);
+    meter.encode(encoder, sky, { ...spot(-1), lowLight: true });
+    encoder.copyBufferToBuffer(meter.result, 0, second, 0, 12);
+    const other = device.createCommandEncoder();
+    meter.encode(other, sky, { percentiles: [0.6, 0.9] });
+    other.copyBufferToBuffer(meter.result, 0, third, 0, 12);
+    meter.encode(other, sky);
+    other.copyBufferToBuffer(meter.result, 0, fourth, 0, 12);
+    device.queue.submit([encoder.finish(), other.finish()]);
+    const read = async (buffer: GPUBuffer) => {
+        await buffer.mapAsync(GPUMapMode.READ);
+        const [luminance = 0, ev100 = 0] = new Float32Array(buffer.getMappedRange().slice(0));
+        buffer.unmap();
+        return { luminance, ev100 };
+    };
+    const results = await Promise.all(kept.map(read));
+    expect(results[0]?.luminance).toBeCloseTo(8, 3);
+    expect(results[0]?.ev100).toBeCloseTo(Math.log2(8 * 8), 3);
+    expect(results[1]?.luminance).toBeCloseTo(2, 3);
+    // At 2 cd/m² nothing is lowered: the flag reached the second reading and changed nothing there.
+    expect(results[1]?.ev100).toBeCloseTo(Math.log2(2 * 8) - lowLightCompensation(2), 3);
+    expect(results[2]?.luminance).toBeCloseTo(8, 3);
+    expect(results[3]?.luminance).toBeCloseTo(4, 3);
+    for (const made of [sky, ...kept]) made.destroy();
+    meter.destroy();
+});
+
+test("overlapping histogram reads each read the counts submitted before them", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const [dim, bright] = [image(device, () => 2), image(device, () => 32)];
+    const meter = await createMeterPass(device, { source: "2d" });
+    const count = (source: GPUTexture) => {
+        const encoder = device.createCommandEncoder();
+        meter.encode(encoder, source);
+        device.queue.submit([encoder.finish()]);
+    };
+    count(dim);
+    const first = meter.readHistogram();
+    const again = meter.readLuminance();
+    count(bright);
+    const second = meter.readLuminance({ percentiles: [0.1, 0.9] });
+    const [histogram, luminance, later] = await Promise.all([first, again, second]);
+    expect(meteredLuminance(histogram)).toBeCloseTo(2, 3);
+    expect(luminance).toBeCloseTo(2, 3);
+    expect(later).toBeCloseTo(32, 3);
+    // And one after the other still, each on a buffer handed back.
+    expect(await meter.readLuminance()).toBeCloseTo(32, 3);
+    for (const made of [dim, bright]) made.destroy();
+    meter.destroy();
+});
+
+test("the parameters' slots wrap across submits, each reading still its own", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const sky = image(device, (_, y) => (y < SIZE / 2 ? 8 : 2));
+    const meter = await createMeterPass(device, { source: "equirectangular" });
+    const staging = device.createBuffer({ size: 12, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    // Seventy readings, past the 64 slots, alternating a spot on the zenith and one on the nadir.
+    for (let i = 0; i < 70; ++i) {
+        const encoder = device.createCommandEncoder();
+        const z = i % 2 === 0 ? 1 : -1;
+        meter.encode(encoder, sky, { focus: { direction: [0, 0, z], innerAngle: 0.5, outerAngle: 0.6 } });
+        encoder.copyBufferToBuffer(meter.result, 0, staging, 0, 12);
+        device.queue.submit([encoder.finish()]);
+        await staging.mapAsync(GPUMapMode.READ);
+        const [luminance = 0] = new Float32Array(staging.getMappedRange().slice(0));
+        staging.unmap();
+        expect(luminance).toBeCloseTo(z > 0 ? 8 : 2, 3);
+    }
+    for (const made of [sky, staging]) made.destroy();
+    meter.destroy();
 });

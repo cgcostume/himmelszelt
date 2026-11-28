@@ -3,7 +3,9 @@
 //
 // On an HDR display, a float canvas with extended tone mapping shows values above 1 brighter than SDR white, up to the
 // display's headroom. The curves taking a headroom compress into [0, headroom] instead, encoded by the sRGB curve
-// continued beyond 1, which is how the canvas reads them.
+// continued beyond 1, which is how the canvas reads them. AgX and ACES are SDR only.
+//
+// Every curve returns encoded values, so write them to a plain `*unorm` or float target: a `*-srgb` one encodes again.
 
 // Exposed by EV100, a light meter's reading lands at 1/9.6 of saturation, its calibration K = 12.5 over ISO 100 times
 // 1.2: a camera's convention, which the ACES fit was built for. Neutral and AgX expect scene middle gray at 0.18 instead:
@@ -64,7 +66,7 @@ fn hdToneMapNeutralHdr(exposed: vec3f, headroom: f32) -> vec3f {
 }
 
 // Narkowicz's fit of the ACES filmic curve (2016), what dunstkreis used before: a toe, a straight middle and a
-// shoulder rolling off towards white. Saturated, and it shifts bright hues towards yellow and white.
+// shoulder rolling off towards white. Saturated, and it shifts bright hues towards yellow and white. SDR only.
 fn hdToneMapAces(exposed: vec3f) -> vec3f {
     let x = max(exposed, vec3f(0.0));
     return hdEncodeSrgb(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14));
@@ -72,7 +74,7 @@ fn hdToneMapAces(exposed: vec3f) -> vec3f {
 
 // Sobotka's AgX, in Wrensch's minimal fit: into a slightly desaturated working space, a sigmoid over 16.5 stops in
 // log2, and back. Bright colors fade towards white as film does, so the sun's glow and a sunset's brightest band turn
-// white rather than clipping to a flat hue. Its output is display-encoded already.
+// white rather than clipping to a flat hue. Its output is display-encoded already, by the fit. SDR only.
 fn hdToneMapAgx(exposed: vec3f) -> vec3f {
     let inset = mat3x3f(
         0.842479062253094, 0.0423282422610123, 0.0423756549057051,
@@ -92,6 +94,23 @@ fn hdToneMapAgx(exposed: vec3f) -> vec3f {
     let x4 = x2 * x2;
     let curve = 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232;
     return clamp(outset * curve, vec3f(0.0), vec3f(1.0));
+}
+
+// The tone curves by id, for `hdToneMap`, as `TONE_CURVE_IDS` numbers them in TypeScript.
+const HD_TONE_NEUTRAL: u32 = 1u;
+const HD_TONE_AGX: u32 = 2u;
+const HD_TONE_ACES: u32 = 3u;
+const HD_TONE_CLIP: u32 = 4u;
+
+// A tone curve by its id, into `headroom` times SDR white, 1 for SDR; any other id takes neutral. AgX and ACES have no
+// HDR variant: they ignore the headroom and stay within 1.
+fn hdToneMap(exposed: vec3f, curve: u32, headroom: f32) -> vec3f {
+    switch curve {
+        case HD_TONE_AGX: { return hdToneMapAgx(exposed); }
+        case HD_TONE_ACES: { return hdToneMapAces(exposed); }
+        case HD_TONE_CLIP: { return hdToneMapClipHdr(exposed, headroom); }
+        default: { return hdToneMapNeutralHdr(exposed, headroom); }
+    }
 }
 
 // A step of noise, added before a color is quantized to `levels` steps per channel, 255 for 8 bits: it trades a smooth

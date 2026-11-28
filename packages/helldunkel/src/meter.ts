@@ -8,6 +8,8 @@ export const METER_BINS_PER_STOP = 32;
 /** The stop bin 0 is centered on: log2 of the value. It also holds all that is darker, and zero. */
 export const METER_LOWEST_STOP = -32;
 const CHANNELS = 5;
+/** Readings that may be pending before a submit, each with its own slot of the parameters. */
+const SLOTS = 64;
 const BYTES = METER_BINS * CHANNELS * 4;
 
 /** What share of the source lies in each bin, each histogram summing to 1. Bin i is centered on stop `lowest + i / perStop`. */
@@ -121,7 +123,11 @@ export interface MeterReading extends MeterAverage {
  * trip; the histograms take one to the CPU.
  */
 export interface MeterPass {
-    /** Records a reading of `source`, of the pass' kind with `TEXTURE_BINDING` usage, in cd/m² or any scale of it. */
+    /**
+     * Records a reading of `source`, of the pass' kind with `TEXTURE_BINDING` usage, in cd/m² or any scale of it. Several
+     * readings in one encoder or before one submit each keep their own options, up to 64: the sixty-fifth overwrites the
+     * first one's. Each writes `result` and `counts` in turn: copy them in the encoder between two readings to keep the first.
+     */
     encode(encoder: GPUCommandEncoder, source: GPUTexture, reading?: MeterReading): void;
     /** The reading on the GPU, for a storage binding: three f32, its luminance, its EV100 and the EV100 adapted towards it. */
     readonly result: GPUBuffer;
@@ -130,21 +136,51 @@ export interface MeterPass {
      * red, green, blue, luminance and the brightest channel, in that order, in a fixed-point weight.
      */
     readonly counts: GPUBuffer;
-    /** The histograms of the reading recorded last, once its commands are submitted. One read at a time. */
+    /**
+     * The histograms of the reading submitted last before the call: its counts are copied then, so later readings leave
+     * them alone. Calls may overlap, each reads its own copy.
+     */
     readHistogram(): Promise<MeterHistogram>;
-    /** Their average luminance, by `meteredLuminance`, as the reading asked. */
-    readLuminance(): Promise<number>;
-    /** The same as an EV100, lowered at low light if the reading asked. Only for light in cd/m²: an image of relative values reads an EV100 as relative as they are. */
-    readEV100(): Promise<number>;
+    /** Their average luminance, by `meteredLuminance` with `average`, a floor of 10 stops by default, whatever the reading asked. */
+    readLuminance(average?: MeterAverage): Promise<number>;
+    /**
+     * The same as an EV100, lowered at low light if `lowLight` asks, off by default, whatever the reading asked. Only for
+     * light in cd/m²: an image of relative values reads an EV100 as relative as they are.
+     */
+    readEV100(average?: MeterAverage & Pick<MeterReading, "lowLight">): Promise<number>;
     destroy(): void;
 }
 
 /** Creates the meter, its pipeline compiled without blocking. Reads any float format through `textureLoad`. */
 export async function createMeterPass(device: GPUDevice, options: MeterPassOptions): Promise<MeterPass> {
     const { source: kind } = options;
+    // Laid out by hand, so the parameters bind by a dynamic offset: one bind group serves every slot of the ring.
+    const COMPUTE = GPUShaderStage.COMPUTE;
+    const slotEntry: GPUBindGroupLayoutEntry = {
+        binding: 1,
+        visibility: COMPUTE,
+        buffer: { type: "uniform", hasDynamicOffset: true, minBindingSize: 64 },
+    };
+    const countsEntry: GPUBindGroupLayoutEntry = { binding: 2, visibility: COMPUTE, buffer: { type: "storage" } };
+    const texture = (binding: number, viewDimension: GPUTextureViewDimension): GPUBindGroupLayoutEntry => ({
+        binding,
+        visibility: COMPUTE,
+        texture: { sampleType: "unfilterable-float", viewDimension },
+    });
+    const countingLayout = device.createBindGroupLayout({
+        label: "helldunkel:meter",
+        entries:
+            kind === "cube"
+                ? [texture(0, "2d-array"), slotEntry, countsEntry]
+                : [texture(0, "2d"), slotEntry, countsEntry, texture(3, "2d")],
+    });
+    const resolveLayout = device.createBindGroupLayout({
+        label: "helldunkel:meterResolve",
+        entries: [slotEntry, countsEntry, { binding: 4, visibility: COMPUTE, buffer: { type: "storage" } }],
+    });
     const pipeline = await device.createComputePipelineAsync({
         label: "helldunkel:meter",
-        layout: "auto",
+        layout: device.createPipelineLayout({ bindGroupLayouts: [countingLayout] }),
         compute: {
             module: device.createShaderModule({ code: [wgsl.exposure, wgsl.meter, wgsl.meterSource(kind)].join("\n") }),
             entryPoint: "hdMeter",
@@ -152,7 +188,7 @@ export async function createMeterPass(device: GPUDevice, options: MeterPassOptio
     });
     const resolve = await device.createComputePipelineAsync({
         label: "helldunkel:meterResolve",
-        layout: "auto",
+        layout: device.createPipelineLayout({ bindGroupLayouts: [resolveLayout] }),
         compute: {
             module: device.createShaderModule({ code: [wgsl.exposure, wgsl.meter, wgsl.meterSource(kind)].join("\n") }),
             entryPoint: "hdMeterResolve",
@@ -169,21 +205,75 @@ export async function createMeterPass(device: GPUDevice, options: MeterPassOptio
         usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
     });
     device.queue.writeTexture({ texture: allCount }, new Uint8Array([255]), { bytesPerRow: 1 }, [1, 1]);
-    let average: MeterAverage = {};
-    let lowLight = false;
     const counts = device.createBuffer({
         label: "helldunkel:meter",
         size: BYTES,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
     });
-    const staging = device.createBuffer({ size: BYTES, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
-    const params = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    // A ring of slots, never restarted, so that a second reading before the submit does not overwrite the first one's.
+    const slotStride = Math.max(64, device.limits.minUniformBufferOffsetAlignment);
+    const params = device.createBuffer({
+        label: "helldunkel:meterParams",
+        size: SLOTS * slotStride,
+        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    });
+    const values = new Float32Array(16);
+    let slot = 0;
+    const slotted = { buffer: params, size: 64 };
+    const resolving = device.createBindGroup({
+        layout: resolveLayout,
+        entries: [
+            { binding: 1, resource: slotted },
+            { binding: 2, resource: { buffer: counts } },
+            { binding: 4, resource: { buffer: result } },
+        ],
+    });
+    // A source seen before, under the same mask, reuses its bind group: a reading each frame creates no objects.
+    const counting = new WeakMap<GPUTexture, WeakMap<GPUTexture, GPUBindGroup>>();
+    const countingFor = (source: GPUTexture, mask: GPUTexture) => {
+        let byMask = counting.get(source);
+        if (!byMask) {
+            byMask = new WeakMap();
+            counting.set(source, byMask);
+        }
+        let group = byMask.get(mask);
+        if (!group) {
+            group = device.createBindGroup({
+                layout: countingLayout,
+                entries: [
+                    { binding: 0, resource: source.createView({ dimension: kind === "cube" ? "2d-array" : "2d" }) },
+                    { binding: 1, resource: slotted },
+                    { binding: 2, resource: { buffer: counts } },
+                    ...(kind === "cube" ? [] : [{ binding: 3, resource: mask.createView() }]),
+                ],
+            });
+            byMask.set(mask, group);
+        }
+        return group;
+    };
+    // A buffer maps for one read at a time: an overlapping read takes another, and each goes back for the next.
+    const stagings: GPUBuffer[] = [];
+    const idle: GPUBuffer[] = [];
 
     const readHistogram = async (): Promise<MeterHistogram> => {
+        let staging = idle.pop();
+        if (!staging) {
+            staging = device.createBuffer({
+                label: "helldunkel:meterReadback",
+                size: BYTES,
+                usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
+            });
+            stagings.push(staging);
+        }
         const encoder = device.createCommandEncoder({ label: "helldunkel:meterReadback" });
         encoder.copyBufferToBuffer(counts, 0, staging, 0, BYTES);
         device.queue.submit([encoder.finish()]);
-        await staging.mapAsync(GPUMapMode.READ);
+        try {
+            await staging.mapAsync(GPUMapMode.READ);
+        } catch (error) {
+            idle.push(staging);
+            throw error;
+        }
         const raw = new Uint32Array(staging.getMappedRange());
         const channel = (c: number) => {
             const bins = Float64Array.from(raw.subarray(c * METER_BINS, (c + 1) * METER_BINS));
@@ -198,91 +288,65 @@ export async function createMeterPass(device: GPUDevice, options: MeterPassOptio
             peak: channel(4),
         };
         staging.unmap();
+        idle.push(staging);
         return histogram;
     };
-    const readLuminance = async () => meteredLuminance(await readHistogram(), average);
+    const readLuminance = async (average: MeterAverage = {}) => meteredLuminance(await readHistogram(), average);
 
     return {
         counts,
         result,
         encode(encoder, source, reading = {}) {
             const { focus, mask, adapt, maxSize, rangeStops = 10, percentiles } = reading;
-            average = percentiles ? { percentiles } : { rangeStops };
-            lowLight = reading.lowLight ?? false;
             const stride = maxSize ? Math.max(Math.ceil(source.width / maxSize), 1) : 1;
             const texels = (source.width * source.height * (kind === "cube" ? 6 : 1)) / stride ** 2;
             const [x = 0, y = 0, z = 1] = focus?.direction ?? [];
             const length = Math.hypot(x, y, z) || 1;
-            device.queue.writeBuffer(
-                params,
-                0,
-                new Float32Array([
-                    x / length,
-                    y / length,
-                    z / length,
-                    focus ? Math.cos(focus.innerAngle) : 2,
-                    focus ? Math.cos(focus.outerAngle) : 2,
-                    Math.floor(2 ** 31 / texels),
-                    percentiles ? percentiles[0] : -1,
-                    percentiles ? percentiles[1] : 1,
-                    rangeStops,
-                    adapt?.seconds ?? 0,
-                    adapt?.toBrighter ?? 0,
-                    adapt?.toDarker ?? 0,
-                    stride,
-                    lowLight ? 1 : 0,
-                ]),
-            );
+            values.set([
+                x / length,
+                y / length,
+                z / length,
+                focus ? Math.cos(focus.innerAngle) : 2,
+                focus ? Math.cos(focus.outerAngle) : 2,
+                Math.floor(2 ** 31 / texels),
+                percentiles ? percentiles[0] : -1,
+                percentiles ? percentiles[1] : 1,
+                rangeStops,
+                adapt?.seconds ?? 0,
+                adapt?.toBrighter ?? 0,
+                adapt?.toDarker ?? 0,
+                stride,
+                reading.lowLight ? 1 : 0,
+            ]);
+            const offset = slot * slotStride;
+            slot = (slot + 1) % SLOTS;
+            device.queue.writeBuffer(params, offset, values);
             encoder.clearBuffer(counts);
             const pass = encoder.beginComputePass({ label: "helldunkel:meter" });
             pass.setPipeline(pipeline);
-            pass.setBindGroup(
-                0,
-                device.createBindGroup({
-                    layout: pipeline.getBindGroupLayout(0),
-                    entries: [
-                        {
-                            binding: 0,
-                            resource: source.createView({ dimension: kind === "cube" ? "2d-array" : "2d" }),
-                        },
-                        { binding: 1, resource: { buffer: params } },
-                        { binding: 2, resource: { buffer: counts } },
-                        ...(kind === "cube" ? [] : [{ binding: 3, resource: (mask ?? allCount).createView() }]),
-                    ],
-                }),
-            );
+            pass.setBindGroup(0, countingFor(source, kind === "cube" ? allCount : (mask ?? allCount)), [offset]);
             pass.dispatchWorkgroups(
                 Math.ceil(source.width / stride / 16),
                 Math.ceil(source.height / stride / 16),
                 kind === "cube" ? 6 : 1,
             );
             pass.setPipeline(resolve);
-            pass.setBindGroup(
-                0,
-                device.createBindGroup({
-                    layout: resolve.getBindGroupLayout(0),
-                    entries: [
-                        { binding: 1, resource: { buffer: params } },
-                        { binding: 2, resource: { buffer: counts } },
-                        { binding: 4, resource: { buffer: result } },
-                    ],
-                }),
-            );
+            pass.setBindGroup(0, resolving, [offset]);
             pass.dispatchWorkgroups(1);
             pass.end();
         },
         readHistogram,
         readLuminance,
-        readEV100: async () => {
-            const luminance = await readLuminance();
+        readEV100: async ({ lowLight, ...average } = {}) => {
+            const luminance = await readLuminance(average);
             return ev100FromLuminance(luminance) - (lowLight ? lowLightCompensation(luminance) : 0);
         },
         destroy() {
             counts.destroy();
             result.destroy();
             allCount.destroy();
-            staging.destroy();
             params.destroy();
+            for (const staging of stagings) staging.destroy();
         },
     };
 }

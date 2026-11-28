@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { ev100FromLuminance, exposureFromEV100, localAdaptation, lowLightCompensation } from "../src/exposure.js";
+import { eachOnGpu, gpuDevice } from "./gpu.js";
 
 test("EV100 follows the photographic convention", () => {
     // At EV 0, 1.2 cd/m² just saturates; each EV halves the exposure.
@@ -25,4 +27,27 @@ test("local adaptation draws the Moon darker in a night sky, by the eye's share,
     expect(localAdaptation(-6, 13.6, 0.5)).toBeCloseTo(-9.8, 6);
     expect(localAdaptation(-6, 13.6, 0)).toBeCloseTo(0, 6);
     expect(localAdaptation(15, 13.6)).toBeCloseTo(0, 6);
+});
+
+test("hdExposureFromEV100 and hdEV100FromLuminance agree with their TypeScript", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const code = `${readFileSync(new URL("../src/wgsl/exposure.wgsl", import.meta.url), "utf8")}
+fn each(v: vec4f) -> vec4f {
+    return vec4f(hdExposureFromEV100(v.x), hdEV100FromLuminance(v.y), 0.0, 0.0);
+}`;
+    const pairs = [
+        [-6, 1e-4],
+        [0, 0.01],
+        [7.5, 1.25],
+        [15, 4096],
+        [20, 1.6e9],
+    ];
+    const out = await eachOnGpu(device, code, pairs);
+    pairs.forEach(([ev100 = 0, luminance = 0], i) => {
+        const [exposure = 0, metered = 0] = out[i] ?? [];
+        expect(exposure / exposureFromEV100(ev100)).toBeCloseTo(1, 5);
+        expect(metered).toBeCloseTo(ev100FromLuminance(luminance), 4);
+    });
 });

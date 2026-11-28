@@ -6,3 +6,13 @@ fn hdLowLightCompensation(averageLuminance: f32) -> f32 {
     let key = 1.03 - 2.0 / (2.0 + log2(max(averageLuminance, 0.0) + 1.0) * 0.30102999566398120);
     return min(log2(key / 0.18), 0.0);
 }
+
+// The multiplier an EV100 exposes luminance in cd/m² with, 1 / (1.2 · 2^EV100). As `exposureFromEV100`.
+fn hdExposureFromEV100(ev100: f32) -> f32 {
+    return 1.0 / (1.2 * exp2(ev100));
+}
+
+// The EV100 a light meter reads for an average luminance in cd/m², log2(L · 100 / 12.5). As `ev100FromLuminance`.
+fn hdEV100FromLuminance(averageLuminance: f32) -> f32 {
+    return log2(averageLuminance * 8.0);
+}

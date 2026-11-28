@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { gpuDevice } from "./gpu.js";
+import { TONE_CURVE_IDS } from "../src/tonemap.js";
+import { eachOnGpu, gpuDevice } from "./gpu.js";
 
 const wgsl = (name: string) => readFileSync(new URL(`../src/wgsl/${name}.wgsl`, import.meta.url), "utf8");
 
@@ -67,4 +68,43 @@ test("Neutral never darkens a channel where light is added, and keeps grays as K
     const [orange] = await neutral(device, [[0.03, 0.015, 0]]);
     const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
     expect(linear(orange?.[0] ?? 0) / linear(orange?.[1] ?? 1)).toBeCloseTo(2, 2);
+});
+
+test("hdToneMap takes each curve by its id in TONE_CURVE_IDS, the headroom only where a curve has an HDR variant", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const ids = Object.entries(TONE_CURVE_IDS);
+    const code = `${wgsl("tonemap")}
+fn each(v: vec4f) -> vec4f {
+    let constant = array<u32, 4>(HD_TONE_NEUTRAL, HD_TONE_AGX, HD_TONE_ACES, HD_TONE_CLIP)[u32(v.w) - 1u];
+    let headroom = 4.0;
+    let by = hdToneMap(v.rgb, u32(v.w), headroom);
+    var direct: vec3f;
+    switch u32(v.w) {
+        case 2u: { direct = hdToneMapAgx(v.rgb); }
+        case 3u: { direct = hdToneMapAces(v.rgb); }
+        case 4u: { direct = hdToneMapClipHdr(v.rgb, headroom); }
+        default: { direct = hdToneMapNeutralHdr(v.rgb, headroom); }
+    }
+    return vec4f(distance(by, direct), f32(constant), max(by.r, max(by.g, by.b)), 0.0);
+}`;
+    const colors = [
+        [0.02, 0.05, 0.1],
+        [0.3, 0.2, 0.1],
+        [3, 2.5, 2],
+        [40, 30, 20],
+    ];
+    const inputs = ids.flatMap(([, id]) => colors.map((c) => [...c, id]));
+    const out = await eachOnGpu(device, code, inputs);
+    out.forEach(([difference = 1, constant = 0], i) => {
+        expect(difference).toBeLessThan(1e-6);
+        expect(constant).toBe(inputs[i]?.[3]);
+    });
+    // Bright light: neutral and clip reach past SDR white towards the headroom, AgX and ACES stay within 1.
+    const peak = (name: string) => out[ids.findIndex(([n]) => n === name) * colors.length + 3]?.[2] ?? 0;
+    expect(peak("neutral")).toBeGreaterThan(1.5);
+    expect(peak("clip")).toBeGreaterThan(1.5);
+    expect(peak("agx")).toBeLessThanOrEqual(1);
+    expect(peak("aces")).toBeLessThanOrEqual(1);
 });

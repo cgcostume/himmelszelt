@@ -9,6 +9,7 @@ any other package.
 - `exposureFromEV100(ev100)`: what luminance in cd/m² is multiplied by, 1 / (1.2 · 2^EV100), the convention of cameras,
   Frostbite and Unreal (Lagarde & de Rousiers 2014). About 15 for a sunny day, 0 in twilight.
 - `ev100FromLuminance(luminance)`: what a light meter reads for an average luminance, log2(L · 100 / 12.5).
+  `hdExposureFromEV100` and `hdEV100FromLuminance` in `wgsl.exposure` are the same two on the GPU.
 - `localAdaptation(sceneEV100, objectEV100, strength)`: the stops an object far brighter than its scene is drawn darker,
   as the eye adapts to what it looks at: the Moon's disc in a night sky. 0 for a camera, the whole difference for the eye.
 - `lowLightCompensation(luminance)`: the stops a dim scene is exposed darker than metered, so night stays dark rather than
@@ -30,7 +31,10 @@ any other package.
 - `wgsl.tonemap`, from `@himmelszelt/helldunkel/wgsl`: exposed, scene-linear Rec. 709 to sRGB-encoded values, by
   `hdToneMapNeutral` (Khronos PBR Neutral), `hdToneMapAgx` (Sobotka's AgX in Wrensch's fit), `hdToneMapAces` (Narkowicz's
   ACES fit) or `hdToneMapClip`, none. `hdToneMapNeutralHdr` and `hdToneMapClipHdr` compress into a display's headroom,
-  for a float canvas with extended tone mapping. `hdDitherBlue(color, pixel, levels, noise)` adds a step of blue noise
+  for a float canvas with extended tone mapping; AgX and ACES are SDR only. `hdToneMap(exposed, curve, headroom)` takes
+  a curve by its id, `HD_TONE_NEUTRAL`, `HD_TONE_AGX`, `HD_TONE_ACES` or `HD_TONE_CLIP`, numbered as `TONE_CURVE_IDS`
+  numbers the `ToneCurve` names in TypeScript, for a uniform. Every curve returns sRGB-encoded values, AgX by the
+  construction of its fit: write them to a plain `*unorm` or float target, since a `*-srgb` one encodes them again. `hdDitherBlue(color, pixel, levels, noise)` adds a step of blue noise
   (Ulichney's void and cluster, 1993) before an 8-bit target rounds, tiled from the texture `blueNoiseTexture(device)`
   makes; dunstkreis' sky pass and gewoelk's and sternenheer's compose dither by it. `hdBlueNoise(noise, pixel, frame)`
   reads it, moved along by the golden ratio each frame for a pass whose grain may change. `hdDither(color, pixel,
@@ -55,7 +59,10 @@ fn show(luminance: vec3f, exposure: f32) -> vec3f {
   GPU it counts every texel, by the solid angle it covers, into histograms of red, green, blue, luminance and the
   brightest channel, and averages them. `encode` takes where it looks (`focus`, center-weighted or spot), a `mask`, how it
   averages (a floor of `rangeStops`, or `percentiles`) how fast it follows (`adapt`) and how many texels it counts (`maxSize`). A renderer binds `result` in its
-  own shader, with no round trip; `readHistogram()`, `readLuminance()` and `readEV100()` read it back.
+  own shader, with no round trip; `readHistogram()`, `readLuminance(average?)` and `readEV100(average?)`, whose
+  average may also ask for `lowLight`, read it back, each averaging as it is told rather than as the reading did, and
+  overlapping reads are fine. Several
+  readings before one submit, up to 64, each keep their own options; each writes `result` and `counts` in turn.
 - `adaptEV100(current, target, seconds, { toBrighter, toDarker })`: the same following on the CPU.
 - `veilingGlare(angle, age, pigment)` and `hdVeil` in `wgsl.glare`: the eye's veil around a bright point source, CIE's
   general disability glare equation (CIE 146:2002), in cd/m² per lux at the eye, to add before the exposure. The Sun's
