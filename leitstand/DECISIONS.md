@@ -8,6 +8,9 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
   tiers that add up. Yale and the Hipparcos file leave, and this replaces the earlier decision to ship Yale
   unaltered. The star files are not MIT: they keep ESA's CC BY-NC 3.0 IGO and live outside the MIT package, in
   the assets releases, with ESA's credit.
+  Yale's catalog stays as the fallback for commercial use, read at load from its unaltered file (sh-057). No
+  letter to ESA for now: Daniel takes the license question up again after the release. The README documents
+  the way for commercial users.
 
 - **Timing by a shared timer** (Q-07, fam-018): `timing: true` or a `Timer` from `createTimer(device)` on every
   pass, the helper inlined from `reisszeug` and exported by every package under one structural type, so a host

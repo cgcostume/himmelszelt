@@ -188,7 +188,9 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 
 Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else is derived from it.
 
-- [x] **sh-057** [P0] Dropped 2026-11-28, Yale leaves with sh-061: Read the bright stars from the catalog's unaltered file at load: `catalog.gz` and its ReadMe ship, nothing derived does
+- [ ] **sh-057** [P1] Yale as the fallback for commercial use: read from the catalog's unaltered file at load, `catalog.gz` and its ReadMe ship, nothing derived does
+      Decided 2026-11-28: the stars are Tycho-2's (sh-061), under ESA's non-commercial terms; Yale's 9,110 stay
+      as the option for who may not use those, until the license question is taken up again after the release.
       The ADC's terms allow the original files with a program, credit kept, and no altered copies. So the altered
       copy may only come to be on the machine that draws: the loader fetches the original (9,110 records of 197
       bytes, 1.8 MB raw, some 0.6 MB gzipped, to measure) and parses it, a few milliseconds to measure, kept in

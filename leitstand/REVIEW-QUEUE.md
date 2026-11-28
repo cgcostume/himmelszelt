@@ -14,7 +14,6 @@ answer. Each line names where the full question and the recommendation stand. Mo
 
 ## Decisions that block the release
 
-- [ ] **Q-11** Stars, decided 2026-11-28: all from Tycho-2 in three tiers, the files under ESA's CC BY-NC 3.0 IGO outside the MIT package (sh-061). Left: how a user gets tier 1 (the `data` command from the assets release as today, or also an npm data package for one install), and whether Claude drafts the letter to ESA for commercial users' sake (sh-059).
 - [ ] **Q-12** Versioning and publishing: which tool (changesets or by hand), all packages at one version or each its own? (`tasks/release.md`)
 - [ ] **Q-13** The API reference: TypeDoc pages on the site, or a table per chapter? (`tasks/release.md`)
 
