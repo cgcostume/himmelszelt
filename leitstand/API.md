@@ -314,7 +314,7 @@ ng nachtgestirn.
 
 ## 3. Open choices
 
-All answered by Daniel on 2026-11-28 but choice 6, reworded after his question. Each can be reopened until its
+All answered by Daniel on 2026-11-28. Each can be reopened until its
 package is frozen.
 
 
@@ -335,7 +335,7 @@ package is frozen.
 6. **True or shown directions** (ng Q2): the caller passes the true direction everywhere and never refracts. A pass
    that draws a body at its place in the sky lifts it by the air it is given (the Sun's disc, the Moon, the stars,
    the Moon as what hides stars); a pass that only lights by the direction uses it as given (clouds, the air's
-   scattering, the environment). Worded so on 2026-11-28 after Daniel's question; waits for his yes.
+   scattering, the environment). Worded so on 2026-11-28 after Daniel's question, and decided.
 7. **Quality levels**: three or four names, and whether rb's BC6H effort joins them. Recommended: four as in F1; BC6H's
    `"fast" | "high"` becomes `"low" | "high"` of the same type.
 8. **Shipped data and semver** (sz Q8, also sh catalogs, ng maps): a refreshed ΔT table, catalog or map is a patch or a
