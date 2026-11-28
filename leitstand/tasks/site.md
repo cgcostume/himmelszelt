@@ -89,7 +89,7 @@ Sources: reviews/2026-11-28-site-inventory.md (site, part B), PLAN.md, himmelsze
 
 ## Later
 
-      Done 2026-11-28, uncommitted: 19 of 19 pass in three full runs. `reveal` and `press` in `tests/fixtures.ts`
+      Done 2026-11-28 (c04cdc4): 19 of 19 pass in three full runs. `reveal` and `press` in `tests/fixtures.ts`
       open the options panel, the group or the combo as a user would. Both value failures were stale tests: the
       stars figure floors its metered EV at -2.5 on purpose (`renderer.ts:267`), and the 4K map is the globe's at
       the page's top, shared with the Moon figure, which itself reaches 2K at most. The textured test moved to

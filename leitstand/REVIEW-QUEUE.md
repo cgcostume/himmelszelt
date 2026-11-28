@@ -10,9 +10,6 @@ answer. Each line names where the full question and the recommendation stand. Mo
 
 ## Decisions that block M1 and M2
 
-- [ ] **Q-07** The report (fam-018), decided in the main: one report, pass-owned time queries, off by default, one helper. Left: does a benchmark runner (warm-up, N frames, median and spread per stage) ship in each package, or stay on the site over `report()`? Recommended: on the site and in the tests, the packages only report. And whether figure-only options bloat the shaders is being audited (`reviews/2026-11-28-illustration-only-features.md`).
-- [ ] **Q-09** gewoelk, what is left of the cleanup: adaptive stride out (no gain, 3 to 12 % slower), god rays keep or remove, and one `createClouds` with `update` and `encode` for both models. Recommended: stride out, god rays out, `createClouds` yes. The old sheets are decided: they go. (`tasks/gewoelk.md`)
-- [ ] **Q-20** Extras, after the audit (`reviews/2026-11-28-gewoelk-extras-cost.md`): rework contrails as a trail map inside the high sheet (3 to 5 days, estimated 0.02 ms on, nothing off), or cut them from 1.0? Corona kept, rainbows kept with shipped tables, god rays cut. Recommended: rework, but after the sheet's own performance work, and cut if it misses the budget.
 - [ ] **Q-10** The per-package decisions at the end of each file in `tasks/`: some sixty questions in all, each with a recommendation. Claude brings them package by package when its freeze starts, not all at once.
 
 ## Decisions that block the release

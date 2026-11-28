@@ -156,7 +156,7 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 ## npm
 
 - [x] **sh-052** [P0] Emit declarations for the WGSL chunk, or build one chunk: `dist/index.d.ts` imports a `.js` without a `.d.ts` (10.P0.1)
-      Done 2026-11-28, uncommitted: in a declaration a `.wgsl` import resolves to a string declaration, so no d.ts imports a chunk; `tests/dist-types.spec.ts` in every package typechecks a consumer of every entry with `skipLibCheck: false`.
+      Done 2026-11-28 (551cacb): in a declaration a `.wgsl` import resolves to a string declaration, so no d.ts imports a chunk; `tests/dist-types.spec.ts` in every package typechecks a consumer of every entry with `skipLibCheck: false`.
       `./spiral-D4xOWLua-BDfb0zYx-C-6T8guX.js`: TS7016 for strict consumers without `skipLibCheck`, `wgsl.*` typed
       `any` with it.
 - [ ] **sh-053** [P1] Build asset URLs lazily inside the loaders, or one module per asset family, so bundlers emit only what is used (10.P1.7)

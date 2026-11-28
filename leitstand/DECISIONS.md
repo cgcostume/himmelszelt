@@ -4,6 +4,19 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **Timing by a shared timer** (Q-07, fam-018): `timing: true` or a `Timer` from `createTimer(device)` on every
+  pass, the helper inlined from `reisszeug` and exported by every package under one structural type, so a host
+  application times its whole frame, its own passes included; `pass.report()` for memory, resources, rebuilds and
+  counts.
+- **God rays and adaptive stride leave gewoelk** (Q-09), and **one `createClouds`** serves both cloud models with
+  the same `update` and `encode`.
+- **Contrails are reworked** as a trail map inside the high sheet, after the sheet's own performance work; cut
+  from 1.0 if the rework misses the budget (Q-20, gw-091).
+- **Code that exists only for figures is cleaned up** as the audit of 2026-11-28 proposes: moved to the site, a
+  subpath or a variant where a figure needs it, dropped where nothing does.
+- **The chapters' benchmarks are rerun when the chapters are set**, not now. A rerun of 2026-11-28 under some 12 %
+  of foreign GPU load agreed with the numbers of 2026-11-21 within 15 %; its files were not kept.
+
 - **The Yale catalog goes out unaltered** (Q-11): the original file and its ReadMe ship, with credit, and whatever
   the stars pass needs is derived from it by our scripts. No derived file of it is published by us.
 
