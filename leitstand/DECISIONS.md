@@ -4,6 +4,9 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **One quality vocabulary in every package** (fam-009), **one camera helper in the library** (fam-011), and **one
+  vocabulary for glows** (fam-017), all approved.
+
 - **Two `encode` calls before one submit both keep their settings** (fam-006): no `queue.writeBuffer` inside `encode`.
 - **One name per concept across packages** (fam-007): `ev100FromLuminance`, `liftedDirection`, the white balance
   builders and appliers, and whatever else names one thing twice.

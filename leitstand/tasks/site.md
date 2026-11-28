@@ -80,6 +80,12 @@ Sources: reviews/2026-11-28-site-inventory.md (site, part B), PLAN.md, himmelsze
       Source: site B.7.
 - [ ] **site-023** [P2] Run the site tests against the built site too, where drafts publish as placeholders
       Source: site B.7.
+- [ ] **site-030** [P1] Repair the site's browser tests: 7 of 19 fail on a fresh server, none from the changes of 2026-11-28
+      Five click or scroll to controls that the redesign folded or moved (`choose` in `tests/fixtures.ts` clicks a
+      label inside a closed option group): rundbild's two lighting tests, nachtgestirn's Moon figure and textured
+      view, sternenheer's stars figure. Two fail on values: sternenheer's meter reads EV -2.5 on a moonless night
+      where the test wants under -8 (the same with the renderer of before co-002), and nachtgestirn loads a 4K map
+      where the test expects none before zooming. Find out for each of the two whether the test or the figure is wrong.
 
 ## Later
 

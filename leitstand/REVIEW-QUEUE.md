@@ -10,7 +10,7 @@ answer. Each line names where the full question and the recommendation stand. Mo
 
 ## Decisions that block M1 and M2
 
-- [ ] **Q-07** The family rules still open in `tasks/family.md`: one quality vocabulary (fam-009), tone curve ids exported once (fam-010), one camera helper (fam-011), rebuilds past a tolerance (fam-012), `memoryBytes` everywhere (fam-013). Recommended: all as written. fam-001 to fam-008 are approved.
+- [ ] **Q-07** The family rules still open in `tasks/family.md`: tone curve ids exported once (fam-010), rebuilds past a tolerance (fam-012), `memoryBytes` everywhere (fam-013), and the three from the release audit (fam-014 to fam-016: declarations for WGSL chunks, lazy module-level work, stripped WGSL comments). Recommended: all as written. fam-001 to fam-009, fam-011 and fam-017 are approved.
 - [ ] **Q-08** Constellations (B-001): move the lines out of the star compose pass into a separate optional pass after tone mapping? They cost almost nothing at run time, but they are a display overlay passing through white balance and the tone curve. Recommended: yes, breaking, so before 1.0. (`tasks/sternenheer.md`)
 - [ ] **Q-09** gewoelk: delete the old sheets, adaptive stride and (likely) god rays, and move to one `createClouds` with `update` and `encode`? Recommended: yes. (`tasks/gewoelk.md`)
 - [ ] **Q-10** The per-package decisions at the end of each file in `tasks/`: some sixty questions in all, each with a recommendation. Claude brings them package by package when its freeze starts, not all at once.
