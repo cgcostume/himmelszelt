@@ -71,6 +71,13 @@ decided once, written into `API.md` (co-005), and then applied by the task named
       One helper measures time and resources and shapes the report, as he built in an earlier project of his:
       in `reisszeug`, inlined. Open: whether the runner that repeats frames and takes medians ships in the
       packages or stays on the site (Q-07).
+      Daniel, later: consolidate, and the report must work in other applications, not only on the site. Proposed:
+      `timing?: true | Timer` on every pass. `true`: the pass times itself. A `Timer` from `createTimer(device)`,
+      the same inlined helper exported by every package under one structural type: one query set, one resolve and
+      one readback a frame for all passes, also the host's own (`timer.writes("my scene")`), with median and
+      spread over the last N frames. `report()` on a pass keeps memory, resources, rebuilt and counts, which need
+      no feature. Limits to state in the report: the host must ask for "timestamp-query" itself, and browsers
+      round timestamps to 0.1 ms unless a developer flag is set.
 
 ## npm
 
