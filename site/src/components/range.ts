@@ -4,20 +4,50 @@
  * its scale (`data-allowed-min` and `data-allowed-max` on the input, or `setAllowed`): its value never leaves them, and
  * outside them the scale goes on as a dotted leader. Here only CSS variables are set, the shares of the value and the
  * limits and the notches, nothing is measured. Input events set them by themselves; a script that sets a value calls
- * `paintRange` after.
+ * `paintRange` after. A slider knows its default (`home`): moved off it, a tick stands at the default, a drag past it
+ * catches, and a double click or Backspace goes back.
  */
 export function paintRange(input: HTMLInputElement) {
     if (!known.has(input)) attach(input);
     const [min, max] = ends(input);
     const along = (value: number) => (max > min ? String(Math.round(((value - min) / (max - min)) * 1e5) / 1e5) : "0");
     const [lo, hi] = allowed(input);
-    const key = `${along(Number(input.value))} ${along(lo)} ${along(hi)}`;
+    const to = home(input);
+    const key = `${along(Number(input.value))} ${along(lo)} ${along(hi)} ${to === null ? "" : along(to)}`;
     if (painted.get(input) === key) return;
     painted.set(input, key);
-    const [v, l, h] = key.split(" ");
+    const [v, l, h, d] = key.split(" ");
     input.style.setProperty("--range-v", v);
     input.style.setProperty("--range-lo", l);
     input.style.setProperty("--range-hi", h);
+    if (d) input.style.setProperty("--range-d", d);
+    else input.style.removeProperty("--range-d");
+    input.toggleAttribute("data-moved", to !== null && away(input, to));
+}
+
+/** Where a slider goes back to: `data-default`, a number or "none", else the value its markup starts from. An exposure
+ *  that follows the light meter has the meter's mark for that. */
+function home(input: HTMLInputElement): number | null {
+    const given = input.dataset.default ?? input.getAttribute("value");
+    if (given === null || given === "" || given === "none" || Number.isNaN(Number(given))) return null;
+    if (input.parentElement?.querySelector(":scope > .figure-slider-scale > .slider-metered")) return null;
+    return Number(given);
+}
+
+// Off its default by more than half a step, or by a millionth of the scale where the step is free.
+function away(input: HTMLInputElement, to: number) {
+    const [min, max] = ends(input);
+    return Math.abs(Number(input.value) - to) > (Number(input.step) / 2 || (max - min) * 1e-6);
+}
+
+/** Back to its default, as a drag there would be: an input and a change event. False where it has none or is on it. */
+export function resetRange(input: HTMLInputElement) {
+    const to = home(input);
+    if (to === null || !away(input, to) || input.disabled) return false;
+    input.value = String(to);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
 }
 
 /** Styles a slider from now on: done for every slider on the page, and for a later one on paintRange. */
@@ -122,11 +152,20 @@ function attach(input: HTMLInputElement) {
         });
 }
 
-// Held between its limits before any figure's own listener reads the value: on the window, as it is captured.
+// Held between its limits before any figure's own listener reads the value: on the window, as it is captured. And
+// caught by its default while a pointer drags it within CATCH of the scale: dragging on lets go, keys and the wheel
+// are never caught.
+const CATCH = 0.012;
 window.addEventListener(
     "input",
     (event) => {
-        if (event.target instanceof HTMLInputElement && event.target.type === "range") clamp(event.target);
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement) || input.type !== "range") return;
+        clamp(input);
+        const to = dragged === input ? home(input) : null;
+        const [min, max] = ends(input);
+        if (to !== null && away(input, to) && Math.abs(Number(input.value) - to) < CATCH * (max - min))
+            input.value = String(to);
     },
     true,
 );
@@ -178,6 +217,17 @@ document.addEventListener(
     },
     { passive: false },
 );
+
+// A double click on a slider or its label, or Backspace on a focused one, takes it back to its default.
+document.addEventListener("dblclick", (event) => {
+    const input = sliderFor(event.target);
+    if (input) resetRange(input);
+});
+document.addEventListener("keydown", (event) => {
+    if (event.key !== "Backspace" || !(event.target instanceof HTMLInputElement) || event.target.type !== "range")
+        return;
+    if (resetRange(event.target)) event.preventDefault();
+});
 
 // Which slider a pointer is dragging, for the marks that snap it (see snapMark).
 let dragged: HTMLInputElement | null = null;

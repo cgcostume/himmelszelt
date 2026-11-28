@@ -1012,6 +1012,13 @@ input[type="range"]::-moz-range-thumb {
 input[type="range"]:focus-visible {
     outline: none;
 }
+/* Moved off its default, a tick stands over the bar where the default lies (range.ts): a drag past it catches, a double
+   click goes back. On its default there is nothing to see. */
+input[type="range"][data-moved]:not([data-vertical]) {
+    background:
+        linear-gradient(var(--range-ink), var(--range-ink)) calc(2.5px + var(--range-d, 0) * (100% - 6px))
+        calc(50% - 5px) / 1px 4px no-repeat;
+}
 /* Taken hold of, hovered or focused, in the accent; pushed against a limit, the cursor flashes in it (range.ts). */
 label:hover input[type="range"],
 input[type="range"]:is(:hover, :active, :focus-visible) {
