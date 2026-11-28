@@ -225,6 +225,15 @@ From `reviews/2026-11-28-api-gewoelk.md`; the number in brackets at a task's end
 
 - [ ] **gw-085** [P1] Rewrite the `package.json` description: layered model and rain, not voxel and sheets only (10.P1.14)
 
+## Sampling per kind
+
+- [ ] **gw-086** [P1] Sampling as part of a kind of cloud: steps, stride, detail and light samples per kind, scaled by the quality level
+      Decided 2026-11-28 (Q-06): no third model; a dense deck is sampled otherwise than small puffs. Work out which
+      dials a kind may set. Proposed: march dials free per kind, texture sizes fixed by the quality level, so that a
+      change of weather neither reallocates nor re-bakes at another size, and two weathers can blend.
+- [ ] **gw-087** [P1] Measure each weather's cost at each quality level, and state which weathers the sparse tier's budget holds for
+      With sampling per kind the cost depends on the weather, so "under 1 ms" is a statement per weather.
+
 ## Decisions for Daniel
 
 1. One facade over both models (`createClouds` with `low: "voxel" | "layered"`), or two factories with disjoint params?

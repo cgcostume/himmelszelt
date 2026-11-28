@@ -7,8 +7,18 @@ per-package changes the contract asks for are tasks in each package's file; thes
 
 - [ ] **co-001** [P0] Measure the hero whole: per-stage GPU timestamps and CPU time in its status line, a bench row at 2560x1440
       No whole-frame measurement exists; every budget in the study is a sum of estimates. Needs an idle GPU.
-- [ ] **co-002** [P0] Remove the per-frame CPU ray traces: cache `skyAt`'s air terms and the Moon's refraction table until inputs move
-      Estimated 1 to 3 ms of CPU per frame, more than the whole GPU frame. Check: under 0.2 ms, same picture.
+- [x] **co-002** [P0] Remove the per-frame CPU ray traces: cache `skyAt`'s air terms and the Moon's refraction table until inputs move
+      Done 2026-11-28 (uncommitted): `skyAt` reads bend and transmittance from the air table by `airAt`, one table per
+      model and height shared with the stars pass' texture (`site/src/components/sternenheer/renderer.ts`). Measured
+      in Chromium at five moments: the traces 1.7 to 2.1 ms and the Moon's table 2.3 ms before, 0.07 to 0.17 ms and
+      0.04 to 0.12 ms after, some 4 ms a frame down to 0.1 to 0.3. Values agree within 4e-4 relative. Not compared
+      as rendered pictures.
+- [ ] **co-029** [P1] The air table is rebuilt for every new height, 8.8 ms: a flight rebuilds it every frame
+      `airFor` in the stars renderer, before and after co-002. Step the height (the air changes slowly with it), or
+      build the table on the GPU as the study proposes for dunstkreis.
+- [ ] **co-030** [P2] The Moon chapter's renderer still traces: `refractionTable` with traced `bend` and `through` on every draw
+      `site/src/components/nachtgestirn/renderer.ts:647`, 2.3 ms a draw; its figures draw on demand, so less urgent.
+      Check that the table's bends are fine enough for the Rising figure before switching.
 - [ ] **co-003** [P1] Light the hero's clouds from dunstkreis as the gewoelk chapter does, replacing the hand-tuned stand-in
       Check: the hero and the chapter figure agree at one moment. Needs decision D11.
 

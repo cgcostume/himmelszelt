@@ -4,6 +4,11 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **No third cloud model** (Q-06): the two models cover more weather scenarios, and each weather or kind of cloud
+  may bring its own sampling, the resolution of its maps and its march: a dense deck needs other sampling than small
+  puffs. The fast tier is then a quality level and the kinds' own sampling, not a separate path. Daniel was not
+  sure of the details; to be worked out in gewoelk's freeze (gw-086).
+
 - **One consolidated, simple entry point for everything the libraries do** (Q-02): something like an environment
   pass, a sky pass or a himmelszelt renderer, so that a composite package can follow later. Its design is worked out
   on the moep page first; its name and whether and how it is published are decided later. Note for the naming:
