@@ -5,7 +5,7 @@ What is done, what is left, what waits for whom, kept next to the code so that i
 Started 2026-11-28. Nothing here is published: not to npm, and not on the site.
 
 The overview is a page of `pnpm dev` alone, http://localhost:4321/leitstand, which reads this folder on every load
-(`site/src/pages/leitstand/[...view].astro`, `site/src/lib/leitstand.ts`). Files marked (planned) do not exist yet.
+(`site/src/pages/leitstand/[...view].astro`, `site/src/lib/leitstand.ts`).
 
 ## Files
 
@@ -13,12 +13,12 @@ The overview is a page of `pnpm dev` alone, http://localhost:4321/leitstand, whi
 |---|---|---|
 | `README.md` | This: how the system works | Claude, on Daniel's decisions |
 | `BRAINDUMP.md` | Loose thoughts and questions, an inbox | Daniel dumps, Claude triages |
-| `status.json` (planned) | The matrix: every package and site area against every release criterion, one state per cell. The one source for the overview | Claude, after each piece of work |
-| `ROADMAP.md` (planned) | Milestones to 1.0 in order, and what is in work now | Claude, Daniel approves |
-| `tasks/<area>.md` (planned) | Concrete tasks, one file per package, plus `site.md`, `compositing.md`, `release.md`. A task is a line `- [ ] **dk-012** [P1] What to do`, which the page counts | Claude |
-| `DECISIONS.md` (planned) | Decisions with date and reason; lasting ones move on into the repo's `CLAUDE.md` | Claude, on Daniel's word |
-| `REVIEW-QUEUE.md` (planned) | What waits for Daniel's own eyes: chapters to peer review, decisions to make | Claude asks, Daniel answers |
-| `LOG.md` (planned) | One short paragraph per session: what was done, what is next | Claude |
+| `status.json` | The matrix: every package and site area against every release criterion, one state per cell. The one source for the overview | Claude, after each piece of work |
+| `ROADMAP.md` | Milestones to 1.0 in order, and what is in work now | Claude, Daniel approves |
+| `tasks/<area>.md` | Concrete tasks: one file per package for the library, `chapters.md` for the chapters, `family.md` for rules across packages, `compositing.md`, `assets.md`, `release.md`, `site.md`. Each package file ends in its decisions for Daniel. A task is a line `- [ ] **dk-012** [P1] What to do`, which the page counts | Claude |
+| `DECISIONS.md` | Decisions with date and reason; lasting ones move on into the repo's `CLAUDE.md` | Claude, on Daniel's word |
+| `REVIEW-QUEUE.md` | What waits for Daniel's own eyes: chapters to peer review, decisions to make | Claude asks, Daniel answers |
+| `LOG.md` | One short paragraph per session: what was done, what is next | Claude |
 | `reviews/` | Dated reports by review agents, the evidence behind tasks | Agents |
 
 ## Cell states in the matrix
@@ -40,18 +40,19 @@ Per library:
 8. **Sources**: papers and data cited in the source code.
 9. **Docs**: README and API reference match the code.
 10. **Licenses**: code, data and third-party pieces credited where they ship.
-11. **npm**: package.json, tarball, dist, changelog, publish dry run.
+11. **Assets**: data files checked once more: what ships, what the asset mirror holds, hashes, sources, licenses.
+12. **npm**: package.json, tarball, dist, changelog, publish dry run.
 
 Per chapter:
 
-12. **Figures**: all built, no planned boxes left.
-13. **Benchmarks**: measured on an idle GPU, shown on the page.
-14. **Text**: follows `site/WRITING.md`, helps both audiences, every fact logged in `FACTS.md`.
-15. **Design**: UI, style and controls consistent with the redesign; logos and credits placed.
-16. **Downloads**: figures and data downloadable where it helps.
-17. **Peer review by Daniel**: read by hand, signed off. Claude requests it; nothing publishes without it.
+13. **Figures**: all built, no planned boxes left.
+14. **Benchmarks**: measured on an idle GPU, shown on the page.
+15. **Text**: follows `site/WRITING.md`, helps both audiences, every fact logged in `FACTS.md`.
+16. **Design**: UI, style and controls consistent with the redesign; logos and credits placed.
+17. **Downloads**: figures and data downloadable where it helps.
+18. **Peer review by Daniel**: read by hand, signed off. Claude requests it; nothing publishes without it.
 
-Cross-cutting rows: the two reference integrations, weather presets, the landing page, the API reference, the release
+Cross-cutting rows: the two reference integrations, weather presets, the asset mirror, the landing page, the API reference, the release
 process (versions, changelogs, publish workflow), the site in the light theme, on a phone and without WebGPU.
 
 ## How a session runs
@@ -64,6 +65,6 @@ process (versions, changelogs, publish workflow), the site in the light theme, o
 
 ## Sources folded in
 
-- `PLAN.md` at the repo root and `himmelszelt.todo.md` beside the repo: older to-do notes, to be migrated into
-  `tasks/` and then removed.
-- Claude's memory notes of earlier sessions (chapter review, rail, gewoelk plan): the open items go into `tasks/`.
+- `PLAN.md` at the repo root and `himmelszelt.todo.md` beside the repo, older to-do notes: their open items are tasks
+  now, in `chapters.md`, `site.md` and `release.md`.
+- Claude's memory notes of earlier sessions (chapter review, rail, gewoelk plan): their open items likewise.

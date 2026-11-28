@@ -1,0 +1,119 @@
+# helldunkel tasks
+
+From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's end is the finding there.
+
+## API
+
+- [ ] **hd-001** [P0] Move the pass strings `bloom`, `meter`, `bloomOutput`, `meterSource` out of `./wgsl` (`wgsl/index.ts:6-80`) (10.P0.1)
+      Import them internally; public, they freeze binding numbers and struct layouts that nobody outside uses.
+      Needs decision D1.
+- [ ] **hd-002** [P0] Rename WGSL `hdWhiteBalance` to `hdApplyWhiteBalance`, merge `hdWhiteBalanceFor`/`By` into `hdWhiteBalanceMatrix` (10.P0.2)
+      `whitebalance.wgsl:18, 24, 30`. TS keeps `whiteBalance` (builds) and `applyWhiteBalance` (`white.ts:87, 110`), so
+      both languages use one meaning per name. Breaks dunstkreis, gewoelk, sternenheer, nachtgestirn shaders.
+- [ ] **hd-003** [P1] Export `TONE_CURVE_IDS` and WGSL `hdToneMap(exposed, curve, headroom)` with `HD_TONE_*` constants (`index.ts:31`) (10.P1.1)
+      Replaces 13 copies of the id map and about 14 WGSL switches across dunstkreis, gewoelk, nachtgestirn, sternenheer
+      and the site (sec. 4 lists them).
+- [ ] **hd-004** [P1] Add `createDisplayPass(device)` with `encode(encoder, exposed, target, { toneCurve, headroom, dither })` (10.P1.2)
+      Any storage format; lifts `site/src/components/scene/display.ts`. Whether HDR canvas setup
+      (`site/src/components/dunstkreis/atmosphere.ts:59-99`) comes along is part of the decision. Needs decision D4.
+- [ ] **hd-005** [P1] Add `hdToneMapAgxHdr` and `hdToneMapAcesHdr`, or document AgX and ACES as SDR only (`tonemap.wgsl:68, 76`) (10.P1.8)
+      Today they silently ignore a headroom on HDR output.
+- [ ] **hd-006** [P1] Make meter reads independent of the last encode: return the averaging, or take `readLuminance(average?)` (10.P1.10)
+      `meter.ts:172-173, 203, 276`: hidden state between two calls.
+- [ ] **hd-007** [P1] Change bloom to `encode(encoder, source, target, { strength })` like the meter's options object (`bloom.ts:32`) (10.P1.11)
+      Must happen before the freeze; breaks positional callers.
+- [ ] **hd-008** [P2] Clamp `ev100FromLuminance(0)` at a floor such as `METER_LOWEST_STOP`, or document -Infinity (`exposure.ts:15`) (10.P2.3)
+      The site guards by hand (`hdri.ts:295`).
+- [ ] **hd-009** [P2] Return `Readonly<Uint8Array>` from `blueNoiseData()` (`bluenoise.ts:13`) (10.P2.4)
+- [ ] **hd-010** [P2] Document the angle rule (CIE glare in degrees, meter focus in radians) or offer radians for glare (10.P2.7)
+      `meter.ts:94` vs `glare.ts:9`.
+- [ ] **hd-011** [P2] Add `meterFocusFromFov(direction, fov, "center" | "spot")`, lifted from the site (`hdri.ts:243-257`) (10.P2.13)
+- [ ] **hd-012** [P2] Apply one middle gray to every curve, or document ACES and clip on the camera convention (`tonemap.wgsl:26, 70`) (sec. 3)
+      Neutral and AgX multiply by `HD_MIDDLE_GRAY_GAIN` 1.728, ACES and clip do not: 0.79 stops apart.
+      Needs decision D2.
+- [ ] **hd-013** [P2] Keep `SUN_WHITE` and `MOON_WHITE` here or move them to dunstkreis and nachtgestirn (`white.ts:32, 40`) (sec. 4)
+      Includes where the site's Sun-to-Moon auto white (`site/src/components/white.ts:93-117`) goes. Needs decision D6.
+- [ ] **hd-014** [P2] Set the meter's `lowLight` default to the chosen camera or eye convention (`meter.ts:113`) (sec. 5)
+      Off is right for a camera, wrong for the "night stays dark" goal the README sells. Needs decision D5.
+- [ ] **hd-015** [P2] Give `MeterReading.adapt` defaults for `toBrighter` and `toDarker` (`meter.ts:115`) (sec. 5)
+
+## Quality
+
+- [ ] **hd-016** [P2] Compile the meter's module once with two entry points (`meter.ts:149, 157`) (10.P2.1)
+
+## Correctness
+
+- [ ] **hd-017** [P1] Stop two encodes per submit sharing the last params: a uniform ring per pass, or throw on a second (10.P1.3)
+      `bloom.ts:93`, `meter.ts:216` write uniforms with `queue.writeBuffer` inside `encode`.
+- [ ] **hd-018** [P1] Add `MeterPassOptions.cubified` and weight by `rbSphereFromCube`'s Jacobian (`wgsl/index.ts:24-48`) (10.P1.5)
+      The cube meter assumes plain cube maps; rundbild and dunstkreis write cubified ones.
+- [ ] **hd-019** [P1] Chain concurrent `readHistogram` calls internally on the shared staging buffer (`meter.ts:134, 179`) (10.P1.9)
+      The site serializes by hand (`site/src/components/environment/hdri.ts:261-300`).
+- [ ] **hd-020** [P2] Defer destroying bloom chains on resize, or cache them per size (`bloom.ts:62-65`) (10.P2.5)
+      A pending encoder may still use the old chains; alternating sizes thrash.
+
+## Composable
+
+- [ ] **hd-021** [P1] Add `MeterReading.scale` (source units per cd/m²), applied in resolve and `readEV100` (`meter.ts:102-116`) (10.P1.4)
+      A renderer storing pre-exposed light, as any f16 sky must, gets a relative EV100 today.
+- [ ] **hd-022** [P1] Export a binding-free `meterResult` snippet declaring `HdMeterResult`, padded to 16 bytes (`meter.comp.wgsl:31-35`) (10.P1.6)
+- [ ] **hd-023** [P1] Add WGSL `hdExposureFromEV100` and `hdEV100FromLuminance` to `exposure.wgsl` (10.P1.7)
+      dunstkreis re-derives 1 / (1.2 · 2^EV) twice (`sky.comp.wgsl:42`, `aerialapply.comp.wgsl:27`).
+- [ ] **hd-024** [P2] Accept a cube view in the meter, or document core only: a `2d-array` view of a cube fails compat mode (10.P2.2)
+      `meter.ts:246`.
+- [ ] **hd-025** [P2] State the rule for inlined `hd` snippets when helldunkel and a bundling package differ in version (sec. 7)
+      dunstkreis 1.0 ships helldunkel 1.0's curves; concatenating with helldunkel 1.1 duplicates `hd` definitions.
+      Needs decision D7.
+
+## Scalable
+
+- [ ] **hd-026** [P2] Add a per-frame meter variant: luminance only, workgroup-local 2048-bin histogram, then merge (10.P2.12)
+      The current meter costs 1.2 ms at 4K from 5 global atomics per texel. Needs decision D9.
+- [ ] **hd-027** [P2] Check the tone curve bench: 7.4x the time from 1080p to 2160p for 4x the pixels (sec. 6)
+
+## Tests
+
+- [ ] **hd-028** [P2] Test AgX, ACES, clip and the HDR variants numerically, and `hdDither`, `hdDitherBy`, `hdBayer`, `hdBlueNoise` (sec. 9)
+- [ ] **hd-029** [P2] Test bloom options (`levels`, `radius`, `ceiling`, `karis`) and odd source sizes (sec. 9)
+- [ ] **hd-030** [P2] Test meter `focus` on a cube, `2d` with `percentiles` on the GPU, and two encodes in one encoder (sec. 9)
+- [ ] **hd-031** [P2] Test `hdVeil` against `veilingGlare` (sec. 9)
+- [ ] **hd-032** [P2] Pin the meter's cube face table and equirectangular layout to rundbild's `wgsl.cube` and `wgsl.panorama` (sec. 4)
+
+## Sources
+
+- [ ] **hd-033** [P2] Add the year to the Krawczyk et al. citation (`exposure.ts:21`; README has 2005) (sec. 8)
+
+## Docs
+
+- [ ] **hd-034** [P1] State in the `ToneCurve` JSDoc and README that curves return sRGB-encoded values (`tonemap.wgsl:1-2`) (10.P1.12)
+      A renderer on a `*-srgb` target double-encodes. Linear-output variants instead need decision D3.
+- [ ] **hd-035** [P2] Document the bloom's clamp of the image to 1e4 exposed in the `BloomPass` JSDoc (`bloom.comp.wgsl:124`) (10.P2.6)
+- [ ] **hd-036** [P2] Document `maxSize` for large meter sources: fixed-point weight degrades past ~8K x 4K (`meter.ts:225`) (10.P2.8)
+- [ ] **hd-037** [P2] Add to the README: bloom options, `meteredLuminance`, `METER_*`, `counts`, `lowLight`, `coneShare`, `hdEncodeSrgb*` (10.P2.9)
+      Also that AgX and ACES have no HDR variant.
+- [ ] **hd-038** [P2] Add JSDoc to `MeterPassOptions`, `BloomPassOptions`, both `destroy`, `MeterHistogram` fields, WGSL exports (10.P2.10)
+      `meter.ts:83`, `bloom.ts:6`; the 7 WGSL string exports have only the module comment (`wgsl/index.ts:1-5`).
+- [ ] **hd-039** [P2] Document that each bundling package keeps its own `blueNoiseTexture` cache, 4 KB per copy (10.P2.11)
+
+## Licenses
+
+- [ ] **hd-040** [P2] Check and state the licenses of the AgX fit and of Khronos' PBR Neutral reference code (sec. 8)
+
+## Decisions for Daniel
+
+1. Take the pass WGSL out of the public `./wgsl` for 1.0, or keep it as a documented, frozen layout? Recommended: take
+   it out, since nobody outside uses it and public it freezes binding numbers and struct layouts.
+2. One middle gray for every curve, or keep ACES on the camera convention? Recommended: one middle gray, since today the
+   same EV100 shows 0.79 stops brighter on two of the four curves.
+3. Keep curves as "curve plus sRGB encoding" in one function, or split curve and encode? Recommended: keep them combined
+   and document it, since AgX's fit is encoded by construction.
+4. Should helldunkel own a display pass and the HDR canvas setup, or stay shader-only for display? Recommended: own the
+   display pass, since the package ends one step short of pixels and bloom needs a separate display step.
+5. `lowLight` default: camera (off) or eye (on)? No recommendation; the report finds each right for one of two goals.
+6. `SUN_WHITE` and `MOON_WHITE` here or in dunstkreis and nachtgestirn, and whose is the site's auto white? Recommended:
+   keep the whites here, since those packages already read them from helldunkel; the auto white is arguably dunstkreis'.
+7. Version skew of inlined snippets: which copy wins when a user concatenates helldunkel and dunstkreis at different
+   versions? No recommendation.
+8. Is 1.0 blocked on gamut mapping and Display P3, or are they 1.x additions? No recommendation.
+9. A cheap per-frame meter in 1.0, or leave per-frame metering to dunstkreis' sky meter? Recommended: leave it for 1.x,
+   since the report ranks it P2 and the meter is documented for occasional readings.

@@ -1,0 +1,111 @@
+# sternzeit tasks
+
+From `reviews/2026-11-28-api-sternzeit.md`; the number in brackets at a task's end is the finding there.
+
+## API
+
+- [ ] **sz-001** [P0] Make `julianDay` apply `utcOffsetSeconds` like all its siblings (`time.ts:39`) (10.P0.1)
+      Today's `julianDayUT` behavior under the short name; keep `julianDayUT` as an alias or drop it, raw one internal.
+      Breaks callers silently if done after 1.0. Needs decision D2.
+- [ ] **sz-002** [P0] Rename `earth.apparentAltitude` to `altitudeAboveHorizon` or `visibleAltitude`, dip kept (`earth.ts:266`) (10.P0.2)
+      Same word as the textbook apparent altitude in `atmosphericRefractionFromApparent` (`earth.ts:185`), which has no
+      dip; the two differ by 1° at 1000 m.
+- [ ] **sz-003** [P0] Rename `stars.apparentPosition` to `positionOfDate` in both entries, or add nutation and aberration (`stars.ts:124`) (10.P0.3)
+      It is the mean place of date, unlike `sun.apparentPosition` and `moon.apparentPosition`. Needs decision D9.
+- [ ] **sz-004** [P0] Make `SolarEclipseState.positionAngle` counterclockwise from up, as `brightLimbAngle` is (`eclipse.ts:22`) (10.P0.4)
+      One renderer composes both angles on the same disc (`moon.ts:488`).
+- [ ] **sz-005** [P1] Remove osgHimmel's air mass and magnitude surface from `earth` (`earth.ts:12-18, 215-231`) (10.P1.6)
+      `APPARENT_MAGNITUDE_LIMIT`, both `ATMOSPHERE_THICKNESS_*`, `viewDistanceWithinAtmosphere`: tests only, dunstkreis
+      owns the air. Adding back later is not breaking. Needs decision D3.
+- [ ] **sz-006** [P1] Remove unused epochs and helpers: `B1900`, `B1950`, `J2050`, `STANDARD_EQUINOX`, `...SinceStandardEquinox`, `multiplyMatrix3` (10.P1.6)
+      `time.ts:25-32, 210-218`, `stars.ts:40`. No use outside src or tests; adding back later is not breaking.
+- [ ] **sz-007** [P1] Normalize precise `sun.trueAnomaly` and `sun.trueLongitude` with `normalizeDegrees` (`sun.ts:81, 91`) (10.P1.7)
+      Precise returns about -2 to 362, approx is normalized: same name, different range per entry.
+- [ ] **sz-008** [P1] Turn the five namespaces into per-namespace modules re-exported with `export * as sun` (`index.ts:53-147`) (10.P1.8)
+      Same in `approx.ts:58-152`. Today they are mutable literals any importer can reassign, and constants lose their
+      docs and literal types in `dist/index.d.ts`. Alternative: `Object.freeze(... as const)`.
+- [ ] **sz-009** [P1] Make approx `viewDistanceWithinAtmosphere` accept and ignore `refractionCorrected` (`earth.ts:226`) (10.P1.12)
+      Switching the import path is not a no-op today. Moot if sz-005 removes the function.
+- [ ] **sz-010** [P2] Add `type JulianEphemerisDay = number` and name TT parameters `jde` (`time.ts:18`) (10.P2.13)
+- [ ] **sz-011** [P2] Accept `AstronomicalTime | Date` in every `(time, observer)` function (`sun.ts:151` and siblings) (10.P2.14)
+      Additive; spares the ~90 `fromJulianDay` conversions in site and tests. Needs decision D1.
+- [ ] **sz-012** [P2] Export `moon.elongation(t)`, signed 0 to 360, which also tells waxing from waning (`moon.ts:627`) (10.P2.16)
+      The chapter tests `illuminatedFraction(jde + 0.5)` to tell waxing today.
+- [ ] **sz-013** [P2] Move `equatorialToVector`, `vectorToEquatorial`, `equatorialToHorizontalMatrix` to the top level (`stars.ts:62-69, 154`) (10.P2.17)
+      Next to `horizontalToDirection`; type the vectors as one shared readonly `Vector3` instead of mutable tuples.
+- [ ] **sz-014** [P2] Add overloads of `angularSeparation` and `positionAngle` taking two coordinate objects (`math.ts:43, 60`) (10.P2.18)
+- [ ] **sz-015** [P2] Swap `moon.librations`/`positionAngleOfAxis` to the observer's values, or steer consumers in the docs (sec. 5)
+      The short names give the geocentric value, up to about 1° off for a renderer; sternenheer uses them
+      (`sternenheer/renderer.ts:121-122`). Swapping is breaking: now or never. Needs decision D5.
+- [ ] **sz-016** [P2] Rename `moon.earthshine` to `earthshineFactor`, or drop it in favor of nachtgestirn (`moon.ts:725`) (sec. 5)
+      A relative factor with Jensen's albedo 0.19 baked in, while nachtgestirn's `earthshineIlluminance` is lux.
+      Needs decision D4.
+
+## Correctness
+
+- [ ] **sz-017** [P2] Include nutation in `stars.horizontalMatrix`, once per frame (`stars.ts:178`) (10.P2.20)
+- [ ] **sz-018** [P2] Align `moon.MEAN_RADIUS_KM` (1737.1) with nachtgestirn and NSSDC's volumetric mean 1737.4 (`moon.ts:36`) (10.P2.21)
+
+## Composable
+
+- [ ] **sz-019** [P2] Add `moon.geocentricDirection(time, observer)` for nachtgestirn's `EarthShadow.moonCenterKm` (`moon.ts:678`) (10.P2.15)
+      The site rebuilds it by hand (`site/src/components/nachtgestirn/renderer.ts:205`).
+
+## Scalable
+
+- [ ] **sz-020** [P2] Share sidereal time and the topocentric chain inside composite calls (`sun.ts:153/169`, `moon.ts:288/304, 493-496`) (10.P2.25)
+      `horizontalPosition` computes `apparentSiderealTime` twice, `brightLimbAngle` runs the chain three times.
+
+## Tests
+
+- [ ] **sz-021** [P1] Add a snapshot test of `Object.keys` per entry and per namespace, pinning the 1.0 surface (10.P1.11)
+- [ ] **sz-022** [P1] Type the `approx.ts` namespace members with `satisfies typeof precise.<ns>` for signature parity (10.P1.11)
+      `earth.spec.ts:28-38` checks keys of four namespaces only; this would have caught the sz-009 mismatch.
+- [ ] **sz-023** [P2] Add edge-case tests: polar observers, dates before -500 and after 2150, ΔT continuity at 1962 and joins (10.P2.26)
+      Also `parallacticAngle` beyond astronomia and `vectorToEquatorial` at the poles (sec. 9).
+- [ ] **sz-024** [P2] Add a test that imports the built `dist` through the `exports` map (10.P2.26)
+
+## Sources
+
+- [ ] **sz-025** [P2] Fix citation format and add missing sources (`earth.ts:12, 100`, `sun.ts:51, 209`, `moon.ts:131, 345`) (10.P2.22)
+      Bare "(ch. 22)" and "(ch. 25)" lack "Meeus"; both `apparentAngularDiameter` and `ATMOSPHERE_THICKNESS_KM` cite
+      nothing.
+- [ ] **sz-026** [P2] Switch the NSSDC links from `http://` to `https://` (10.P2.24)
+
+## Docs
+
+- [ ] **sz-027** [P1] Fix the README time rule: a bare JD is TT, except in the time conversions, which take UT (`README.md:41`) (10.P1.9)
+      Wrong today for `deltaT`, `julianEphemerisDay`, `fromJulianDay`, `dateFromJulianDay`.
+- [ ] **sz-028** [P1] Add an install line, the chapter's two-call quick start and the `./approx` line to the README (10.P1.10)
+- [ ] **sz-029** [P2] Document every returned angle's range; normalize `parallacticAngle` or state -180 to 180 (`moon.ts:478-505, 524`) (10.P2.19)
+- [ ] **sz-030** [P2] Add docstrings to the 7 undocumented types and the 5 namespace objects (`coords.ts:4-18`, `index.ts`) (10.P2.23)
+      `JulianDay` (`time.ts:18`), `MoonLibration` (`moon.ts:372`), `SolarEclipseState`, `LunarEclipseState`
+      (`eclipse.ts:19, 95`).
+- [ ] **sz-031** [P2] Document that `sun.direction` and `moon.direction` are unrefracted, or add a refracted helper (sec. 5)
+      Without its own refraction a renderer draws the Sun about 0.5° low at the horizon; the site has `liftedDirection`.
+
+## npm
+
+- [ ] **sz-032** [P1] Mark the module-level `flatTable(...)` calls `/* @__PURE__ */` or build them lazily (`earth.ts:34`, `moon.ts:148-149`) (10.P1.5)
+      `fromDate` + `julianDayUT` alone bundle to 5.3 KB because all three data tables stay in.
+- [ ] **sz-033** [P2] Drop the `webgpu` keyword from `package.json`, the package has no WebGPU (10.P2.24)
+
+## Decisions for Daniel
+
+1. Keep the two-kinds time rule (moment is UT, bare JD is TT), or let every function also take a moment? Recommended:
+   keep the rule and widen to `AstronomicalTime | Date` additively, since a bare number meaning UT would not be.
+2. Make `julianDay` apply the offset and drop `julianDayUT`, or keep both and rename the raw one? Recommended: the short
+   name applies the offset and the raw one goes internal, since the short name should be the safe one.
+3. Drop osgHimmel's air mass and magnitude constants from `earth` for 1.0, or keep them for completeness? Recommended:
+   drop them, since nothing outside the tests uses them, dunstkreis owns the air, and adding back is not breaking.
+4. `earthshine`: keep the relative factor, rename it `earthshineFactor`, or leave earthshine to nachtgestirn?
+   Recommended: rename it, since the clash with nachtgestirn's lux quantity is the real problem and renaming is cheap.
+5. Swap `librations`/`positionAngleOfAxis` to the observer's values, or keep geocentric and steer in the docs?
+   Recommended: swap now, since the short name gives the less correct value for a renderer and later it is breaking.
+6. Rise/set, lunation phases, eclipse search: library functions after 1.0, or chapter code by design? Recommended:
+   chapter code for 1.0, since the chapter shows them as user code on purpose and adding them later is additive.
+7. A per-frame bundle `sky(time, observer)` returning every renderer input: in sternzeit or in the showpiece? No
+   recommendation; the report only notes two renderers building it by hand with about 15 calls.
+8. Refreshing the ΔT data changes results: patch release or minor? No recommendation.
+9. `stars.apparentPosition`: rename it, or make it truly apparent with nutation and aberration? Recommended: rename to
+   `positionOfDate`, since it is cheap and its docstring already says it is the mean place.

@@ -51,7 +51,12 @@
             "group": "library",
             "what": "Papers and data cited in the source code."
         },
-        { "id": "docs", "label": "Docs", "group": "library", "what": "README and API reference match the code." },
+        {
+            "id": "docs",
+            "label": "Docs",
+            "group": "library",
+            "what": "README and API reference match the code."
+        },
         {
             "id": "license",
             "label": "Licenses",
@@ -59,12 +64,23 @@
             "what": "Code, data and third-party pieces credited where they ship."
         },
         {
+            "id": "assets",
+            "label": "Assets",
+            "group": "library",
+            "what": "Data files checked: what ships, what the asset mirror holds, hashes, sources, licenses and credits."
+        },
+        {
             "id": "npm",
             "label": "npm",
             "group": "library",
             "what": "package.json, tarball, dist, changelog, publish dry run."
         },
-        { "id": "figures", "label": "Figures", "group": "chapter", "what": "All built, no planned boxes left." },
+        {
+            "id": "figures",
+            "label": "Figures",
+            "group": "chapter",
+            "what": "All built, no planned boxes left."
+        },
         {
             "id": "bench",
             "label": "Benchmarks",
@@ -97,30 +113,642 @@
         }
     ],
     "rows": [
-        { "id": "helldunkel", "prefix": "hd" },
-        { "id": "rundbild", "prefix": "rb" },
-        { "id": "sternzeit", "prefix": "sz" },
-        { "id": "dunstkreis", "prefix": "dk" },
-        { "id": "nachtgestirn", "prefix": "ng" },
-        { "id": "sternenheer", "prefix": "sh" },
-        { "id": "gewoelk", "prefix": "gw" }
+        {
+            "id": "helldunkel",
+            "prefix": "hd"
+        },
+        {
+            "id": "rundbild",
+            "prefix": "rb"
+        },
+        {
+            "id": "sternzeit",
+            "prefix": "sz"
+        },
+        {
+            "id": "dunstkreis",
+            "prefix": "dk"
+        },
+        {
+            "id": "nachtgestirn",
+            "prefix": "ng"
+        },
+        {
+            "id": "sternenheer",
+            "prefix": "sh"
+        },
+        {
+            "id": "gewoelk",
+            "prefix": "gw"
+        }
     ],
-    "cells": {},
+    "cells": {
+        "helldunkel": {
+            "api": {
+                "state": "wip",
+                "note": "Reviewed 2026-11-28: 2 P0, 12 P1, 13 P2. Not frozen."
+            },
+            "quality": {
+                "state": "todo"
+            },
+            "sota": {
+                "state": "todo"
+            },
+            "correct": {
+                "state": "todo"
+            },
+            "compose": {
+                "state": "todo",
+                "note": "No display pass; the site carries one."
+            },
+            "scale": {
+                "state": "todo"
+            },
+            "tests": {
+                "state": "wip",
+                "note": "Non-GPU tests pass; GPU tests run nowhere in CI, no image comparisons."
+            },
+            "sources": {
+                "state": "check",
+                "note": "Audit 2026-11-28: ok."
+            },
+            "docs": {
+                "state": "wip",
+                "note": "README has gaps; no API reference exists."
+            },
+            "license": {
+                "state": "todo",
+                "note": "Third-party notices missing where they ship."
+            },
+            "npm": {
+                "state": "todo",
+                "note": "No changelog, no publishConfig, d.ts and tree-shaking gaps."
+            },
+            "figures": {
+                "state": "wip",
+                "note": "11 built, 1 planned"
+            },
+            "bench": {
+                "state": "wip",
+                "note": "Numbers of 2026-11-21 are provisional: rerun on an idle GPU."
+            },
+            "text": {
+                "state": "wip",
+                "note": "Draft; see chapters.md."
+            },
+            "design": {
+                "state": "wip",
+                "note": "UX redesign partly migrated."
+            },
+            "downloads": {
+                "state": "check",
+                "note": "Inventory 2026-11-28: figures offer downloads."
+            },
+            "review": {
+                "state": "todo",
+                "note": "Waits for the chapter to be ready."
+            },
+            "assets": {
+                "state": "todo",
+                "note": "Blue noise data inlined: source to state (as-013)."
+            }
+        },
+        "rundbild": {
+            "api": {
+                "state": "wip",
+                "note": "Reviewed 2026-11-28: 2 P0, 12 P1, 16 P2. Not frozen."
+            },
+            "quality": {
+                "state": "todo"
+            },
+            "sota": {
+                "state": "todo"
+            },
+            "correct": {
+                "state": "todo"
+            },
+            "compose": {
+                "state": "todo",
+                "note": "Frame contract not written yet (co-004)."
+            },
+            "scale": {
+                "state": "todo"
+            },
+            "tests": {
+                "state": "wip",
+                "note": "Non-GPU tests pass; GPU tests run nowhere in CI, no image comparisons."
+            },
+            "sources": {
+                "state": "wip",
+                "note": "Audit 2026-11-28: gaps."
+            },
+            "docs": {
+                "state": "wip",
+                "note": "README has gaps; no API reference exists."
+            },
+            "license": {
+                "state": "todo",
+                "note": "Third-party notices missing where they ship."
+            },
+            "npm": {
+                "state": "todo",
+                "note": "No changelog, no publishConfig, d.ts and tree-shaking gaps."
+            },
+            "figures": {
+                "state": "wip",
+                "note": "10 built, 3 planned; no showcase; the opening promises specular light and the horizon band"
+            },
+            "bench": {
+                "state": "wip",
+                "note": "Numbers of 2026-11-21 are provisional: rerun on an idle GPU."
+            },
+            "text": {
+                "state": "wip",
+                "note": "Draft; see chapters.md."
+            },
+            "design": {
+                "state": "wip",
+                "note": "UX redesign partly migrated."
+            },
+            "downloads": {
+                "state": "check",
+                "note": "Inventory 2026-11-28: figures offer downloads."
+            },
+            "review": {
+                "state": "todo",
+                "note": "Waits for the chapter to be ready."
+            },
+            "assets": {
+                "state": "n/a",
+                "note": "Ships no data; the HDRIs are the site's."
+            }
+        },
+        "sternzeit": {
+            "api": {
+                "state": "wip",
+                "note": "Reviewed 2026-11-28: 4 P0, 8 P1, 14 P2. Not frozen."
+            },
+            "quality": {
+                "state": "todo"
+            },
+            "sota": {
+                "state": "todo"
+            },
+            "correct": {
+                "state": "wip",
+                "note": "Cross-checked against astronomia, reviewed twice; one more check before 1.0."
+            },
+            "compose": {
+                "state": "todo",
+                "note": "No geocentric Moon direction, which nachtgestirn's Earth shadow needs."
+            },
+            "scale": {
+                "state": "n/a",
+                "note": "Pure math; cost of a call is in the chapter's opening."
+            },
+            "tests": {
+                "state": "check",
+                "note": "108 tests pass, golden values and astronomia cross-checks; export list and approx parity not pinned."
+            },
+            "sources": {
+                "state": "check",
+                "note": "Audit 2026-11-28: ok."
+            },
+            "docs": {
+                "state": "wip",
+                "note": "README has gaps; no API reference exists."
+            },
+            "license": {
+                "state": "check",
+                "note": "Audit 2026-11-28: ok."
+            },
+            "npm": {
+                "state": "todo",
+                "note": "No changelog, no publishConfig, d.ts and tree-shaking gaps."
+            },
+            "figures": {
+                "state": "check",
+                "note": "11 built, none planned; no end showcase, content frozen: decide"
+            },
+            "bench": {
+                "state": "todo",
+                "note": "No 'What it costs' section: decide whether sternzeit needs one."
+            },
+            "text": {
+                "state": "check",
+                "note": "Published; the blueprint for the others."
+            },
+            "design": {
+                "state": "wip",
+                "note": "UX redesign partly migrated."
+            },
+            "downloads": {
+                "state": "check",
+                "note": "Inventory 2026-11-28: figures offer downloads."
+            },
+            "review": {
+                "state": "todo",
+                "note": "Waits for the chapter to be ready."
+            },
+            "assets": {
+                "state": "todo",
+                "note": "IERS ΔT table inlined: source and terms to state (as-013)."
+            }
+        },
+        "dunstkreis": {
+            "api": {
+                "state": "wip",
+                "note": "Reviewed 2026-11-28: 7 P0, 16 P1, 13 P2. Not frozen."
+            },
+            "quality": {
+                "state": "todo"
+            },
+            "sota": {
+                "state": "todo"
+            },
+            "correct": {
+                "state": "todo"
+            },
+            "compose": {
+                "state": "todo",
+                "note": "Frame contract not written yet (co-004)."
+            },
+            "scale": {
+                "state": "wip",
+                "note": "Cheapest about 0.11 ms a frame at 1440p, full about 1.1 ms; aureole march is two thirds of the sky pass."
+            },
+            "tests": {
+                "state": "wip",
+                "note": "Non-GPU tests pass; GPU tests run nowhere in CI, no image comparisons."
+            },
+            "sources": {
+                "state": "wip",
+                "note": "Audit 2026-11-28: gaps."
+            },
+            "docs": {
+                "state": "wip",
+                "note": "README has gaps; no API reference exists."
+            },
+            "license": {
+                "state": "todo",
+                "note": "Third-party notices missing where they ship."
+            },
+            "npm": {
+                "state": "todo",
+                "note": "No changelog, no publishConfig, d.ts and tree-shaking gaps."
+            },
+            "figures": {
+                "state": "wip",
+                "note": "17 built, 2 planned; no showcase"
+            },
+            "bench": {
+                "state": "wip",
+                "note": "Numbers of 2026-11-21 are provisional: rerun on an idle GPU."
+            },
+            "text": {
+                "state": "wip",
+                "note": "Draft; see chapters.md."
+            },
+            "design": {
+                "state": "wip",
+                "note": "UX redesign partly migrated."
+            },
+            "downloads": {
+                "state": "check",
+                "note": "Inventory 2026-11-28: figures offer downloads."
+            },
+            "review": {
+                "state": "todo",
+                "note": "Waits for the chapter to be ready."
+            },
+            "assets": {
+                "state": "todo",
+                "note": "Bruneton's spectral tables inlined: terms to check (as-013)."
+            }
+        },
+        "nachtgestirn": {
+            "api": {
+                "state": "wip",
+                "note": "Reviewed 2026-11-28: 7 P0, 12 P1, 13 P2. Not frozen."
+            },
+            "quality": {
+                "state": "todo"
+            },
+            "sota": {
+                "state": "todo"
+            },
+            "correct": {
+                "state": "todo"
+            },
+            "compose": {
+                "state": "todo",
+                "note": "Frame contract not written yet (co-004)."
+            },
+            "scale": {
+                "state": "wip",
+                "note": "0.057 ms for a small disc at 1080p, but the pass dispatches the whole target."
+            },
+            "tests": {
+                "state": "wip",
+                "note": "Non-GPU tests pass; GPU tests run nowhere in CI, no image comparisons."
+            },
+            "sources": {
+                "state": "wip",
+                "note": "Audit 2026-11-28: gaps."
+            },
+            "docs": {
+                "state": "wip",
+                "note": "README has gaps; no API reference exists."
+            },
+            "license": {
+                "state": "todo",
+                "note": "Third-party notices missing where they ship."
+            },
+            "npm": {
+                "state": "todo",
+                "note": "No changelog, no publishConfig, d.ts and tree-shaking gaps."
+            },
+            "figures": {
+                "state": "ok",
+                "note": "18 built, none planned, showcase there (inventory 2026-11-28)"
+            },
+            "bench": {
+                "state": "wip",
+                "note": "Numbers of 2026-11-21 are provisional: rerun on an idle GPU."
+            },
+            "text": {
+                "state": "wip",
+                "note": "Draft; see chapters.md."
+            },
+            "design": {
+                "state": "wip",
+                "note": "UX redesign partly migrated."
+            },
+            "downloads": {
+                "state": "check",
+                "note": "Inventory 2026-11-28: figures offer downloads."
+            },
+            "review": {
+                "state": "todo",
+                "note": "Waits for the chapter to be ready."
+            },
+            "assets": {
+                "state": "todo",
+                "note": "NASA maps; mirror manifest uncommitted (assets.md)."
+            }
+        },
+        "sternenheer": {
+            "api": {
+                "state": "wip",
+                "note": "Reviewed 2026-11-28: 7 P0, 12 P1, 14 P2. Not frozen."
+            },
+            "quality": {
+                "state": "todo"
+            },
+            "sota": {
+                "state": "todo"
+            },
+            "correct": {
+                "state": "todo"
+            },
+            "compose": {
+                "state": "todo",
+                "note": "Frame contract not written yet (co-004)."
+            },
+            "scale": {
+                "state": "wip",
+                "note": "0.218 ms measured at 1440p for the chapter's sky; deep stars add about 0.7 ms."
+            },
+            "tests": {
+                "state": "wip",
+                "note": "Non-GPU tests pass; GPU tests run nowhere in CI, no image comparisons."
+            },
+            "sources": {
+                "state": "wip",
+                "note": "Audit 2026-11-28: gaps."
+            },
+            "docs": {
+                "state": "wip",
+                "note": "README has gaps; no API reference exists."
+            },
+            "license": {
+                "state": "todo",
+                "note": "Third-party notices missing where they ship."
+            },
+            "npm": {
+                "state": "todo",
+                "note": "No changelog, no publishConfig, d.ts and tree-shaking gaps."
+            },
+            "figures": {
+                "state": "wip",
+                "note": "11 built, 1 planned; no showcase"
+            },
+            "bench": {
+                "state": "wip",
+                "note": "Numbers of 2026-11-21 are provisional: rerun on an idle GPU."
+            },
+            "text": {
+                "state": "wip",
+                "note": "Draft; see chapters.md."
+            },
+            "design": {
+                "state": "wip",
+                "note": "UX redesign partly migrated."
+            },
+            "downloads": {
+                "state": "check",
+                "note": "Inventory 2026-11-28: figures offer downloads."
+            },
+            "review": {
+                "state": "todo",
+                "note": "Waits for the chapter to be ready."
+            },
+            "assets": {
+                "state": "todo",
+                "note": "Yale catalog's terms against shipping derived files; mirror manifest uncommitted (assets.md)."
+            }
+        },
+        "gewoelk": {
+            "api": {
+                "state": "wip",
+                "note": "Reviewed 2026-11-28: 8 P0, 17 P1, 11 P2. Not frozen."
+            },
+            "quality": {
+                "state": "todo"
+            },
+            "sota": {
+                "state": "todo"
+            },
+            "correct": {
+                "state": "todo"
+            },
+            "compose": {
+                "state": "todo",
+                "note": "Frame contract not written yet (co-004)."
+            },
+            "scale": {
+                "state": "todo",
+                "note": "A tier under 0.3 ms does not exist; perf review findings unapplied."
+            },
+            "tests": {
+                "state": "wip",
+                "note": "Non-GPU tests pass; GPU tests run nowhere in CI, no image comparisons."
+            },
+            "sources": {
+                "state": "wip",
+                "note": "Audit 2026-11-28: gaps."
+            },
+            "docs": {
+                "state": "wip",
+                "note": "README has gaps; no API reference exists."
+            },
+            "license": {
+                "state": "todo"
+            },
+            "npm": {
+                "state": "todo",
+                "note": "No changelog, no publishConfig, d.ts and tree-shaking gaps."
+            },
+            "figures": {
+                "state": "wip",
+                "note": "10 built, 4 dev only, 3 planned; no showcase"
+            },
+            "bench": {
+                "state": "todo",
+                "note": "No 'What it costs' section, no bench data."
+            },
+            "text": {
+                "state": "todo",
+                "note": "No quick start; research figures' text would publish without its figures."
+            },
+            "design": {
+                "state": "wip",
+                "note": "UX redesign partly migrated."
+            },
+            "downloads": {
+                "state": "wip",
+                "note": "Designers have no figure bar."
+            },
+            "review": {
+                "state": "todo",
+                "note": "Waits for the chapter to be ready."
+            },
+            "assets": {
+                "state": "n/a",
+                "note": "Ships no data: every texture is made on the GPU."
+            }
+        }
+    },
     "tracks": [
-        { "id": "integration-march", "label": "Reference integration, ray marched", "state": "todo", "note": "" },
-        { "id": "integration-raster", "label": "Reference integration, rasterized", "state": "todo", "note": "" },
-        { "id": "sparse-tier", "label": "Sparse tier under 1 ms at 1440p", "state": "todo", "note": "" },
-        { "id": "weather", "label": "Weather presets, worked out", "state": "todo", "note": "" },
-        { "id": "landing", "label": "Landing page redesign", "state": "todo", "note": "" },
-        { "id": "api-reference", "label": "API reference on the site", "state": "todo", "note": "" },
+        {
+            "id": "integration-march",
+            "label": "Reference integration, ray marched",
+            "state": "todo",
+            "note": "The hero exists as 1,300 lines of site glue; becomes Example 1 on the umbrella package (co-011)."
+        },
+        {
+            "id": "integration-raster",
+            "label": "Reference integration, rasterized",
+            "state": "todo",
+            "note": "No rasterizer anywhere yet (co-016 to co-021)."
+        },
+        {
+            "id": "sparse-tier",
+            "label": "Sparse tier under 1 ms at 1440p",
+            "state": "todo",
+            "note": "Estimated: air, stars, Moon 0.35 to 0.45 ms fused; with clouds 0.8 to 1.2 ms at first. Nothing measured whole (co-001)."
+        },
+        {
+            "id": "weather",
+            "label": "Weather presets, worked out",
+            "state": "todo",
+            "note": "None fully worked out: four stubs, the rest partial."
+        },
+        {
+            "id": "landing",
+            "label": "Landing page redesign",
+            "state": "todo",
+            "note": "B-002; after Example 1."
+        },
+        {
+            "id": "api-reference",
+            "label": "API reference on the site",
+            "state": "todo",
+            "note": "Does not exist: no TypeDoc anywhere."
+        },
         {
             "id": "release",
             "label": "Release process",
             "state": "todo",
-            "note": "Versions, changelogs, publish workflow."
+            "note": "No publish workflow, versioning or changelogs."
         },
-        { "id": "ux", "label": "UX redesign finished everywhere", "state": "todo", "note": "" },
-        { "id": "themes", "label": "Light theme, phone, no WebGPU", "state": "todo", "note": "" }
+        {
+            "id": "assets",
+            "label": "Asset mirror and site assets",
+            "state": "todo",
+            "note": "Nine releases exist; the manifest and licenses are uncommitted there. Final check before 1.0."
+        },
+        {
+            "id": "ux",
+            "label": "UX redesign finished everywhere",
+            "state": "wip",
+            "note": "Rail, sliders, labels done; settings store, figure bars and old control rows open."
+        },
+        {
+            "id": "themes",
+            "label": "Light theme, phone, no WebGPU",
+            "state": "todo",
+            "note": ""
+        }
     ],
-    "milestones": []
+    "milestones": [
+        {
+            "id": "M0",
+            "title": "Leitstand",
+            "state": "ok",
+            "note": "Reviews, tasks, matrix, this page. 2026-11-28."
+        },
+        {
+            "id": "M1",
+            "title": "Measure and agree",
+            "state": "wip",
+            "note": "Hero measured whole, FRAME.md, API.md, Daniel's decisions."
+        },
+        {
+            "id": "M2",
+            "title": "Freeze the APIs",
+            "state": "todo",
+            "note": "P0s per package with the contract adopted."
+        },
+        {
+            "id": "M3",
+            "title": "Compose",
+            "state": "todo",
+            "note": "Umbrella package, fast tier, both examples on moep."
+        },
+        {
+            "id": "M4",
+            "title": "Weather",
+            "state": "todo",
+            "note": "Presets worked out against photographs."
+        },
+        {
+            "id": "M5",
+            "title": "Harden",
+            "state": "todo",
+            "note": "Correctness, state of the art, tests, sources, benchmarks."
+        },
+        {
+            "id": "M6",
+            "title": "Chapters",
+            "state": "todo",
+            "note": "Figures, text, design, then Daniel's peer review."
+        },
+        {
+            "id": "M7",
+            "title": "Release",
+            "state": "todo",
+            "note": "Licenses, tooling, API reference, landing page, publish."
+        }
+    ]
 }

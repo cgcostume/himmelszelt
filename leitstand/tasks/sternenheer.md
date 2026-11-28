@@ -1,0 +1,167 @@
+# sternenheer tasks
+
+From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's end is the finding there.
+
+## API
+
+- [ ] **sh-001** [P0] Rename the params that share an option's name: `faintStarCount`, `deepStarMagnitude`, `constellationNames` (10.P0.2)
+      `faintStars`, `deepStars`, `constellations` are data in `StarsPassOptions` and a count, a magnitude, a selection
+      in `StarsParams` (stars.ts:27/128, 31/130, 33/135). Also `background`: a boolean option (stars.ts:48) and a
+      texture in `EncodeOptions` (stars.ts:195).
+- [ ] **sh-002** [P0] Drop the `starLight` and `milkyWay` multipliers, keep the compensations in stops (10.P0.3)
+      stars.ts:116-123, multiplied together at 466-467; the site uses the multipliers as on/off only. Off by data
+      absence or `drawStars`/`drawMilkyWay` booleans.
+- [ ] **sh-003** [P0] Move the internals to `./internals` or stop exporting them (10.P0.4)
+      `paramsData` (typed by unexported `Frame`), `PARAMS_SIZE`, `deepStarBlocks` (returns unexported `Vec3`),
+      `haloGrid`, `haloLevels`, `haloLevelWidth`, `haloWeights`, `packedStarColors`, `COMPACT_BLOCK_WORDS`,
+      `DEEP_STEPS`, `cellDirection`, `isCompact`, `constellationMask`. Export `Frame` if `paramsData` stays.
+      Needs decision D3.
+- [ ] **sh-004** [P0] Use one default contract with nachtgestirn for `format`, `toneMap`, `background` (10.P0.5)
+      Here `format` required, `toneMap` "neutral", `background` true (stars.ts:21, 538, 540); nachtgestirn rgba16float,
+      false, false (moon.ts:445-448). Preferably linear, no background, rgba16float. Needs decision D2.
+- [ ] **sh-005** [P0] Take the Moon's true direction in `occluder.direction` and lift it in compose with `dkAirLifted` (10.P0.6)
+      Today the lifted direction (stars.ts:81-83), while nachtgestirn's `direction` is the true one with refraction.
+      Needs nachtgestirn's decision D2 on true vs shown directions.
+- [ ] **sh-006** [P0] Move constellations into their own pass `createConstellationsPass(device, { format, lines })` (10.P0.7)
+      Option 2: run after the final tone map with the same `skyRotation`, view, `air`, `horizonZ`, `occluder`;
+      removes 5 params, 3 bindings and 12 uniform words from `StarsPass`. Breaking, so before 1.0. Needs decision D1.
+- [ ] **sh-007** [P1] Accept a `GPUTextureView` with an explicit size in `encode`, for cube faces, layers and mips (10.P1.2)
+      `encode` calls `target.createView()` (stars.ts:1257).
+- [ ] **sh-008** [P1] Export `fetchPlanes`, or let the `*FromBuffer` functions take the gzip container directly (10.P1.5)
+      Their docs require it (catalog.ts:112, 133, 264, 335), but it is not exported.
+- [ ] **sh-009** [P1] Let the loaders accept `string | URL | ArrayBuffer | Response`, not only fetched URLs (10.P1.6)
+      catalog.ts:139, milkyway.ts:289: no bytes, no `Response`, no Node.
+- [ ] **sh-010** [P1] Default `knee` to `headroom` (10.P1.9)
+      stars.ts:248 vs 40; the site sets `knee: headroom` by hand (renderer.ts:566).
+- [ ] **sh-011** [P1] Derive the default `capacity` from the star count: 64 for the BSC, 256 with Hipparcos (10.P1.10)
+      64 overflows with `faintStars` (stars.ts:543); the site raises it to 256 (renderer.ts:383).
+- [ ] **sh-012** [P1] Reserve a per-frame `points: { direction, illuminance, color }[]` param for planets in the 1.0 design (10.P1.11)
+      Leave room in the binning's index bits (stars.ts:352-356) and the splat layout now. Needs decision D5.
+- [ ] **sh-013** [P1] Add a CPU helper for label anchors, a J2000 direction per constellation, no text in the library (Constellations)
+      The report's recommendation with option 2. Needs decision D1.
+- [ ] **sh-014** [P2] Default `SH_DITHER` to false in compose.comp.wgsl, as the TS default (10.P2.3)
+      compose.comp.wgsl:37 vs stars.ts:547: a consumer composing `wgsl.compose` gets dither on.
+- [ ] **sh-015** [P2] Type `loadCatalog`'s parameter `CatalogVariant | (string & {}) | URL` so the hint survives the d.ts (10.P2.4)
+      catalog.ts:176.
+- [ ] **sh-016** [P2] Key `MILKY_WAY_MAPS` `"2k"`, `"4k"`, `"8k"`, as nachtgestirn sizes its maps (10.P2.7)
+      milkyway.ts:188: `small`, `large`, `8k`.
+- [ ] **sh-017** [P2] Add a `pixelRatio` param for `psfPixels` and the line widths, as dunstkreis has (10.P2.9)
+      The site scales the line params by `pixelRatio` but not `psfPixels` (renderer.ts:576-577).
+- [ ] **sh-018** [P2] Type `loadFaintStars`' result as `PackedStars | DeepStars` (3)
+      At runtime it is a `DeepStars` when compact (catalog.ts:296-300); callers need `isCompact` to see it.
+- [ ] **sh-019** [P2] Mark `readStars`, `StarImage`, `inspect`, `debug`, `timings` as debug API outside the frozen surface (4)
+      `StarImage` fixes the 48-byte splat layout (stars.ts:228) as API.
+- [ ] **sh-020** [P2] Make `maxRadius` internal and `threshold` a creation option (5)
+
+## Quality
+
+- [ ] **sh-021** [P2] Write the debug clock's "compose" entry also when `timestampWrites` is given, or document it (10.P2.2)
+      stars.ts:1259-1264.
+- [ ] **sh-022** [P2] Warn when `deepStars` or `faintStars` are given without a `catalog` (4)
+      Silently dropped today (stars.ts:587, 636).
+- [ ] **sh-023** [P2] Load constellations through the gzip byte-plane container like every other loader (3)
+      `loadConstellations` fetches a raw `.bin` (constellations.ts:137-141).
+- [ ] **sh-024** [P2] Confirm zero scratch in the passes with RADV's shader stats, then update the stale uniform-copy memory note (4)
+      No whole-struct copy of `shParams` remains in `src/wgsl/`.
+
+## Correctness
+
+- [ ] **sh-025** [P1] Give each `encode` its own uniforms (a small ring), or document one encode per submit (10.P1.1)
+      Two `encode`s before one submit share the buffer written by `queue.writeBuffer` (stars.ts:1122): cube faces and
+      stereo views draw with the second call's params.
+- [ ] **sh-026** [P1] Add the constellation lines after `shToneMap`, not before white balance, dark adaptation, tone map (10.P1.3)
+      compose.comp.wgsl:171-191; moot if the lines move to their own pass. Needs decision D1.
+- [ ] **sh-027** [P2] Name `CONSTELLATIONS`' "Ser" "Serpens", not "Serpens Cauda" (10.P2.8)
+      constellations.ts:79; the lines hold both halves.
+- [ ] **sh-028** [P2] Make the occluder an antialiased ellipse squeezed by the air, not a hard disc (10.P2.11)
+      compose.comp.wgsl:146; it is the only thing removing stars behind the Moon.
+- [ ] **sh-029** [P2] Stop pairing the shipped lines with another catalog after `setCatalog` (4)
+      Lines index BSC rows (constellations.ts:113-118): drop or reject them for a foreign catalog.
+
+## Composable
+
+- [ ] **sh-030** [P2] Wrap the bundled `dk*`/`hd*` snippets under `sh` with `prefixed`, or document the collision (10.P2.14)
+      A consumer who also concatenates dunstkreis' or helldunkel's snippets gets duplicate declarations
+      (wgsl/index.ts:18-19).
+- [ ] **sh-031** [P2] Accept a CPU refraction table besides dunstkreis' GPU air texture (7)
+      Without dunstkreis there is no way to feed refraction or extinction; the air texture's layout is private.
+      Needs decision D4.
+- [ ] **sh-032** [P2] Add a depth or mask input so a rasterizer drawing the sky last can skip covered pixels (7)
+- [ ] **sh-033** [P2] Add an additive-into-target mode without a second texture (7)
+      Needs read-write storage of rgba16float (texture-formats-tier1/tier2) or a render pipeline with blending.
+- [ ] **sh-034** [P2] Add a Milky-Way-only lookup function or cube bake for image-based lighting (7)
+
+## Scalable
+
+- [ ] **sh-035** [P1] Create the line buffers and the lines pipeline only when `constellations` data is given (10.P1.4)
+      stars.ts:573-576, 611, 758-770, 924-929: about 1 MB at 1440p and one pipeline compile when off.
+      Moot with option 2. Needs decision D1.
+- [ ] **sh-036** [P1] Rerun the bench so `bench.json` holds every row of `BUDGET_ROWS`, before quoting 1.0 numbers (10.P1.12)
+      Missing: `halo`, `faint`, `milkyway`, `twinkle`, `lines`, `1440p`.
+- [ ] **sh-037** [P2] Close the decoded `ImageBitmap` in `loadMilkyWay` after upload (10.P2.5)
+      milkyway.ts:295-299.
+- [ ] **sh-038** [P2] Cache bind groups by resource identity instead of creating them per pass and halo level each frame (10.P2.6)
+      stars.ts:865, 1151, 1202, 1236, 1255.
+- [ ] **sh-039** [P2] Skip the deep pass after `setCatalog(null)` (10.P2.12)
+      stars.ts:1207-1228; compose discards its sums.
+- [ ] **sh-040** [P2] Keep tile buffers across alternating target sizes instead of reallocating on every change (6)
+      stars.ts:903-932.
+- [ ] **sh-041** [P2] Skip the halo pyramid when no star crossed the knee (6)
+- [ ] **sh-042** [P2] Add a sky-only compose path without the background read, if the 1.0 budget is set below 0.3 ms (6)
+      Needs decision D8.
+
+## Tests
+
+- [ ] **sh-043** [P2] Add GPU contract tests: `background: false` alpha 0, `occluder`, two encodes, size changes, `destroy` (9)
+- [ ] **sh-044** [P2] Add GPU tests for constellation lines, tone curves, `setCatalog` and `debug` timings (9)
+
+## Sources
+
+- [ ] **sh-045** [P2] Cite Moffat 1969 for the halo profile (10.P2.13)
+      stars.ts:309-314.
+
+## Docs
+
+- [ ] **sh-046** [P2] Fix the README's PSF floor (0.6 px, README.md:21) and the ESA download sizes (mirror first, README.md:119) (10.P2.10)
+      The CLI fetches 1.3 MB and 26 MB from the mirror; 15 and 200 MB apply only with `--build`.
+- [ ] **sh-047** [P2] Correct the README's "lines the same at any exposure": they pass white balance, dark adaptation, tone curve (8)
+- [ ] **sh-048** [P2] Add the `ev100: UNIT_EV100, displayEV100: ev100` pairing to the README for a renderer that exposes later (5)
+- [ ] **sh-049** [P2] Write JSDoc for `createStarsPass`, `StarsPassOptions`, `EncodeOptions`, `Rgb`, `SUN_MAGNITUDE`, `wgsl`, `capacity` (10.P2.1)
+      Also fix `update`'s doc (stars.ts:206): it takes the parameters over, `encode` writes them.
+
+## Licenses
+
+- [ ] **sh-050** [P1] Settle `data/hipparcos.csv` in the public repo and the built ESA files on the mirror (CC BY-NC 3.0 IGO) (8)
+      Allowed non-commercially with credit; `data/LICENSE.md` states the terms. Needs decision D6.
+- [ ] **sh-051** [P1] Settle the Yale BSC's "not redistributed altered" against the compact file and the 310 filled-in B-V values (8)
+      Or ship `catalog.dat`-faithful data plus a converter. Needs decision D7.
+
+## npm
+
+- [ ] **sh-052** [P0] Emit declarations for the WGSL chunk, or build one chunk: `dist/index.d.ts` imports a `.js` without a `.d.ts` (10.P0.1)
+      `./spiral-D4xOWLua-BDfb0zYx-C-6T8guX.js`: TS7016 for strict consumers without `skipLibCheck`, `wgsl.*` typed
+      `any` with it.
+- [ ] **sh-053** [P1] Build asset URLs lazily inside the loaders, or one module per asset family, so bundlers emit only what is used (10.P1.7)
+      Vite emits every `new URL("../data/...", import.meta.url)` present at build time: Tycho (26 MB), the 8K map
+      (18.5 MB), ESA files (catalog.ts:170-173, 289-292, 425-428; milkyway.ts:188-197). Verify with a Vite build.
+- [ ] **sh-054** [P1] Add a CI job that packs the package and builds a minimal Vite app, strict typecheck without `skipLibCheck` (10.P1.8)
+
+## Decisions for Daniel
+
+1. Constellations: keep them in `StarsPass` (option 1), a separate pass (option 2), or site only (option 3)?
+   Recommended: option 2 with the data exports kept and a CPU helper for label anchors, since it fixes the overlay
+   semantics and is breaking, so it has to happen before 1.0.
+2. One default contract for both packages: compositor first (linear rgba16float, no background, no tone map) or
+   tone-mapped canvas first? Recommended: compositor first, as a compositing renderer wants.
+3. Internals: a `./internals` subpath (semver-exempt) or unexported? No recommendation.
+4. Air input: keep dunstkreis' GPU air texture as the one contract, or also accept a CPU refraction table as
+   nachtgestirn does? Recommended: also accept a CPU table, since otherwise a renderer without dunstkreis cannot lift or
+   dim stars.
+5. Planets for 1.0, or reserve the hook only? Recommended: reserve the hook only, since adding the points later is not
+   breaking if the binning and splat layout leave room.
+6. ESA data: keep `hipparcos.csv` in the public repo and built ESA files on the public mirror, or build only from
+   HEASARC? No recommendation.
+7. Yale BSC "not redistributed altered": are the recoded compact file and the B-V fill acceptable, or ship
+   `catalog.dat`-faithful data plus a converter? No recommendation.
+8. Accept about 0.3 ms at 1440p for the chapter sky plus a small Moon as the 1.0 budget, or set a lower target that
+   needs a sky-only compose path? No recommendation.

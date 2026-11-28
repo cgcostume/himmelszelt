@@ -1,0 +1,19 @@
+# Decisions
+
+Decided by Daniel, newest first, with the date and the reason. A lasting rule moves on into `CLAUDE.md`.
+
+## 2026-11-28
+
+- **The leitstand lives in the repo**, as `leitstand/`, not in a folder beside it: one place, tasks next to the code,
+  and the overview page reads only repo files. Named after an observatory's control room.
+- **The overview is the page `/leitstand`** of `pnpm dev`, never built or published.
+- **Claude may commit changes that touch only `leitstand/`** without asking. Everything else still needs approval in
+  the moment.
+- **`PLAN.md` and `himmelszelt.todo.md` are retired** into the task files.
+- **Agents**: Opus 5.5 at medium effort by default; Fable 5.2 at medium for hard problems and state of the art checks.
+- **Scope of 1.0**: every `@himmelszelt/*` library at 1.0.0 and every chapter published, each against the eighteen
+  criteria in `README.md`, the last of them Daniel's own peer review of each chapter.
+- **Two reference integrations** with all basics on, one ray marched and one rasterized, on the moep page for now; the
+  landing page is redesigned later and moep removed.
+- **The libraries scale both ways**: a sparse tier (air, one cloud layer plus cirrus, stars, a small Moon) hoped for
+  under a millisecond at 1440p, and a full simulation from the same packages.

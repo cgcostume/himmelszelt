@@ -1,0 +1,75 @@
+# compositing tasks
+
+From `reviews/2026-11-28-compositing.md`: the build order of its section 7, the frame contract of section 6. The
+per-package changes the contract asks for are tasks in each package's file; these are the steps across packages.
+
+## Measure and clear the ground
+
+- [ ] **co-001** [P0] Measure the hero whole: per-stage GPU timestamps and CPU time in its status line, a bench row at 2560x1440
+      No whole-frame measurement exists; every budget in the study is a sum of estimates. Needs an idle GPU.
+- [ ] **co-002** [P0] Remove the per-frame CPU ray traces: cache `skyAt`'s air terms and the Moon's refraction table until inputs move
+      Estimated 1 to 3 ms of CPU per frame, more than the whole GPU frame. Check: under 0.2 ms, same picture.
+- [ ] **co-003** [P1] Light the hero's clouds from dunstkreis as the gewoelk chapter does, replacing the hand-tuned stand-in
+      Check: the hero and the chapter figure agree at one moment. Needs decision D11.
+
+## The contract
+
+- [ ] **co-004** [P0] Write `FRAME.md`: camera struct, pre-exposed scene-linear rgba16float, alpha as transmittance, order, depth, one finish
+      The breaking part, so it decides what 1.0 means. No code. Needs Daniel's approval, decisions D2, D6, D8.
+- [ ] **co-005** [P0] Write `API.md`: the family's conventions for options, defaults, lifecycle, units, names and what `/wgsl` exports
+      See `family.md`. Needs Daniel's approval.
+- [ ] **co-006** [P0] helldunkel `createDisplayPass`: pre-exposed scene-linear in, canvas out; the hero uses it for its finish
+      Check: picture unchanged, the site's `voxelTone` and `weatherCompose` shaders gone.
+- [ ] **co-007** [P0] Adopt the contract in dunstkreis: `output: "scene" | "display"`, shared camera buffer, veil out of scene output
+- [ ] **co-008** [P0] Adopt the contract in sternenheer: `output`, frame exposure with a derived cutoff, alpha 1 means nothing in front
+- [ ] **co-009** [P0] Adopt the contract in nachtgestirn: `output`, alpha as transmittance, no whole-frame finish, dunstkreis' air texture
+- [ ] **co-010** [P0] Adopt the contract in gewoelk: one `update`, one `quality`, alpha is cloud transmittance only, lights as one group
+      Each of co-007 to co-010 checks: chapter figures unchanged, GPU tests green, no rgba32float left in a frame.
+
+## Example 1: the whole sky, ray marched
+
+- [ ] **co-011** [P0] The umbrella package chaining today's passes: `createSky(device, options)` with `update` and `encode`
+      Moves `skyAt`, the exposure policy and `createStarsRenderer`'s lifecycle out of the site. Check: the hero file
+      under 200 lines, picture unchanged. Needs decision D1.
+- [ ] **co-012** [P1] The Moon dispatched over its bounding box only; stars rebinned only on camera, time or catalog change
+- [ ] **co-013** [P1] Parts and the fused final pass without clouds: sky, air, stars, Moon and display in one pass
+      Check: under 0.5 ms at 2560x1440, within a small difference of the chained picture. Tier "fast", clear or night.
+- [ ] **co-014** [P1] Cirrus with baked light as a part, with the high sheet's F2, F4 and F5
+      Check: 0.1 ms or less added.
+- [ ] **co-015** [P1] The one-layer cloud part: a quarter-size march with baked light and a careful up-rez
+      Check: the sparse tier's total against 1 ms. Decide here whether reuse over time is needed (decision D3).
+
+## Example 2: a scene under the sky, rasterized
+
+- [ ] **co-016** [P0] A small depth-buffered scene on moep: terrain of a few km with hills, a few objects, rgba16float and depth32float
+- [ ] **co-017** [P0] Sun and Moon as directional lights from dunstkreis' light buffer, IBL from rundbild's cube and SH
+- [ ] **co-018** [P0] Sky fill where depth is clear, then aerial perspective by the existing apply pass
+- [ ] **co-019** [P0] Clouds against depth: a depth input in the layered march, a depth-aware up-rez, then the voxel model
+      Check: a hill top stands in front of a cloud and inside one without halos.
+- [ ] **co-020** [P1] Cloud shadows on the terrain: a transmittance texture towards the Sun and a `gwCloudShadow` snippet
+- [ ] **co-021** [P1] Clouds in the environment cube, a face a frame
+- [ ] **co-022** [P1] Both examples on moep side by side, with tier switches and a cost readout; the fast tier's numbers into `FACTS.md`
+
+## Decisions for Daniel
+
+The study's twelve questions, with its recommended answers.
+
+1. Is the umbrella package wanted, and under which name? Recommended: yes, `@himmelszelt/himmelszelt`, the only package
+   with cross dependencies and the one a newcomer installs.
+2. Pre-exposed rgba16float as the frame format, dropping rgba32float? Recommended: yes; it halves the frame's memory.
+3. May the fast tier reuse rays over time (a history texture, a still view converging over a few frames)? Recommended:
+   as an option of the cloud part only; decide after co-015.
+4. What does "under 1 ms" include? Recommended: steady state at a clock's speed at 2560x1440, GPU time of the passes,
+   tables amortized; not time lapse, not the frame a weather changes.
+5. Is the fast cloud path a third model, or the layered model at low dials? Recommended: the layered model's maps and
+   look with a different march, no third model.
+6. One finish pass in helldunkel, and `toneMap` off the other passes' options? Recommended: `output: "display"` stays
+   the default on every pass for the single-package user, "scene" for composition; one `display` option group, the
+   same object in every package, replaces `toneMap`, `headroom`, `dither`, `whiteBalance`.
+7. Compute only, also for the rasterized example's sky? Recommended: yes; only the finish may end in a render pass.
+8. The rasterized scene's world: units and origin? Recommended: meters, ENU, origin on the ground under the camera's
+   start, `metersPerUnit` and an origin offset in the camera struct.
+9. Stars, Moon and clouds in the IBL cube? Recommended: clouds yes, the Moon as a light only, stars no.
+10. Engine adapters (three.js, Babylon) before 1.0? Recommended: no; the raster example in plain WebGPU is the reference.
+11. Is the hero's stand-in cloud light a deliberate look? Recommended: one physically lit path; tune the library.
+12. Which GPU features may the fast tier require? Recommended: core WebGPU with rgba16float; the rest optional.

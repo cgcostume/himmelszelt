@@ -1,0 +1,45 @@
+# family tasks
+
+Rules that span the packages: findings that two or more of the reviews of 2026-11-28 made independently. Each is
+decided once, written into `API.md` (co-005), and then applied by the task named in each package's file.
+
+## API
+
+- [ ] **fam-001** [P0] `./wgsl` exports binding-free snippets only; pass shaders, bind group layouts and overrides stay internal
+      Found in dunstkreis (15 internal shaders public), helldunkel, rundbild. Public bindings would freeze at 1.0.
+- [ ] **fam-002** [P0] Every GPU package has a `./wgsl` subpath and no `wgsl` namespace on the main entry
+      dunstkreis exports both; gewoelk, sternenheer and nachtgestirn only the namespace, which pulls every shader
+      string into CPU-only imports.
+- [ ] **fam-003** [P0] Uniform packers and sizes are internal: `paramsData`, `tablesData`, `PARAMS_SIZE`, sub-pass `.uniforms`
+      Found in sternenheer, nachtgestirn, gewoelk; some are typed by unexported types.
+- [ ] **fam-004** [P0] One set of option names with one default each across packages: `format`, `background`, `ev100`, `dither`, display
+      Today `toneMap`, `format` and `background` default differently in nachtgestirn than in the others, `ev100` is
+      14 everywhere but -6 in sternenheer, and dunstkreis' `dither` differs between TS and WGSL.
+- [ ] **fam-005** [P0] One lifecycle: async `create*`, `update(params, encoder?)`, `encode(encoder, target, inputs?)`, `destroy()`
+      sternenheer's `update` only assigns, gewoelk's layered `update` requires the encoder, dunstkreis' `encode` takes
+      no `timestampWrites`, some rundbild passes lack `destroy`.
+- [ ] **fam-006** [P0] Two `encode` calls before one submit must both keep their settings: no `queue.writeBuffer` inside `encode`
+      Found in helldunkel (bloom, meter), rundbild (blend), sternenheer; it breaks cube faces and stereo silently.
+- [ ] **fam-007** [P0] One name per concept across packages: `ev100FromLuminance`, `liftedDirection`, white balance builders and appliers
+      nachtgestirn's `ev100ForLuminance` duplicates helldunkel's; `liftedDirection` has two signatures; helldunkel's
+      white balance names are inverted between TS and WGSL.
+- [ ] **fam-008** [P1] Angles in degrees and distances in the unit the name says, in every public type
+      nachtgestirn's `RefractionTable` is in radians; sternzeit's review lists `heightM` against `observerHeightM`.
+- [ ] **fam-009** [P1] Quality has the same words in every package: a level, or dials that the level sets
+      gewoelk alone has three systems; sternenheer and nachtgestirn have loose dials, dunstkreis none.
+- [ ] **fam-010** [P1] Tone curve ids exported once by helldunkel, with `hdToneMap(exposed, curve, headroom)`
+      The id map is copied 13 times and the WGSL switch about 14 times across the repo.
+- [ ] **fam-011** [P1] One camera helper in the library: the site carries five copies of an inverse view-projection builder
+
+## Scalable
+
+- [ ] **fam-012** [P1] Tables and grids rebuild past a tolerance, not on any float change of the Sun, the height or the clock
+      dunstkreis' sky view and gewoelk's voxel light grid rebuild every frame under a running clock.
+- [ ] **fam-013** [P1] Every pass reports `memoryBytes`, and creates optional resources only when their feature is on
+
+## npm
+
+- [ ] **fam-014** [P0] Declarations for the WGSL chunks: seven `.d.ts` files import chunks that have none, so `wgsl.*` is `any`
+      TS7016 for strict consumers without `skipLibCheck`. Found by the release audit and the sternenheer review.
+- [ ] **fam-015** [P1] Module-level work made lazy or pure, so one small import tree-shakes: 85 kB in gewoelk, 25 kB in nachtgestirn
+- [ ] **fam-016** [P2] Strip WGSL comments at build time: 16 to 29 % of each dist

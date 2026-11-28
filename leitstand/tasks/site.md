@@ -1,0 +1,110 @@
+# Site tasks
+
+Sources: reviews/2026-11-28-site-inventory.md (site, part B), PLAN.md, himmelszelt.todo.md (todo), earlier sessions.
+
+## Landing and pages
+
+- [ ] **site-001** [P1] Redesign the landing page (`site/src/pages/index.astro`) for the libraries' users, not as a port
+      Fix the stale "Clouds follow later" (gewoelk exists) and the first person, a style break with the chapters.
+      Source: sessions, site B.1, todo (sternzeit: "check the landing page again").
+- [ ] **site-002** [P1] Give the whole-sky examples of `site/src/pages/moep.astro` (`<Hero />`) a home, then remove the page
+      It is unlinked but built and published as `/moep/`: the start of the final showpiece. See decision 1. Source:
+      sessions, site B.1, release 29.
+
+## UX redesign
+
+- [ ] **site-003** [P1] Finish the page-wide settings store: exposure compensation, quality preset, texture detail, star catalog, Milky Way, annotations
+      The quality group (`quality`, `detail`) and `catalog` are in no chapter's `NEEDS`
+      (`components/rail/Rail.astro:30-38`), so they never show; only dunstkreis, nachtgestirn and sternenheer figures
+      import `settings.ts`; gewoelk keeps its own `Quality.astro` dials. Source: sessions, site B.3.
+- [ ] **site-004** [P1] Build the unified figure bar from the UX redesign and merge the four PNG saver copies into figure-actions' `savePng`
+      Copies: dunstkreis/sky.ts:419-427, sternenheer/stars.ts:277-285, nachtgestirn/moon.ts:256-264,
+      gewoelk/clouds.ts:722-730; more own savers through dunstkreis/download.ts in nachtgestirn (globe, maps, photo,
+      snapshot) and sternenheer/photos.ts. Source: sessions, site B.3, B.4.
+- [ ] **site-005** [P1] Remove the canvas text shadow from the PNG stamps (figure-actions.ts:212-213 and the four savers of site-004)
+      The standing rule: no shadows in the site UI. Source: site B.3.
+- [ ] **site-006** [P2] Fix `Rail.astro:8-13`: it still says "muted rather than taken away", replaced by "shown only where needed" on 2026-11-23
+      Source: site B.3.
+- [ ] **site-007** [P2] Move the EnvironmentFrame figures to OptionGroup (helldunkel Hdri, Bloom, ToneCurves; rundbild Grounded, GroundGeometry)
+      Source: site B.3.
+- [ ] **site-008** [P2] Replace the older `lut-controls` and `fig-controls` rows with OptionGroup in dunstkreis, rundbild, sternenheer, helldunkel, gewoelk
+      `lut-controls`: dunstkreis 7, rundbild 2, sternenheer 1; `fig-controls`: helldunkel 6, rundbild 4, dunstkreis 3,
+      gewoelk 2, sternenheer 1. Includes the dunstkreis table figures. Source: site B.3.
+- [ ] **site-009** [P2] Move the raw `<input type="range">` sliders in every chapter and the rail to Slider.astro
+      Counts: sternzeit 8, helldunkel 2, rundbild 3, dunstkreis 16, nachtgestirn 9, sternenheer 16, gewoelk 6, rail 4.
+      Their labels, marks and value layout differ from Slider.astro's. Source: site B.3.
+- [ ] **site-010** [P2] Replace hard-coded colors in chapter CSS and scripts with tokens
+      dunstkreis/glows.css:23-42 (7), sternzeit/sternzeit.css (10), sternzeit/Controls.astro (4),
+      helldunkel/helldunkel.css (6), dunstkreis/starve.css (5), sternenheer/photos.css (4), passes.css and onestar.css
+      (1 each); scripts: nachtgestirn 15, dunstkreis 7. Keep rundbild/projections.css's error colormaps. Needed for
+      Tafeln too. Source: site B.3, PLAN (Later: Tafeln).
+- [ ] **site-011** [P2] Drop the SVG label halos by `paint-order: stroke` in 10 places (figure.css:1050, helldunkel.css:65, globe-labels.ts:391, ...)
+      Also photos.css:38, grading.css:51, wavelengths.css:10, flicker.css:38, clocks.css:81, stages.css:49,
+      rainbow.css:11. See decision 2. Source: site B.3.
+
+## Themes and devices
+
+- [ ] **site-012** [P1] Show a placeholder without WebGPU in the three empty canvases: dk generator panorama, ng umbra-light strips, sh onestar
+      Source: sessions, site B.6.
+- [ ] **site-013** [P1] Check the no-WebGPU path in a browser for the 31 GPU scripts that reach the device through atmosphere.ts without a placeholder
+      dunstkreis clocks, glows, lookup, wavelengths, preview; 12 nachtgestirn figures; environment/hdri.ts; gewoelk
+      textures, voxel, weather, bowplace; hero; sternenheer renderer. Source: site B.6.
+- [ ] **site-014** [P1] Check every figure in the light theme by eye, on a phone too, and fix what breaks
+      Known: texel outlines (`--lookup-skyView`, `--accent` on canvas overlays) dark on dark tables; dunstkreis Fig. 7's
+      key names the day in the accent while its band is a lightened accent; the WebGPU canvases' info line is low in
+      contrast in both themes. Theme-aware chapter files are few, none in helldunkel, rundbild, sternenheer. Source:
+      PLAN (Site: color and themes), site B.6.
+- [ ] **site-015** [P2] Check every chapter at phone width; only the breakpoints at 40rem and 48rem and a few chapter queries exist
+      Chapter items: szc-004, dkc-031. Source: site B.6.
+- [ ] **site-016** [P2] Check the dither toggles (dunstkreis Figs. 1 and 5) and the rail cursor in Chrome by eye
+      Source: PLAN (Cleanup).
+- [ ] **site-017** [P2] Let the accent and the figures' colors reach beyond sRGB under `@media (color-gamut: p3)` in OKLCH
+      HDR stays with the WebGPU canvases; no CSS color goes brighter than white. Source: PLAN (Site: color and themes),
+      site B.8.
+
+## Licenses and credits
+
+- [ ] **site-018** [P1] List Poly Haven's HDRIs (CC0, loaded live by helldunkel and rundbild figures and the rail) in `site/LICENSE.md`
+      LICENSE.md names only Wikimedia Commons for photographs loaded at runtime. Source: site B.5.
+- [ ] **site-019** [P2] List the source originals in `site/src/data` (the corona photo and the ISS sunrise) in `site/LICENSE.md`
+      Files: corona-2023-04-20-exmouth-phil-hart.png, sunrise-2015-07-30-iss044e025484-scott-kelly.jpg. Only their webp
+      copies in `public` are listed. Source: site B.5.
+- [ ] **site-020** [P2] List the nachtgestirn photo gallery's Wikimedia files (`photo-options.ts:49-179`) in `site/LICENSE.md` one by one
+      They fall under the general Commons sentence today. Source: site B.5.
+
+## Tests
+
+- [ ] **site-021** [P1] Add site tests for helldunkel, gewoelk and sternzeit figures
+      Covered today: dunstkreis, rundbild, nachtgestirn, sternenheer. Source: site B.7.
+- [ ] **site-022** [P2] Add site tests for the light theme, phone width and the no-WebGPU path
+      Source: site B.7.
+- [ ] **site-023** [P2] Run the site tests against the built site too, where drafts publish as placeholders
+      Source: site B.7.
+
+## Later
+
+- [ ] **site-024** [P3] Build Tafeln, a site section referencing every schematic figure, each embeddable, themed and downloadable as SVG
+      Once dunstkreis and nachtgestirn stand; figures stay in their chapters. Until then, new figures take colors only
+      from tokens, a switchable UI, no reach into the chapter's DOM. Source: PLAN (Later), site B.8.
+- [ ] **site-025** [P3] Add the constellations' boundaries to sternenheer; their lines and the 88 names exist
+      Source: PLAN (Later), site B.8.
+- [ ] **site-026** [P3] Add flocks of birds to gewoelk; contrails exist
+      Source: PLAN (Later), site B.8.
+- [ ] **site-027** [P3] Add halos (optics in the ice crystals of cirrus) to gewoelk; rainbows exist
+      Source: PLAN (Later), site B.8.
+- [ ] **site-028** [P3] Add an aurora, last of all; no package decided, references hard to come by
+      Source: PLAN (Later), site B.8.
+- [ ] **site-029** [P3] Take weather (cloud cover, rain, haze) as plain inputs in every package; a live weather adapter only on the site
+      gewoelk has it (weather.ts); never a library dependency. Source: PLAN (Later), site B.8.
+
+## Decisions for Daniel
+
+1. Where do moep's whole-sky examples go: the landing page, or the final showpiece as a page of its own? Recommended:
+   the landing page's hero, since it is the start of the showpiece and the landing is being redesigned.
+2. Do SVG label halos (`paint-order: stroke`) count as shadows? Recommended: yes, the standing rule names halos, so drop
+   them and keep only the Sun's glow.
+3. Should a light page with a light accent, or a dark page with a dark one, stay possible at all? Today the cyanometer
+   step picks the theme, light from step 23 on.
+4. Does each chapter get a distinct chapter color? (todo, sternzeit notes)
+5. Does WRITING.md adopt the Oxford comma ("this, that, and another", "e.g., more")? (todo)
+6. Does the project get a logo or wordmark of its own? The header has only the text brand and the GitHub mark.

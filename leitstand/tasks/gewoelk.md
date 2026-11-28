@@ -1,0 +1,251 @@
+# gewoelk tasks
+
+From `reviews/2026-11-28-api-gewoelk.md`; the number in brackets at a task's end is the finding there.
+
+## API
+
+- [ ] **gw-001** [P0] Build one facade `createClouds` over both models, places fixed at creation, as section 5 proposes (5)
+      `low: "layered" | "voxel" | false` picks the low place's model; the layered middle place must draw in the blended
+      frame, which it cannot today. Replaces `createCloudPass({ high, deep })` plus site glue (clouds.ts:310-317,
+      hero.ts:324-387). Needs decision D1 and D5.
+- [ ] **gw-002** [P0] Drop the old sheets from the types: `SheetParams`, `SheetNoise`, `DEFAULT_SHEET*`, `MAX_SHEETS`, `sheets` (10.P0.1)
+      `CloudParams.sheets` is required (params.ts:224) and `DEFAULT_CLOUD_PARAMS.sheets` is `[DEFAULT_SHEET]` enabled
+      (params.ts:309), so the README quick start draws the bad cirrus; `Weather.sheet` is required (weather.ts:17).
+      Needs decision D2.
+- [ ] **gw-003** [P0] Split `LayeredCloudParams` from `CloudParams`: a shared `light` + `camera` type, disjoint model params (10.P0.2)
+      `extends Partial<Omit<CloudParams, ...>>` (layered.ts:78) accepts `deep*`, `highSeed` and ignores them; `high`
+      silently moves a sunlight row (layered.ts:244, params.ts:433). Breaks callers that pass voxel keys.
+- [ ] **gw-004** [P0] Take `quality: QualityLevel | CloudQuality` on every factory, drop `LAYERED_QUALITY` and `ResolvedQuality` (10.P0.3)
+      Also drop the loose voxel options (`scale`, `maxSteps`, `grid`, `mapSize`, `detailSize`, `nearLightSamples`,
+      `nearDetailKm`) and align defaults: `createCloudPass` scale 1, grid 256x256x32 vs `cloudQuality("medium")` 0.5,
+      256x256x64 (clouds.ts:197-204, quality.ts:47-83); `LAYERED_QUALITY` lacks "ultra".
+- [ ] **gw-005** [P0] Accept `weather` in the voxel pass, default `"fair"` in both models (10.P0.4)
+      Today a weather needs `{ ...DEFAULT_CLOUDSCAPE, ...WEATHER.x.cloudscape }` by hand, since `update` replaces
+      `cloudscape` whole.
+- [ ] **gw-006** [P0] Add `output: "composed" | "clouds"`; "clouds" is linear, unexposed, premultiplied, tone map off (10.P0.5)
+      With `background: false` the clouds are still exposed, white balanced, corona'd and tone mapped by default
+      (clouds.ts:38-51, layered.ts:52-62, layered.comp.wgsl:78-104); the hero works around it with `UNIT_EV100`
+      (hero.ts:436-448), which then goes. Needs decision D3.
+- [ ] **gw-007** [P0] Unexport the packers and sizes: `PARAMS_SIZE`, `SUNLIGHT_*`, `paramsData`, `sunlightData`, `sunlightRows` (10.P0.6)
+      Also `SunlightRow`, `EVOLUTION_PERIOD`, `DRIFT_PERIOD_KM`, `evolutionAt`, `drift`, `sizedCloudscape`,
+      `slabHeightKm`, `CORONA_WAVELENGTHS` (index.ts:7-27, P2.4). The site uses only `SUNLIGHT_ENTRIES` and
+      `continuedMotion`.
+- [ ] **gw-008** [P0] Make `createLayerMarch`, `createHighSheet` and their `.uniforms` internal or an `/unstable` subpath (10.P0.6)
+      They take the frame's `GwParams`/`GwSunlight` buffers and freeze the uniform layout (index.ts:50-58). Site
+      `composite.ts` reaches into `LayeredCloudPass.layers.uniforms` and `wgsl.layerread`; move it onto the facade.
+      Needs decision D8.
+- [ ] **gw-009** [P0] Export only binding-free WGSL snippets from `wgsl` (`noise`, `phase`, `params`, `corona`, `rainbow`) (10.P0.6)
+      The 14 pass shaders with bindings (`clouds`, `compose`, `layers`, `layermap`, `highmap`, `highsheet`, `layered`,
+      `voxel`, `light`, `morph`, `godrays`, `sunlight`, `cloudmap`, `layerpyramid`) would freeze binding layouts.
+      Needs decision D8.
+- [ ] **gw-010** [P0] Give tile length one name, height `depthKm` everywhere, and `size` a name that says it is a multiplier (10.P0.7)
+      Five names today: `extentKm`, `tileKm`, `scaleKm`, `noiseScaleKm`, `noiseKm`; `heightKm` (cloudscape) vs
+      `depthKm` (layers.ts:15); `size` multiplier (params.ts:148) vs `sizeKm` length.
+- [ ] **gw-011** [P0] Keep `detail` for 0..1 amounts only, rename the `GPUTexture` options and `detailTexture` (10.P0.7)
+      `detail` is erosion (CloudscapeParams), heaping (CloudLayer), fiber erosion (SheetParams) and a texture
+      (LayerMarchOptions, LayeredCloudPassOptions).
+- [ ] **gw-012** [P0] Give `reach` one meaning: rename `HighSheet.reachKm` (thinning) or `LayerMarchSettings.reachKm` (march length) (10.P0.7)
+      The `cloudQuality` dial `reach` means clearing plus march (layers.ts:55, layerpass.ts:43).
+- [ ] **gw-013** [P0] Use one angle unit with a `Deg`/`Rad` suffix across the package (10.P0.7)
+      layers.ts:5 says degrees (`bandAngle`, `frontBearing`), params and sunlight rows use radians, contrails
+      `headingDeg`. Needs decision D11.
+- [ ] **gw-014** [P0] Suffix speeds with `Mps`: `wind`, `highWind`, `billowSpeed` (10.P0.7)
+- [ ] **gw-015** [P0] Make `update(encoder, params)` the one signature, encoder required, every nested object merged, `null` clears (10.P0.8)
+      Voxel `update(params, encoder?)` submits its own encoder (clouds.ts:178-182), layered requires it
+      (layered.ts:125); voxel replaces `cloudscape` whole, layered merges `march`.
+- [ ] **gw-016** [P1] Default the box filter and blue noise jitter on; drop the box filter flag if it stays on (10.P1.3)
+      layered.ts:91, layerpass.ts:48. Needs decision D4.
+- [ ] **gw-017** [P1] Pace keyframes inside `update` from the `motion` dial; keep the four calls as advanced (10.P1.12)
+      The voxel model's `begin`, `advance`, `promote`, `blend` protocol is caller-driven (clouds.ts:96-111).
+      Needs decision D7.
+- [ ] **gw-018** [P1] Move solver internals out of the documented `CloudscapeParams` and layer types (5)
+      `jitter`, `planetRadiusKm`, `octaves`, `cells`, `sdfRangeKm`, `stepMinKm`, `stepGrowth`, `profileDepthKm`,
+      `noiseScaleKm`, `extentKm`, `size`, `offset`; one `seed` instead of `seed` per layer, `highSeed`, `deepSeed`;
+      `highEvolution` internal.
+- [ ] **gw-019** [P1] Replace `cloudscape.driftOffsetKm` and `observerKm` by one `camera.atKm` (5)
+      Two mechanisms for observer motion in one frame (section 3; hero.ts passes `-flown`).
+- [ ] **gw-020** [P1] Keep motion continuity inside the pass when wind or evolution change; drop `continuedMotion` and the offsets (5)
+      `evolutionOffset`, `driftOffsetKm` become internal.
+- [ ] **gw-021** [P2] Move rainbow optics and corona to a `@himmelszelt/gewoelk/rainbow` subpath (10.P2.7)
+      19 exports of figure-grade physics, used mostly by chapter figures and dunstkreis' glows figure.
+      Needs decision D9.
+- [ ] **gw-022** [P2] Document the fixed wind shares 0.6 and 1.8 in `wind`, or offer per place wind as advanced (10.P2.11)
+      Hard-coded in layerpass.ts:133.
+- [ ] **gw-023** [P2] Drop the `HighSheet` shape keys from the documented surface, reachable through a kind's numbers only (5)
+      `elongation`, `rows`, `grain`, `softness`, `curve`, `striation`, `stretch`, `combing`, `trails`, `trailBend`,
+      `relief`, `edge`, `flakes`, `flakeKm`: kinds already set 20 of the 32 keys.
+
+## Weather presets
+
+- [ ] **gw-024** [P0] Merge `CLOUDSCAPE_TYPES` into `CLOUD_TYPES.low`, each low kind carrying both models' numbers (10.P0.4)
+      `fair` = humilis, `heaps` = mediocris, `deck` = stratocumulus, add `stratus`, `congestus` moves to deep. A kind
+      is `Partial<CloudLayer>` plus an optional `voxel` shape (weather.ts:32, 108; layers.ts).
+- [ ] **gw-025** [P0] Make `WEATHER.<name>` kind names per place `{ low, deep, middle, high }`, no numbers (10.P0.4)
+      Plus optional suggested `wind` and `evolution`. Today a weather describes the low place twice, voxel and layered,
+      with different numbers. Needs decision D12.
+- [ ] **gw-026** [P1] Resolve both skies in `mixWeather` and blend with `mixLayeredSky` instead of snapping at 0.5 (10.P1.11)
+      weather.ts:221.
+- [ ] **gw-027** [P1] Work out `clear`: a stub, high place as inline numbers (veil, 0.15), voxel cloudscape inline (5)
+      Lacks kinds per place, wind, evolution, clearing. Needs decision D12.
+- [ ] **gw-028** [P1] Finish `fair`: partly worked, lacks wind, shear, evolution, clearing; voxel humilis and layered low disagree (5)
+      Needs decision D12.
+- [ ] **gw-029** [P1] Finish `scattered`: partly worked, lacks wind, shear, evolution, clearing; voxel and layered low disagree (5)
+      Needs decision D12.
+- [ ] **gw-030** [P1] Finish `towering`: partly worked, lacks wind, shear, evolution, clearing; voxel congestus vs layered heaps (5)
+      Needs decision D12.
+- [ ] **gw-031** [P1] Finish `overcast`: partly worked, lacks wind, shear, evolution, clearing; voxel and layered decks disagree (5)
+      Needs decision D12.
+- [ ] **gw-032** [P1] Work out `mackerel`: a stub, voxel cloudscape inline, only low few and high mackerel (5)
+      Lacks a voxel kind, wind, evolution, clearing. Needs decision D12.
+- [ ] **gw-033** [P1] Work out `cirrus`: a stub, voxel cloudscape inline, only low few and high ribbed (5)
+      Lacks a voxel kind, wind, evolution, clearing. Needs decision D12.
+- [ ] **gw-034** [P1] Work out `altocumulus`: a stub, voxel cloudscape inline, low few, middle altocumulus, high ripples (5)
+      Lacks a voxel kind, wind, evolution, clearing. Needs decision D12.
+- [ ] **gw-035** [P1] Finish `showers`: partly worked, no middle or high place, voxel cloudscape inline, old sheet at 0 (5)
+      Needs decision D12.
+- [ ] **gw-036** [P1] Decouple `frontAhead` from the clock: the front moves with `timeS - deepSinceS`; voxel cloudscape inline (5)
+      Needs decision D12.
+- [ ] **gw-037** [P1] Decouple `underFront` from the clock: the front moves with `timeS - deepSinceS`; voxel cloudscape inline (5)
+      Needs decision D12.
+- [ ] **gw-038** [P2] Give `deep.congestus`, `deep.storms` and voxel `stratus` a weather each, or drop them (10.P2.6)
+
+## Quality
+
+- [ ] **gw-039** [P0] Delete the fiber code in `sheet.wgsl`; move `gwOver`, `gwAirAt`, `gwGround`, `gwGroundShadow` to their own file (10.P0.1)
+      About 270 of its 369 lines go. Needs decision D2.
+- [ ] **gw-040** [P0] Give the layered pass its own uniform packer instead of a fake voxel `CloudParams` (10.P0.2)
+      layered.ts:244-256 packs through a disabled cloudscape and sheet: the layered model depends on the voxel layout.
+- [ ] **gw-041** [P1] Remove adaptive stride: `adaptiveStride`, `pyramids`, `layerpyramid.comp.wgsl`, `GW_LAYER_ADAPTIVE` (10.P1.1)
+      Measured no gain, 3 to 12 % slower (layerpass.ts:65-71). Needs decision D4.
+- [ ] **gw-042** [P1] Remove god rays, or unexport them until the march has in-scattered air light (10.P1.2)
+      +0.04 to 0.1 ms, picture hardly changes (layerpass.ts:56-59, godrays.comp.wgsl). Needs decision D4.
+- [ ] **gw-043** [P1] Make the hero call `cloudQuality` instead of rebuilding `ResolvedQuality` field by field (10.P1.15)
+      site hero.ts:207-230.
+- [ ] **gw-044** [P2] Deduplicate WGSL: one `gwPixelRay`, one `gwSunAt(row)`, one tone map switch (10.P2.1)
+      Pixel ray x3 (sheet.wgsl:8, layers.comp.wgsl:85, highsheet.comp.wgsl:116), sunlight row x3, tone switch x2
+      (compose.comp.wgsl:48, layered.comp.wgsl:22).
+- [ ] **gw-045** [P2] Deduplicate TS: `TONE_CURVES`, the 0.005 threshold, the target format check (10.P2.1)
+      clouds.ts:188/209/963/987, layered.ts:131/133/152, layerpass.ts:372.
+- [ ] **gw-046** [P2] Delete lab Fig. 11 and 12 (`formation`, `cirrus`) or port them onto the library passes (10.P2.5)
+      They re-implement layermap/layers and highmap/highsheet; gewoelk.mdx:359 "none of what they try is the
+      library's yet" is stale.
+
+## Correctness
+
+- [ ] **gw-047** [P1] Treat a missing background the same in both models: black, or throw (10.P1.13)
+      Voxel throws (clouds.ts:1083); layered binds a 1x1 `noBackground` and reads it out of bounds at every pixel
+      (layered.ts:324, layered.comp.wgsl:87).
+- [ ] **gw-048** [P1] Build the rainbow table for the rain rate: `rainbowTable({ dropRadiusMm: rainDropRadius(rain) })` (10.P1.16)
+      Always made with default drops (layerpass.ts:287) although `rain` varies in mm/h.
+- [ ] **gw-049** [P1] Derive step growth from reach and steps, or name the reach dial for what it delivers (10.P1.17)
+      128 steps reach only 26 to 50 km, not `reachKm` 160 to 200.
+
+## Composable
+
+- [ ] **gw-050** [P1] Feed the layered pass dunstkreis' GPU sunlight table (`atmosphere`) instead of `sunlightAt` (10.P1.4)
+      `sunlightAt` is 128 CPU calls per update (layered.ts:257); share the voxel's table.
+- [ ] **gw-051** [P1] Take `aerialPerspective` in the layered pass and use one `fadeKm` for both models (10.P1.4)
+      Voxel fades into dunstkreis' volume or `horizonFadeKm` 60, layered into `march.fadeKm` 90: different air in
+      one blended frame.
+- [ ] **gw-052** [P1] Take a scene depth input in `encode(..., { depth })`, the march ending at the scene's depth (10.P1.5)
+      Clouds behind a mountain, an aircraft inside cloud.
+- [ ] **gw-053** [P1] Expose a distance texture at target size from both facades (10.P1.5)
+      Written internally today (voxel `cloudsDepth`, layered `LayerMarch.depth` at march size).
+- [ ] **gw-054** [P1] Add a top-down cloud shadow map `shadowTexture(centerKm, sizeKm)` (10.P1.5)
+      The layered maps are already top-down: a transmittance map over the observer is one compute pass away.
+- [ ] **gw-055** [P1] Expose the deck's mean transmittance for a scene's sun and sky light (10.P1.5)
+      The `deck` buffer is internal.
+- [ ] **gw-056** [P1] Light the clouds by the Moon inside the library; drop the site's Sun/Moon swap (10.P1.6)
+      The site swaps the Moon into `sunDirection` (lab/weather.ts:26, 336-339; params.ts:196). Needs decision D6.
+- [ ] **gw-057** [P1] Take dunstkreis' SH for sky and ground irradiance and horizon luminance, or have dunstkreis export it (10.P1.15)
+      Site `irradianceAt`, `horizonLuminance` (clouds.ts:79, 125).
+- [ ] **gw-058** [P1] Default the apparent elevation table of `SunlightAtmosphere` inside gewoelk or dunstkreis (10.P1.15)
+      Site `lifted` (clouds.ts:95-123).
+- [ ] **gw-059** [P1] Add `aerialReachKm(heightM)` to gewoelk, replacing the site's `aerialReach` (10.P1.15)
+      site clouds.ts:67.
+- [ ] **gw-060** [P1] Add a cloud luminance estimate for helldunkel's meter, replacing the site's `brightest`, `cloudStops` (10.P1.15)
+      site lab/weather.ts:63.
+
+## Scalable
+
+- [ ] **gw-061** [P1] Quantize evolution in the bake key and bake layer maps round robin (10.P1.7)
+      Any `evolution` > 0 with `evolutionEveryS` 0 re-bakes all maps every frame (F1, 89 % of GPU time); medium
+      motion spikes 7 to 10 ms every 2 s.
+- [ ] **gw-062** [P1] Make motion "ultra" use keyframes instead of a full voxel rebuild every frame (10.P1.7)
+      quality.ts:60 sets `keyframes: false`, about 24 ms per frame.
+- [ ] **gw-063** [P1] Quantize the sun direction in the voxel light key, like `steppedHeightM` (10.P1.7)
+      clouds.ts:749 holds the exact direction: with a running clock the light grid rebuilds every frame.
+- [ ] **gw-064** [P1] Reapply the high sheet's early outs from `reviews/patches/2026-11-23-gewoelk-highsheet-early-outs.patch` (10.P1.8)
+      F5 of the perf review: bit identical, veil kinds 23 to 57 % faster, ripples 20 to 40 %. Made against an older
+      base of highsheet.comp.wgsl: reapply by hand, verify bit identity and remeasure.
+- [ ] **gw-065** [P1] Add a sheet scale, or read the sheet in compose, instead of a full-size 28 MiB sheet target (10.P1.8)
+      clouds.ts:1105, layered.ts:318; F8: half res is 4x faster, fine for veil kinds.
+- [ ] **gw-066** [P1] Add a history and reprojection option for the march (10.P1.8)
+      No history, no previous view matrix, jitter frame counter internal; needed for sub 0.3 ms. Needs decision D10.
+- [ ] **gw-067** [P1] Make the up-rez in compose depth aware, using the march's distance texture (10.P1.8)
+- [ ] **gw-068** [P1] Apply deferred lighting in the march (L1, -24 to 32 %) (10.P1.8)
+- [ ] **gw-069** [P1] Measure the high sheet's softness blur in km, not texels (F2), before the freeze (10.P1.8)
+      Changes what `softness` means per map size; a 1024 map then reproduces the 2048 picture.
+- [ ] **gw-070** [P1] Create the voxel build scratch (flood A/B, shape) per build and release it, or alias with keyframe sets (10.P1.9)
+      24 MiB at defaults, 162 MiB at ultra, held for life (clouds.ts:227-228).
+- [ ] **gw-071** [P1] Count `clouds` and `cloudsDepth` in the voxel `memoryBytes` (10.P1.10)
+      clouds.ts:895; the layered pass counts its march output.
+- [ ] **gw-072** [P1] Build the rainbow table off the frame, or ship a table per rain band, not 50 ms inside `update` (10.P1.16)
+- [ ] **gw-073** [P2] Cache the layered pass' encode bind groups as the voxel pass does (10.P2.2)
+      layered.ts:333, 348 make two per `encode`.
+- [ ] **gw-074** [P2] Share one detail noise per device between both passes, as blue noise is (10.P2.10)
+      8 MiB and 2.31 ms each.
+- [ ] **gw-075** [P2] Cut the march's sun samples from 6 to 4 (L4) (6)
+- [ ] **gw-076** [P2] Add a flat 2.5D layer kind on the sheet path for the cheapest far layer (6)
+
+## Tests
+
+- [ ] **gw-077** [P2] Add CPU tests of the facades' merge semantics and defaults, `mixWeather` and quality resolution (10.P2.8)
+      Not covered today: merge, `mixWeather`, `CLOUDSCAPE_TYPES`, `LAYERED_QUALITY` resolution.
+- [ ] **gw-078** [P2] Add GPU contract tests: "clouds" output semantics, resize, destroy, `memoryBytes` against allocations (9)
+- [ ] **gw-079** [P2] Add a small image golden, run locally before release (10.P2.8)
+      GPU tests are skipped in CI (`GEWOELK_GPU=1` only).
+
+## Sources
+
+- [ ] **gw-080** [P2] Cite Bauer 2019 for the layered model, and sources for god rays, contrails and the two-stream approximation (10.P2.9)
+      layers.comp.wgsl:3 names Horizon Zero Dawn and RDR2 uncited; README references and shader headers.
+
+## Docs
+
+- [ ] **gw-081** [P1] Rewrite the README around the facade: layered model, presets, `CLOUD_TYPES`, dials, rain, `deep`, `high` (10.P1.14)
+      Quick start draws the old sheet; "Status" contradicts itself on ground shadows; halos and birds listed as
+      "not yet".
+- [ ] **gw-082** [P1] Document the y-up camera conversion `(x, z, -y)` in the README (10.P1.5)
+- [ ] **gw-083** [P2] Write JSDoc for the exports left after the trim, `createCloudPass` first, and `headroom` (10.P2.3)
+      22 of 104 exports lack a docstring; `headroom` undocumented in both option types.
+- [ ] **gw-084** [P2] Document that `cloudsTexture` may be destroyed on resize for `CloudPass` (3)
+
+## npm
+
+- [ ] **gw-085** [P1] Rewrite the `package.json` description: layered model and rain, not voxel and sheets only (10.P1.14)
+
+## Decisions for Daniel
+
+1. One facade over both models (`createClouds` with `low: "voxel" | "layered"`), or two factories with disjoint params?
+   Recommended: one facade, as section 5 proposes, since the decided frame mixes both models and today needs site glue.
+2. Delete the old sheets for 1.0? Recommended: yes, they are on by default and draw the cirrus you called bad.
+3. Does the cloud pass keep composing, or output linear clouds by default with the composition as a helper? Recommended:
+   both through `output: "composed" | "clouds"`, with "clouds" linear and unexposed, since a tone-mapped premultiplied
+   color cannot be composited.
+4. Box filter and blue noise on by default, adaptive stride out, god rays out or parked? Recommended: both on, stride
+   out (no measured gain), god rays parked unexported until the march has in-scattered air light.
+5. In the blended frame with voxel low clouds, does the layered middle layer still draw, and is the layered low place
+   off? Recommended: yes and yes, as the facade's `low` option implies.
+6. Moonlight: does the library pick the key light (Sun or Moon), or light by both? No recommendation.
+7. Keyframes: public protocol, or internal behind the `motion` dial? Recommended: paced internally by `motion`, the four
+   calls kept as advanced.
+8. Are `createLayerMarch`, `createHighSheet` and the pass shaders public in 1.0, or unstable? Recommended: unstable or
+   internal, since public they freeze the uniform layout.
+9. Rainbow optics and corona: core export or subpath? Recommended: subpath `@himmelszelt/gewoelk/rainbow`, to keep the
+   core small.
+10. The background tier: on which GPU is "sub 0.3 ms" meant, and is temporal reprojection with its ghosting acceptable?
+   No recommendation; the report estimates 0.4 ms without temporal reprojection or a 2.5D layer.
+11. One angle unit for the package: degrees or radians? No recommendation.
+12. Should weathers carry wind and evolution, or stay shape only? Recommended: optional suggested `wind` and
+   `evolution`, as the two-level design proposes, since no weather carries them today.

@@ -28,6 +28,9 @@ at the start of a session: each entry gets an ID and moves to **Triaged** with o
 - **B-007** (2026-11-28) Two reference integrations with all basics on, one ray marched and one rasterized, on the moep
   page for testing.
   Where: compositing study, section 7.
+- **B-008** (2026-11-28) Assets as another layer: some packages take assets from the releases of the assets repo; a
+  final check of those, and of the licenses again, before 1.0.
+  Where: a criterion "Assets" in the matrix, a track for the mirror, `tasks/assets.md`.
 
 ## Closed
 
