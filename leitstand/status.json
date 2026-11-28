@@ -1,5 +1,5 @@
 {
-    "updated": "2026-11-28",
+    "updated": "2026-11-29",
     "goal": "1.0.0 of every @himmelszelt/* library, and every chapter published",
     "states": ["todo", "wip", "check", "ok", "n/a"],
     "criteria": [
@@ -146,7 +146,7 @@
         "helldunkel": {
             "api": {
                 "state": "wip",
-                "note": "Reviewed 2026-11-28. Open: 1 P0, 4 P1, 8 P2. `./wgsl` publishes binding-free snippets only (c15a372). Bloom removed (199eff1). Not frozen."
+                "note": "Questions answered 2026-11-29. The freeze pass is in work: one middle gray for every curve, the display pass, the exposure step, the fast meter. Not frozen."
             },
             "quality": {
                 "state": "todo"
@@ -155,14 +155,16 @@
                 "state": "todo"
             },
             "correct": {
-                "state": "todo"
+                "state": "wip",
+                "note": "The freeze pass checks each definition against its source and the TypeScript and WGSL twins against each other."
             },
             "compose": {
-                "state": "todo",
-                "note": "No display pass yet (co-006, hd-004); contract drafted in `FRAME.md`, waits for approval (Q-18)."
+                "state": "wip",
+                "note": "The contract is decided (`FRAME.md`); the display pass is being built (co-006, hd-004)."
             },
             "scale": {
-                "state": "todo"
+                "state": "wip",
+                "note": "The meter counts one histogram unless asked for five: 0.435 ms at 1080p, 0.860 before (2c1086e). A meter for every frame at some 0.02 ms is in work (hd-044)."
             },
             "tests": {
                 "state": "wip",
@@ -186,7 +188,7 @@
             },
             "figures": {
                 "state": "wip",
-                "note": "11 built, 1 planned"
+                "note": "11 built, 1 planned. Fig. 3 takes a followed exposure on the GPU (e49de9f)."
             },
             "bench": {
                 "state": "wip",
@@ -216,7 +218,7 @@
         "rundbild": {
             "api": {
                 "state": "wip",
-                "note": "Reviewed 2026-11-28. Open: 1 P0, 6 P1, 4 P2. `./wgsl` publishes binding-free snippets only (c15a372). Not frozen."
+                "note": "Reviewed 2026-11-28. No open P0, 6 P1. Five questions with Daniel since 2026-11-29; the freeze follows helldunkel's. Not frozen."
             },
             "quality": {
                 "state": "todo"
@@ -286,21 +288,23 @@
         "sternzeit": {
             "api": {
                 "state": "wip",
-                "note": "Reviewed 2026-11-28. Open: 4 P0, 5 P1, 7 P2. Not frozen."
+                "note": "29 of 33 review tasks done (942f7d8). Four names wait for the correctness audit: the altitude above the horizon, the stars' place of date, the librations, earthshine. Rise and set, lunation phases and eclipse search become library functions. Not frozen."
             },
             "quality": {
-                "state": "todo"
+                "state": "wip",
+                "note": "osgHimmel's unused surface and the unused epochs are removed; the namespaces are modules (942f7d8)."
             },
             "sota": {
-                "state": "todo"
+                "state": "wip",
+                "note": "Names against the Explanatory Supplement, IAU usage and Meeus: audit running."
             },
             "correct": {
                 "state": "wip",
-                "note": "Cross-checked against astronomia, reviewed twice; one more check before 1.0."
+                "note": "Each correctness change of 942f7d8 was fact checked. A full audit of accuracy, of the chapter's statements and of observer heights to 408 km is running; known: the small-angle horizon dip is 2.6 % off at 408 km, and refraction is scaled to nothing up there."
             },
             "compose": {
-                "state": "todo",
-                "note": "No geocentric Moon direction, which nachtgestirn's Earth shadow needs."
+                "state": "wip",
+                "note": "`moon.geocentricDirection` exists (942f7d8); nachtgestirn's renderer still builds it by hand."
             },
             "scale": {
                 "state": "n/a",
@@ -308,7 +312,7 @@
             },
             "tests": {
                 "state": "check",
-                "note": "108 tests pass, golden values and astronomia cross-checks; export list and approx parity not pinned."
+                "note": "129 tests: the public surface pinned, the two entries' parity by type identity, the dist through its exports, poles, far dates, the joins of the ΔT fits."
             },
             "sources": {
                 "state": "check",
@@ -316,23 +320,23 @@
             },
             "docs": {
                 "state": "wip",
-                "note": "README has gaps; no API reference exists."
+                "note": "README in `API.md`'s order with install and quick start (942f7d8); namespace docs do not survive into the declarations; no API reference exists."
             },
             "license": {
                 "state": "check",
                 "note": "Audit 2026-11-28: ok."
             },
             "npm": {
-                "state": "todo",
-                "note": "No changelog, no publishConfig, d.ts and tree-shaking gaps."
+                "state": "wip",
+                "note": "A one-function import is 1.2 kB, 5.3 before (942f7d8); declarations typecheck for a strict consumer (551cacb). No changelog."
             },
             "figures": {
                 "state": "check",
-                "note": "11 built, none planned; no end showcase, content frozen: decide"
+                "note": "11 built, none planned; no end showcase, decided (Q-14)."
             },
             "bench": {
                 "state": "todo",
-                "note": "No 'What it costs' section: decide whether sternzeit needs one."
+                "note": "A 'What it costs' section is decided: a simple benchmark by body (szc-005)."
             },
             "text": {
                 "state": "check",
@@ -509,7 +513,8 @@
                 "state": "todo"
             },
             "correct": {
-                "state": "todo"
+                "state": "wip",
+                "note": "Night vision checked 2026-11-29: the rods' blue is the strongest its source offers, the figure's white balance doubles it, and bright stars lose their color at long exposures. Fixes to decide. A moonless night meters at EV100 -6.5, decided."
             },
             "compose": {
                 "state": "todo",
@@ -521,7 +526,7 @@
             },
             "tests": {
                 "state": "wip",
-                "note": "Non-GPU tests pass; GPU tests run nowhere in CI, no image comparisons."
+                "note": "Reference pictures of 21 fixed views compared in the GPU tests (b9039d6); GPU tests run nowhere in CI."
             },
             "sources": {
                 "state": "wip",
@@ -532,8 +537,8 @@
                 "note": "README has gaps; no API reference exists."
             },
             "license": {
-                "state": "todo",
-                "note": "Third-party notices missing where they ship."
+                "state": "wip",
+                "note": "Terms checked (`reviews/2026-11-28-star-catalog-terms.md`); notices and the assets' license texts in work (as-018, as-019)."
             },
             "npm": {
                 "state": "todo",
@@ -564,8 +569,8 @@
                 "note": "Waits for the chapter to be ready."
             },
             "assets": {
-                "state": "todo",
-                "note": "Yale catalog's terms against shipping derived files; mirror manifest uncommitted (assets.md)."
+                "state": "wip",
+                "note": "Decided: three tiers from Tycho-2 at V 8, 10 and 11.5, outside the MIT package under ESA's terms, Yale as the fallback for commercial use. Build scripts in work (sh-062)."
             }
         },
         "gewoelk": {
@@ -587,8 +592,8 @@
                 "note": "Contract drafted in `FRAME.md`, waits for approval (Q-18); adoption is co-010."
             },
             "scale": {
-                "state": "todo",
-                "note": "A tier under 0.3 ms does not exist; perf review findings unapplied."
+                "state": "wip",
+                "note": "The voxel light is held by a tolerance on the sun: the hero's day frame 6.25 ms, 9.82 before (25aa487). A tier under 0.3 ms does not exist; perf review findings unapplied."
             },
             "tests": {
                 "state": "wip",
