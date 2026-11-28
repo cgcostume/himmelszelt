@@ -10,9 +10,10 @@ import {
     NO_WHITE_BALANCE,
     type ToneCurve,
     type WhiteBalance,
-    wgsl,
 } from "@himmelszelt/helldunkel";
-import { decodeRgbe, wgsl as rundbild } from "@himmelszelt/rundbild";
+import * as wgsl from "@himmelszelt/helldunkel/wgsl";
+import { decodeRgbe } from "@himmelszelt/rundbild";
+import * as rundbild from "@himmelszelt/rundbild/wgsl";
 import { configureCanvas, displayOutput, gpu, gpuDevice, onDisplay, SDR } from "../dunstkreis/atmosphere";
 
 /**

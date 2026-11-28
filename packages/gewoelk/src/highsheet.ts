@@ -3,7 +3,7 @@ import type { HighSheet, LayeredParams } from "./layers.js";
 import { DRIFT_PERIOD_KM, drift, evolutionAt, steppedS } from "./params.js";
 import highmap from "./wgsl/highmap.comp.wgsl";
 import highsheet from "./wgsl/highsheet.comp.wgsl";
-import { camera, cloudOutput, noise, params as paramsWgsl } from "./wgsl/index.js";
+import { camera, cloudOutput, noise, params as paramsWgsl } from "./wgsl/internal.js";
 
 /** What a high sheet's pass is made with. */
 export interface HighSheetOptions {

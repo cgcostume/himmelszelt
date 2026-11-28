@@ -26,7 +26,7 @@ import {
     scatteringConstants,
 } from "./quality.js";
 import { apparentDirection } from "./refraction.js";
-import * as wgsl from "./wgsl/index.js";
+import * as wgsl from "./wgsl/internal.js";
 
 export interface SkyPassOptions {
     luts: AtmosphereLUTs;

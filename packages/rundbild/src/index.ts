@@ -27,6 +27,3 @@ export { createBc6hPass } from "./bc6h.js";
 // Radiance HDR files.
 export type { RgbeImage } from "./rgbe.js";
 export { decodeRgbe, encodeRgbe } from "./rgbe.js";
-
-// The raw WGSL, for inlining into a consumer's own pipelines instead of using the passes above.
-export * as wgsl from "./wgsl/index.js";

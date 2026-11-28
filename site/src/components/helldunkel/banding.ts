@@ -1,4 +1,5 @@
-import { blueNoiseTexture, wgsl } from "@himmelszelt/helldunkel";
+import { blueNoiseTexture } from "@himmelszelt/helldunkel";
+import * as wgsl from "@himmelszelt/helldunkel/wgsl";
 import { find } from "../dom";
 import { gpu, gpuDevice } from "../dunstkreis/atmosphere";
 import { onDemand } from "../frame";

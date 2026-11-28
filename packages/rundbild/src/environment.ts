@@ -1,5 +1,5 @@
 import type { PanoramaProjection } from "./panorama.js";
-import * as wgsl from "./wgsl/index.js";
+import * as wgsl from "./wgsl/internal.js";
 
 const PROJECTIONS = { equirectangular: 1, octahedral: 2, fisheye: 3, sphere: 4 } as const;
 const FORMAT = "rgba16float";

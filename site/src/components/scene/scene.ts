@@ -1,4 +1,4 @@
-import { wgsl } from "@himmelszelt/dunstkreis";
+import * as wgsl from "@himmelszelt/dunstkreis/wgsl";
 import { NO_WHITE_BALANCE, type WhiteBalance } from "@himmelszelt/helldunkel";
 import blueNoiseUrl from "./bluenoise.bin?url";
 import { GOLDEN_SET_8, GOLDEN_SET_64 } from "./goldenset";

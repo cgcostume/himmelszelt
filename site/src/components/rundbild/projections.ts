@@ -1,4 +1,5 @@
-import { exposureFromEV100, wgsl as helldunkel } from "@himmelszelt/helldunkel";
+import { exposureFromEV100 } from "@himmelszelt/helldunkel";
+import * as helldunkel from "@himmelszelt/helldunkel/wgsl";
 import {
     type Bc6hPass,
     type CubeFromPanoramaPass,
@@ -6,8 +7,8 @@ import {
     createCubeFromPanoramaPass,
     createPanoramaPass,
     type PanoramaPass,
-    wgsl as rundbild,
 } from "@himmelszelt/rundbild";
+import * as rundbild from "@himmelszelt/rundbild/wgsl";
 import { showCode } from "../code";
 import { find } from "../dom";
 import { configureCanvas, display, displayOutput, gpu, gpuDevice, onDisplay, SDR } from "../dunstkreis/atmosphere";

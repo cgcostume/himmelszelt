@@ -1,5 +1,5 @@
 import { ev100FromLuminance, lowLightCompensation } from "./exposure.js";
-import * as wgsl from "./wgsl/index.js";
+import * as wgsl from "./wgsl/internal.js";
 
 /** The bins of each of a meter's histograms, `HD_METER_BINS` in meter.comp.wgsl. */
 export const METER_BINS = 2048;

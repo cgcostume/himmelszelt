@@ -23,7 +23,7 @@ import {
     sunlightData,
     sunlightRows,
 } from "./params.js";
-import * as wgsl from "./wgsl/index.js";
+import * as wgsl from "./wgsl/internal.js";
 
 /** The cloudscape's voxel grid: `size` voxels east and north over its extent, `layers` over its height. */
 export interface GridOptions {

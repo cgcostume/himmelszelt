@@ -7,7 +7,7 @@ import {
 import type { AtmosphereLUTs } from "./pass.js";
 import { pipelineConstants, refractionConstants } from "./quality.js";
 import { ATMOSPHERE_UNIFORM_SIZE, atmosphereUniformData } from "./uniforms.js";
-import * as wgsl from "./wgsl/index.js";
+import * as wgsl from "./wgsl/internal.js";
 
 /** rgba16float everywhere: enough range for physical radiance, half the bandwidth of rgba32float. */
 const LUT_FORMAT: GPUTextureFormat = "rgba16float";

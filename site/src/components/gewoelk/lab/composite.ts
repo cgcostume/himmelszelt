@@ -1,4 +1,5 @@
-import { type LayeredCloudPass, wgsl } from "@himmelszelt/gewoelk";
+import type { LayeredCloudPass } from "@himmelszelt/gewoelk";
+import * as wgsl from "../../../../../packages/gewoelk/src/wgsl/internal.js";
 
 /**
  * What a designer's textures make together, seen straight from above over its patch, north up: the sheet's density as

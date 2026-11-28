@@ -1,4 +1,4 @@
-import * as wgsl from "./wgsl/index.js";
+import * as wgsl from "./wgsl/internal.js";
 
 /** A BC6H pass' settings, fixed when it is made. */
 export interface Bc6hPassOptions {

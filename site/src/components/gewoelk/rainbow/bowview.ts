@@ -1,5 +1,6 @@
 import { airTransmittance, DEFAULT_ATMOSPHERE_MODEL } from "@himmelszelt/dunstkreis";
-import { rainbowTable, rainDropRadius, rainExtinction, wgsl } from "@himmelszelt/gewoelk";
+import { rainbowTable, rainDropRadius, rainExtinction } from "@himmelszelt/gewoelk";
+import * as wgsl from "@himmelszelt/gewoelk/wgsl";
 import { configureCanvas, display, SDR } from "../../dunstkreis/atmosphere";
 import { gpu, gpuFailed, gpuMissing } from "../../webgpu";
 import shader from "./bowview.comp.wgsl";

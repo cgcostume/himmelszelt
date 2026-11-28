@@ -3,7 +3,7 @@ import type { CloudLayer, LayeredParams } from "./layers.js";
 import { drift, evolutionAt, steppedS } from "./params.js";
 import { rainbowTable, rainExtinction } from "./rainbow.js";
 import godrays from "./wgsl/godrays.comp.wgsl";
-import * as wgsl from "./wgsl/index.js";
+import * as wgsl from "./wgsl/internal.js";
 import layermap from "./wgsl/layermap.comp.wgsl";
 import layerpyramid from "./wgsl/layerpyramid.comp.wgsl";
 import layers from "./wgsl/layers.comp.wgsl";

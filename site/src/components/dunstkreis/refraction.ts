@@ -4,8 +4,8 @@ import {
     createSkyPass,
     DEFAULT_ATMOSPHERE_MODEL,
     precomputeAtmosphere,
-    wgsl,
 } from "@himmelszelt/dunstkreis";
+import * as wgsl from "@himmelszelt/dunstkreis/wgsl";
 import { fromJulianDay, julianDayFromDate, julianEphemerisDay, sun } from "@himmelszelt/sternzeit";
 import { find } from "../dom";
 import { onDemand } from "../frame";

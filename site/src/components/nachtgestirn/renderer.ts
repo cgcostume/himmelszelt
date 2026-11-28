@@ -33,7 +33,6 @@ import {
     refractedSunlight,
     refractionTable,
     SUN_ILLUMINANCE,
-    wgsl,
 } from "@himmelszelt/nachtgestirn";
 import {
     apparentSiderealTime,
@@ -45,6 +44,7 @@ import {
     moon,
     sun,
 } from "@himmelszelt/sternzeit";
+import * as wgsl from "../../../../packages/nachtgestirn/src/wgsl/internal.js";
 import { quality, SDR } from "../dunstkreis/atmosphere";
 import { skyWhite, type WhiteChoice } from "../white";
 import lambert from "./laws/lambert.wgsl";

@@ -1,5 +1,5 @@
 import { dispatch } from "./luts.js";
-import * as wgsl from "./wgsl/index.js";
+import * as wgsl from "./wgsl/internal.js";
 
 /** How much brighter a line of the ground's grid makes the ground, by default. */
 export const GROUND_GRID_STRENGTH = 0.3;

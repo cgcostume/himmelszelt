@@ -27,7 +27,7 @@ any other package.
   `whiteBalance(white, degree)` goes only part of the way, as an eye does: `adaptationDegree(luminance, surround)` is
   CIECAM02's degree of adaptation, 1 by day and about two thirds for the Moon in a night sky, and
   `hdWhiteBalanceBy(white, degree)` its matrix on the GPU.
-- `wgsl.tonemap`, also as `@himmelszelt/helldunkel/wgsl`: exposed, scene-linear Rec. 709 to sRGB-encoded values, by
+- `wgsl.tonemap`, from `@himmelszelt/helldunkel/wgsl`: exposed, scene-linear Rec. 709 to sRGB-encoded values, by
   `hdToneMapNeutral` (Khronos PBR Neutral), `hdToneMapAgx` (Sobotka's AgX in Wrensch's fit), `hdToneMapAces` (Narkowicz's
   ACES fit) or `hdToneMapClip`, none. `hdToneMapNeutralHdr` and `hdToneMapClipHdr` compress into a display's headroom,
   for a float canvas with extended tone mapping. `hdDitherBlue(color, pixel, levels, noise)` adds a step of blue noise
@@ -41,7 +41,8 @@ any other package.
   ranks carried in the code (`blueNoiseData()`, `pnpm data:bluenoise` regenerates them).
 
 ```js
-import { exposureFromEV100, wgsl } from "@himmelszelt/helldunkel";
+import { exposureFromEV100 } from "@himmelszelt/helldunkel";
+import * as wgsl from "@himmelszelt/helldunkel/wgsl";
 
 const exposure = exposureFromEV100(15);
 const code = `${wgsl.tonemap}

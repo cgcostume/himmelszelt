@@ -1,4 +1,4 @@
-import { wgsl } from "@himmelszelt/helldunkel";
+import * as wgsl from "@himmelszelt/helldunkel/wgsl";
 import { find } from "../dom";
 import { gpu, gpuDevice } from "../dunstkreis/atmosphere";
 import { drawSvg, LABEL_GAP, svgText } from "../sternzeit/figure";

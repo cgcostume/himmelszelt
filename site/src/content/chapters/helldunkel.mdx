@@ -73,7 +73,8 @@ it is stored or the view from inside it, which [rundbild](../rundbild/#flattenin
 <Environments open />
 
 ```ts
-import { exposureFromEV100, wgsl } from "@himmelszelt/helldunkel";
+import { exposureFromEV100 } from "@himmelszelt/helldunkel";
+import * as wgsl from "@himmelszelt/helldunkel/wgsl";
 
 // A sunny day: what luminance in cd/m² is multiplied by.
 const exposure = exposureFromEV100(15);
@@ -210,7 +211,8 @@ white. Everything else on this site stays at D65, where the colors are the light
 </Planned>
 
 ```ts
-import { MOON_WHITE, whiteBalance, wgsl } from "@himmelszelt/helldunkel";
+import { MOON_WHITE, whiteBalance } from "@himmelszelt/helldunkel";
+import * as wgsl from "@himmelszelt/helldunkel/wgsl";
 
 // The Moon above the air, in linear sRGB: shown as a neutral gray.
 const balance = whiteBalance(MOON_WHITE);
@@ -272,7 +274,8 @@ amount leaves some of the steps.
 <Banding />
 
 ```ts
-import { blueNoiseTexture, wgsl } from "@himmelszelt/helldunkel";
+import { blueNoiseTexture } from "@himmelszelt/helldunkel";
+import * as wgsl from "@himmelszelt/helldunkel/wgsl";
 
 // One texture per device, bound where the shader declares it.
 const noise = blueNoiseTexture(device);

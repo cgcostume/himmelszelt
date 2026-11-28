@@ -11,7 +11,7 @@ import {
 } from "./orientation.js";
 import { planShadows, type ShadowWindow, shadowsHold } from "./shadows.js";
 import { typicalUmbra, UMBRA_SAMPLES } from "./umbra.js";
-import * as wgsl from "./wgsl/index.js";
+import * as wgsl from "./wgsl/internal.js";
 
 /**
  * How a Moon pass is made. Everything has a default: `createMoonPass(device, { maps })` draws the Moon alone, linear

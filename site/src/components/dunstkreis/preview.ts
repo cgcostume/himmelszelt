@@ -1,4 +1,5 @@
-import { MULTI_SCATTERING_LOG2_OFFSET, spectrumToRgb, wgsl } from "@himmelszelt/dunstkreis";
+import { MULTI_SCATTERING_LOG2_OFFSET, spectrumToRgb } from "@himmelszelt/dunstkreis";
+import * as wgsl from "../../../../packages/dunstkreis/src/wgsl/internal.js";
 import { gpuDevice, tables } from "./atmosphere";
 
 /**

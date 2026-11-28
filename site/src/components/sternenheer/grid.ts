@@ -1,4 +1,4 @@
-import { wgsl } from "@himmelszelt/dunstkreis";
+import * as wgsl from "../../../../packages/dunstkreis/src/wgsl/internal.js";
 
 // dunstkreis' grid alone, over black, for the stars figure without the air, where no sky pass draws it.
 const SHADER = /* wgsl */ `

@@ -13,7 +13,7 @@ const wgsl = (): Plugin => ({
 });
 
 export default defineConfig({
-    input: { index: "src/index.ts" },
+    input: { index: "src/index.ts", wgsl: "src/wgsl/index.ts" },
     plugins: [wgsl(), dts()],
     output: { dir: "dist", format: "es", cleanDir: true },
 });

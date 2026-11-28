@@ -13,7 +13,7 @@ import {
 import { type ConstellationLines, constellationMask } from "./constellations.js";
 import { illuminanceFromMagnitude } from "./light.js";
 import type { MilkyWay } from "./milkyway.js";
-import * as wgsl from "./wgsl/index.js";
+import * as wgsl from "./wgsl/internal.js";
 
 export interface StarsPassOptions {
     /** Format of the target `encode` writes, with `STORAGE_BINDING` usage: rgba8unorm for a display, bgra8unorm with

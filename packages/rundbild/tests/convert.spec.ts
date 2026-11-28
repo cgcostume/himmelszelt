@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { createCubeFromPanoramaPass, createEnvironmentBlendPass, createPanoramaPass, wgsl } from "../dist/index.js";
+import { createCubeFromPanoramaPass, createEnvironmentBlendPass, createPanoramaPass } from "../dist/index.js";
+import * as wgsl from "../dist/wgsl.js";
 import { gpuDevice } from "./gpu.js";
 
 const FACE = 64;

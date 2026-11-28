@@ -1,5 +1,5 @@
 import type { Vec3 } from "./orientation.js";
-import * as wgsl from "./wgsl/index.js";
+import * as wgsl from "./wgsl/internal.js";
 
 /** The Moon's maps on the GPU, equirectangular, centered on 0° longitude with east to the right and north up, as NASA's
  *  CGI Moon Kit lays them out: the color map, sRGB-encoded in an rgba8unorm texture with mip levels, the relief, its

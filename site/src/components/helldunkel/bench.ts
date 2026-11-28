@@ -1,7 +1,8 @@
 // The benchmark behind the chapter's "What it costs", for `scripts/bench.mjs helldunkel`: the tone curve with its dither
 // as a pass of its own and the light meter, each timed on the GPU's own clock, the cases in turn round after round, and
 // the GPU memory each holds, counted from the buffers and textures it makes.
-import { blueNoiseTexture, createMeterPass, wgsl } from "@himmelszelt/helldunkel";
+import { blueNoiseTexture, createMeterPass } from "@himmelszelt/helldunkel";
+import * as wgsl from "@himmelszelt/helldunkel/wgsl";
 import {
     type BenchOptions,
     type CostRow,

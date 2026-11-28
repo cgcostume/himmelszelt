@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 import {
     airAt,
     airTable,
@@ -8,7 +9,7 @@ import {
     seeingUniformData,
 } from "@himmelszelt/dunstkreis";
 import { expect, test } from "@playwright/test";
-import { createStarsPass, illuminanceFromMagnitude, PARAMS_SIZE, paramsData, type StarsParams } from "../dist/index.js";
+import { createStarsPass, illuminanceFromMagnitude, type StarsParams } from "../dist/index.js";
 import { starsOutput } from "../src/wgsl/output.js";
 import { compileWgsl, gpuDevice } from "./gpu.js";
 
@@ -54,7 +55,20 @@ for (const [name, fragments] of Object.entries(PASSES)) {
 
 const DEG = Math.PI / 180;
 
-test("the params pack to the uniform's size with the flags, the tiles' index bits and the seeing where the shader reads them", () => {
+/** The pass from its source, for its uniform packer, its shaders imported as the strings the build inlines them as. */
+function starsSource(): Promise<typeof import("../src/stars.js")> {
+    registerHooks({
+        load(url, context, nextLoad) {
+            if (!url.endsWith(".wgsl")) return nextLoad(url, context);
+            const source = `export default ${JSON.stringify(readFileSync(new URL(url), "utf8"))};`;
+            return { format: "module", shortCircuit: true, source };
+        },
+    });
+    return import("../src/stars.js");
+}
+
+test("the params pack to the uniform's size with the flags, the tiles' index bits and the seeing where the shader reads them", async () => {
+    const { PARAMS_SIZE, paramsData } = await starsSource();
     const seeing = seeingUniformData({ speed: 7700 });
     const params = {
         skyRotation: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]),

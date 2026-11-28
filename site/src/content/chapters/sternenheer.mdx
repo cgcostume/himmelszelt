@@ -635,7 +635,7 @@ few pixels, the halo of Sirius reaches across the picture, and every quad is ble
 others. sternenheer turns the question around. It asks for every pixel which stars reach it, in compute passes
 throughout, like dunstkreis and nachtgestirn, and writes into a texture you own.
 
-The first pass runs once per star, `wgsl.bin`. It moves the star by its proper motion, turns it into your sky, lifts it
+The first pass runs once per star. It moves the star by its proper motion, turns it into your sky, lifts it
 by the air, and drops it if it stands below the horizon, outside the picture or fainter than the magnitude limit. It
 projects the star with the camera of dunstkreis' sky, bent projections included, and multiplies its lux by its color, by
 what the air lets through and by the twinkling. From the width of the core and the pixels a degree of sky spans at that
@@ -664,11 +664,11 @@ Gaussians of every width, and each level stands for those of its own. The shares
 and add none, at the cost of blurring a half-size image whatever the number of stars: a target of 1920 by 1080 takes a
 grid of 1,024 by 604 texels, of which the default halo needs three levels, and `halo: 0` none, nor their memory.
 
-The constellations' lines have a pass of their own, `wgsl.lines`. Each line is cut into eight pieces along the great
+The constellations' lines have a pass of their own. Each line is cut into eight pieces along the great
 circle between its two stars, so it stays a curve where the projection bends, and each piece is put into the tiles it
 crosses, sixteen to a tile, the way the stars are.
 
-The last pass runs once per pixel, `wgsl.compose`. It finds the pixel's ray and asks whether it sees sky at all: above
+The last pass runs once per pixel. It finds the pixel's ray and asks whether it sees sky at all: above
 the horizon, and not behind the Moon, whose disc the pass takes as `occluder`. Then it adds up, in cd/m²: the stars of
 its tile, each a Gaussian around its center, capped at the knee; the halos, one lookup into the pyramid's sum; the Milky
 Way, looked up along the ray as it ran before the air bent it, and dimmed by the air; the lines; and the background,
@@ -697,9 +697,6 @@ sky.encode(encoder, skyTexture);
 starsPass.encode(encoder, starsTexture, { background: skyTexture });
 moon.encode(encoder, target, { background: starsTexture });
 ```
-
-Everything is also there in pieces, for a renderer that wants the stars inside a pass of its own: the WGSL as strings,
-`wgsl.bin`, `wgsl.compose` and the rest, and `paramsData`, which packs the parameters as the shaders read them.
 
 A frame can also be taken apart. Made with `debug`, the pass keeps what each of its passes leaves for the next and hands
 it out with `inspect`, and times every pass on the GPU's clock where the browser allows it. Drawn as a graph, a frame

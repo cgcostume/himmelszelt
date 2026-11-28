@@ -1,4 +1,4 @@
-import { wgsl as gewoelk } from "@himmelszelt/gewoelk";
+import * as gewoelk from "../../../../../packages/gewoelk/src/wgsl/internal.js";
 import { sampled } from "../quality";
 import { SHOW, type Shown, texturePanel } from "../textures";
 import shader from "./formation.comp.wgsl";

@@ -3,8 +3,8 @@ import {
     createCubeFromPanoramaPass,
     createIrradiancePass,
     type IrradiancePass,
-    wgsl,
 } from "@himmelszelt/rundbild";
+import * as wgsl from "@himmelszelt/rundbild/wgsl";
 import { configureCanvas, display, displayOutput, gpu, gpuDevice, SDR } from "../dunstkreis/atmosphere";
 import { hdri, onHdri } from "../environment/hdri";
 import { onDemand } from "../frame";

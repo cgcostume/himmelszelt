@@ -1,4 +1,4 @@
-import * as wgsl from "./wgsl/index.js";
+import * as wgsl from "./wgsl/internal.js";
 
 const dispatch = (n: number) => Math.ceil(n / 8);
 

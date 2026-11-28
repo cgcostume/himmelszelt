@@ -1,4 +1,4 @@
-import { wgsl } from "@himmelszelt/dunstkreis";
+import * as wgsl from "@himmelszelt/dunstkreis/wgsl";
 import { blueNoiseTexture } from "@himmelszelt/helldunkel";
 import { find } from "../dom";
 import { onDemand } from "../frame";

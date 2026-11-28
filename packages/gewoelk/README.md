@@ -167,8 +167,10 @@ and returns their names, `promote` makes the built keyframe the one blended towa
 the march reads. It costs three more sets of the volumes in memory, and the blend each frame it runs. The first
 keyframe is built by the first `update`.
 
-Every identifier in the WGSL is prefixed `gw`/`GW_`; `wgsl` exports the fragments for inlining. The camera rays are
-dunstkreis' `camera.wgsl` and the tone curves and the white balance helldunkel's, bundled at build time.
+Every identifier in the WGSL is prefixed `gw`/`GW_`; `@himmelszelt/gewoelk/wgsl` exports the binding-free fragments for
+inlining: `noise`, `phase`, `corona` and `rainbow`, with dunstkreis' `camera`, `aerial` and `airLookup` and
+helldunkel's `tonemap` and `whitebalance`, bundled at build time. The passes' own shaders and their uniforms stay inside
+the package.
 
 ## Status
 

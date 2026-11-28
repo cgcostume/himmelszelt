@@ -22,7 +22,7 @@ import {
     sunlightRows,
 } from "./params.js";
 import { WEATHER, type WeatherName } from "./weather.js";
-import * as wgsl from "./wgsl/index.js";
+import * as wgsl from "./wgsl/internal.js";
 import compose from "./wgsl/layered.comp.wgsl";
 
 /** How finely the layered clouds are made: the marched layers' share of the target, their steps, and the maps' texels. */

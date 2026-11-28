@@ -1,6 +1,7 @@
-import { wgsl as dunstkreis, GROUND_GRID_STRENGTH, groundGridOffsets } from "@himmelszelt/dunstkreis";
-import { wgsl as gewoelk } from "@himmelszelt/gewoelk";
+import { GROUND_GRID_STRENGTH, groundGridOffsets } from "@himmelszelt/dunstkreis";
+import * as gewoelk from "@himmelszelt/gewoelk/wgsl";
 import { fromJulianDay, sun } from "@himmelszelt/sternzeit";
+import * as dunstkreis from "../../../../../packages/dunstkreis/src/wgsl/internal.js";
 import { find } from "../../dom";
 import {
     bindHdr,

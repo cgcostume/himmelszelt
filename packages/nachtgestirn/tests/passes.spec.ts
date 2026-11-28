@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 import { DEFAULT_ATMOSPHERE_MODEL, lightThroughAir } from "@himmelszelt/dunstkreis";
 import { MOON_WHITE, SUN_WHITE, whiteBalance } from "@himmelszelt/helldunkel";
 import { expect, test } from "@playwright/test";
 import { reisszeugSource } from "../../../reisszeug/source.js";
-import { MOON_COLOR, PARAMS_SIZE, paramsData, TABLES_SIZE, tablesData } from "../dist/index.js";
+import { MOON_COLOR } from "../dist/index.js";
 import {
     moonOrientation,
     phaseLaw,
@@ -65,7 +66,20 @@ for (const [name, fragments] of Object.entries(PASSES)) {
     });
 }
 
-test("the params and tables pack to the uniforms' sizes with the flags where the shader reads them", () => {
+/** The pass from its source, for its uniform packers, its shaders imported as the strings the build inlines them as. */
+function moonSource(): Promise<typeof import("../src/moon.js")> {
+    registerHooks({
+        load(url, context, nextLoad) {
+            if (!url.endsWith(".wgsl")) return nextLoad(url, context);
+            const source = `export default ${JSON.stringify(readFileSync(new URL(url), "utf8"))};`;
+            return { format: "module", shortCircuit: true, source };
+        },
+    });
+    return import("../src/moon.js");
+}
+
+test("the params and tables pack to the uniforms' sizes with the flags where the shader reads them", async () => {
+    const { PARAMS_SIZE, paramsData, TABLES_SIZE, tablesData } = await moonSource();
     const params = {
         direction: [0, 1, 0],
         angularDiameter: 0.5,
@@ -98,7 +112,7 @@ test("the params and tables pack to the uniforms' sizes with the flags where the
         sunAngularDiameter: 0.533,
         refraction: refractionTable([0, 1, 0], 0.5, () => 0.5),
         distanceKm: 384_400,
-    } satisfies Parameters<typeof paramsData>[0];
+    } satisfies Parameters<typeof import("../src/moon.js").paramsData>[0];
     const data = paramsData(params, null);
     expect(data.byteLength).toBe(PARAMS_SIZE);
     const u = new Uint32Array(data);
@@ -144,7 +158,8 @@ test("a full Moon is flat and as bright as its albedo says, a new Moon dark but 
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
-    const { createMoonPass, wgsl } = await import("../dist/index.js");
+    const { createMoonPass } = await import("../dist/index.js");
+    const wgsl = await import("../dist/wgsl.js");
     const size = 64;
     // The defaults: the Moon alone, linear, premultiplied.
     const pass = await createMoonPass(device, { format: "rgba32float" });

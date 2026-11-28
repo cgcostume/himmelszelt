@@ -212,7 +212,7 @@ For a view one flies through, `createGroundGridPass` draws a grid on that ground
 thin lines every 10 km, 1 km, 100 m and on down to 1 mm, each level there once its cells are a few pixels across. It
 brightens the sky pass' picture along the lines, into a target of any storage format, or into a texture of its own that
 it returns. How far the observer has flown is worked out per level in doubles (`groundGridOffsets`), so a millimeter
-still shows 100 km out. `wgsl.groundgrid` is the same, binding-free, for a pass that draws its own ground.
+still shows 100 km out.
 
 ## Lighting a scene
 
@@ -415,7 +415,7 @@ const device = await adapter.requestDevice(skyRequirements(options, adapter));
 
 The limits fit WebGPU's compatibility mode too. The passes that sum over a workgroup, the multiple-scattering table
 (one workgroup of 64 per texel), and the light meter, use subgroup operations where the device
-has "subgroups", and a tree in workgroup memory where it has not (`wgsl.workgroupSum`). Pass creation is asynchronous throughout (`createComputePipelineAsync`), so compiling never blocks a frame.
+has "subgroups", and a tree in workgroup memory where it has not. Pass creation is asynchronous throughout (`createComputePipelineAsync`), so compiling never blocks a frame.
 
 ## Status
 
@@ -447,12 +447,16 @@ Bruneton's table as another filler follows.
 
 ### Composing the shaders
 
-The shaders are authored as real `.wgsl` files under `src/wgsl/` and exported as strings, so they can be
-pasted into a shader of yours instead of going through this package's passes:
+The shaders are authored as real `.wgsl` files under `src/wgsl/`, and the binding-free ones are exported as strings from
+`@himmelszelt/dunstkreis/wgsl`, so they can be pasted into a shader of yours instead of going through this package's
+passes: `atmosphere`, `common`, `lut`, `sampling`, `raymarch` and all five joined as `scattering`, `aerial`, `air`,
+`seeing`, `shimmer`, `sun` and `camera`, with helldunkel's `glare`, `tonemap`, `vision`, `whitebalance` and rundbild's
+`cube` bundled. The passes' own shaders, bindings and overrides stay inside the package:
 
 ```js
-import { wgsl, atmosphereUniformData, pipelineConstants, DEFAULT_ATMOSPHERE_MODEL, DEFAULT_TEXTURE_CONFIG }
+import { atmosphereUniformData, pipelineConstants, DEFAULT_ATMOSPHERE_MODEL, DEFAULT_TEXTURE_CONFIG }
     from "@himmelszelt/dunstkreis";
+import * as wgsl from "@himmelszelt/dunstkreis/wgsl";
 
 const module = device.createShaderModule({ code: `
 ${wgsl.scattering}                                        // DkAtmosphere + the functions that take it

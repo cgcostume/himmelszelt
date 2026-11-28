@@ -85,9 +85,4 @@ export {
     haloLevels,
     haloLevelWidth,
     haloWeights,
-    PARAMS_SIZE,
-    paramsData,
 } from "./stars.js";
-
-// The raw WGSL, for inlining into a consumer's own pipelines instead of using the pass above.
-export * as wgsl from "./wgsl/index.js";

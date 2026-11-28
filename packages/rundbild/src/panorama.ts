@@ -1,4 +1,4 @@
-import * as wgsl from "./wgsl/index.js";
+import * as wgsl from "./wgsl/internal.js";
 
 /** How a panorama lays the sphere out on one 2D texture, see `wgsl.panorama`. */
 export type PanoramaProjection = "equirectangular" | "octahedral" | "fisheye" | "sphere";

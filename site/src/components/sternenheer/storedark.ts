@@ -1,5 +1,6 @@
 import type { ToneCurve } from "@himmelszelt/helldunkel";
-import { ev100FromLuminance, exposureFromEV100, wgsl } from "@himmelszelt/helldunkel";
+import { ev100FromLuminance, exposureFromEV100 } from "@himmelszelt/helldunkel";
+import * as wgsl from "@himmelszelt/helldunkel/wgsl";
 import { createMilkyWay, MILKY_WAY_LUMINANCE } from "@himmelszelt/sternenheer";
 import { find } from "../dom";
 import { display, gpu, gpuDevice, onDisplay } from "../dunstkreis/atmosphere";

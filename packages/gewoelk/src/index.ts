@@ -13,15 +13,11 @@ export {
     DEFAULT_SHEET_NOISE,
     EVOLUTION_PERIOD,
     MAX_SHEETS,
-    PARAMS_SIZE,
     SUNLIGHT_ENTRIES,
-    SUNLIGHT_SIZE,
     DRIFT_PERIOD_KM,
     continuedMotion,
     drift,
     evolutionAt,
-    paramsData,
-    sunlightData,
     sizedCloudscape,
     slabHeightKm,
     sunlightRows,
@@ -101,6 +97,3 @@ export {
 // The corona thin cloud lays around the Sun and the Moon.
 export type { Corona } from "./corona.js";
 export { CORONA_WAVELENGTHS, coronaShare, DEFAULT_CORONA, diffractionLobe } from "./corona.js";
-
-// The raw WGSL, for inlining into a consumer's own pipelines instead of using the pass above.
-export * as wgsl from "./wgsl/index.js";

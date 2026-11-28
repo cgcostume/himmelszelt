@@ -1,7 +1,7 @@
 import type { Air } from "./air.js";
 import { dispatch } from "./luts.js";
 import { type Seeing, seeingUniformData, shimmerScales } from "./seeing.js";
-import * as wgsl from "./wgsl/index.js";
+import * as wgsl from "./wgsl/internal.js";
 
 type Vec3 = readonly [number, number, number];
 const DEG = Math.PI / 180;

@@ -44,13 +44,10 @@ export {
 } from "./maps.js";
 
 export type { EarthShadow, EncodeOptions, MapFilter, MoonParams, MoonPass, MoonPassOptions, Shimmer } from "./moon.js";
-export { createMoonPass, PARAMS_SIZE, paramsData, shimmerScales, TABLES_SIZE, tablesData } from "./moon.js";
+export { createMoonPass, shimmerScales } from "./moon.js";
 
 export type { SurfacePoint } from "./surface.js";
 export { fromSelenographic, selenographicPoint, surfaceCircle, surfacePoint } from "./surface.js";
 
 export type { RefractedSunlightOptions } from "./umbra.js";
 export { refractedSunlight, typicalUmbra, umbraLightAt, UMBRA_SAMPLES } from "./umbra.js";
-
-// The raw WGSL, for inlining into a consumer's own pipelines instead of using the pass above.
-export * as wgsl from "./wgsl/index.js";

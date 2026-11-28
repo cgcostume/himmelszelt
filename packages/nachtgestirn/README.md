@@ -164,6 +164,10 @@ rgba8unorm target it shows on a canvas by itself. What a frame leaves out, the p
 pipeline is made for each set of features a frame draws, in the background, the one for every frame drawing until it
 is ready.
 
+`@himmelszelt/nachtgestirn/wgsl` holds the binding-free snippets `reflectance`, `hapke1963` and `surface`, with
+dunstkreis' `camera` and helldunkel's `tonemap`, `vision` and `whitebalance` bundled; the passes' own shaders and
+uniforms stay inside the package.
+
 ## Tests
 
 `pnpm test` runs the pure math; `pnpm test:gpu` also compiles the shaders under Dawn and renders a full and a new Moon

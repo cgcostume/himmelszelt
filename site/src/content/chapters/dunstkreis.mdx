@@ -398,11 +398,8 @@ kilometers. The function is all there is to `wgsl.aerial`, and it runs in a frag
 For a terrain drawn by a rasterizer, where `terrainPipeline`, `terrainShader`, `shade` and `frame` are your own:
 
 ```ts
-import {
-    createSkyPass,
-    precomputeAtmosphere,
-    wgsl,
-} from "@himmelszelt/dunstkreis";
+import { createSkyPass, precomputeAtmosphere } from "@himmelszelt/dunstkreis";
+import * as wgsl from "@himmelszelt/dunstkreis/wgsl";
 
 const luts = await precomputeAtmosphere(device);
 const sky = await createSkyPass(device, {
