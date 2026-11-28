@@ -30,7 +30,8 @@ per-package changes the contract asks for are tasks in each package's file; thes
       catalog without halo 0.044 ms at 1080p, an estimated 0.07 ms at 1440p, so the stars' 0.05 ms is not met yet.
 - [ ] **co-032** [P0] The voxel cloudscape is rebuilt every frame while the hero plays: 4.1 ms by day, 3.7 by night
       Measured 2026-11-28, the largest single cost of the frame. Probably the light's key moving with the Sun
-      (fam-012); find the cause inside gewoelk.
+      (fam-012); find the cause inside gewoelk. Found: it is the light alone, keyed by the Sun's exact floats; the
+      shape is not rebuilt. Fix: gw-063.
 - [ ] **co-033** [P1] The night sky pass takes 2.1 ms at a field of 30 degrees against 0.45 ms at 85: find out why
 - [ ] **co-034** [P1] The sparse sky is 2.14 ms against 1 ms. What today's decisions take off: the meter 0.67 (analytic exposure), the air tables 0.27 a frame (rebuild past a tolerance), the Moon over its box about 0.2 (co-012); the stars' 0.52 against 0.05 stay
       The Milky Way's switch only scales its light: the compose pass still reads the map (0.29 ms with it).

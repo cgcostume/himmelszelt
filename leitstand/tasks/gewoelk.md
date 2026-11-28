@@ -180,8 +180,13 @@ From `reviews/2026-11-28-api-gewoelk.md`; the number in brackets at a task's end
       motion spikes 7 to 10 ms every 2 s.
 - [ ] **gw-062** [P1] Make motion "ultra" use keyframes instead of a full voxel rebuild every frame (10.P1.7)
       quality.ts:60 sets `keyframes: false`, about 24 ms per frame.
-- [ ] **gw-063** [P1] Quantize the sun direction in the voxel light key, like `steppedHeightM` (10.P1.7)
+- [ ] **gw-063** [P0] Quantize the sun direction in the voxel light key, like `steppedHeightM` (10.P1.7)
       clouds.ts:749 holds the exact direction: with a running clock the light grid rebuilds every frame.
+      Confirmed 2026-11-28 as the hero's per-frame rebuild: the light's key ends in the Sun's exact floats
+      (`clouds.ts:734`), so a running clock relights the whole volume and the deck every frame, 2.0 to 3.8 ms at
+      medium. Key it by a tolerance of half a voxel of shadow displacement (0.58 degrees at 35 degrees, floor
+      0.05): the light is then redone every 12 s to 5 min in real time. Expected in the hero: day 9.8 to about
+      5.7 ms, night 8.2 to about 4.5. Half a day of work. `reviews/2026-11-28-cloud-updates-research.md`.
 - [ ] **gw-064** [P1] Reapply the high sheet's early outs from `reviews/patches/2026-11-23-gewoelk-highsheet-early-outs.patch` (10.P1.8)
       F5 of the perf review: bit identical, veil kinds 23 to 57 % faster, ripples 20 to 40 %. Made against an older
       base of highsheet.comp.wgsl: reapply by hand, verify bit identity and remeasure.
@@ -274,6 +279,25 @@ Decided 2026-11-28: an extra is in 1.0 only if it is really cheap when on, free 
       400 m apart for a wide body and 230 m for an A320, linking after 1 to 3.5 min; persistent only in
       ice-supersaturated layers 300 to 1300 m deep; optical depth 0.1 to 0.4. Often only the curtain left at
       flight level survives, the sinking vortices sublimate.
+
+## Updates over frames
+
+From `reviews/2026-11-28-cloud-updates-research.md`, the direction agreed with Daniel on 2026-11-28. Measured at
+medium (256x256x64): a whole rebuild 11.4 to 13.5 ms, of it the distance field's flood 55 %, ambient 30 %, light
+17 %; keyframes spread it over 14 frames but the largest step is still 3.4 ms.
+
+- [ ] **gw-094** [P1] Refresh the light in place, an eighth of the voxels a frame, no second volume: experiment 1
+      Estimated 0.25 to 0.47 ms a frame at medium. Compare against a full relight at 35, 10 and 3 degrees, look
+      for lattice noise in motion; frame time at a day in a minute. 1 to 1.5 days.
+- [ ] **gw-095** [P1] Liveliness without rebuilds: the detail noise moves against the shape in the march, in all three models; a constant lean for the voxel model
+- [ ] **gw-096** [P2] Light as prefix sums in the Sun's sheared space: 8 to 64 times fewer samples, an estimated 0.05 to 0.5 ms for a full relight
+- [ ] **gw-097** [P1] Shape in two sets, live and next, next built off screen in slabs under a budget, then blended in place: 92 MiB at medium against 288 with today's keyframes
+      And the distance field at half size, rounded down: the flood from 6.3 to an estimated 0.8 ms.
+- [ ] **gw-098** [P1] A budget in milliseconds for upkeep, spent by a cost model; modes static, slow, live; `update()` paces everything and reports `rebuilt`, `pending`, `stale`, `upkeepMs`; `settle()`; the four keyframe calls internal
+      Static must cost nothing after the first build: key the sunlight table's pass, and the CPU leftovers at
+      `clouds.ts:1074` and `1084`.
+- [ ] **gw-099** [P2] The layered maps and the high sheet: tolerances and round-robin bakes, one spare map for the sheet, swapped
+- [ ] **gw-100** [P2] With "change 2 s" the voxel clouds never change shape: the hero passes `evolution: 0` and the voxel pass has no `evolutionEveryS`
 
 ## Research
 
