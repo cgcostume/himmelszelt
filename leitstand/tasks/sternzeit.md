@@ -17,6 +17,8 @@ From `reviews/2026-11-28-api-sternzeit.md`; the number in brackets at a task's e
 - [ ] **sz-005** [P1] Remove osgHimmel's air mass and magnitude surface from `earth` (`earth.ts:12-18, 215-231`) (10.P1.6)
       `APPARENT_MAGNITUDE_LIMIT`, both `ATMOSPHERE_THICKNESS_*`, `viewDistanceWithinAtmosphere`: tests only, dunstkreis
       owns the air. Adding back later is not breaking. Needs decision D3.
+      Decided 2026-11-28 (D3): drop them, and with them everything of osgHimmel that nothing uses. Daniel also wants
+      the reference clone `./osghimmel` deleted; it is a clean clone of his public repository.
 - [ ] **sz-006** [P1] Remove unused epochs and helpers: `B1900`, `B1950`, `J2050`, `STANDARD_EQUINOX`, `...SinceStandardEquinox`, `multiplyMatrix3` (10.P1.6)
       `time.ts:25-32, 210-218`, `stars.ts:40`. No use outside src or tests; adding back later is not breaking.
 - [ ] **sz-007** [P1] Normalize precise `sun.trueAnomaly` and `sun.trueLongitude` with `normalizeDegrees` (`sun.ts:81, 91`) (10.P1.7)
