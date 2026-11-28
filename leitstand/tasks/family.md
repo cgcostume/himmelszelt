@@ -8,8 +8,8 @@ decided once, written into `API.md` (co-005), and then applied by the task named
 - [ ] **fam-001** [P0] `./wgsl` exports binding-free snippets only; pass shaders, bind group layouts and overrides stay internal
       Found in dunstkreis (15 internal shaders public), helldunkel, rundbild. Public bindings would freeze at 1.0.
 - [ ] **fam-002** [P0] Every GPU package has a `./wgsl` subpath and no `wgsl` namespace on the main entry
-      dunstkreis exports both; gewoelk, sternenheer and nachtgestirn only the namespace, which pulls every shader
-      string into CPU-only imports.
+      dunstkreis, helldunkel and rundbild export both (corrected by `API.md`'s reading of the code); gewoelk,
+      sternenheer and nachtgestirn only the namespace, which pulls every shader string into CPU-only imports.
 - [ ] **fam-003** [P0] Uniform packers and sizes are internal: `paramsData`, `tablesData`, `PARAMS_SIZE`, sub-pass `.uniforms`
       Found in sternenheer, nachtgestirn, gewoelk; some are typed by unexported types.
 - [ ] **fam-004** [P0] One set of option names with one default each across packages: `format`, `background`, `ev100`, `dither`, display

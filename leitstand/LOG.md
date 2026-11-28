@@ -14,3 +14,10 @@ sparse tier is realistic without clouds and needs a cloud path that does not exi
 `reviews/patches/`. Uncommitted in the repo outside `leitstand/`: the page (`site/src/pages/leitstand/`,
 `site/src/lib/leitstand.ts`) and a line in `CLAUDE.md`. Next: Daniel's answers in `REVIEW-QUEUE.md`, then M1: measure
 the hero whole (needs an idle GPU), draft `FRAME.md` and `API.md`.
+
+Later the same day. Daniel decided: the roadmap's order, 16-bit floats inside a frame with a precise mode as an
+option, one consolidated entry point designed on moep first, no third cloud model but sampling per kind of cloud, and
+assets as an eighteenth criterion. Done: the hero's per-frame CPU ray traces are gone (co-002, f29b3dc, some 4 ms a
+frame down to 0.1 to 0.3); the page, `CLAUDE.md` and the retiring of `PLAN.md` are committed. Drafted for his reading:
+`FRAME.md` (Fable) and `API.md` (Opus). Next: his reading of both (Q-18, Q-19) and the answers still open in
+`REVIEW-QUEUE.md`; the hero measured whole once he frees the GPU (co-001); then M2 starts with helldunkel and rundbild.
