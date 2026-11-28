@@ -180,13 +180,17 @@ From `reviews/2026-11-28-api-gewoelk.md`; the number in brackets at a task's end
       motion spikes 7 to 10 ms every 2 s.
 - [ ] **gw-062** [P1] Make motion "ultra" use keyframes instead of a full voxel rebuild every frame (10.P1.7)
       quality.ts:60 sets `keyframes: false`, about 24 ms per frame.
-- [ ] **gw-063** [P0] Quantize the sun direction in the voxel light key, like `steppedHeightM` (10.P1.7)
+- [x] **gw-063** [P0] Quantize the sun direction in the voxel light key, like `steppedHeightM` (10.P1.7)
       clouds.ts:749 holds the exact direction: with a running clock the light grid rebuilds every frame.
       Confirmed 2026-11-28 as the hero's per-frame rebuild: the light's key ends in the Sun's exact floats
       (`clouds.ts:734`), so a running clock relights the whole volume and the deck every frame, 2.0 to 3.8 ms at
       medium. Key it by a tolerance of half a voxel of shadow displacement (0.58 degrees at 35 degrees, floor
       0.05): the light is then redone every 12 s to 5 min in real time. Expected in the hero: day 9.8 to about
       5.7 ms, night 8.2 to about 4.5. Half a day of work. `reviews/2026-11-28-cloud-updates-research.md`.
+      Done 2026-11-28, uncommitted: `lightTolerance: number | "auto"` in degrees at creation, auto by default
+      (0.589 at 35 degrees, 0.054 at 10, floor 0.05), 0 for exact. The hero: day 9.82 to 6.25 ms, night 8.19 to
+      4.27. A held light against an exact one differs by 5/255 at most on some 140 edge pixels at 35 degrees, 1/255
+      at 10. Also fixed: the march read a held light volume with the current Sun's elevation span. 59 GPU tests.
 - [ ] **gw-064** [P1] Reapply the high sheet's early outs from `reviews/patches/2026-11-23-gewoelk-highsheet-early-outs.patch` (10.P1.8)
       F5 of the perf review: bit identical, veil kinds 23 to 57 % faster, ripples 20 to 40 %. Made against an older
       base of highsheet.comp.wgsl: reapply by hand, verify bit identity and remeasure.

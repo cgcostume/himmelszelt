@@ -28,7 +28,7 @@ per-package changes the contract asks for are tasks in each package's file; thes
       Orientation from Daniel, 2026-11-28: 1 ms for the whole, some 0.05 ms for a Moon of 8 pixels or for the stars.
       Today: a small Moon 0.057 ms at 1080p while its pass covers the whole target (co-012 fixes that); the bright
       catalog without halo 0.044 ms at 1080p, an estimated 0.07 ms at 1440p, so the stars' 0.05 ms is not met yet.
-- [ ] **co-032** [P0] The voxel cloudscape is rebuilt every frame while the hero plays: 4.1 ms by day, 3.7 by night
+- [x] **co-032** [P0] The voxel cloudscape is rebuilt every frame while the hero plays: 4.1 ms by day, 3.7 by night
       Measured 2026-11-28, the largest single cost of the frame. Probably the light's key moving with the Sun
       (fam-012); find the cause inside gewoelk. Found: it is the light alone, keyed by the Sun's exact floats; the
       shape is not rebuilt. Fix: gw-063.
