@@ -1,6 +1,6 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { type Cell, OPS, openItems, readStatus, readTasks, type State } from "../../lib/leitstand";
+import { type Cell, OPS, openItems, readStatus, readTasks, readWork, type State } from "../../lib/leitstand";
 
 // A page of `pnpm dev` alone: the build finds no path for it, so nothing of it is ever published.
 export const getStaticPaths = () => (import.meta.env.DEV ? [{ params: { view: undefined } }] : []);
@@ -10,6 +10,9 @@ const files = readTasks();
 const queue = openItems("REVIEW-QUEUE.md");
 const inbox = openItems("BRAINDUMP.md", "Inbox");
 const triaged = openItems("BRAINDUMP.md", "Triaged");
+const work = readWork();
+const busyCells = new Set(work.flatMap((w) => w.cells ?? []));
+const busyTasks = new Set(work.flatMap((w) => w.tasks ?? []));
 
 const ORDER: State[] = ["ok", "check", "wip", "todo"];
 const NAMES: Record<State, string> = {
@@ -68,6 +71,28 @@ const chapters = (status?.criteria.length ?? 0) - libraries;
                     </span>
                 </div>
 
+                {work.length > 0 && (
+                    <>
+                        <h2>In work now</h2>
+                        <ul class="ledger mono">
+                            {work.map((w) => (
+                                <li>
+                                    <i class="cell busy" />
+                                    <span class="ledger-label">{w.who}</span>
+                                    <span class="ledger-note">
+                                        <Fragment set:html={inline(w.what)} />
+                                        <span class="busy-text"> {w.tasks?.join(" ")}</span>
+                                    </span>
+                                    <span class="ledger-state">{w.since && `since ${w.since}`}</span>
+                                </li>
+                            ))}
+                        </ul>
+                        <script is:inline>
+                            setInterval(() => document.hidden || document.querySelector("details[open]") || location.reload(), 20000);
+                        </script>
+                    </>
+                )}
+
                 <h2>The matrix</h2>
                 <div class="matrix-scroll">
                     <table class="matrix mono">
@@ -99,10 +124,11 @@ const chapters = (status?.criteria.length ?? 0) - libraries;
                                         </th>
                                         {status.criteria.map((criterion, index) => {
                                             const c = cell(row.id, criterion.id);
-                                            const title = `${row.id}, ${criterion.label}: ${NAMES[c.state]}${c.note ? `. ${c.note}` : ""}`;
+                                            const busy = busyCells.has(`${row.id}.${criterion.id}`);
+                                            const title = `${row.id}, ${criterion.label}: ${NAMES[c.state]}${busy ? ", in work now" : ""}${c.note ? `. ${c.note}` : ""}`;
                                             return (
                                                 <td class:list={{ "group-edge": index === libraries }}>
-                                                    <i class="cell" data-state={c.state} title={title} aria-label={title} />
+                                                    <i class:list={["cell", { busy }]} data-state={c.state} title={title} aria-label={title} />
                                                 </td>
                                             );
                                         })}
@@ -121,6 +147,9 @@ const chapters = (status?.criteria.length ?? 0) - libraries;
                     ))}
                     <span>
                         <i class="cell" data-state="n/a" /> {NAMES["n/a"]}
+                    </span>
+                    <span>
+                        <i class="cell busy" /> somebody is on it now
                     </span>
                 </p>
 
@@ -173,6 +202,7 @@ const chapters = (status?.criteria.length ?? 0) - libraries;
                         <ul class="ledger mono">
                             {files.map((file) => {
                                 const left = file.tasks.filter((task) => !task.done);
+                                const busy = left.filter((task) => busyTasks.has(task.id));
                                 return (
                                     <li>
                                         <a class="ledger-label" href={`vscode://file${file.path}`}>
@@ -180,6 +210,7 @@ const chapters = (status?.criteria.length ?? 0) - libraries;
                                         </a>
                                         <span class="ledger-note">
                                             {priorities.map((p) => `${left.filter((task) => task.priority === p).length} ${p}`).join(" · ")}
+                                            {busy.length > 0 && <span class="busy-text"> · {busy.map((task) => task.id).join(" ")} in work</span>}
                                         </span>
                                         <span class="ledger-state">
                                             {file.tasks.length - left.length} of {file.tasks.length} done
@@ -283,6 +314,25 @@ const chapters = (status?.criteria.length ?? 0) - libraries;
     }
     [data-state="ok"] {
         background: var(--accent);
+    }
+    /* Somebody is on it right now: magenta, pulsing. */
+    .cell.busy {
+        background: oklch(0.62 0.26 340);
+        animation: busy 0.9s ease-in-out infinite alternate;
+    }
+    .busy-text {
+        color: oklch(0.62 0.26 340);
+        white-space: nowrap;
+    }
+    @keyframes busy {
+        to {
+            opacity: 0.3;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .cell.busy {
+            animation: none;
+        }
     }
     .cell[data-state="n/a"] {
         background: linear-gradient(var(--line), var(--line)) center / 8px var(--hair) no-repeat;

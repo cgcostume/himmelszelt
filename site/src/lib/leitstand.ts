@@ -37,6 +37,15 @@ export interface Status {
     tracks: Track[];
     milestones: Milestone[];
 }
+/** What somebody is on right now, from `now.json`: written when work starts, emptied when it ends, never committed. */
+export interface Work {
+    who: string;
+    what: string;
+    tasks?: string[];
+    /** Matrix cells as `row.criterion`, e.g. `sternenheer.api`. */
+    cells?: string[];
+    since?: string;
+}
 export interface Task {
     id: string;
     priority: string;
@@ -52,6 +61,8 @@ export interface TaskFile {
 const read = (file: string) => (existsSync(resolve(OPS, file)) ? readFileSync(resolve(OPS, file), "utf8") : "");
 
 export const readStatus = (): Status | undefined => (read("status.json") ? JSON.parse(read("status.json")) : undefined);
+
+export const readWork = (): Work[] => (read("now.json") ? JSON.parse(read("now.json")) : []);
 
 /** A task is a line `- [ ] **dk-012** [P1] What to do`; anything else in a task file is prose. */
 const TASK = /^- \[( |x)\] \*\*([a-z]+-\d+)\*\* \[(P\d)\] (.*)$/;
