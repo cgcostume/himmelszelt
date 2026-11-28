@@ -110,6 +110,13 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 - [ ] **sh-070** [P1] A cited source for the B-V a spectral type stands for, used for Yale's 310 stars without one
 - [ ] **sh-071** [P1] The override list: Betelgeuse's color, Canopus' magnitude and four stars' motions from Yale, where Tycho-2 is saturated or silent; to decide
 
+- [ ] **sh-072** [P0] The stars' cost has a floor of some 0.33 ms at 2560x1440 whatever their number: find where it goes, and a structure that costs by the stars drawn
+      Daniel, 2026-11-29: "0.365 is too much for stars". Asked for: a series from 10,000 stars doubling, with time
+      and file size; stars encoded in clusters with offsets local to their tile, in the file and on the GPU; a number
+      of stars that grows continuously with the zoom. Also his: the switch to the larger catalogs comes too late and
+      pops in. Decided the same day: the tint is the eye's shift alone, once (sh-066); for the stars' own color
+      whatever is physically more correct (sh-067); at full night the stars look too bright to him in the hero.
+
 ## Composable
 
 - [ ] **sh-030** [P2] Wrap the bundled `dk*`/`hd*` snippets under `sh` with `prefixed`, or document the collision (10.P2.14)

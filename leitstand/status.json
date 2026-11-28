@@ -145,8 +145,8 @@
     "cells": {
         "helldunkel": {
             "api": {
-                "state": "wip",
-                "note": "Questions answered 2026-11-29. The freeze pass is in work: one middle gray for every curve, the display pass, the exposure step, the fast meter. Not frozen."
+                "state": "check",
+                "note": "Freeze pass done (66c6416): one middle gray, the display pass, the exposure step, the fast meter. Left: the veil in the display pass, and the site's adoption (hd-045). To be frozen with Daniel's look."
             },
             "quality": {
                 "state": "todo"
@@ -155,16 +155,16 @@
                 "state": "todo"
             },
             "correct": {
-                "state": "wip",
-                "note": "The freeze pass checks each definition against its source and the TypeScript and WGSL twins against each other."
+                "state": "check",
+                "note": "Each curve's middle gray checked against its reference; ISO 12232 read through a summary, not the standard. 46 GPU tests compare WGSL with CPU references."
             },
             "compose": {
                 "state": "wip",
-                "note": "The contract is decided (`FRAME.md`); the display pass is being built (co-006, hd-004)."
+                "note": "`createDisplayPass` and `createExposurePass` exist (66c6416); the site and the hero do not use them yet (hd-045, co-006)."
             },
             "scale": {
-                "state": "wip",
-                "note": "The meter counts one histogram unless asked for five: 0.435 ms at 1080p, 0.860 before (2c1086e). A meter for every frame at some 0.02 ms is in work (hd-044)."
+                "state": "check",
+                "note": "The meter for every frame: 0.016 ms at 256 cells across, 0.057 ms for every texel of 1080p (66c6416). The exposure step 0.004 ms."
             },
             "tests": {
                 "state": "wip",
@@ -176,7 +176,7 @@
             },
             "docs": {
                 "state": "wip",
-                "note": "README has gaps; no API reference exists."
+                "note": "README rewritten in `API.md`'s order (66c6416); no API reference exists."
             },
             "license": {
                 "state": "todo",

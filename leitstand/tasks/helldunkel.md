@@ -16,7 +16,9 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
       Done 2026-11-28 (d16cbe3): `TONE_CURVE_IDS`, WGSL `hdToneMap` and `HD_TONE_*`. The copies elsewhere are not replaced yet (fam-010).
       Replaces 13 copies of the id map and about 14 WGSL switches across dunstkreis, gewoelk, nachtgestirn, sternenheer
       and the site (sec. 4 lists them).
-- [ ] **hd-004** [P1] Add `createDisplayPass(device)` with `encode(encoder, exposed, target, { toneCurve, headroom, dither })` (10.P1.2)
+- [x] **hd-004** [P1] Add `createDisplayPass(device)` with `encode(encoder, exposed, target, { toneCurve, headroom, dither })` (10.P1.2)
+      Done 2026-11-29 (66c6416): `createDisplayPass`, white balance and night vision as one step, the cones' share
+      balanced and the rods' not, then curve, dither, store. The veil (hd-041) waits for the `hz` camera (fam-020).
       Any storage format; lifts `site/src/components/scene/display.ts`. Whether HDR canvas setup
       (`site/src/components/dunstkreis/atmosphere.ts:59-99`) comes along is part of the decision. Needs decision D4.
 - [x] **hd-005** [P1] Add `hdToneMapAgxHdr` and `hdToneMapAcesHdr`, or document AgX and ACES as SDR only (`tonemap.wgsl:68, 76`) (10.P1.8)
@@ -51,7 +53,8 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 - [x] **hd-017** [P1] Stop two encodes per submit sharing the last params: a uniform ring per pass, or throw on a second (10.P1.3)
       Done 2026-11-28 (d16cbe3): a ring of 64 uniform slots bound by dynamic offset, never restarted; bind groups cached by source and mask, so a reading a frame creates no objects. Tested with four readings before one submit and 70 across the wrap.
       `meter.ts:216` writes uniforms with `queue.writeBuffer` inside `encode`.
-- [ ] **hd-018** [P1] Add `MeterPassOptions.cubified` and weight by `rbSphereFromCube`'s Jacobian (`wgsl/index.ts:24-48`) (10.P1.5)
+- [x] **hd-018** [P1] Add `MeterPassOptions.cubified` and weight by `rbSphereFromCube`'s Jacobian (`wgsl/index.ts:24-48`) (10.P1.5)
+      Done 2026-11-29 (66c6416).
       The cube meter assumes plain cube maps; rundbild and dunstkreis write cubified ones.
 - [x] **hd-019** [P1] Chain concurrent `readHistogram` calls internally on the shared staging buffer (`meter.ts:134, 179`) (10.P1.9)
       Done 2026-11-28 (d16cbe3): a pool of staging buffers, each call copies the counts at once and reads its own.
@@ -61,9 +64,11 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 
 ## Composable
 
-- [ ] **hd-021** [P1] Add `MeterReading.scale` (source units per cd/m²), applied in resolve and `readEV100` (`meter.ts:102-116`) (10.P1.4)
+- [x] **hd-021** [P1] Add `MeterReading.scale` (source units per cd/m²), applied in resolve and `readEV100` (`meter.ts:102-116`) (10.P1.4)
+      Done 2026-11-29 (66c6416). As `MeterReading.exposure`, one name with the display pass.
       A renderer storing pre-exposed light, as any f16 sky must, gets a relative EV100 today.
-- [ ] **hd-022** [P1] Export a binding-free `meterResult` snippet declaring `HdMeterResult`, padded to 16 bytes (`meter.comp.wgsl:31-35`) (10.P1.6)
+- [x] **hd-022** [P1] Export a binding-free `meterResult` snippet declaring `HdMeterResult`, padded to 16 bytes (`meter.comp.wgsl:31-35`) (10.P1.6)
+      Done 2026-11-29 (66c6416).
 - [x] **hd-023** [P1] Add WGSL `hdExposureFromEV100` and `hdEV100FromLuminance` to `exposure.wgsl` (10.P1.7)
       Done 2026-11-28 (d16cbe3): tested against the TypeScript functions from EV100 -6 to 20.
       dunstkreis re-derives 1 / (1.2 · 2^EV) twice (`sky.comp.wgsl:42`, `aerialapply.comp.wgsl:27`).
@@ -158,11 +163,21 @@ packages no skew is left; the rule goes into `API.md` and the freeze checks it. 
 Decided 2026-11-28: passes read one exposure float from the camera and never meter; helldunkel owns how it gets
 there. Off by default: an application with its own exposure writes the float itself.
 
-- [ ] **hd-043** [P0] An exposure step: from a metered value on the GPU to the camera's float, by a 4-byte buffer copy
+- [x] **hd-043** [P0] An exposure step: from a metered value on the GPU to the camera's float, by a 4-byte buffer copy
+      Done 2026-11-29 (66c6416): `createExposurePass`, 0.004 ms, by buffer copies; `GpuFloat` names a float in a buffer.
       Compensation in stops, limits, adaptation over time, all on the GPU; sources are the image meter's `result`
       or dunstkreis' analytic value in the lights. No readback in the frame; a late copy for the CPU as a hint.
-- [ ] **hd-044** [P0] The image meter for auto exposure must be very fast: a budget of some 0.02 ms, on a downsampled frame
+- [x] **hd-044** [P0] The image meter for auto exposure must be very fast: a budget of some 0.02 ms, on a downsampled frame
+      Done 2026-11-29 (66c6416): 0.016 to 0.019 ms at 256 cells across for 1080p to 2160p, 0.057 ms for every
+      texel of 1080p where it took 1.14; a texel jittered per frame, 0.006 stops of noise frame to frame.
       Measured 2026-11-28: 0.435 ms for 1920x1080 with one histogram, some 0.2 ns a texel, so a source of 256
       texels across would be near 0.01 ms plus the resolve; to measure. A stride over a full frame misses small
       bright things and flickers: meter a mip or jitter the stride. Goes with the one-histogram option.
+
+## After the freeze pass
+
+- [ ] **hd-045** [P0] The site adopts the pass of 66c6416: meter focus in degrees, the clip markers by the new gray, the eclipse photos on clip checked, the text on ACES and clip, the display pass in place of the site's finishes
+- [ ] **hd-046** [P0] dunstkreis, gewoelk and sternenheer stop re-exporting helldunkel's snippets; five site files import them from their owner
+- [ ] **hd-047** [P1] One floor for `ev100FromLuminance` in every package: 2^-32 cd/m² here, 1e-6 in nachtgestirn
+- [ ] **hd-048** [P1] `FRAME.md` R7.2 reworded: white balance with night vision as one step before the curve; R3.6: a strided reading is jittered per frame
 

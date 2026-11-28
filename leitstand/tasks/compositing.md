@@ -45,6 +45,8 @@ per-package changes the contract asks for are tasks in each package's file; thes
 - [ ] **co-036** [P1] The same step in the Moon chapter's own renderer? It still traces its air (co-030); check a setting Moon there
 - [ ] **co-003** [P1] Light the hero's clouds from dunstkreis as the gewoelk chapter does, replacing the hand-tuned stand-in
       Check: the hero and the chapter figure agree at one moment. Needs decision D11.
+      Daniel, 2026-11-29, on the hero by night: with the Moon up he expects moonshine on the ground and a little
+      light on the clouds from below. He likes that the clouds show at night.
 
 ## The contract
 

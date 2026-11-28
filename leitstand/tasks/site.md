@@ -103,10 +103,16 @@ Sources: reviews/2026-11-28-site-inventory.md (site, part B), PLAN.md, himmelsze
       (`environment/hdri.ts`): `remeter` records and submits the reading at once, the picture's shader reads
       `result`, the histograms come late for the plot and the labels. With adaptation on it stays on the CPU's
       path. The picture equals the CPU's exposure bit for bit in a browser.
-- [ ] **site-034** [P0] The same audit for every interactive figure of every chapter, the hero and moep: script, style and layout per input event
+- [x] **site-034** [P0] The same audit for every interactive figure of every chapter, the hero and moep: script, style and layout per input event
+      Done 2026-11-29 (00ba359), report `reviews/2026-11-28-site-interaction-cost.md`: code blocks no longer
+      highlighted anew per redraw, sizes read once a frame, unchanged writes skipped. Open: `skyAt` rebuilds the air
+      table on every draw, some 8 ms a frame in a gewoelk designer drag (site-035); the hero's 11 recalculations per
+      drag input; readbacks between a moment's change and rundbild's lighting figures.
       Asked for by Daniel on 2026-11-28. Budget: the page's own work per frame well under the 4.2 ms of 240 Hz.
       Patterns: writes of unchanged values, layout read after a write, mirrors run per event and not once a frame,
       `:has()` with a wide anchor, readbacks between an input and its picture.
+
+- [ ] **site-035** [P0] `skyAt` keeps its air table while the moment and the height stand: today every draw rebuilds it, 8 ms a frame
 
 ## Later
 
