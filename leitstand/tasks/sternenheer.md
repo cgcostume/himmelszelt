@@ -188,7 +188,7 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 
 Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else is derived from it.
 
-- [ ] **sh-057** [P0] Read the bright stars from the catalog's unaltered file at load: `catalog.gz` and its ReadMe ship, nothing derived does
+- [x] **sh-057** [P0] Dropped 2026-11-28, Yale leaves with sh-061: Read the bright stars from the catalog's unaltered file at load: `catalog.gz` and its ReadMe ship, nothing derived does
       The ADC's terms allow the original files with a program, credit kept, and no altered copies. So the altered
       copy may only come to be on the machine that draws: the loader fetches the original (9,110 records of 197
       bytes, 1.8 MB raw, some 0.6 MB gzipped, to measure) and parses it, a few milliseconds to measure, kept in
@@ -196,7 +196,7 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
       nobody down the line redistributes an altered one. `brightstars.csv` and both `brightstars*.bin.gz` leave
       the repository and the tarball; `data bright` still makes the compact form for a machine's own use, with
       the note that publishing it needs the authors' leave. Check that the stars drawn are the same.
-- [ ] **sh-058** [P1] Ask Yale's observatory for leave to ship the compact binary; with it the 89 kB form is the default again
+- [x] **sh-058** [P1] Dropped 2026-11-28, Yale leaves with sh-061: Ask Yale's observatory for leave to ship the compact binary; with it the 89 kB form is the default again
 - [ ] **sh-060** [P0] Ask ESA for leave to ship a reformatted Hipparcos subset in an MIT package, credited "Credit: ESA"
       Its archive terms name the way: data.licences@esa.int. With it the 118,218 stars ship in the package and
       Yale is not needed. Checked 2026-11-28 (`reviews/2026-11-28-star-catalog-terms.md`): ESA's CC BY-NC 3.0 IGO
@@ -212,7 +212,7 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
 - [ ] **sh-059** [P2] `inspect`, `timings` and `readStars` are 3 KB that cannot be shaken out: fold into the family's report and timer (fam-018)
       Audit: `reviews/2026-11-28-illustration-only-features.md`.
 - [ ] **sh-062** [P0] One source for every star: Tycho-2 with its first supplement, cut by magnitude into three tiers that add up
-      Proposed 2026-11-28 on Daniel's question, waits for his word (Q-11). Today's three catalogs overlap by
+      Decided 2026-11-28 (Q-11). Today's three catalogs overlap by
       subtraction and the middle one is uneven: Yale and Hipparcos together are complete to magnitude 8 (41,127
       stars), then thin out (83,024 under 9 where the sky has some 120 thousand; 107,781 under 10 where it has
       some 340 thousand), and Hipparcos' file carries no proper motions. Tiers, cumulative, sizes at the compact

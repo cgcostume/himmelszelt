@@ -4,6 +4,11 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **All stars from Tycho-2** (Q-11, sh-061): one source with its first supplement, cut by magnitude into three
+  tiers that add up. Yale and the Hipparcos file leave, and this replaces the earlier decision to ship Yale
+  unaltered. The star files are not MIT: they keep ESA's CC BY-NC 3.0 IGO and live outside the MIT package, in
+  the assets releases, with ESA's credit.
+
 - **Timing by a shared timer** (Q-07, fam-018): `timing: true` or a `Timer` from `createTimer(device)` on every
   pass, the helper inlined from `reisszeug` and exported by every package under one structural type, so a host
   application times its whole frame, its own passes included; `pass.report()` for memory, resources, rebuilds and
