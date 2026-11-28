@@ -94,6 +94,10 @@ per-package changes the contract asks for are tasks in each package's file; thes
 - [ ] **co-021** [P1] Clouds in the environment cube, a face a frame
 - [ ] **co-022** [P1] Both examples on moep side by side, with tier switches and a cost readout; the fast tier's numbers into `FACTS.md`
 
+- [ ] **co-037** [P0] A benchmark of the rasterized setting: a pinhole camera and a faked depth buffer of terrain, every pass as a renderer would run it, against the site's whole-frame setting
+      Asked for by Daniel on 2026-11-29: the site's use is unusual, most scenes are rasterized and sample the sky
+      more evenly. The measuring half of Example 2; it also says which passes cannot skip covered pixels yet.
+
 ## Engine samples, later
 
 Asked for by Daniel on 2026-11-28 (B-009), after 1.0 unless one comes cheap. Each is the rasterized example ported:
