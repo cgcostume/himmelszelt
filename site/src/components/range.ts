@@ -4,8 +4,8 @@
  * its scale (`data-allowed-min` and `data-allowed-max` on the input, or `setAllowed`): its value never leaves them, and
  * outside them the scale goes on as a dotted leader. Here only CSS variables are set, the shares of the value and the
  * limits and the notches, nothing is measured. Input events set them by themselves; a script that sets a value calls
- * `paintRange` after. A slider knows its default (`home`): moved off it, a tick stands at the default, a drag past it
- * catches, and a double click or Backspace goes back.
+ * `paintRange` after. A slider knows its default (`home`): moved off it, a tick stands in the bar at the default, as
+ * wide as the cursor and with its gaps, a drag past it catches, and a double click or Backspace goes back.
  */
 export function paintRange(input: HTMLInputElement) {
     if (!known.has(input)) attach(input);
@@ -22,6 +22,10 @@ export function paintRange(input: HTMLInputElement) {
     input.style.setProperty("--range-hi", h);
     if (d) input.style.setProperty("--range-d", d);
     else input.style.removeProperty("--range-d");
+    if (holed.get(input) !== (d ?? "")) {
+        holed.set(input, d ?? "");
+        notch(input);
+    }
     input.toggleAttribute("data-moved", to !== null && away(input, to));
 }
 
@@ -55,6 +59,8 @@ export const drawRange = paintRange;
 
 const known = new WeakSet<HTMLInputElement>();
 const painted = new WeakMap<HTMLInputElement, string>();
+// The default each slider's bar was last holed for: the holes are cut anew when it changes.
+const holed = new WeakMap<HTMLInputElement, string>();
 const ends = (input: HTMLInputElement) => [Number(input.min || 0), Number(input.max || 100)];
 
 /** The limits a slider's value is held between, as numbers of its scale; either one undefined for none. */
@@ -100,26 +106,32 @@ const MARKS =
     ":scope > .figure-slider-scale > .figure-slider-mark:not(.slider-metered), :scope > .sky-height-scale > *";
 const SCALE = ".figure-slider-scale, .sky-height-scale";
 function notch(input: HTMLInputElement) {
-    const shares = [...(input.parentElement?.querySelectorAll<HTMLElement>(MARKS) ?? [])]
+    // The default's hole is as wide as the cursor with its gaps, 6 px, for the tick that stands in it (global.css).
+    const to = home(input);
+    const [min, max] = ends(input);
+    const mid = to === null || max <= min ? null : (to - min) / (max - min);
+    const holes = [...(input.parentElement?.querySelectorAll<HTMLElement>(MARKS) ?? [])]
         .map(
             (mark) =>
                 Number.parseFloat(mark.style.getPropertyValue("--at")) || Number.parseFloat(mark.style.left) / 100,
         )
-        .filter((share) => share > 0 && share < 1)
-        .sort((a, b) => a - b);
-    if (!shares.length) {
+        .filter((share) => share > 0 && share < 1 && (mid === null || Math.abs(share - mid) > 1e-4))
+        .map((share) => ({ share, half: 1 }));
+    if (mid !== null) holes.push({ share: mid, half: 3 });
+    holes.sort((a, b) => a.share - b.share);
+    if (!holes.length) {
         input.style.removeProperty("--range-fill");
         return input.style.removeProperty("--range-line");
     }
-    const at = shares.map((share) => `3px + ${share} * (100% - 6px)`);
+    const at = holes.map(({ share, half }) => [`3px + ${share} * (100% - 6px)`, `${half}px`]);
     const fill = at.map(
-        (n) =>
-            `var(--range-ink) 0 min(calc(${n} - 1px), var(--range-xe)), transparent 0 min(calc(${n} + 1px), var(--range-xe))`,
+        ([n, half]) =>
+            `var(--range-ink) 0 min(calc(${n} - ${half}), var(--range-xe)), transparent 0 min(calc(${n} + ${half}), var(--range-xe))`,
     );
     const start = "max(var(--range-l), var(--range-xs))";
     const line = at.map(
-        (n) =>
-            `var(--line) 0 min(max(calc(${n} - 1px), ${start}), var(--range-h)), transparent 0 min(max(calc(${n} + 1px), ${start}), var(--range-h))`,
+        ([n, half]) =>
+            `var(--line) 0 min(max(calc(${n} - ${half}), ${start}), var(--range-h)), transparent 0 min(max(calc(${n} + ${half}), ${start}), var(--range-h))`,
     );
     input.style.setProperty(
         "--range-fill",
@@ -142,7 +154,6 @@ const marksChanged = new MutationObserver((records) => {
 
 function attach(input: HTMLInputElement) {
     known.add(input);
-    notch(input);
     for (const scale of input.parentElement?.querySelectorAll(`:scope > :is(${SCALE})`) ?? [])
         marksChanged.observe(scale, {
             childList: true,

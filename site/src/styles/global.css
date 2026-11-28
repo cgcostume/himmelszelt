@@ -952,7 +952,11 @@ input[type="range"] {
     --range-xe: calc(var(--range-x) - 3px);
     --range-xs: calc(var(--range-x) + 3px);
     --range-dots: repeating-linear-gradient(90deg, var(--range-leader) 0 1px, transparent 1px 3px);
+    --range-tick-fill: none;
+    --range-tick-line: none;
     --range-track:
+        var(--range-tick-fill) center / 100% 3px no-repeat,
+        var(--range-tick-line) center / 100% 1px no-repeat,
         var(
             --range-fill,
             linear-gradient(90deg, transparent var(--range-l), var(--range-ink) 0 var(--range-xe), transparent 0)
@@ -1012,12 +1016,25 @@ input[type="range"]::-moz-range-thumb {
 input[type="range"]:focus-visible {
     outline: none;
 }
-/* Moved off its default, a tick stands over the bar where the default lies (range.ts): a drag past it catches, a double
-   click goes back. On its default there is nothing to see. */
-input[type="range"][data-moved]:not([data-vertical]) {
-    background:
-        linear-gradient(var(--range-ink), var(--range-ink)) calc(2.5px + var(--range-d, 0) * (100% - 6px))
-        calc(50% - 5px) / 1px 4px no-repeat;
+/* Moved off its default, a tick stands in the bar where the default lies, as wide as the cursor and as high as the bar
+   is there, the fill's 3 px below the value and the hairline's 1 px above it, in a hole as wide as the cursor with its
+   gaps (range.ts cuts it): a drag past it catches, a double click goes back. On its default the cursor stands in that
+   hole. All of the tick or none: it is gone as soon as the cursor or one of its gaps reaches it. */
+input[type="range"][data-moved] {
+    --range-dx: calc(3px + var(--range-d, 0) * (100% - 6px));
+    --range-tick-fill: linear-gradient(
+        90deg,
+        transparent calc(var(--range-dx) - 1px),
+        var(--range-ink) 0
+            calc(var(--range-dx) - 1px + clamp(0px, (var(--range-xe) - var(--range-dx) - 1px) * 1e5, 2px)),
+        transparent 0
+    );
+    --range-tick-line: linear-gradient(
+        90deg,
+        transparent calc(var(--range-dx) + 1px - clamp(0px, (var(--range-dx) - 1px - var(--range-xs)) * 1e5, 2px)),
+        var(--range-ink) 0 calc(var(--range-dx) + 1px),
+        transparent 0
+    );
 }
 /* Taken hold of, hovered or focused, in the accent; pushed against a limit, the cursor flashes in it (range.ts). */
 label:hover input[type="range"],
