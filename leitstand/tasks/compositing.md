@@ -5,8 +5,13 @@ per-package changes the contract asks for are tasks in each package's file; thes
 
 ## Measure and clear the ground
 
-- [ ] **co-001** [P0] Measure the hero whole: per-stage GPU timestamps and CPU time in its status line, a bench row at 2560x1440
+- [x] **co-001** [P0] Measure the hero whole: per-stage GPU timestamps and CPU time in its status line, a bench row at 2560x1440
       No whole-frame measurement exists; every budget in the study is a sum of estimates. Needs an idle GPU.
+      Done 2026-11-28, uncommitted: `pnpm bench:hero`, marks between the stages, GPU and CPU time in the status
+      line; report `reviews/2026-11-28-hero-whole.md`. At 2560x1440: day with voxel clouds 9.82 ms, clear night
+      at 30 degrees 8.19 ms, the sparse night without clouds 2.14 ms, layered clouds 4.52 ms, layered at the
+      lowest 3.72 ms; CPU 1.7 to 1.8 ms. Sparse by stage: air tables 0.27, sky 0.45, stars 0.52, Moon 0.25,
+      meter 0.67. GPU load 5 to 12 % from idle desktop browsers.
 - [x] **co-002** [P0] Remove the per-frame CPU ray traces: cache `skyAt`'s air terms and the Moon's refraction table until inputs move
       Done 2026-11-28 (f29b3dc): `skyAt` reads bend and transmittance from the air table by `airAt`, one table per
       model and height shared with the stars pass' texture (`site/src/components/sternenheer/renderer.ts`). Measured
@@ -23,6 +28,12 @@ per-package changes the contract asks for are tasks in each package's file; thes
       Orientation from Daniel, 2026-11-28: 1 ms for the whole, some 0.05 ms for a Moon of 8 pixels or for the stars.
       Today: a small Moon 0.057 ms at 1080p while its pass covers the whole target (co-012 fixes that); the bright
       catalog without halo 0.044 ms at 1080p, an estimated 0.07 ms at 1440p, so the stars' 0.05 ms is not met yet.
+- [ ] **co-032** [P0] The voxel cloudscape is rebuilt every frame while the hero plays: 4.1 ms by day, 3.7 by night
+      Measured 2026-11-28, the largest single cost of the frame. Probably the light's key moving with the Sun
+      (fam-012); find the cause inside gewoelk.
+- [ ] **co-033** [P1] The night sky pass takes 2.1 ms at a field of 30 degrees against 0.45 ms at 85: find out why
+- [ ] **co-034** [P1] The sparse sky is 2.14 ms against 1 ms. What today's decisions take off: the meter 0.67 (analytic exposure), the air tables 0.27 a frame (rebuild past a tolerance), the Moon over its box about 0.2 (co-012); the stars' 0.52 against 0.05 stay
+      The Milky Way's switch only scales its light: the compose pass still reads the map (0.29 ms with it).
 - [ ] **co-003** [P1] Light the hero's clouds from dunstkreis as the gewoelk chapter does, replacing the hand-tuned stand-in
       Check: the hero and the chapter figure agree at one moment. Needs decision D11.
 

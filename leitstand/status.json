@@ -644,7 +644,7 @@
             "id": "integration-march",
             "label": "Reference integration, ray marched",
             "state": "todo",
-            "note": "The hero is site glue; its per-frame CPU traces are gone (co-002). Becomes Example 1 on one entry point, designed on moep (co-011)."
+            "note": "The hero measured whole (co-001): 9.82 ms by day with voxel clouds, 4.52 ms layered, CPU 1.8 ms. Becomes Example 1 on one entry point, designed on moep (co-011)."
         },
         {
             "id": "integration-raster",
@@ -655,8 +655,8 @@
         {
             "id": "sparse-tier",
             "label": "Sparse tier under 1 ms at 1440p",
-            "state": "todo",
-            "note": "Estimated: air, stars, Moon 0.35 to 0.45 ms fused; with clouds 0.8 to 1.2 ms at first. Nothing measured whole (co-001). Budgets per part: co-031; extras only where really cheap (gw-090)."
+            "state": "wip",
+            "note": "Measured 2026-11-28 at 2560x1440: 2.14 ms without clouds (air tables 0.27, sky 0.45, stars 0.52, Moon 0.25, meter 0.67). Decided changes take off about 1.1 ms (co-034); with a cloud layer nothing fits yet."
         },
         {
             "id": "weather",
@@ -712,7 +712,7 @@
             "id": "M1",
             "title": "Measure and agree",
             "state": "wip",
-            "note": "Open: the hero measured whole (co-001, needs an idle GPU), Daniel's reading of FRAME.md and API.md (Q-18, Q-19), fam-018."
+            "note": "Open: Daniel's answers on API.md (Q-19) and fam-018's details. The hero is measured, FRAME.md's choices are decided."
         },
         {
             "id": "M2",
