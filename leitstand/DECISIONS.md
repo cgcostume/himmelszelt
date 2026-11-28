@@ -4,6 +4,12 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **Everything specific to a pass stays internal, useful shader fragments are exported** (fam-003): uniform packers
+  and sizes, sub-pass uniforms and layouts are not public; a snippet's own input struct and the function that fills
+  it are, since the snippet is useless without them.
+- **One set of option names with one default each across packages** (fam-004), and **one lifecycle** (fam-005):
+  async `create*`, `update(params, encoder?)`, `encode(encoder, target, inputs?)`, `destroy()`. "Unify that."
+
 - **What a package publishes of its shaders** (fam-001, fam-002, "go"): binding-free snippets only, through a
   `./wgsl` subpath in every GPU package, and no `wgsl` namespace on the main entry. Pass shaders, their bindings and
   overrides are internal. The file names draw the line already: a `.comp.wgsl` is a pass and is never exported.
