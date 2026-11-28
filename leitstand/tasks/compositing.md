@@ -19,6 +19,10 @@ per-package changes the contract asks for are tasks in each package's file; thes
 - [ ] **co-030** [P2] The Moon chapter's renderer still traces: `refractionTable` with traced `bend` and `through` on every draw
       `site/src/components/nachtgestirn/renderer.ts:647`, 2.3 ms a draw; its figures draw on demand, so less urgent.
       Check that the table's bends are fine enough for the Rising figure before switching.
+- [ ] **co-031** [P1] A budget per part of the sparse sky, measured in steady state after a warm-up at 2560x1440, in the bench and on moep
+      Orientation from Daniel, 2026-11-28: 1 ms for the whole, some 0.05 ms for a Moon of 8 pixels or for the stars.
+      Today: a small Moon 0.057 ms at 1080p while its pass covers the whole target (co-012 fixes that); the bright
+      catalog without halo 0.044 ms at 1080p, an estimated 0.07 ms at 1440p, so the stars' 0.05 ms is not met yet.
 - [ ] **co-003** [P1] Light the hero's clouds from dunstkreis as the gewoelk chapter does, replacing the hand-tuned stand-in
       Check: the hero and the chapter figure agree at one moment. Needs decision D11.
 

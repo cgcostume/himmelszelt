@@ -4,6 +4,13 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **What the budget means** (Q-05): continuous rendering in steady state, measured after a short warm-up. As an
+  orientation on Daniel's device (RX 7900 XT, 2560x1440): the sparse sky in at most 1 ms, and its small parts far
+  below that, some 0.05 ms for a Moon of 8 pixels or for the stars, so that an application keeps most of its frame
+  for other things. Computing tables and maps should be fast too, but is not assumed to happen every frame. The aim
+  behind it: applications get the whole range from performance to quality, correctness and completeness, and
+  choose their place on it.
+
 - **`output: "display" | "scene"` on every pass, and one `display` option group** in place of `toneMap`, `headroom`,
   `dither`, `whiteBalance` (Q-04). The default is "display", for now: one package alone then draws a finished
   picture; whoever composes sets "scene", and the entry point does so itself. Daniel may revisit the default.
