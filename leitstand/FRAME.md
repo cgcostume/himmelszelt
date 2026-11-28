@@ -92,8 +92,8 @@ Task: co-007 to co-010, dk-029, dk-020, fam-011, fam-003, gw-019, sh-007, ng-007
    derive from `camera.exposure`.
 4. A pass must store finite values: where a channel would exceed 65504, the largest half float, it scales the pixel
    down to it, color kept. Proposed here; the study says pre-exposed light fits, but the Sun's disc at 1.6e9 cd/m²
-   fits only from EV100 14.3 up. Light above the ceiling is lost to bloom and meter; the precise mode (R12) keeps it.
-5. `sunDiscCeiling` stays a sky pass option, for a smooth disc edge without bloom, in display white. **[open 15]**
+   fits only from EV100 14.3 up. Light above the ceiling is lost to the meter; the precise mode (R12) keeps it.
+5. `sunDiscCeiling` stays a sky pass option, for a smooth disc edge, in display white. **[open 15]**
 6. The meter must read the composed scene layer after the clouds and before the finish, strided to at most 256 texels
    a side, divided by `camera.exposure`. Its reading sets the next drawn frame's exposure, never its own frame's.
    dunstkreis' analytic sky meter is valid in the same frame and gives the first frame's exposure.
@@ -146,7 +146,7 @@ on change   dk tables, sky view, moon view, air texture, lights | sh bins | gw m
 low size    gw march              -> cloud layer + distance, at 1/4 to 1/1 of the frame
 full size   one composing pass    behind = sky.rgb + sky.a * (moon.rgb + moon.a * stars.rgb)
                                   scene  = clouds.rgb + clouds.a * behind                -> scene, rgba16float
-finish      hd display pass       veil, bloom, white balance, tone curve, dither         -> canvas
+finish      hd display pass       veil, white balance, tone curve, dither                -> canvas
 after       hd meter on scene, strided: the next frame's exposure
 
 Rasterized: an engine owns color and depth
@@ -185,11 +185,12 @@ Task: co-018, co-019, gw-052, gw-067, sh-032, ng-024, dk-031, dk-033.
 
 1. A frame is finished exactly once, by helldunkel's display pass: pre-exposed scene-linear in, the canvas out.
 2. Its steps in order: the veil of Sun and Moon (`hdVeil` of R8's illuminances, times what stands in front of them,
-   times exposure); bloom; night vision if asked, on cd/m²; white balance; tone curve with sRGB encoding and
+   times exposure); night vision if asked, on cd/m²; white balance; tone curve with sRGB encoding and
    `headroom`; blue-noise dither; store.
 3. Output: `rgba8unorm`; `bgra8unorm` with "bgra8unorm-storage", else through a render pass; `rgba16float` configured
    `toneMapping: { mode: "extended" }` for a `headroom` above 1.
-4. No other pass may white balance, tone map, dither, veil or bloom in scene output.
+4. No other pass may white balance, tone map, dither or veil in scene output. There is no bloom: removed 2026-11-28,
+   the veil is the glow of every known source, and glow on an engine's geometry is the engine's.
 5. `output: "display"` on a single pass means: the pass runs steps 2 to 4 itself as its last step, from helldunkel's
    snippets bundled at build time, under one `display` option group, and writes a finished image with alpha 1. Nothing
    composes over it. `output: "scene"` writes R4's layer. **[open 1]**
@@ -261,7 +262,7 @@ Today: nothing is exported; both models shade the ground of what lies behind the
    boolean, `pending`, and the caller draws again. A still frame with nothing pending draws nothing. **[open 6]**
 
 Today: dunstkreis rebuilds on exact float keys (`sky.ts:676, 684`); sternenheer rebins every frame and writes uniforms
-in `encode` (`stars.ts:1116-1122`), as do nachtgestirn (`moon.ts:773`), helldunkel's bloom (`bloom.ts:93`) and
+in `encode` (`stars.ts:1116-1122`), as do nachtgestirn (`moon.ts:773`), helldunkel's meter (`meter.ts:216`) and
 rundbild's blend; the site traces the air on the CPU per frame.
 Task: fam-012, fam-006, dk-034, dk-036, gw-061, gw-063, sh-025, ng-020, hd-017, rb-016, co-002, co-012.
 
@@ -322,7 +323,7 @@ What each tier turns on, after the study's section 6 (d); the rundbild and stern
 | sternenheer | bright catalog from tiles, no halo | + faint catalog, halo, Milky Way 2K | + deep stars, twinkle, 4K |
 | nachtgestirn | fused part, 512 maps, 1 ray | pass over its box, 1K, 4 rays | + relief, shadows, shimmer |
 | gewoelk | low quality, each kind's own sampling (gw-086) | layered x3 or voxel, at 1/2 | voxel at 1, god rays, keyframes |
-| helldunkel | tone curve, dither | + veil, auto exposure by the meter | + bloom |
+| helldunkel | tone curve, dither | + veil, auto exposure by the meter | + night vision |
 | rundbild | SH from the sky's cube | + irradiance cube, clouds in the cube | + specular |
 | sternzeit | `./approx` | precise | precise |
 
@@ -362,7 +363,7 @@ The study's section 4.2 has the Milky Way in the fast pass, its tier table does 
     or a GPU step that resolves the exposure into `DkLights.exposure` and copies it into the camera uniform by
     `copyBufferToBuffer` before the passes. Recommended: the CPU policy first, the GPU step after. Sets R3.6, R3.7.
 15. **The Sun's disc ceiling (proposed here).** R3.4's clamp alone, or a default of twice `headroom` in display white
-    as the site sets today. Recommended: the clamp alone with bloom on, twice `headroom` without. Sets R3.5.
+    as the site sets today. Recommended: twice `headroom`; there is no bloom to need more. Sets R3.5.
 16. **`discAlpha` (proposed here).** It puts the disc's coverage into alpha, against R4.2. Recommended: drop it.
 
 ## 5. What breaks
@@ -390,8 +391,8 @@ The study's section 4.2 has the Milky Way in the fast pass, its tier table does 
   `atmosphere`; plain numbers stay for use without dunstkreis.
 - `observerHeightM`, `observerKm`, the camera fields and `ev100` move into `camera`; `horizonFadeKm` and
   `march.fadeKm` give way to `aerialPerspective` in both models; the display options as in dunstkreis.
-- **helldunkel**: bloom's `encode` takes `{ strength }` and writes no buffer (hd-007, hd-017); the meter takes the
-  source's `scale`. `createDisplayPass`, the exposure policy and the tone curve ids are added.
+- **helldunkel**: the bloom pass is gone (removed 2026-11-28); the meter's `encode` writes no buffer (hd-017) and
+  takes the source's `scale`. `createDisplayPass`, the exposure policy and the tone curve ids are added.
 - **rundbild**, **sternzeit**: nothing breaks. `sh` gains `UNIFORM` usage; blend's `t` moves into options (rb-007).
 - **site**: `createStarsRenderer`, `skyAt`, the hero's `over` hook and light code and the lab's tone and compose
   shaders give way to the entry point and the display pass. Chapter figures keep single passes, `output: "display"`.

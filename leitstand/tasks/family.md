@@ -19,7 +19,7 @@ decided once, written into `API.md` (co-005), and then applied by the task named
       sternenheer's `update` only assigns, gewoelk's layered `update` requires the encoder, dunstkreis' `encode` takes
       no `timestampWrites`, some rundbild passes lack `destroy`.
 - [ ] **fam-006** [P0] Two `encode` calls before one submit must both keep their settings: no `queue.writeBuffer` inside `encode`
-      Found in helldunkel (bloom, meter), rundbild (blend), sternenheer; it breaks cube faces and stereo silently.
+      Found in helldunkel (meter), rundbild (blend), sternenheer; it breaks cube faces and stereo silently.
 - [ ] **fam-007** [P0] One name per concept across packages: `ev100FromLuminance`, `liftedDirection`, white balance builders and appliers
       nachtgestirn's `ev100ForLuminance` duplicates helldunkel's; `liftedDirection` has two signatures; helldunkel's
       white balance names are inverted between TS and WGSL.
@@ -33,7 +33,7 @@ decided once, written into `API.md` (co-005), and then applied by the task named
 - [ ] **fam-017** [P1] One vocabulary for glows across packages, options and chapters, and no word used for two things
       Aureole: the air's forward scattering round the Sun (dunstkreis). Solar corona: the Sun's own, in an eclipse
       (dunstkreis). Corona: diffraction in cloud droplets (gewoelk). Halo: refraction in ice crystals (gewoelk,
-      planned). Veil: scattering in the eye or lens (helldunkel). Bloom: the same for bright areas (helldunkel).
+      planned). Veil: scattering in the eye or lens (helldunkel). No bloom: removed on 2026-11-28.
       Clash today: sternenheer calls a bright star's spread light `halo` (eight files), which gewoelk's ice halos
       need. Decided 2026-11-28: rename it, the more correct term wins: `spread`, after the point spread function
       (`halo` to `spread`, `HaloLevel` to `SpreadLevel`, `haloWeights` to `spreadWeights`), the chapter with it.

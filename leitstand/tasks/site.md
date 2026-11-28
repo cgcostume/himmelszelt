@@ -25,7 +25,7 @@ Sources: reviews/2026-11-28-site-inventory.md (site, part B), PLAN.md, himmelsze
       The standing rule: no shadows in the site UI. Source: site B.3.
 - [ ] **site-006** [P2] Fix `Rail.astro:8-13`: it still says "muted rather than taken away", replaced by "shown only where needed" on 2026-11-23
       Source: site B.3.
-- [ ] **site-007** [P2] Move the EnvironmentFrame figures to OptionGroup (helldunkel Hdri, Bloom, ToneCurves; rundbild Grounded, GroundGeometry)
+- [ ] **site-007** [P2] Move the EnvironmentFrame figures to OptionGroup (helldunkel Hdri, ToneCurves; rundbild Grounded, GroundGeometry)
       Source: site B.3.
 - [ ] **site-008** [P2] Replace the older `lut-controls` and `fig-controls` rows with OptionGroup in dunstkreis, rundbild, sternenheer, helldunkel, gewoelk
       `lut-controls`: dunstkreis 7, rundbild 2, sternenheer 1; `fig-controls`: helldunkel 6, rundbild 4, dunstkreis 3,

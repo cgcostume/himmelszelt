@@ -9,7 +9,7 @@ Sources: reviews/2026-11-28-site-inventory.md (site A.<chapter>.N), PLAN.md, him
 - [ ] **hdc-001** [P1] Build the planned figure "One night, three whites" (`helldunkel.mdx:204`)
       The same moonlit frame balanced on D65, on the Sun and on the Moon through the air, from dunstkreis' sky and
       nachtgestirn's Moon. Source: site A.helldunkel.3.
-- [ ] **hdc-002** [P2] Give the section "The veil" (`helldunkel.mdx:307`) a figure of its own, or fold it into Bloom
+- [ ] **hdc-002** [P2] Give the section "The veil" of the helldunkel chapter a figure of its own, now that the bloom figure is gone
       The only section without a figure. Source: site A.helldunkel.2.
 - [ ] **hdc-003** [P2] Add Try lines to the figures that invite play; only Fig. 11 (stages) has one of 11
       Source: site A.helldunkel.3.
@@ -28,7 +28,7 @@ Sources: reviews/2026-11-28-site-inventory.md (site A.<chapter>.N), PLAN.md, him
       Source: site A.helldunkel.2.
 - [ ] **hdc-007** [P1] Add a quick start with an install line after the hero; the code at 76 sits inside the first section
       Source: sessions, site A.helldunkel.2.
-- [ ] **hdc-008** [P1] Add `<Term>` tooltips for EV100, HDR, tone curve, dither, bloom and the rest: the chapter has 2
+- [ ] **hdc-008** [P1] Add `<Term>` tooltips for EV100, HDR, tone curve, dither, veil and the rest: the chapter has 2
       Source: site A.helldunkel.6.
 - [ ] **hdc-009** [P1] Settle the open FACTS.md rows 133 (Bayer 1973 title and venue) and 138 (CIECAM02 degree of adaptation), both second hand
       Source: site A.helldunkel.7.

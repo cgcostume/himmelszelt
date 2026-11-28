@@ -4,7 +4,7 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 
 ## API
 
-- [ ] **hd-001** [P0] Move the pass strings `bloom`, `meter`, `bloomOutput`, `meterSource` out of `./wgsl` (`wgsl/index.ts:6-80`) (10.P0.1)
+- [ ] **hd-001** [P0] Move the pass strings `meter` and `meterSource` out of `./wgsl` (`wgsl/index.ts:6-80`) (10.P0.1)
       Import them internally; public, they freeze binding numbers and struct layouts that nobody outside uses.
       Needs decision D1.
 - [ ] **hd-002** [P0] Rename WGSL `hdWhiteBalance` to `hdApplyWhiteBalance`, merge `hdWhiteBalanceFor`/`By` into `hdWhiteBalanceMatrix` (10.P0.2)
@@ -20,7 +20,7 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
       Today they silently ignore a headroom on HDR output.
 - [ ] **hd-006** [P1] Make meter reads independent of the last encode: return the averaging, or take `readLuminance(average?)` (10.P1.10)
       `meter.ts:172-173, 203, 276`: hidden state between two calls.
-- [ ] **hd-007** [P1] Change bloom to `encode(encoder, source, target, { strength })` like the meter's options object (`bloom.ts:32`) (10.P1.11)
+- [x] **hd-007** [P1] Dropped, bloom removed: Change bloom to `encode(encoder, source, target, { strength })` like the meter's options object (`bloom.ts:32`) (10.P1.11)
       Must happen before the freeze; breaks positional callers.
 - [ ] **hd-008** [P2] Clamp `ev100FromLuminance(0)` at a floor such as `METER_LOWEST_STOP`, or document -Infinity (`exposure.ts:15`) (10.P2.3)
       The site guards by hand (`hdri.ts:295`).
@@ -44,12 +44,12 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 ## Correctness
 
 - [ ] **hd-017** [P1] Stop two encodes per submit sharing the last params: a uniform ring per pass, or throw on a second (10.P1.3)
-      `bloom.ts:93`, `meter.ts:216` write uniforms with `queue.writeBuffer` inside `encode`.
+      `meter.ts:216` writes uniforms with `queue.writeBuffer` inside `encode`.
 - [ ] **hd-018** [P1] Add `MeterPassOptions.cubified` and weight by `rbSphereFromCube`'s Jacobian (`wgsl/index.ts:24-48`) (10.P1.5)
       The cube meter assumes plain cube maps; rundbild and dunstkreis write cubified ones.
 - [ ] **hd-019** [P1] Chain concurrent `readHistogram` calls internally on the shared staging buffer (`meter.ts:134, 179`) (10.P1.9)
       The site serializes by hand (`site/src/components/environment/hdri.ts:261-300`).
-- [ ] **hd-020** [P2] Defer destroying bloom chains on resize, or cache them per size (`bloom.ts:62-65`) (10.P2.5)
+- [x] **hd-020** [P2] Dropped, bloom removed: Defer destroying bloom chains on resize, or cache them per size (`bloom.ts:62-65`) (10.P2.5)
       A pending encoder may still use the old chains; alternating sizes thrash.
 
 ## Composable
@@ -74,7 +74,7 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 ## Tests
 
 - [ ] **hd-028** [P2] Test AgX, ACES, clip and the HDR variants numerically, and `hdDither`, `hdDitherBy`, `hdBayer`, `hdBlueNoise` (sec. 9)
-- [ ] **hd-029** [P2] Test bloom options (`levels`, `radius`, `ceiling`, `karis`) and odd source sizes (sec. 9)
+- [x] **hd-029** [P2] Dropped, bloom removed: Test bloom options (`levels`, `radius`, `ceiling`, `karis`) and odd source sizes (sec. 9)
 - [ ] **hd-030** [P2] Test meter `focus` on a cube, `2d` with `percentiles` on the GPU, and two encodes in one encoder (sec. 9)
 - [ ] **hd-031** [P2] Test `hdVeil` against `veilingGlare` (sec. 9)
 - [ ] **hd-032** [P2] Pin the meter's cube face table and equirectangular layout to rundbild's `wgsl.cube` and `wgsl.panorama` (sec. 4)
@@ -87,12 +87,12 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 
 - [ ] **hd-034** [P1] State in the `ToneCurve` JSDoc and README that curves return sRGB-encoded values (`tonemap.wgsl:1-2`) (10.P1.12)
       A renderer on a `*-srgb` target double-encodes. Linear-output variants instead need decision D3.
-- [ ] **hd-035** [P2] Document the bloom's clamp of the image to 1e4 exposed in the `BloomPass` JSDoc (`bloom.comp.wgsl:124`) (10.P2.6)
+- [x] **hd-035** [P2] Dropped, bloom removed: Document the bloom's clamp of the image to 1e4 exposed in the `BloomPass` JSDoc (`bloom.comp.wgsl:124`) (10.P2.6)
 - [ ] **hd-036** [P2] Document `maxSize` for large meter sources: fixed-point weight degrades past ~8K x 4K (`meter.ts:225`) (10.P2.8)
-- [ ] **hd-037** [P2] Add to the README: bloom options, `meteredLuminance`, `METER_*`, `counts`, `lowLight`, `coneShare`, `hdEncodeSrgb*` (10.P2.9)
+- [ ] **hd-037** [P2] Add to the README: `meteredLuminance`, `METER_*`, `counts`, `lowLight`, `coneShare`, `hdEncodeSrgb*` (10.P2.9)
       Also that AgX and ACES have no HDR variant.
-- [ ] **hd-038** [P2] Add JSDoc to `MeterPassOptions`, `BloomPassOptions`, both `destroy`, `MeterHistogram` fields, WGSL exports (10.P2.10)
-      `meter.ts:83`, `bloom.ts:6`; the 7 WGSL string exports have only the module comment (`wgsl/index.ts:1-5`).
+- [ ] **hd-038** [P2] Add JSDoc to `MeterPassOptions`, its `destroy`, `MeterHistogram` fields, WGSL exports (10.P2.10)
+      `meter.ts:83`; the WGSL string exports have only the module comment (`wgsl/index.ts:1-5`).
 - [ ] **hd-039** [P2] Document that each bundling package keeps its own `blueNoiseTexture` cache, 4 KB per copy (10.P2.11)
 
 ## Licenses
@@ -116,7 +116,7 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 3. Keep curves as "curve plus sRGB encoding" in one function, or split curve and encode? Recommended: keep them combined
    and document it, since AgX's fit is encoded by construction.
 4. Should helldunkel own a display pass and the HDR canvas setup, or stay shader-only for display? Recommended: own the
-   display pass, since the package ends one step short of pixels and bloom needs a separate display step.
+   display pass, since the package ends one step short of pixels.
 5. `lowLight` default: camera (off) or eye (on)? No recommendation; the report finds each right for one of two goals.
 6. `SUN_WHITE` and `MOON_WHITE` here or in dunstkreis and nachtgestirn, and whose is the site's auto white? Recommended:
    keep the whites here, since those packages already read them from helldunkel; the auto white is arguably dunstkreis'.

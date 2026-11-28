@@ -37,7 +37,8 @@ ng nachtgestirn.
 - **A3. `./wgsl` is binding-free.** A public snippet must declare no `@group`/`@binding`, no entry point, and no
   `override` other than ones listed in its JSDoc as frozen, whose WGSL default must equal the TS default (D6). Pass
   shaders, output declarations and bind group layouts are internal. Today: public pass shaders in dk (15,
-  wgsl/index.ts:63-89, plus `skyOutput`, `skyCubeOutput`), hd (`bloom`, `meter`, `bloomOutput`, `meterSource`), rb
+  wgsl/index.ts:63-89, plus `skyOutput`, `skyCubeOutput`), hd (`meter`, `meterSource`; the bloom strings went with
+  the bloom pass on 2026-11-28), rb
   (`bc6h`, `environment`, `irradiance`, `panoramaPass`, `panoramaOutput`, `cubeOutput`), gw (14, wgsl/index.ts:44-65),
   sh (`bin`, `compose`, `halo`, `lines`, `starsOutput`), ng (`moon`, `mips`, `bc1`, `relief`, `moonOutput`). Task:
   fam-001, dk-001, hd-001, rb-001, gw-009.
@@ -230,8 +231,7 @@ ng nachtgestirn.
   `encode` (moon.ts:723-735, 773); hd and rb have no `update`. Task: fam-005, dk-036, gw-015 (open choice 4).
 - **E3. `encode` shapes.** A pass that writes a caller's target: `encode(encoder, target, options?)`; one that turns a
   source into a target: `encode(encoder, source, target, options?)`; one that only reads:
-  `encode(encoder, source, options?)`. Other textures and every per-encode value go in `options`. Today: hd bloom takes
-  `strength` positionally (bloom.ts:32); rb blend `t` and `scales` (environment.ts:134-141); dk shimmer
+  `encode(encoder, source, options?)`. Other textures and every per-encode value go in `options`. Today: rb blend `t` and `scales` (environment.ts:134-141); dk shimmer
   `(encoder, layer, air, target)` (shimmer.ts:103); the rest comply. Task: hd-007, rb-007, dk-016.
 - **E4. `timestampWrites`** is in every encode options and update options; a call that records several compute passes
   writes the beginning on its first and the end on its last. Today: none in dk, hd, rb; gw layered takes one per
@@ -240,7 +240,7 @@ ng nachtgestirn.
 - **E5. Several encodes per submit.** Two `encode` calls into one encoder must each keep their own options: per-encode
   values must not go through `queue.writeBuffer` into one buffer. The pass keeps a ring of uniform slots bound by
   dynamic offset, restarted for each new encoder (proposed here); a pass that cannot must throw on a second encode.
-  Today: hd bloom.ts:93, meter.ts:216; rb environment.ts:162; sh stars.ts:1122; ng moon.ts:773; gw clouds.ts:1120. Task:
+  Today: hd meter.ts:216; rb environment.ts:162; sh stars.ts:1122; ng moon.ts:773; gw clouds.ts:1120. Task:
   fam-006, hd-017, rb-016, sh-025, ng-020.
 - **E6. Ownership.** The caller owns the device, targets, sources and everything it passes in (tables, maps, catalogs,
   blue noise, air textures) and destroys them. The pass owns what it creates, including outputs it exposes

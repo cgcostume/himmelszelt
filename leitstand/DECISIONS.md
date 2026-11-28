@@ -4,12 +4,18 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-28
 
+- **Bloom is removed entirely**, from helldunkel, the frame's finish, the tiers and the chapters. Every source in a
+  sky bright enough to glow is known and has its own exact glow (veil, aureole, corona, a star's spread); bloom is
+  the stand-in of a renderer that does not know its sources, and glow on an engine's geometry is the engine's. An
+  HDR display does not replace the veil: it shows the Sun at about a millionth of its luminance. Do not bring bloom
+  back.
+
 - **Performance and quality presets in every package**, in the same words, as sternzeit has precise and approximate
   (fam-009). The names are `API.md`'s rule F1, still to be approved with it.
 - **A small Moon is drawn as a small disc only**: the pass covers the disc's bounding box, not the frame (co-012).
 - **Glows are sorted by where the light is scattered** (Daniel's question, checked in the code the same day): in the
   air, the aureole and the solar corona, dunstkreis; in clouds, rain and ice, the corona, rainbows and halos, gewoelk;
-  in the eye or the lens, the veil and bloom, helldunkel, applied once in the finish, over everything, for every
+  in the eye or the lens, the veil, helldunkel, applied once in the finish, over everything, for every
   bright source. A star's point spread stays where stars are drawn, with helldunkel's function. Approved (Q-20).
 - **The more correct term wins, in general**: names follow the literature's terms, each word for one thing.
   sternenheer's star `halo` gives the word back to the ice halos; Daniel left the new name open ("glow, if
