@@ -80,6 +80,8 @@ export function airTableFrom(
     air: (apparentAltitude: number) => Pick<Air, "bend" | "transmittance" | "airmass"> & Partial<PathTurbulence>,
     { horizon, top = 90, observerHeightM = 0 }: { horizon: number; top?: number; observerHeightM?: number },
 ): AirTable {
+    if (!(top > horizon))
+        throw new Error(`dunstkreis: an air table from ${horizon}° to ${top}°; a top above the horizon`);
     const data = new Float32Array(AIR_TABLE_WIDTH * AIR_TABLE_ROWS * 4);
     const apparent = new Float64Array(AIR_TABLE_WIDTH);
     const bends = new Float64Array(AIR_TABLE_WIDTH);
@@ -247,6 +249,7 @@ export function createAirTexture(device: GPUDevice, table?: AirTable): GPUTextur
     return texture;
 }
 
+/** Writes `table` into a texture of `createAirTexture`, for a new observer height or model. */
 export function writeAirTexture(device: GPUDevice, texture: GPUTexture, table: AirTable): void {
     device.queue.writeTexture(
         { texture },

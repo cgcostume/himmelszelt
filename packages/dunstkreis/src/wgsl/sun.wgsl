@@ -70,7 +70,7 @@ fn dkSunDiscPixel(
 }
 
 // The disc's luminance along a ray, by how much of its pixel it covers: add it to what a sky cube map gives for the ray.
-// `illuminance` is `SkyPass.sunIlluminance()`, zero once the planet hides the sun.
+// `illuminance` is the lights' `sunIlluminance`, `HzLights` in hz.wgsl, zero once the planet hides the sun.
 fn dkSunDisc(direction: vec3f, sunDirection: vec3f, angularRadius: f32, illuminance: vec3f, footprint: f32) -> vec3f {
     return dkSunDiscLuminance(illuminance, angularRadius) * dkSunDiscCoverage(direction, sunDirection, angularRadius, footprint);
 }

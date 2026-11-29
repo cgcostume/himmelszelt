@@ -4,6 +4,9 @@ import {
     DEFAULT_ATMOSPHERE_MODEL,
     DEFAULT_TEXTURE_CONFIG,
     OSGHIMMEL_ATMOSPHERE_MODEL,
+    RGB_ATMOSPHERE_MODEL,
+    spectrumToRgb,
+    TEXTURE_CONFIGS,
 } from "../src/model.js";
 import {
     DEFAULT_WAVELENGTHS,
@@ -42,6 +45,17 @@ test("the spectral data give the model's coefficients at Bruneton's wavelengths 
         6.5e-4, 1.88e-3, 8.5e-5,
     ]);
     expect([680, 550, 440].map(solarIrradianceAt)).toEqual([1.474, 1.8504, 1.91198]);
+});
+
+test("the default matrix is baked as the fit gives it, to the last bit, and the presets are what they were", () => {
+    expect(spectrumToRgb(DEFAULT_ATMOSPHERE_MODEL)).toEqual(fitSpectrumToRgb(DEFAULT_WAVELENGTHS));
+    expect(spectrumToRgb({ ...DEFAULT_ATMOSPHERE_MODEL, wavelengths: [640, 580, 510, 440] })).toEqual(
+        fitSpectrumToRgb([640, 580, 510, 440]),
+    );
+    expect(spectrumToRgb(RGB_ATMOSPHERE_MODEL)[0]).toEqual([1, 0, 0, 0]);
+    expect(TEXTURE_CONFIGS.medium).toBe(DEFAULT_TEXTURE_CONFIG);
+    expect(OSGHIMMEL_ATMOSPHERE_MODEL.wavelengths).toEqual(RGB_ATMOSPHERE_MODEL.wavelengths);
+    expect(OSGHIMMEL_ATMOSPHERE_MODEL.mie.scaleHeightKm).toBe(6);
 });
 
 test("the fitted matrix keeps the sun white and puts the sky within about a percent of its true color", () => {

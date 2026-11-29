@@ -26,9 +26,9 @@
 @group(0) @binding(10) var<uniform> dkLights: HzLights;
 
 // Offsets within a texel, in [-0.5, 0.5), from Roberts' R2 sequence: evenly spread for any count, the first at the
-// center.
+// center. The sun disc's, sun.wgsl.
 fn dkR2(i: u32) -> vec2f {
-    return fract(vec2f(0.5) + f32(i) * vec2f(0.7548776662466927, 0.5698402909980532)) - 0.5;
+    return dkSunDiscOffset(i);
 }
 
 // The sky grid in its ink, over the sky (see skygrid.wgsl).
@@ -433,8 +433,6 @@ fn dkPixelRayAt(position: vec2f, size: vec2u) -> vec3f {
     return hzProjectRay(dkCamera.inverseViewProjection, ndc, clamp(dkCamera.projectionDistance, 0.0, 1.0));
 }
 
-// A texel of a cube map: the mean of DK_SAMPLES_CUBE rays through it, in cd/m², the disc included with DK_SUN_DISC; times
-// skyViewScale with DK_CUBE_SCALED.
 // One of a texel's rays, standing for its share of the texel: `cell` is how far the cosine of the zenith angle runs
 // across that share. Where the visible horizon crosses it, the sky just above and the ground just below, mixed by how
 // much of the share lies below, as the sky pass does a pixel. Alone, a ray would take all of one or the other, and the
@@ -482,6 +480,8 @@ fn dkTexelOffset(i: u32) -> vec2f {
     return q * vec2f(select(1.0, -1.0, (k & 1u) != 0u), select(1.0, -1.0, (k & 2u) != 0u));
 }
 
+// A texel of a cube map: the mean of DK_SAMPLES_CUBE rays through it, in cd/m², the disc included with DK_SUN_DISC; times
+// skyViewScale with DK_CUBE_SCALED.
 fn dkCubeTexel(face: u32, texel: vec2u, size: u32) -> vec3f {
     var luminance = vec3f(0.0);
     let side = inverseSqrt(f32(DK_SAMPLES_CUBE));

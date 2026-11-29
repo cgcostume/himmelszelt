@@ -39,10 +39,10 @@ import sun from "./sun.wgsl";
 export { aerial, air, atmosphere, groundgrid, hz, lut, raymarch, sampling, seeing, skygrid, sun };
 
 /** The atmosphere's shared functions, with reisszeug's phase functions under the prefix `dk`. */
-export const common = [prefixed(rzPhase, "dk"), commonSource].join("\n");
+export const common = /* @__PURE__ */ [/* @__PURE__ */ prefixed(rzPhase, "dk"), commonSource].join("\n");
 
 /** The composable pieces, in the order WGSL needs them declared. No bindings, no entry points. */
-export const scattering = [atmosphere, common, lut, sampling, raymarch].join("\n");
+export const scattering = /* @__PURE__ */ [atmosphere, common, lut, sampling, raymarch].join("\n");
 
 /** The shimmer, with reisszeug's turbulence under the prefix `dk`, which it wanders an image by. */
-export const shimmer = [prefixed(rzTurbulence, "dk"), shimmerSource].join("\n");
+export const shimmer = /* @__PURE__ */ [/* @__PURE__ */ prefixed(rzTurbulence, "dk"), shimmerSource].join("\n");

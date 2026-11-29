@@ -106,7 +106,7 @@ From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's 
 - [x] **dk-040** [P1] Add an export-list and d.ts snapshot test so the 1.0 surface cannot drift (10.P1.16)
 - [x] **dk-041** [P2] Test option validation errors, and `destroy` against leaks (sec. 9)
 - [x] **dk-042** [P2] Test the rebuild keys in `update()`: what rebuilds when (sec. 9)
-- [ ] **dk-043** [P2] Test cube mip levels, `headroom` HDR output, `readTexture`'s half decode, fisheye `projectionDistance` (sec. 9)
+- [x] **dk-043** [P2] Test cube mip levels, `headroom` HDR output, `readTexture`'s half decode, fisheye `projectionDistance` (sec. 9)
       The last against the CPU `inFrame` (`sky.ts:166`).
 
 ## Sources
@@ -151,7 +151,7 @@ From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's 
 
 - [x] **dk-050** [P2] `grid.wgsl` (102 lines) is appended to every sky and cube pipeline: append it only with `debugGrid`, or move it to the site
       Measured 2026-11-28: 3.7 of 299 ms cold compile, inside the noise; no frame time. Tidy, not speed.
-- [ ] **dk-051** [P1] `spectrumToRgb` fits 85 spectra on its first call for every user: bake the default matrix
+- [x] **dk-051** [P1] `spectrumToRgb` fits 85 spectra on its first call for every user: bake the default matrix
       Audit: `reviews/2026-11-28-illustration-only-features.md`.
 - [x] **dk-052** [P0] Write the sky's metered exposure into the lights buffer on the GPU: auto exposure with no pass and no readback
       Decided 2026-11-28 (FRAME.md choice 14). Today `meteredEV100()` is a readback.
@@ -162,7 +162,7 @@ From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's 
 - [ ] **dk-055** [P1] The veil leaves scene output once helldunkel draws it (hd-041); the option then throws there
 - [ ] **dk-056** [P1] The stable sine in `hz` with the next remake of the stars' references: it moves one pixel of picture 01
 - [ ] **dk-057** [P2] `hzCameraRay` written as `(pixel + jitter) / size` shifts rays by a last bit at jitter 0: the sky adds the jitter in clip space; the other packages meet this when they adopt the camera
-- [ ] **dk-058** [P1] Height tests for the cube and the moonlight from space, and the public snippets above 100 km
+- [x] **dk-058** [P1] Height tests for the cube and the moonlight from space, and the public snippets above 100 km
 - [ ] **dk-059** [P1] `rebuildTolerance: { degrees, heightRatio }` is the family's name and shape (decided by Claude): into `API.md`
 
 ## State of the art (2026-11-29)
@@ -174,3 +174,8 @@ Report: `reviews/2026-11-29-dunstkreis-sota.md`. At or ahead: four fitted wavele
 - [ ] **dk-062** [P2] No airglow or zodiacal light: a moonless sky has no floor; additive
 - [ ] **dk-063** [P2] Rayleigh column 9 to 13 % above Bodhaine; refraction on the horizon 37.4' for Bennett's 34.5'; no shadowed air in the aerial volume
 - [ ] **dk-064** [P1] Two comments off: limb darkening "within a hundredth of Allen" holds to mu 0.4 only; solar illuminance 128,000 against the spectrum's own 132,600
+- [x] **dk-065** [P0] Hardening pass: the lights' sky irradiance above the air is 0 (it kept the last ground frame's), a one-function import from 56.9 KB to 1.1 KB, options that cannot take effect throw, energy checks against closed forms, Kasten-Young and Erbs et al., 12 reference pictures; 145 GPU tests
+      Done 2026-11-29. Report: `reviews/2026-11-29-dunstkreis-hardening.md`. No picture moved.
+- [ ] **dk-066** [P1] `RequirementOptions.cube.format` changes nothing: drop it or make it count, before 1.0 (the surface changes)
+- [ ] **dk-067** [P2] The ground-light gather runs in one workgroup, 0.14 ms of a 0.23 ms rebuild: spread it out, with the next remake of the references
+- [ ] **dk-068** [P1] `API.md` D5 names its exception: a per-frame parameter of a feature that is off stays silent (`moonIlluminance` without `moonlight`); creation options throw

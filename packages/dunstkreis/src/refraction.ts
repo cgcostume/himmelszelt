@@ -221,8 +221,8 @@ export function sunlightThrough(model: AtmosphereModel) {
 /**
  * The illuminance a light in the true (geometric) `direction` gives at `observerHeightM` meters up, in lux per channel of
  * linear sRGB: `illuminance` above the air, the Sun's by default, through it along the bent path from where it shows,
- * zero once even the most bent ray ends on the ground. The CPU twin of the sky pass' `sunIlluminance()` and
- * `moonIlluminance()`, for the same frame without a round trip; it traces the bent ray where the meter takes the
+ * zero once even the most bent ray ends on the ground. The CPU twin of the sky pass' lights, `sunIlluminance` and
+ * `moonIlluminance`, for the same frame without a round trip; it traces the bent ray where the meter takes the
  * table's straight one, a few percent apart within a degree of the horizon. ENU, like every direction here.
  */
 export function lightThroughAir(

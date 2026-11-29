@@ -1,0 +1,240 @@
+{
+    "made": "2026-11-29T13:14:20.365Z",
+    "dist": "fd1758c8e4b7044070de103d5fbc00273a8cc9ee35a09f52110a2c8b8fd08bd1",
+    "size": [
+        480,
+        270
+    ],
+    "pictures": [
+        {
+            "view": {
+                "name": "noon",
+                "output": "display",
+                "sun": [
+                    180,
+                    60
+                ],
+                "look": [
+                    180,
+                    25
+                ],
+                "fovY": 70,
+                "heightM": 2,
+                "ev100": 15
+            },
+            "sha256": "4fb4ea48bba66ef2f3e35694b126ac546a56ddd808fb95bb0362b283ed37a631"
+        },
+        {
+            "view": {
+                "name": "morning",
+                "output": "display",
+                "sun": [
+                    100,
+                    10
+                ],
+                "look": [
+                    100,
+                    10
+                ],
+                "fovY": 60,
+                "heightM": 2,
+                "ev100": 14
+            },
+            "sha256": "e8c3b3d43aab23d77ea04baa8331dde700fb61736645ea088bc53f9c26793b16"
+        },
+        {
+            "view": {
+                "name": "sunset",
+                "output": "display",
+                "sun": [
+                    270,
+                    0.2
+                ],
+                "look": [
+                    270,
+                    2
+                ],
+                "fovY": 20,
+                "heightM": 2,
+                "ev100": 12
+            },
+            "sha256": "65b6e840d7c6e42826c2c3dc5b4b201946a9222bb44b2c4bbe3f80c6adaa19fa"
+        },
+        {
+            "view": {
+                "name": "civil",
+                "output": "display",
+                "sun": [
+                    270,
+                    -4
+                ],
+                "look": [
+                    270,
+                    10
+                ],
+                "fovY": 70,
+                "heightM": 2,
+                "ev100": 8
+            },
+            "sha256": "814351d2cd75f01b517f309191a994ca1e2f1a283a8c25d49354cd7d23ac19e6"
+        },
+        {
+            "view": {
+                "name": "nautical",
+                "output": "display",
+                "sun": [
+                    270,
+                    -9
+                ],
+                "look": [
+                    270,
+                    15
+                ],
+                "fovY": 90,
+                "heightM": 2,
+                "ev100": 3
+            },
+            "sha256": "dadd53a02c24d87b99abca9d5b3cc3d015ba3f79ab851403a7b3aae98a524059"
+        },
+        {
+            "view": {
+                "name": "moonlit",
+                "output": "display",
+                "sun": [
+                    0,
+                    -30
+                ],
+                "look": [
+                    180,
+                    20
+                ],
+                "fovY": 80,
+                "heightM": 2,
+                "ev100": -3,
+                "moon": {
+                    "at": [
+                        170,
+                        35
+                    ],
+                    "lux": 0.25
+                }
+            },
+            "sha256": "19d9e6ede0a081996dddab6f36fad4d40ad7a5cc7209282805b2e2a26e72d108"
+        },
+        {
+            "view": {
+                "name": "limb",
+                "output": "display",
+                "sun": [
+                    10,
+                    -21
+                ],
+                "look": [
+                    0,
+                    -19
+                ],
+                "fovY": 50,
+                "heightM": 408000,
+                "ev100": 15
+            },
+            "sha256": "2dce0747624933d094d9d66a9b741879e2d800294f5a5a3e0957fff13cfffdcc"
+        },
+        {
+            "view": {
+                "name": "orbit",
+                "output": "display",
+                "sun": [
+                    180,
+                    40
+                ],
+                "look": [
+                    180,
+                    -60
+                ],
+                "fovY": 60,
+                "heightM": 408000,
+                "ev100": 15
+            },
+            "sha256": "ee6cddb1eda7f1f3fe588f3faffaba06562886b439b6344e3f42f05ff3d0d841"
+        },
+        {
+            "view": {
+                "name": "noon-scene",
+                "output": "scene",
+                "sun": [
+                    180,
+                    60
+                ],
+                "look": [
+                    180,
+                    25
+                ],
+                "fovY": 70,
+                "heightM": 2,
+                "ev100": 15
+            },
+            "sha256": "7ee082b2438774409d66490f333178a2ad708695a1b60ff37fbdc5cc623db608"
+        },
+        {
+            "view": {
+                "name": "sunset-scene",
+                "output": "scene",
+                "sun": [
+                    270,
+                    0.2
+                ],
+                "look": [
+                    270,
+                    2
+                ],
+                "fovY": 20,
+                "heightM": 2,
+                "ev100": 12
+            },
+            "sha256": "272a7b583b3e5e406f77a6fcc795c257ba15e4b3460de50e426281bc52e00510"
+        },
+        {
+            "view": {
+                "name": "moonlit-scene",
+                "output": "scene",
+                "sun": [
+                    0,
+                    -30
+                ],
+                "look": [
+                    180,
+                    20
+                ],
+                "fovY": 80,
+                "heightM": 2,
+                "ev100": -3,
+                "moon": {
+                    "at": [
+                        170,
+                        35
+                    ],
+                    "lux": 0.25
+                }
+            },
+            "sha256": "2ac0f9bb8641497b334e1bfeed9df684df3f5e94c78db20d6371807ae8920a57"
+        },
+        {
+            "view": {
+                "name": "limb-scene",
+                "output": "scene",
+                "sun": [
+                    10,
+                    -21
+                ],
+                "look": [
+                    0,
+                    -19
+                ],
+                "fovY": 50,
+                "heightM": 408000,
+                "ev100": 15
+            },
+            "sha256": "50114ae0f67890150ad3a60e08a5c0de132e2c4c17cc8dd62d19d8412bc73578"
+        }
+    ]
+}

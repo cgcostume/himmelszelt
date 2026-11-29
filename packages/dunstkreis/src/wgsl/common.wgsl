@@ -219,8 +219,8 @@ fn dkPhaseRayleigh(nu: f32) -> f32 {
     return 3.0 / (16.0 * DK_PI) * (1.0 + nu * nu);
 }
 
-// Mie phase function, Cornette-Shanks rather than plain Henyey-Greenstein, as Hillaire's. Strongly forward-biased,
-// which is what puts the bright glow around the sun.
+// Mie phase function, Cornette and Shanks' (1992) rather than plain Henyey-Greenstein, as Hillaire's. Strongly
+// forward-biased, which is what puts the bright glow around the sun.
 fn dkPhaseMie(a: DkAtmosphere, nu: f32) -> f32 {
     let g2 = a.mieG * a.mieG;
     return 1.5 / (4.0 * DK_PI) * (1.0 - g2) * pow(1.0 + g2 - 2.0 * a.mieG * nu, -1.5)

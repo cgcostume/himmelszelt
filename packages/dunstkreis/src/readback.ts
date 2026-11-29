@@ -37,6 +37,16 @@ export async function readTexture(
     layer = 0,
     mipLevel = 0,
 ): Promise<TexturePixels> {
+    if (texture.format !== "rgba16float" && texture.format !== "rgba32float")
+        throw new Error(`dunstkreis: readTexture of a "${texture.format}" texture; "rgba16float" or "rgba32float"`);
+    if (!(Number.isInteger(layer) && layer >= 0 && layer < texture.depthOrArrayLayers))
+        throw new Error(
+            `dunstkreis: readTexture of layer ${layer}; one of the texture's ${texture.depthOrArrayLayers}`,
+        );
+    if (!(Number.isInteger(mipLevel) && mipLevel >= 0 && mipLevel < texture.mipLevelCount))
+        throw new Error(
+            `dunstkreis: readTexture of mip level ${mipLevel}; one of the texture's ${texture.mipLevelCount}`,
+        );
     const width = Math.max(1, texture.width >> mipLevel);
     const height = Math.max(1, texture.height >> mipLevel);
     const full = texture.format === "rgba32float";

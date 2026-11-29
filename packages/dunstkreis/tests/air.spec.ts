@@ -191,6 +191,12 @@ test("from orbit there is no air above the limb, and a star setting through it r
     expect(Math.max(...(airAt(table, table.horizon)?.transmittance ?? [1]))).toBeLessThan(0.01);
 });
 
+test("airTableFrom takes no table without a span from the horizon up", () => {
+    const air = () => ({ bend: 0, transmittance: [1, 1, 1] as [number, number, number], airmass: 1 });
+    expect(() => airTableFrom(air, { horizon: 10, top: 10 })).toThrow(/a top above the horizon/);
+    expect(() => airTableFrom(air, { horizon: 0, top: Number.NaN })).toThrow(/a top above the horizon/);
+});
+
 test("airTableFrom takes any air: Bennett's refraction with Kasten and Young's airmass", () => {
     const bennett = (h: number) => 1 / Math.tan((h + 7.31 / (h + 4.4)) * DEG) / 60;
     const kastenYoung = (h: number) => 1 / (Math.sin(h * DEG) + 0.50572 * (h + 6.07995) ** -1.6364);

@@ -135,7 +135,7 @@
             "id": "dunstkreis",
             "prefix": "dk",
             "freeze": "ok",
-            "harden": "todo"
+            "harden": "wip"
         },
         {
             "id": "nachtgestirn",
@@ -385,13 +385,16 @@
                 "note": "Frozen 2026-11-29 (`reviews/2026-11-29-dunstkreis-freeze.md`): scene and display output, the frame's camera and lights, the view's meter on the GPU, quality levels, the sky grid; `.` 115 to 110 names with 35 gone, a surface snapshot. Open with Daniel: Q-40, Q-48, Q-68."
             },
             "quality": {
-                "state": "todo"
+                "state": "check",
+                "note": "Hardened 2026-11-29 (`reviews/2026-11-29-dunstkreis-hardening.md`): dead options throw, a one-function import 1.1 KB, resources destroyed."
             },
             "sota": {
-                "state": "todo"
+                "state": "wip",
+                "note": "Checked 2026-11-29 (`reviews/2026-11-29-dunstkreis-sota.md`): at or ahead in most; deep twilight too dark by stops (dk-060, Q-69), the default air nearly without haze (dk-061, Q-70)."
             },
             "correct": {
-                "state": "todo"
+                "state": "wip",
+                "note": "Energy checks against closed forms, Kasten-Young and Erbs et al. hold by day; twilight is open (dk-060)."
             },
             "compose": {
                 "state": "wip",
@@ -402,8 +405,8 @@
                 "note": "Cheapest about 0.11 ms a frame at 1440p, full about 1.1 ms; aureole march is two thirds of the sky pass."
             },
             "tests": {
-                "state": "wip",
-                "note": "117 GPU tests locally, a surface snapshot, heights at 0 m, 1 m and 408 km, the README's quick start as a test; GPU tests run nowhere in CI."
+                "state": "check",
+                "note": "145 GPU tests locally, 12 reference pictures, a surface snapshot, heights from 0 m to 408 km; GPU tests run nowhere in CI."
             },
             "sources": {
                 "state": "wip",
@@ -762,7 +765,7 @@
             "id": "M5",
             "title": "Harden",
             "state": "wip",
-            "note": "Follows each freeze at once: quality, state of the art, tests. Done: helldunkel, sternzeit, rundbild. Next: dunstkreis."
+            "note": "Follows each freeze at once: quality, state of the art, tests. Done: helldunkel, sternzeit, rundbild. dunstkreis: hardened, its twilight open (Q-69)."
         },
         {
             "id": "M6",

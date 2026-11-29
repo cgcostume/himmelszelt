@@ -18,7 +18,7 @@ import {
 } from "../../../reisszeug/hz.js";
 import { solarEclipse } from "./eclipse.js";
 import { createLut, dispatch } from "./luts.js";
-import { meterWeight, veilUnder } from "./meter.js";
+import { inFrame, meterWeight, veilUnder } from "./meter.js";
 import { clampObserverHeight, type QualityLevel } from "./model.js";
 import type {
     AerialPerspectivePass,
@@ -143,7 +143,8 @@ export interface SkyPassOptions {
     /**
      * Light the ground below the horizon by the sky as well as the sun, true by default at every quality level: the
      * sky's irradiance on it, integrated over the table texel by texel, exactly, and the lights' `skyIrradiance`. Off,
-     * the ground is lit by the sun alone, black once it is down, a sky-view dispatch cheaper, and `skyIrradiance` is 0.
+     * the ground is lit by the sun alone, black once it is down, and `skyIrradiance` is 0; a rebuild then takes 0.1 ms
+     * instead of 0.23 on a desktop GPU, the gathering being the larger part.
      */
     groundLight?: boolean;
     /**
@@ -183,33 +184,6 @@ const halfFloat = (x: number) => {
     const step = 2 ** (Math.floor(Math.log2(x)) - 10);
     return Math.round(x / step) * step;
 };
-
-/**
- * How much of the veil of a source towards `direction` shows in the frame of an inverse
- * view-projection matrix `m` with the projection's `d`, as `hzProjectRay` draws it: all of it while the source is in
- * the image, fading to none 40 % of the image's half extent beyond its edge, and none behind the camera.
- */
-function inFrame(m: ArrayLike<number>, d: number, direction: readonly number[]): number {
-    const column = (i: number) => [0, 1, 2, 3].map((k) => m[4 * i + k] ?? 0) as [number, number, number, number];
-    const [across, upward, eye, last] = [column(0), column(1), column(2), column(3)];
-    const w = 0.5 * eye[3] + last[3];
-    const axis = [0, 1, 2].map((k) => (0.5 * (eye[k] ?? 0) + (last[k] ?? 0)) / w - (eye[k] ?? 0) / eye[3]);
-    const dot = (a: readonly number[], b: readonly number[]) =>
-        (a[0] ?? 0) * (b[0] ?? 0) + (a[1] ?? 0) * (b[1] ?? 0) + (a[2] ?? 0) * (b[2] ?? 0);
-    const length = (a: readonly number[]) => Math.sqrt(dot(a, a));
-    // The image plane at distance 1 from the eye: its half extents, and the source's place in it.
-    const reach = length(axis) * Math.abs(w);
-    const cosTheta = dot(direction, axis) / length(axis);
-    if (!(d + cosTheta > 1e-3) || (d <= 0 && cosTheta <= 0)) return 0;
-    const [x, y] = [dot(direction, across) / length(across), dot(direction, upward) / length(upward)];
-    const radius = (d + 1) / (d + cosTheta);
-    const beyond = Math.max(
-        Math.abs(x * radius) / (length(across) / reach),
-        Math.abs(y * radius) / (length(upward) / reach),
-    );
-    const t = Math.min(Math.max((beyond - 1) / 0.4, 0), 1);
-    return 1 - t * t * (3 - 2 * t);
-}
 
 /** The light meter's directions per cap, `DK_METER_SAMPLES` in frame.wgsl, one per invocation of 128 per workgroup. */
 const METER_SAMPLES = 4096;
@@ -358,6 +332,10 @@ export async function createSkyPassWith(
         moonlight = false,
     } = options;
     if (!(veil >= 0)) throw new Error(`dunstkreis: a veil of ${veil}; its strength is 0 or more`);
+    if (options.moonVeil !== undefined && !moonlight)
+        throw new Error("dunstkreis: `moonVeil` without `moonlight`; the Moon has a veil only as a light of the sky");
+    if (options.solarCorona && !sunDisc)
+        throw new Error("dunstkreis: `solarCorona` with `sunDisc: false`; the corona is drawn around the disc");
     if (aureole && !(aureole.share >= 0 && aureole.share <= 1 && aureole.g > 0 && aureole.g < 1)) {
         throw new Error(
             `dunstkreis: an aureole of share ${aureole.share} and g ${aureole.g}; a share from 0 to 1 and a g within (0, 1)`,
@@ -963,6 +941,7 @@ export async function createSkyPassWith(
                 },
                 destroy() {
                     gone = true;
+                    mips.destroy();
                     derived.delete(cubePass);
                 },
             };

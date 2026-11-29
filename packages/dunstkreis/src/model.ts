@@ -94,11 +94,6 @@ export interface AtmosphereModel {
     refractivity: number;
 }
 
-/**
- * Earth. The defaults are the modern consensus values rather than a literal copy of osgHimmel's, which
- * predate both the ozone term and the now-standard aerosol scale height; see `OSGHIMMEL_ATMOSPHERE_MODEL` to
- * reproduce the original exactly.
- */
 /** The Earth's atmosphere at `wavelengths`, every spectral quantity from the same data. */
 function earthAt(wavelengths: Spectral, colorConversion: AtmosphereModel["colorConversion"]): AtmosphereModel {
     const at = (f: (wavelength: number) => number): Spectral => wavelengths.map(f) as unknown as Spectral;
@@ -123,7 +118,7 @@ function earthAt(wavelengths: Spectral, colorConversion: AtmosphereModel["colorC
             // 1.2 km: aerosols hug the ground far more tightly than air itself does.
             scaleHeightKm: 1.2,
             betaScattering: at(() => 3e-3),
-            // The usual single-scattering albedo of 0.9 for atmospheric aerosols, i.e. a tenth is absorbed.
+            // A single-scattering albedo of 0.9, a tenth absorbed: Hillaire's 3.996e-3 over 4.44e-3.
             betaExtinction: at(() => 3e-3 / 0.9),
             g: 0.8,
         },
@@ -139,21 +134,24 @@ function earthAt(wavelengths: Spectral, colorConversion: AtmosphereModel["colorC
     };
 }
 
-export const DEFAULT_ATMOSPHERE_MODEL: AtmosphereModel = earthAt(DEFAULT_WAVELENGTHS, "fitted");
+/**
+ * Earth's air at `DEFAULT_WAVELENGTHS`, by Bruneton's spectral data. The modern consensus values rather than a literal
+ * copy of osgHimmel's, which predate both the ozone term and the now-standard aerosol scale height.
+ */
+export const DEFAULT_ATMOSPHERE_MODEL: AtmosphereModel = /* @__PURE__ */ earthAt(DEFAULT_WAVELENGTHS, "fitted");
 
 /**
  * The same air computed at Bruneton & Neyret's three wavelengths, 680, 550 and 440 nm, taken as R, G and B: how skies
  * were colored before, 5% off in hue on average and 14% in deep twilight, for comparison. The fourth repeats 440 nm.
  */
-export const RGB_ATMOSPHERE_MODEL: AtmosphereModel = earthAt([680, 550, 440, 440], "samples");
+export const RGB_ATMOSPHERE_MODEL: AtmosphereModel = /* @__PURE__ */ earthAt([680, 550, 440, 440], "samples");
 
 /**
  * osgHimmel's `t_modelCfg` defaults verbatim, its three wavelengths taken as R, G and B, for A/B-ing this port against
  * the original. Note the thicker Mie layer, the weaker forward scattering, the much stronger Mie coefficient, and the
  * absent ozone. The fourth wavelength repeats the third.
  */
-export const OSGHIMMEL_ATMOSPHERE_MODEL: AtmosphereModel = {
-    ...RGB_ATMOSPHERE_MODEL,
+export const OSGHIMMEL_ATMOSPHERE_MODEL: AtmosphereModel = /* @__PURE__ */ Object.assign({}, RGB_ATMOSPHERE_MODEL, {
     // osgHimmel drove these from `Earth::meanRadius()` and `Earth::atmosphereThicknessNonUniform()`.
     planet: { groundRadiusKm: 6371, thicknessKm: 85 },
     solarSpectrum: [1.474, 1.8504, 1.91198, 1.91198],
@@ -165,7 +163,7 @@ export const OSGHIMMEL_ATMOSPHERE_MODEL: AtmosphereModel = {
         g: 0.6,
     },
     ozone: { centerAltitudeKm: 25, widthKm: 30, betaAbsorption: [0, 0, 0, 0] },
-};
+} satisfies Partial<AtmosphereModel>);
 
 /**
  * Sizes and sample counts of the tables. The errors quoted are the luminance's, mean and worst, against references
@@ -175,7 +173,7 @@ export const OSGHIMMEL_ATMOSPHERE_MODEL: AtmosphereModel = {
 export interface PrecomputedTextureConfig {
     /**
      * 256x64. Its effect on the sky: 0.04% on average, 0.6% at worst. 128x32 triples the mean; 512x128 divides it by
-     * four for 2 ms instead of 0.9, once per model. Other shapes of as many texels measured no better.
+     * four for 0.8 ms instead of 0.4, once per model. Other shapes of as many texels measured no better.
      */
     transmittance: { width: number; height: number };
     /**
@@ -196,7 +194,7 @@ export interface PrecomputedTextureConfig {
     integralSamples: {
         /**
          * Per ray, 100: 0.015% on average, 0.2% at worst. 40 is faster, 0.1% on average, but moves the sun's cutoff
-         * at the horizon by a texel here and there. Little better beyond 128. 0.9 ms for 100, linear in the count.
+         * at the horizon by a texel here and there. Little better beyond 128. 0.4 ms for 100, linear in the count.
          */
         transmittance: number;
         /** Per direction, 40: 0.08% on average, 3% at worst. 20 is faster, 0.25% and 10%; no better beyond 64. */
@@ -204,7 +202,7 @@ export interface PrecomputedTextureConfig {
         /**
          * Per view ray, 30: 0.4% on average, 4.8% at worst, in deep twilight. 20 for speed, 1.2% and 10%; 40 for
          * quality, 0.4% and 2.8%; little better beyond 64. The only count on the per-frame path, 0.07 ms per rebuild
-         * for 30, linear.
+         * for 30, linear; the light meter adds 0.03 ms to every rebuild and the sky's light on the ground 0.14.
          */
         skyView: number;
     };
@@ -215,6 +213,13 @@ export interface PrecomputedTextureConfig {
  * "ultra" a reference. A level sets every dial; each dial stays an option of its own that overrides it.
  */
 export type QualityLevel = "low" | "medium" | "high" | "ultra";
+
+const MEDIUM: PrecomputedTextureConfig = {
+    transmittance: { width: 256, height: 64 },
+    multiScattering: { width: 128, height: 64 },
+    skyView: { width: 128, height: 256 },
+    integralSamples: { transmittance: 100, multiScattering: 40, skyView: 30 },
+};
 
 /**
  * The tables' sizes and sample counts per quality level. "low": the faster sample counts and a multiple scattering
@@ -229,12 +234,7 @@ export const TEXTURE_CONFIGS: Record<QualityLevel, PrecomputedTextureConfig> = {
         skyView: { width: 128, height: 256 },
         integralSamples: { transmittance: 40, multiScattering: 20, skyView: 20 },
     },
-    medium: {
-        transmittance: { width: 256, height: 64 },
-        multiScattering: { width: 128, height: 64 },
-        skyView: { width: 128, height: 256 },
-        integralSamples: { transmittance: 100, multiScattering: 40, skyView: 30 },
-    },
+    medium: MEDIUM,
     high: {
         transmittance: { width: 256, height: 64 },
         multiScattering: { width: 128, height: 64 },
@@ -250,12 +250,22 @@ export const TEXTURE_CONFIGS: Record<QualityLevel, PrecomputedTextureConfig> = {
 };
 
 /** The tables' sizes and sample counts by default: `TEXTURE_CONFIGS.medium`. */
-export const DEFAULT_TEXTURE_CONFIG: PrecomputedTextureConfig = TEXTURE_CONFIGS.medium;
+export const DEFAULT_TEXTURE_CONFIG: PrecomputedTextureConfig = MEDIUM;
 
 /** Radius of the top of the atmosphere, in km, i.e. `Rt`. */
 export function atmosphereTopRadiusKm(model: AtmosphereModel): number {
     return model.planet.groundRadiusKm + model.planet.thicknessKm;
 }
+
+/**
+ * `fitSpectrumToRgb(DEFAULT_WAVELENGTHS)`, which a test recomputes to the last bit: the fit takes some 15 ms, once for
+ * every page that draws the default sky.
+ */
+const DEFAULT_FIT = [
+    [0.4900485163483795, 0.3817076222455236, -0.29220263731521295, 0.0659596461644345],
+    [-0.05561876459546523, 0.32154505880360373, 0.3031063715320742, -0.03632769071728152],
+    [-0.0055411937206859, -0.072707730041378, 0.14483005743189611, 0.4366964517482569],
+];
 
 const fitted = new Map<string, number[][]>();
 
@@ -271,6 +281,7 @@ export function spectrumToRgb(model: AtmosphereModel): number[][] {
             [0, 0, 1, 0],
         ];
     const key = model.wavelengths.join();
+    if (key === DEFAULT_WAVELENGTHS.join()) return DEFAULT_FIT;
     let matrix = fitted.get(key);
     if (!matrix) {
         matrix = fitSpectrumToRgb(model.wavelengths);

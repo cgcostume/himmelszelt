@@ -29,6 +29,8 @@ test("options that cannot take effect throw, naming what was given and what is a
     await expect(bad({ aureole: { share: 2, g: 0.9 } })).rejects.toThrow(/aureole/);
     await expect(bad({ aerialPerspective: { depth: 0 } })).rejects.toThrow(/aerial perspective volume/);
     await expect(bad({ rebuildTolerance: { degrees: -1 } })).rejects.toThrow(/rebuildTolerance/);
+    await expect(bad({ moonVeil: false })).rejects.toThrow(/`moonVeil` without `moonlight`/);
+    await expect(bad({ sunDisc: false, solarCorona: true })).rejects.toThrow(/`solarCorona` with `sunDisc: false`/);
     await expect(precomputeAtmosphere(device, { quality: "best" as never })).rejects.toThrow(/quality "best"/);
     await expect(createShimmerPass(device, { format: "rgba8unorm" as never })).rejects.toThrow(/shimmer pass/);
     await expect(createGroundGridPass(device, { format: "r8unorm" })).rejects.toThrow(/ground grid/);
