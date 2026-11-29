@@ -275,20 +275,44 @@ test("moon.apparentEclipticalPosition matches Meeus' worked example 47.a", () =>
 
 // Meeus, examples 49.a and 49.b: the new moon of 1977 February 18 at JDE 2443192.65118 and the last quarter of 2044
 // January at JDE 2467636.49186. His phase series and the full Moon of ch. 47 agree to some 20".
-test("moon.elongation is 0 at Meeus' new moon 49.a and 270 at his last quarter 49.b", () => {
+test("moon.elongationInLongitude is 0 at Meeus' new moon 49.a and 270 at his last quarter 49.b", () => {
     const off = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
-    expect(off(precise.moon.elongation(2443192.65118), 0)).toBeLessThan(0.01);
-    expect(off(precise.moon.elongation(2467636.49186), 270)).toBeLessThan(0.01);
-    expect(off(approx.moon.elongation(2443192.65118), 0)).toBeLessThan(0.5);
-    expect(off(approx.moon.elongation(2467636.49186), 270)).toBeLessThan(0.5);
+    expect(off(precise.moon.elongationInLongitude(2443192.65118), 0)).toBeLessThan(0.01);
+    expect(off(precise.moon.elongationInLongitude(2467636.49186), 270)).toBeLessThan(0.01);
+    expect(off(approx.moon.elongationInLongitude(2443192.65118), 0)).toBeLessThan(0.5);
+    expect(off(approx.moon.elongationInLongitude(2467636.49186), 270)).toBeLessThan(0.5);
 });
 
-test("moon.elongation tells waxing from waning, as the illuminated fraction grows or shrinks", () => {
+test("moon.elongationInLongitude tells waxing from waning, as the illuminated fraction grows or shrinks", () => {
     for (let jde = 2461000.5; jde < 2461000.5 + 60; jde += 0.7) {
-        const elongation = precise.moon.elongation(jde);
-        if (Math.abs(elongation - 180) < 3 || elongation < 3 || elongation > 357) continue;
+        const inLongitude = precise.moon.elongationInLongitude(jde);
+        if (Math.abs(inLongitude - 180) < 3 || inLongitude < 3 || inLongitude > 357) continue;
         const growing = precise.moon.illuminatedFraction(jde + 0.1) > precise.moon.illuminatedFraction(jde);
-        expect(elongation < 180).toBe(growing);
+        expect(inLongitude < 180).toBe(growing);
+    }
+});
+
+// Meeus 48.a gives ψ = 110.7929° from his rounded places; the approximate chain within its stated 0.11°.
+test("moon.elongation is ψ of Meeus' worked example 48.a", () => {
+    expect(Math.abs(precise.moon.elongation(JDE) - 110.7929)).toBeLessThan(0.0001);
+    expect(Math.abs(approx.moon.elongation(JDE) - 110.7929)).toBeLessThan(0.11);
+});
+
+// cos ψ = cos β cos Δλ (Meeus 48.2): 90° at a quarter whatever the Moon's latitude β, else between Δλ and 90°, at
+// most |β| from Δλ. The Sun's latitude, under 1.3", is left to the tolerance.
+test("moon.elongation is 90 at first quarter, and between the longitudes' difference and 90", () => {
+    for (let jd = 2451545; jd < 2451545 + 3650; jd += 29.5) {
+        const time = precise.moon.nextPhase(precise.fromJulianDay(jd), "firstQuarter").time;
+        const jde = precise.julianEphemerisDay(time);
+        expect(Math.abs(precise.moon.elongation(jde) - 90)).toBeLessThan(0.0001);
+        expect(Math.abs(approx.moon.elongation(jde) - 90)).toBeLessThan(0.11);
+    }
+    for (let jde = 2451545; jde < 2451545 + 400; jde += 0.37) {
+        const e = precise.moon.elongation(jde);
+        const inLongitude = precise.moon.elongationInLongitude(jde);
+        const apart = Math.min(inLongitude, 360 - inLongitude);
+        expect(Math.abs(e - 90)).toBeLessThanOrEqual(Math.abs(apart - 90) + 0.001);
+        expect(Math.abs(e - apart)).toBeLessThan(5.3);
     }
 });
 
