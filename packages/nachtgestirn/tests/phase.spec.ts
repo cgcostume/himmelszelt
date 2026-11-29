@@ -2,7 +2,13 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { ANGLES, discLight, reflectance, table } from "../scripts/phase.mjs";
 import { DISC_LAW_ANGLES, DISC_LAW_STOPS } from "../src/disclaw.js";
-import { discLaw, MOON_GEOMETRIC_ALBEDO, moonIlluminance, phaseLaw, SUN_ILLUMINANCE } from "../src/orientation.js";
+import {
+    discPhaseLaw as discLaw,
+    MOON_GEOMETRIC_ALBEDO,
+    moonIlluminance,
+    phaseLaw,
+    SUN_ILLUMINANCE,
+} from "../src/orientation.js";
 import { gpuDevice } from "./gpu.js";
 
 const DEG = Math.PI / 180;
@@ -126,7 +132,8 @@ test("the pass draws a disc of even albedo as bright as the table says, at five 
     if (!device) return;
     const { createMoonPass } = await import("../dist/index.js");
     const [size, disc, diameter] = [320, 256, 0.518];
-    const pass = await createMoonPass(device, { format: "rgba32float" });
+    // The frame's layer in cd/m², the camera's exposure 1; the disc's box alone is written, the same for every phase.
+    const pass = await createMoonPass(device, { output: "scene", format: "rgba32float" });
     const target = device.createTexture({
         size: [size, size],
         format: "rgba32float",
@@ -152,8 +159,8 @@ test("the pass draws a disc of even albedo as bright as the table says, at five 
             direction: [0, 1, 0],
             angularDiameter: diameter,
             sunDirection: [Math.sin(phase * DEG), -Math.cos(phase * DEG), 0],
-            inverseViewProjection,
-            ev100: -Math.log2(1.2),
+            earthshine: [0, 0, 0],
+            camera: { inverseViewProjection, size: [size, size], ev100: -Math.log2(1.2) },
         });
         const encoder = device.createCommandEncoder();
         pass.encode(encoder, target);

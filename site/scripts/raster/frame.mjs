@@ -2,7 +2,7 @@
 // once (twice, for the variant that skips covered pixels), the moments of day and night, and the faked scene.
 
 import { readFileSync } from "node:fs";
-import { airAt, airTable, createAirTexture, createSkyPass, precomputeAtmosphere } from "@himmelszelt/dunstkreis";
+import { airTable, createAirTexture, createSkyPass, precomputeAtmosphere } from "@himmelszelt/dunstkreis";
 import {
     cloudQuality,
     createCloudPass,
@@ -15,13 +15,10 @@ import {
     createMoonMaps,
     createMoonPass,
     earthshineIlluminance,
-    horizonZ,
     MOON_MAPS,
     moonEV100,
     moonIlluminance,
     moonOrientation,
-    refractionTable,
-    SUN_ILLUMINANCE,
 } from "@himmelszelt/nachtgestirn";
 import { createCubeTexture, createIrradiancePass } from "@himmelszelt/rundbild";
 import { createMilkyWay, MILKY_WAY_MAPS } from "@himmelszelt/sternenheer";
@@ -108,13 +105,8 @@ export async function createFrame(device) {
             { output: "scene", milkyWay: stars.milkyWay },
             { set },
         );
-        const moon = await createMoonPass(d("nachtgestirn moon"), {
-            format: "rgba16float",
-            toneMap: false,
-            background: false,
-            maps: moonMaps,
-            samples: 4,
-        });
+        // The frame's layer: the disc's box alone, which the composing step reads.
+        const moon = await createMoonPass(d("nachtgestirn moon"), { output: "scene", maps: moonMaps, samples: 4 });
         const layered = await createLayeredCloudPass(d("gewoelk layered"), {
             format: "rgba16float",
             toneMap: false,
@@ -170,8 +162,8 @@ export async function createFrame(device) {
         compute: { module: frameModule, entryPoint: "rzOver" },
     });
     const sceneUniform = device.createBuffer({ size: 144, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-    const frameUniform = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-    const overUniform = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    const frameUniform = device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    const overUniform = device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     const blank = device.createTexture({ size: [1, 1], format: "rgba16float", usage });
     const blankMask = device.createTexture({ size: [1, 1], format: "r32uint", usage });
 
@@ -348,7 +340,8 @@ export async function createFrame(device) {
             projectionDistance: camera.projectionDistance,
         };
         const air = airFor(c.heightM);
-        const ground = horizonZ(c.heightM);
+        // The level's dip from that height, for the stars.
+        const ground = -Math.sqrt(Math.max(1 - (6371 / (6371 + c.heightM / 1000)) ** 2, 0));
 
         timer.stage = "update";
         passes.sky.update(
@@ -389,14 +382,19 @@ export async function createFrame(device) {
         }
         if (m.moon) {
             timer.stage = "moon";
-            passes.moon.update({ ...c.moonParams, ...view, ev100: m.ev100, horizonZ: ground });
+            passes.moon.update({
+                ...c.moonParams,
+                camera: { ...view, size: [c.width, c.height], originKm: [0, 0, c.heightM / 1000], ev100: m.ev100 },
+                air: { texture: air.texture, table: air.table },
+            });
             passes.moon.encode(encoder, targets.moon);
         }
+        const [bx, by, bw, bh] = (m.moon && passes.moon.box) || [0, 0, 0, 0];
         timer.stage = "merge";
         device.queue.writeBuffer(
             frameUniform,
             0,
-            new Uint32Array([m.stars ? 1 : 0, m.moon ? 1 : 0, c.raster ? 1 : 0, 0]),
+            new Uint32Array([m.stars ? 1 : 0, m.moon ? 1 : 0, c.raster ? 1 : 0, 0, bx, by, bx + bw, by + bh]),
         );
         let pass = encoder.beginComputePass({ label: "harness:merge" });
         pass.setPipeline(mergePipeline);
@@ -509,9 +507,6 @@ export async function createFrame(device) {
         const toSun = [-d[0] + (side[0] / s) * k, -d[1] + (side[1] / s) * k, -d[2]].map(
             (v, _, a) => v / Math.hypot(...a),
         );
-        const air = airFor(c.heightM);
-        const bend = (altitude) => airAt(air.table, altitude)?.bend ?? null;
-        const through = (altitude) => airAt(air.table, altitude)?.transmittance ?? null;
         const lux = moonIlluminance(phase);
         const ev100 = MOMENTS[c.moment].ev100;
         return {
@@ -520,8 +515,7 @@ export async function createFrame(device) {
                 direction: d,
                 angularDiameter: 0.52,
                 sunDirection: toSun,
-                sunIlluminance: SUN_ILLUMINANCE,
-                earthshine: earthshineIlluminance(180 - phase, 384400),
+                earthshine: earthshineIlluminance(phase, 384400),
                 orientation: moonOrientation({
                     direction: d,
                     libration: { longitude: 0, latitude: 0 },
@@ -532,7 +526,6 @@ export async function createFrame(device) {
                 albedoMap: true,
                 relief: true,
                 shadows: true,
-                refraction: refractionTable(d, 0.52, bend, through),
             },
         };
     }

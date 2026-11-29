@@ -19,17 +19,14 @@ import {
 } from "@himmelszelt/helldunkel";
 import type { MoonMaps, MoonPass } from "@himmelszelt/nachtgestirn";
 import {
-    createMoonPass,
     earthshineIlluminance,
-    horizonZ,
     loadMoonMaps,
     MOON_MAPS_WHOLE,
     moonEV100,
     moonIlluminance,
-    liftedDirection as moonLifted,
     moonOrientation,
-    refractionTable,
     SUN_ILLUMINANCE,
+    sunlight,
 } from "@himmelszelt/nachtgestirn";
 import type { ConstellationLines, MilkyWay, StarsPass } from "@himmelszelt/sternenheer";
 import { loadConstellations, loadMilkyWay, MILKY_WAY_MAPS } from "@himmelszelt/sternenheer";
@@ -43,6 +40,12 @@ import {
     sun,
 } from "@himmelszelt/sternzeit";
 import { meterWeight, veilUnder } from "../../../../packages/dunstkreis/src/meter.js";
+// The Moon's pass over layers in cd/m², with night vision before the display: behind the package's entry.
+import {
+    createMoonPassWith,
+    horizonZ,
+    liftedDirection as moonLifted,
+} from "../../../../packages/nachtgestirn/src/internal.js";
 import { createStarsPassWith, type StarsDebug, starAt } from "../../../../packages/sternenheer/src/internal.js";
 import { displayPass } from "../display";
 import { quality } from "../dunstkreis/atmosphere";
@@ -163,7 +166,7 @@ export function skyAt(
             parallacticAngle: moon.parallacticAngle(time, observer),
         }),
         moonIlluminance: moonIlluminance(phaseAngle, distanceKm),
-        earthshine: earthshineIlluminance(180 - phaseAngle, distanceKm),
+        earthshine: earthshineIlluminance(phaseAngle, distanceKm),
         moonLit: moon.illuminatedFraction(jde),
         moonEV100: moonEV100(phaseAngle, moon.illuminatedFraction(jde), 1, 2),
         // The stops the air takes from the Moon's light on its way down.
@@ -454,16 +457,12 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
         const { nightVision } = frame;
         if (moonBuilding === key) return;
         moonBuilding = key;
-        createMoonPass(device, {
-            format: "rgba16float",
-            toneMap: false,
-            background: true,
-            // The stars alone behind it, which the disc hides.
-            behind: true,
-            maps: moonMaps,
-            nightVision,
-            samples: frame.moonSamples ?? 4,
-        }).then((pass) => {
+        createMoonPassWith(
+            device,
+            { output: "scene", maps: moonMaps, samples: frame.moonSamples ?? 4 },
+            // The sky and the stars come in cd/m², and the eye's night vision judges the light before the display.
+            { unexposedInputs: true, nightVision },
+        ).then((pass) => {
             if (moonBuilding !== key) return pass.destroy();
             moonPass?.pass.destroy();
             moonPass = { pass, key, target };
@@ -637,29 +636,24 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                 starCompensation: frame.starCompensation ?? 0,
                 milkyWayCompensation: frame.milkyWayCompensation ?? 0,
             });
-            const refraction = frame.air
-                ? refractionTable(s.moonDirection, s.moonAngularDiameter, s.bend, s.through)
-                : null;
             moonPass.pass.update({
-                ...view,
+                camera: { ...camera, ev100 },
                 // Switched off, the Moon stands underfoot, where its dark disc hides no star.
                 direction: frame.moon ? s.moonDirection : [0, 0, -1],
                 angularDiameter: s.moonAngularDiameter,
                 sunDirection: s.moonSunDirection,
-                sunIlluminance: frame.moon ? SUN_ILLUMINANCE : 0,
-                earthshine: frame.moon ? s.earthshine : 0,
+                sunIlluminance: frame.moon ? sunlight() : [0, 0, 0],
+                earthshine: frame.moon ? s.earthshine : [0, 0, 0],
                 // As the eye sees the Moon, adapted to it, however long the night around it is exposed.
                 exposureCompensation: localAdaptation(ev100, s.moonEV100 + (frame.air ? s.moonAirStops : 0)),
                 orientation: s.moonOrientation,
-                ev100,
-                horizonZ: ground,
+                // The air table bends and dims each ray of the disc, and its horizon hides it.
+                air: theAir && { texture: theAir.texture, table: theAir.table },
                 albedoMap: true,
                 relief: true,
                 shadows: true,
                 eclipse: null,
-                whiteBalance: NO_WHITE_BALANCE,
                 sunAngularDiameter: s.sunAngularDiameter,
-                refraction,
                 distanceKm: s.distanceKm - s.model.planet.groundRadiusKm * s.moonDirection[2],
             });
             timer?.mark(encoder, "sky");
@@ -682,9 +676,17 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                     ink: (1.2 * 2 ** ev100) / 8,
                 });
             } else {
+                // No sky: no light, and nothing hidden.
                 encoder
                     .beginRenderPass({
-                        colorAttachments: [{ view: background.createView(), loadOp: "clear", storeOp: "store" }],
+                        colorAttachments: [
+                            {
+                                view: background.createView(),
+                                loadOp: "clear",
+                                storeOp: "store",
+                                clearValue: [0, 0, 0, 1],
+                            },
+                        ],
                     })
                     .end();
             }

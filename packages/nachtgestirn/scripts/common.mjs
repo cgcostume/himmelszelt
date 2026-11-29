@@ -15,7 +15,7 @@ export const SEEN = "seen";
 /** The sizes by name, in texels around. */
 export const WIDTHS = { 512: 512, "1k": 1024, "2k": 2048, "4k": 4096, "8k": 8192 };
 
-/** The sizes the package ships, of the seen maps alone. */
+/** The sizes the package ships, of the seen color and height maps alone, and what a script makes by default. */
 export const SHIPPED = ["512", "1k"];
 
 /** A map's file name: its kind, color, height or roughness, whether seen, and its size. */

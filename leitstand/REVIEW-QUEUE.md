@@ -18,6 +18,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-71** rb Fig. 2: how to show the spherical harmonics: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-71)
 - [ ] **Q-87** The cloud tile as built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-87)
 - [ ] **Q-91** sternenheer's freeze: two defaults: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-91)
+- [ ] **Q-92** nachtgestirn is frozen: the Moon's shimmer now by dunstkreis: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-92)
 - [ ] **Q-93** Clouds at night in gw Fig. 1 and gw Fig. 11: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-93)
 - [ ] **Q-95** Your idea: the landing page as a sky compositor: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-95)
 - [ ] **Q-96** The assets repository has uncommitted changes: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-96)

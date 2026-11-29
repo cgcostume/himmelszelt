@@ -390,4 +390,4 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
 - [ ] **sh-097** [P1] Yale's files ship only where `data/yale/` exists when packing, and `pnpm assets` does not fetch them: onto the mirror with sh-083 and into `assets`, or a pack check that fails without them. S
 - [ ] **sh-098** [P2] `sternenheerRequirements` sizes the deep sums for a 16:9 target of `outputSize`; a square or tall one needs more: say so, or take width and height. S
 - [ ] **sh-099** [P2] The Sizes table, the colors' bars and the costs figure still measure the old catalogs: onto the tiers, with their text and FACTS rows. M
-
+- [ ] **sh-102** [P1] The `air` input is `{ texture, horizon }` here and `{ texture, table }` in nachtgestirn since its freeze: take the table too and read `table.horizon`, so one object serves both passes

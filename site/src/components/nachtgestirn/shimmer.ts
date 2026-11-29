@@ -1,5 +1,7 @@
-import { liftedDirection, shimmerScales, type Vec3 } from "@himmelszelt/nachtgestirn";
+import { liftedDirection as airLifted } from "@himmelszelt/dunstkreis";
+import type { Vec3 } from "@himmelszelt/nachtgestirn";
 import { AIR_DISPERSION } from "../../../../packages/dunstkreis/src/air.js";
+import { shimmerScales } from "../../../../packages/dunstkreis/src/seeing.js";
 import { find } from "../dom";
 import { display, onDisplay, onTables, tables } from "../dunstkreis/atmosphere";
 import { figureInfo } from "../figure-info";
@@ -7,7 +9,7 @@ import { onDemand } from "../frame";
 import { drawSvg, moonSymbol, svgText, THUMB_RADIUS } from "../sternzeit/figure";
 import { apply, cross, dot, multiply, noGpu, normalize, rotation, transpose } from "./laws";
 import { julianDayOf } from "./place";
-import { type MoonAt, moonAt, shimmerThrough, type ToneCurveName } from "./renderer";
+import { airTowards, type MoonAt, moonAt, type ToneCurveName } from "./renderer";
 import { mapResolutions } from "./resolutions";
 import { saveFigure } from "./snapshot";
 import { createTiles } from "./tiles";
@@ -83,7 +85,7 @@ function atAltitude(m: MoonAt, apparent: number): MoonAt {
     return {
         ...m,
         trueDirection: moved,
-        direction: liftedDirection(moved, m.bend),
+        direction: airLifted(m.air, moved) as Vec3,
         moonSunDirection: apply(r, m.moonSunDirection),
         orientation: multiply(m.orientation, transpose(r)),
         earthShadow: null,
@@ -232,11 +234,13 @@ export function shimmerFigure(root: HTMLElement) {
         });
         const { m, up, right } = views[0] as (typeof views)[number];
         const sun = m.moonSunDirection;
-        const { airColumn, bend } = shimmerThrough(m, shimmer);
+        // The air towards the Moon where it shows, from dunstkreis' air table: its columns, its turbulence, its bend.
+        const towards = airTowards(m);
+        const airColumn = towards?.airmass ?? 0;
         renderCut(altitude, airColumn, m.heightM, m.lit, dot(sun, right), -dot(sun, up), m.earthshine);
-        const { tilt, cell: finest } = shimmerScales(shimmer, airColumn);
-        const [rms, cell] = [tilt * ARCSEC, finest * ARCSEC];
-        const fringe = bend * AIR_DISPERSION * ARCSEC;
+        const scales = towards ? shimmerScales({ r0: R0, aperture: APERTURE }, towards.seeing) : { tilt: 0, cell: 0 };
+        const [rms, cell] = [scales.tilt * ARCSEC, scales.cell * ARCSEC];
+        const fringe = (towards?.bend ?? 0) * DEG * (towards?.dilution ?? 1) * AIR_DISPERSION * ARCSEC;
         note.textContent =
             `the Moon ${Math.abs(elevation).toFixed(1)}° ${elevation < 0 ? "below the level" : "up"}` +
             `${altitude > 90 ? ", past the zenith" : ""}: ` +

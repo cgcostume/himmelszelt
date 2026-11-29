@@ -22,14 +22,13 @@ fn ngShadows(@builtin(global_invocation_id) id: vec3u) {
     let around = axisX * cos(longitude) + axisY * sin(longitude);
     let point = toSun * cos(fromSubsolar) + around * sin(fromSubsolar);
 
-    // The terrain's height there, read as coarse as the map's texels are wide, from the strip where it lies in one.
-    let inStrip = ngInDetail(point);
-    let level = max(log2(max(texelAngle * ngParams.moonRadiusKm / ngReliefTexelKm(inStrip), 1e-4)), 0.0);
-    let height = ngHeightAt(point, level, inStrip, NG_SPLINE_SHADOWS, false);
+    // The terrain's height there, read as coarse as the map's texels are wide.
+    let level = max(log2(max(texelAngle * ngParams.moonRadiusKm / ngReliefTexelKm(), 1e-4)), 0.0);
+    let height = ngHeightAt(point, level, NG_SPLINE_SHADOWS, false);
 
     // The share of the Sun's disc above the terrain: soft by its half degree, or a point's, all or nothing.
     let sunRadius = max(ngParams.shadowWindow.w, 1e-7);
-    let lit = ngDiscAboveTerrain(point, toSun, height, level, inStrip, sunRadius);
+    let lit = ngDiscAboveTerrain(point, toSun, height, level, sunRadius);
 
     // The rays of a disc that is not displaced meet the smooth sphere: near the limb a point the terrain in front hides
     // from the viewer is seen anyway. Its shadow is then the hidden part of the occluder's, which near full Moon, the Sun
@@ -37,7 +36,7 @@ fn ngShadows(@builtin(global_invocation_id) id: vec3u) {
     let toViewer = ngParams.orientation * -ngParams.direction;
     var seen = 1.0;
     if (lit < 1.0) {
-        seen = ngDiscAboveTerrain(point, toViewer, height, level, inStrip, ngParams.sunAngularRadius);
+        seen = ngDiscAboveTerrain(point, toViewer, height, level, ngParams.sunAngularRadius);
     }
 
     ngOutputStore(id.xy, vec4f(mix(1.0, lit, seen), 0.0, 0.0, 1.0));

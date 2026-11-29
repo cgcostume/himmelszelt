@@ -1,33 +1,34 @@
-import type { AtmosphereLUTs, AtmosphereModel, SkyPass } from "@himmelszelt/dunstkreis";
-import { airTransmittance, createSkyPass, LENS_VEIL, refractionAngle } from "@himmelszelt/dunstkreis";
-import type { NightVisionModel } from "@himmelszelt/helldunkel";
-import type {
-    EarthShadow,
-    MapFilter,
-    MoonMapFiles,
-    MoonMaps,
-    MoonPass,
-    Shimmer as PassShimmer,
-    Vec3,
-} from "@himmelszelt/nachtgestirn";
+import type { Air, AirTable, AtmosphereLUTs, AtmosphereModel, ShimmerPass, SkyPass } from "@himmelszelt/dunstkreis";
 import {
-    createMoonPass,
+    airAt,
+    liftedDirection as airLifted,
+    airTable,
+    airTransmittance,
+    createAirTexture,
+    createShimmerPass,
+    createSkyPass,
+    LENS_VEIL,
+    refractionAngle,
+    shimmerReach,
+    shimmerShows,
+} from "@himmelszelt/dunstkreis";
+import type { NightVisionModel } from "@himmelszelt/helldunkel";
+import type { EarthShadow, MoonMapFiles, MoonMaps, Rgb, Vec3 } from "@himmelszelt/nachtgestirn";
+import {
+    EARTH_COLOR,
     earthshineIlluminance,
-    ev100FromLuminance,
-    horizonZ,
-    liftedDirection,
     loadMoonMaps,
     loadMoonRoughness,
     MOON_MAPS,
     MOON_MAPS_WHOLE,
     MOON_ROUGHNESS_WHOLE,
-    mapWidthFor,
     moonEV100,
     moonIlluminance,
+    moonMapsFor,
     moonOrientation,
     refractedSunlight,
     refractionTable,
-    SUN_ILLUMINANCE,
+    SUN_COLOR,
 } from "@himmelszelt/nachtgestirn";
 import {
     apparentSiderealTime,
@@ -39,6 +40,13 @@ import {
     moon,
     sun,
 } from "@himmelszelt/sternzeit";
+// What the figures compare lies behind the package's entry: other laws, other filters, the map's color as published.
+import {
+    createMoonPassWith,
+    ev100FromLuminance,
+    type MapFilter,
+    type MoonPassWith,
+} from "../../../../packages/nachtgestirn/src/internal.js";
 import * as wgsl from "../../../../packages/nachtgestirn/src/wgsl/internal.js";
 import { quality, SDR } from "../dunstkreis/atmosphere";
 import { wholeSkyEV100 } from "../dunstkreis/exposureramp";
@@ -68,8 +76,8 @@ export type ToneCurveName = "neutral" | "agx" | "filmic" | "clip";
 export type White = WhiteChoice;
 /** Which of nachtgestirn's maps: "auto" the smallest that shows the disc at a texel per pixel, never a smaller one
  *  than before. */
-export type MapSize = "auto" | keyof typeof MOON_MAPS_WHOLE | FineMaps;
 const SIZES = ["512", "1k", "2k", "4k"] as const;
+export type MapSize = "auto" | (typeof SIZES)[number] | FineMaps;
 
 // The maps the site hosts itself, made by the package's `maps.mjs --whole --size 8k`: the whole Moon at 8K.
 const HQ = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}moon/`;
@@ -82,7 +90,7 @@ export const FINE_MAPS = {
 } satisfies Record<string, MoonMapFiles>;
 export type FineMaps = keyof typeof FINE_MAPS;
 /** The widest texture each set needs, for whether the GPU takes it. */
-export const MAPS_TEXELS: Record<keyof typeof MOON_MAPS_WHOLE | FineMaps, number> = {
+export const MAPS_TEXELS: Record<(typeof SIZES)[number] | FineMaps, number> = {
     "512": 512,
     "1k": 1024,
     "2k": 2048,
@@ -90,28 +98,34 @@ export const MAPS_TEXELS: Record<keyof typeof MOON_MAPS_WHOLE | FineMaps, number
     "8k": 8192,
 };
 
-// The air's green optical depth at the zenith from sea level, per model: what the shimmer measures a ray's column in.
-const zenithDepths = new WeakMap<AtmosphereModel, number>();
-function zenithDepth(model: AtmosphereModel) {
-    let depth = zenithDepths.get(model);
-    if (depth === undefined) {
-        depth = -Math.log(Math.max(airTransmittance(model, 0, 90)?.[1] ?? 1, 1e-6));
-        zenithDepths.set(model, depth);
-    }
-    return depth;
+/** The air's shimmer as the figures ask for it: the seeing, the lens, the clock and its parts' weights. */
+export interface Shimmer {
+    r0?: number;
+    aperture?: number;
+    time: number;
+    dispersion: number;
+    motion?: number;
+    boiling?: number;
 }
 
-/** The air's shimmer as the figures ask for it: nachtgestirn's, the air it crosses taken from the Moon's place. */
-export type Shimmer = Omit<PassShimmer, "airColumn" | "bend">;
+// The air table of an observer's height, kept per model for the last few heights: the Moon's pass and the figures read
+// every bend and transmittance from it.
+const airTables = new WeakMap<AtmosphereModel, Map<number, AirTable>>();
+export function airTableFor(model: AtmosphereModel, heightM: number): AirTable {
+    const tables = airTables.get(model) ?? new Map<number, AirTable>();
+    airTables.set(model, tables);
+    let table = tables.get(heightM);
+    if (!table) {
+        table = airTable(model, heightM);
+        if (tables.size >= 8) tables.delete(tables.keys().next().value as number);
+        tables.set(heightM, table);
+    }
+    return table;
+}
 
-// The shimmer through the air between the observer and the Moon, from the observer's height: the column from the
-// optical depth towards the Moon against the zenith's from sea level, the bend as the air gives it. None above the air.
-export function shimmerThrough(m: MoonAt, shimmer: Shimmer) {
-    const altitude = (Math.asin(Math.max(-1, Math.min(1, m.direction[2]))) * 180) / Math.PI;
-    const through = m.through(altitude)?.[1] ?? 0;
-    const airColumn = -Math.log(Math.max(through, 1e-6)) / zenithDepth(m.model);
-    const bend = ((m.bend(altitude) ?? 0) * Math.PI) / 180;
-    return { ...shimmer, airColumn, bend };
+/** The air along the line of sight to the Moon where it shows, or null where the ground hides it. */
+export function airTowards(m: MoonAt): Air | null {
+    return airAt(m.air, (Math.asin(Math.max(-1, Math.min(1, m.direction[2]))) * 180) / Math.PI);
 }
 
 /** How far each set of maps has come over the network, in bytes, while it comes; gone once it is on the GPU. */
@@ -128,13 +142,14 @@ const grazing = new WeakMap<
     AtmosphereModel,
     Map<number, { deflection: number; transmittance: [number, number, number] }>
 >();
-function airAt(model: AtmosphereModel, h: number) {
+function grazingAt(model: AtmosphereModel, h: number) {
     const byHeight = grazing.get(model) ?? new Map();
     grazing.set(model, byHeight);
     let found = byHeight.get(h);
     if (!found) {
         found = {
-            deflection: 2 * (refractionAngle(model, h * 1000, 0) ?? 0) * (Math.PI / 180),
+            // In degrees: twice what the horizon is lifted by, from that height.
+            deflection: 2 * (refractionAngle(model, h * 1000, 0) ?? 0),
             // In and out again, the spectrum's depth doubled before it becomes a color.
             transmittance: airTransmittance(model, h * 1000, 0, 2) ?? [1, 1, 1],
         };
@@ -149,7 +164,7 @@ export const onUmbraTable = (listener: () => void) => umbraEvents.addEventListen
 const umbraPending = new Set<string>();
 /**
  * The table of what the air adds in Earth's shadow for this eclipse, or null while it is being integrated: some 200 ms,
- * done after the frame that asked, so a figure draws at once with the typical umbra and again with its own.
+ * done after the frame that asked, so a figure draws at once with the pass' default umbra and again with its own.
  */
 export function umbraTable(model: AtmosphereModel, umbraKm: number, penumbraKm: number, distanceKm: number) {
     const key = `${Math.round(umbraKm / 50)} ${Math.round(penumbraKm / 50)} ${Math.round(distanceKm / 2000)}`;
@@ -162,17 +177,14 @@ export function umbraTable(model: AtmosphereModel, umbraKm: number, penumbraKm: 
         // After the frame has been shown.
         requestAnimationFrame(() =>
             setTimeout(() => {
-                const DEG = Math.PI / 180;
                 tables.set(
                     key,
                     refractedSunlight({
-                        deflection: (h) => airAt(model, h).deflection,
-                        transmittance: (h) => airAt(model, h).transmittance,
+                        deflection: (h) => grazingAt(model, h).deflection,
+                        transmittance: (h) => grazingAt(model, h).transmittance,
                         umbraKm,
                         penumbraKm,
                         distanceKm,
-                        sunAngularRadius: 0.2665 * DEG,
-                        topKm: Math.min(80, model.planet.thicknessKm),
                     }),
                 );
                 umbraPending.delete(key);
@@ -204,9 +216,10 @@ export function moonAt(
     const fromCenter = horizontalToDirection(centerHorizontal);
     const trueDirection = geocentric ? fromCenter : moon.direction(time, observer);
     // The same air the sky is traced through bends every ray to the Moon, and lifts where it shows.
-    const bend = (altitude: number) => refractionAngle(model, heightM, altitude);
+    const air = airTableFor(model, heightM);
+    const bend = (altitude: number) => airAt(air, altitude)?.bend ?? null;
     // And dims and reddens it, the lower limb more than the upper near the horizon.
-    const through = (altitude: number) => airTransmittance(model, heightM, altitude);
+    const through = (altitude: number) => airAt(air, altitude)?.transmittance ?? null;
     const phaseAngle = moon.phaseAngle(jde);
     const lit = moon.illuminatedFraction(jde);
     // The face as the observer sees it, an Earth radius off the line to Earth's center, the diurnal libration included;
@@ -217,6 +230,7 @@ export function moonAt(
     const parallacticAngle = moon.parallacticAngle(time, observer);
     const turned = libration ?? (geocentric ? moon.librations(jde) : moon.topocentricLibrations(time, observer));
     const distanceKm = moon.distance(jde);
+    const earthshineLight: Rgb = earthshineIlluminance(phaseAngle, distanceKm);
     // Earth's shadow, with the Moon's center seen from Earth's center: the eclipse is geocentric.
     const shadow = eclipse.lunar(jde);
     let earthShadow: EarthShadow | null = null;
@@ -242,9 +256,10 @@ export function moonAt(
         horizontal: geocentric ? centerHorizontal : moon.horizontalPosition(time, observer),
         geocentric,
         trueDirection,
+        air,
         bend,
         through,
-        direction: liftedDirection(trueDirection, bend),
+        direction: airLifted(air, trueDirection) as Vec3,
         /** From the observer, and from Earth's center. */
         angularDiameter: geocentric ? moon.angularDiameter(jde) : moon.topocentricAngularDiameter(time, observer),
         geocentricDiameter: moon.angularDiameter(jde),
@@ -261,10 +276,12 @@ export function moonAt(
             parallacticAngle,
         }),
         // The Sun where it shows, lifted by the same air.
-        apparentSunDirection: liftedDirection(sunDirection, bend),
+        apparentSunDirection: airLifted(air, sunDirection) as Vec3,
         moonSunDirection: moon.sunDirection(time, observer),
         distanceKm,
-        earthshine: earthshineIlluminance(180 - phaseAngle, distanceKm),
+        // Earth's light at the Moon, per channel for the pass, and as one number of lux.
+        earthshineLight,
+        earthshine: earthshineLight[1] / (SUN_COLOR[1] * EARTH_COLOR[1]),
         shadow,
         earthShadow,
     };
@@ -333,8 +350,8 @@ const LAW_WGSL: Record<Law, string> = {
 export interface MoonFrame {
     moon: MoonAt;
     luts: AtmosphereLUTs;
-    /** The display's tone curve, or "linear" for the exposed luminance as it is, for measuring. */
-    toneMap: ToneCurveName | "linear";
+    /** The display's tone curve. */
+    toneMap: ToneCurveName;
     width: number;
     height: number;
     inverseViewProjection: Float32Array;
@@ -350,6 +367,9 @@ export interface MoonFrame {
     /** Whether the air acts on the disc too, true by default: its dimming, its bending and its shimmer. Off, the Moon
      *  shows as above the air, over the same sky. */
     airOnDisc?: boolean;
+    /** Whether the air on the disc bends its rays, true by default. Off, it only dims and reddens them, along straight
+     *  lines: the Moon where it truly stands, by a refraction table of no bend. */
+    airBends?: boolean;
     /** Null to meter: the Moon's lit part, or the sky around it where that is brighter. */
     ev100: number | null;
     /** Stops added to the metered exposure, +1 twice as bright; 0 by default. */
@@ -399,7 +419,7 @@ export interface MoonFrame {
     ground?: { eastKm: number; northKm: number } | null;
     /** How the maps are filtered, "anisotropic" by default, as the package does. */
     filter?: MapFilter;
-    /** The air's shimmer over the disc, as the pass takes it, or none. */
+    /** The air's shimmer over the disc, by dunstkreis' shimmer pass, or none. */
     shimmer?: Shimmer | null;
 }
 
@@ -414,7 +434,37 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
     let skyBuilding: AtmosphereLUTs | null = null;
     let skyBuildingGrid = "";
     // One pass per combination of options, kept, since a row of tiles may ask for several in turn.
-    const moonPasses = new Map<string, MoonPass>();
+    const moonPasses = new Map<string, MoonPassWith>();
+    // The air table on the GPU, per table, and what a shimmering Moon takes: dunstkreis' pass and two layers.
+    const airTextures = new WeakMap<AirTable, GPUTexture>();
+    const airTextureOf = (table: AirTable) => {
+        let texture = airTextures.get(table);
+        if (!texture) {
+            texture = createAirTexture(device, table);
+            airTextures.set(table, texture);
+        }
+        return texture;
+    };
+    let shimmerPass: ShimmerPass | null = null;
+    let shimmerAsked = false;
+    let layers: { moon: GPUTexture; shimmered: GPUTexture } | null = null;
+    const layerOf = (label: string, width: number, height: number) =>
+        device.createTexture({
+            label,
+            size: [width, height],
+            format: "rgba16float",
+            usage:
+                GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+        });
+    /** The empty layer into `texture`: no light, nothing hidden. */
+    const emptied = (encoder: GPUCommandEncoder, texture: GPUTexture) =>
+        encoder
+            .beginRenderPass({
+                colorAttachments: [
+                    { view: texture.createView(), loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 1] },
+                ],
+            })
+            .end();
     const moonBuilding = new Set<string>();
     let maps: MoonMaps | null = null;
     // The pair bound, and the one on its way or bound.
@@ -456,47 +506,34 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
             requestRender();
         });
     }
-    // A pass for a frame, or for its Moon alone, linear, to compare.
+    // A pass for a frame, or for its Moon alone, the frame's layer, to compare or to shimmer.
     function buildMoon(key: string, frame: MoonFrame, alone: boolean) {
         if (moonBuilding.has(key)) return;
         moonBuilding.add(key);
-        const {
-            toneMap,
-            nightVision,
-            format = SDR,
-            headroom = 1,
-            samples,
-            terminatorSamples,
-            displacementFrom,
-            softShadowsFrom,
-            shadowsFrom,
-        } = frame;
-        const filter = frame.filter ?? "anisotropic";
-        createMoonPass(device, {
-            ...(alone
-                ? { format: "rgba16float" }
-                : {
-                      format,
-                      headroom,
-                      toneMap: toneMap === "linear" ? false : toneMap,
-                      background: true,
-                      nightVision,
-                      // The sky behind the disc, through the air, bands in 8 bits: dithered there.
-                      dither: format === SDR,
-                  }),
-            maps,
-            reflectance: LAW_WGSL[frame.law],
-            ...(samples === undefined ? {} : { samples }),
-            ...(terminatorSamples === undefined ? {} : { terminatorSamples }),
-            ...(displacementFrom === undefined ? {} : { displacementFrom }),
-            ...(softShadowsFrom === undefined ? {} : { softShadowsFrom }),
-            ...(shadowsFrom === undefined ? {} : { shadowsFrom }),
-            filter,
-            onReady: () => {
-                readied++;
-                requestRender();
+        const { toneMap, nightVision, format = SDR, headroom = 1 } = frame;
+        const dials = ["samples", "terminatorSamples", "displacementFrom", "softShadowsFrom", "shadowsFrom"] as const;
+        createMoonPassWith(
+            device,
+            {
+                ...(alone
+                    ? { output: "scene" }
+                    : {
+                          format: format as "rgba8unorm" | "bgra8unorm" | "rgba16float",
+                          // The sky behind the disc, through the air, bands in 8 bits: dithered there.
+                          display: { toneMap, headroom, nightVision, dither: format === SDR },
+                      }),
+                maps,
+                ...Object.fromEntries(
+                    dials.flatMap((dial) => (frame[dial] === undefined ? [] : [[dial, frame[dial]]])),
+                ),
+                onReady: () => {
+                    readied++;
+                    requestRender();
+                },
             },
-        }).then((pass) => {
+            // The sky comes in cd/m², its pass' exposure at 1: the Moon's pass exposes.
+            { reflectance: LAW_WGSL[frame.law], filter: frame.filter ?? "anisotropic", unexposedInputs: !alone },
+        ).then((pass) => {
             if (!moonBuilding.delete(key)) return pass.destroy();
             moonPasses.set(key, pass);
             requestRender();
@@ -556,7 +593,8 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
         const { width, height } = target;
         if (!comparing || comparing.finished.width !== width || comparing.finished.height !== height) {
             for (const texture of Object.values(comparing ?? {})) texture.destroy();
-            const usage = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING;
+            const usage =
+                GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT;
             const make = (label: string, textureFormat: GPUTextureFormat) =>
                 device.createTexture({ label, size: [width, height], format: textureFormat, usage });
             comparing = {
@@ -596,7 +634,8 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
         return drawn;
     }
 
-    /** Draws `frame` into `target`, or its Moon `alone`, linear, without the sky; null while a pass is being made. */
+    /** Draws `frame` into `target`, or its Moon `alone`, the frame's layer without the sky; null while a pass is being
+     *  made. */
     function render(target: GPUTexture, frame: MoonFrame, alone: boolean) {
         const { moon: m, luts, width, height } = frame;
         const grid = frame.grid ?? false;
@@ -606,8 +645,7 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
             if (!sky || sky.luts !== luts) return null;
         }
         // The maps asked for, or the smallest that shows the disc sharply, but never smaller than the ones bound.
-        const needed =
-            SIZES.find((size) => (MOON_MAPS_WHOLE[size].width ?? 0) >= mapWidthFor(frame.discPixels)) ?? "4k";
+        const needed = moonMapsFor(frame.discPixels) as (typeof SIZES)[number];
         const kept = Math.max(0, SIZES.indexOf(mapsBound as (typeof SIZES)[number]));
         // Finer maps once bound stay bound for "auto" too.
         const size =
@@ -636,10 +674,9 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
             });
         }
 
-        // The air towards the Moon, per ray of its disc in the table, and at its center for the meter.
+        // The air towards the Moon, per ray of its disc from the air table, and at its center for the meter.
         const airOnDisc = frame.air && frame.airOnDisc !== false;
-        const refraction = airOnDisc ? refractionTable(m.trueDirection, m.angularDiameter, m.bend, m.through) : null;
-        // Traced only where there is air: the tiles have none.
+        // Read only where there is air: the tiles have none.
         const center = airOnDisc
             ? m.through((Math.asin(Math.min(Math.max(m.direction[2], -1), 1)) * 180) / Math.PI)
             : null;
@@ -692,36 +729,36 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
             moonAngularDiameter: frame.air ? m.angularDiameter : m.geocentricDiameter,
             moonIlluminance: moonIlluminance(m.phaseAngle, m.distanceKm) * Math.max(1 - umbral, 1e-4),
         });
-        moonPass.setRoughness(frame.roughness && maps ? sharedRoughness(device, mapsBound, requestRender) : null);
-        moonPass.update({
-            ...view,
+        const straight = airOnDisc && frame.airBends === false;
+        const moonParams = {
             direction: m.trueDirection,
             angularDiameter: frame.air ? m.angularDiameter : m.geocentricDiameter,
             sunDirection: m.moonSunDirection,
-            sunIlluminance: SUN_ILLUMINANCE,
-            // One balance for the sky and the Moon: the sky lies in the background, in cd/m², which the pass balances.
-            whiteBalance: skyWhite(m.sunDirection, frame.white ?? "moon"),
-            earthshine: frame.earthshine ? m.earthshine : 0,
+            earthshine: frame.earthshine ? m.earthshineLight : ([0, 0, 0] as const),
             orientation: m.orientation,
-            ev100,
-            horizonZ: frame.air ? horizonZ(m.heightM, m.model.planet.groundRadiusKm) : -1,
+            // The air table bends and dims each ray, and its horizon hides the Moon; without it on the disc, the sky's
+            // alpha does where the ground lies.
+            air: airOnDisc && !straight ? { texture: airTextureOf(m.air), table: m.air } : null,
+            refraction: straight
+                ? refractionTable(m.trueDirection, m.angularDiameter, (a) => (m.bend(a) === null ? null : 0), m.through)
+                : null,
             albedoMap: frame.albedo,
             relief: frame.relief,
             shadows: frame.shadows,
-            roughness: frame.roughness ?? false,
+            roughnessMap: frame.roughness && maps ? sharedRoughness(device, mapsBound, requestRender) : null,
             mapColor: frame.mapColor ?? "tinted",
             eclipse: frame.eclipse ? m.earthShadow : null,
             sunAngularDiameter: m.sunAngularDiameter,
-            refraction,
             // From the observer, an Earth radius nearer when the Moon is overhead.
             distanceKm: m.geocentric ? m.distanceKm : m.distanceKm - m.model.planet.groundRadiusKm * m.trueDirection[2],
             // Where a figure carried the viewer away from Earth, Earth where it has gone.
             earthDirection: (m as MoonAt & { earthDirection?: Vec3 }).earthDirection ?? null,
-            // Only through the air, measured in its zenith column from sea level.
-            shimmer: airOnDisc && frame.shimmer ? shimmerThrough(m, frame.shimmer) : null,
-        });
+        };
         const encoder = device.createCommandEncoder({ label: "sternwarte:moon" });
         if (alone) {
+            // The layer exposed as the frame is, cleared first: the pass writes the disc's box alone.
+            moonPass.update({ ...moonParams, camera: { ...camera, ev100 } });
+            emptied(encoder, target);
             moonPass.encode(encoder, target, frame.timestamps ? { timestampWrites: frame.timestamps } : {});
             device.queue.submit([encoder.finish()]);
             return { ev100, through, passesMs: performance.now() - started };
@@ -750,10 +787,61 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
                 })
                 .end();
         }
-        moonPass.encode(encoder, target, {
-            background: underneath,
-            ...(frame.timestamps ? { timestampWrites: frame.timestamps } : {}),
-        });
+        // One balance for the sky and the Moon: the sky lies in the background, in cd/m², which the pass balances.
+        const finish = { camera: { ...camera, ev100 }, whiteBalance: skyWhite(m.sunDirection, frame.white ?? "moon") };
+        // The air's shimmer, only through the air and only where it shows: the Moon alone, in cd/m², moved about by
+        // dunstkreis' pass, and the frame's pass, its own Moon out of view, laying the sky over it.
+        const towards = airOnDisc && frame.shimmer ? airTowards(m) : null;
+        const seeing = { r0: frame.shimmer?.r0 ?? 0.1, aperture: frame.shimmer?.aperture ?? 0.1 };
+        const parts = {
+            motion: frame.shimmer?.motion ?? 1,
+            boiling: frame.shimmer?.boiling ?? 1,
+            dispersion: frame.shimmer?.dispersion ?? 1,
+        };
+        const pixel = m.angularDiameter / Math.max(frame.discPixels, 1);
+        const layerKey = `layer ${key}`;
+        let shimmered: GPUTexture | null = null;
+        if (frame.shimmer && towards && shimmerShows(seeing, towards, pixel, parts)) {
+            if (!shimmerAsked) {
+                shimmerAsked = true;
+                createShimmerPass(device).then((pass) => {
+                    shimmerPass = pass;
+                    requestRender();
+                });
+            }
+            const layerPass = moonPasses.get(layerKey);
+            if (!layerPass) buildMoon(layerKey, frame, true);
+            if (shimmerPass && layerPass) {
+                if (layers?.moon.width !== width || layers.moon.height !== height) {
+                    for (const texture of Object.values(layers ?? {})) texture.destroy();
+                    layers = {
+                        moon: layerOf("sternwarte:moonLayer", width, height),
+                        shimmered: layerOf("sternwarte:moonShimmered", width, height),
+                    };
+                }
+                layerPass.update({ ...moonParams, camera });
+                emptied(encoder, layers.moon);
+                layerPass.encode(encoder, layers.moon);
+                shimmerPass.update({
+                    camera,
+                    direction: m.direction,
+                    reach: shimmerReach(seeing, towards, m.angularDiameter / 2, pixel, parts),
+                    seeing,
+                    timeS: frame.shimmer.time,
+                    ...parts,
+                });
+                shimmerPass.encode(encoder, layers.moon, layers.shimmered, { air: airTextureOf(m.air) });
+                shimmered = layers.shimmered;
+            }
+        }
+        const stamps = frame.timestamps ? { timestampWrites: frame.timestamps } : {};
+        if (shimmered) {
+            moonPass.update({ ...moonParams, ...finish, direction: [0, 0, -1], air: null, refraction: null });
+            moonPass.encode(encoder, target, { background: underneath, behind: shimmered, ...stamps });
+        } else {
+            moonPass.update({ ...moonParams, ...finish });
+            moonPass.encode(encoder, target, { background: underneath, ...stamps });
+        }
         device.queue.submit([encoder.finish()]);
         const passesMs = performance.now() - started;
         const skyKey = skyKeyOf(m);

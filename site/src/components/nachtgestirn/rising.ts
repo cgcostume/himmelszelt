@@ -1,5 +1,5 @@
-import { airTransmittance, refractionAngle } from "@himmelszelt/dunstkreis";
-import { liftedDirection, moonEV100, moonOrientation, type Vec3 } from "@himmelszelt/nachtgestirn";
+import { airAt, liftedDirection } from "@himmelszelt/dunstkreis";
+import { moonEV100, moonOrientation, type Vec3 } from "@himmelszelt/nachtgestirn";
 import { find } from "../dom";
 import { display, onDisplay, onTables, tables } from "../dunstkreis/atmosphere";
 import { clampObserverHeight } from "../dunstkreis/height";
@@ -8,7 +8,7 @@ import { paintRange } from "../range";
 import { drawSvg } from "../sternzeit/figure";
 import { noGpu } from "./laws";
 import { ANY_PLACE, julianDayOf } from "./place";
-import { type MoonAt, moonAt, type ToneCurveName } from "./renderer";
+import { airTableFor, type MoonAt, moonAt, type ToneCurveName } from "./renderer";
 import { createTiles, type TileFrame } from "./tiles";
 
 const DEG = Math.PI / 180;
@@ -30,21 +30,22 @@ const mean = (t: readonly number[] | null) => (t ? ((t[0] ?? 0) + (t[1] ?? 0) + 
  * face and the size kept from `base`.
  */
 function risingMoon(base: MoonAt, altitude: number, heightM: number): MoonAt {
-    const model = base.model;
-    const bend = (a: number) => refractionAngle(model, heightM, a);
-    const through = (a: number) => airTransmittance(model, heightM, a);
+    const air = airTableFor(base.model, heightM);
+    const bend = (a: number) => airAt(air, a)?.bend ?? null;
+    const through = (a: number) => airAt(air, a)?.transmittance ?? null;
     const trueDirection = toward(90, altitude);
     const sunDirection = toward(270, -altitude - 1);
     const phaseAngle = 2 * altitude + 1;
     return {
         ...base,
         heightM,
+        air,
         bend,
         through,
         trueDirection,
-        direction: liftedDirection(trueDirection, bend),
+        direction: liftedDirection(air, trueDirection) as Vec3,
         sunDirection,
-        apparentSunDirection: liftedDirection(sunDirection, bend),
+        apparentSunDirection: liftedDirection(air, sunDirection) as Vec3,
         moonSunDirection: sunDirection,
         phaseAngle,
         lit: (1 + Math.cos(phaseAngle * DEG)) / 2,
@@ -115,8 +116,7 @@ export function risingFigure(root: HTMLElement) {
         };
         // Without refraction: the same air dims and reddens the disc along straight rays, nothing lifts it; cut where the
         // sky behind it, traced through the bending air, shows the ground.
-        const straight: MoonAt = { ...m, bend: (a: number) => (m.bend(a) === null ? null : 0) };
-        const frames: TileFrame[] = [{ ...common, moon: straight }, common];
+        const frames: TileFrame[] = [{ ...common, airBends: false }, common];
         const across = Math.max(m.angularDiameter * 2.4, (shownAt - altitude) * 1.4 + m.angularDiameter * 1.4);
         tiles?.draw({ count: 2, width: tilePx, degreesAcross: across }, (i) => frames[i] ?? common);
         // Through the air, where the Moon truly stands, dashed: the view's middle lies halfway between the two.
@@ -131,8 +131,8 @@ export function risingFigure(root: HTMLElement) {
 
         // The limbs where the air shows them: how far it squeezes the disc, and what it lets through of each.
         const r = m.angularDiameter / 2;
-        const lower = liftedDirection(toward(90, altitude - r), m.bend);
-        const upper = liftedDirection(toward(90, altitude + r), m.bend);
+        const lower = liftedDirection(m.air, toward(90, altitude - r));
+        const upper = liftedDirection(m.air, toward(90, altitude + r));
         const squeeze = (altitudeOf(upper) - altitudeOf(lower)) / m.angularDiameter;
         const [tLow, tHigh] = [m.through(altitudeOf(lower)), m.through(altitudeOf(upper))];
         const lifted = (shownAt - altitude) * 60;

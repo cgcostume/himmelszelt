@@ -15,16 +15,11 @@ import {
     meteredLuminance,
 } from "@himmelszelt/helldunkel";
 import type { MoonMaps, MoonPass } from "@himmelszelt/nachtgestirn";
-import {
-    createMoonPass,
-    horizonZ,
-    loadMoonMaps,
-    MOON_MAPS_WHOLE,
-    refractionTable,
-    SUN_ILLUMINANCE,
-} from "@himmelszelt/nachtgestirn";
+import { loadMoonMaps, MOON_MAPS_WHOLE } from "@himmelszelt/nachtgestirn";
 import type { ConstellationLines, MilkyWay, StarsPass } from "@himmelszelt/sternenheer";
 import { loadConstellations, loadMilkyWay, MILKY_WAY_MAPS } from "@himmelszelt/sternenheer";
+// The Moon's pass over layers in cd/m²: behind the package's entry.
+import { createMoonPassWith, horizonZ } from "../../../../packages/nachtgestirn/src/internal.js";
 import type { StarsDebug, StarsInspection } from "../../../../packages/sternenheer/src/internal.js";
 import { find } from "../dom";
 import { display, gpu, onDisplay, onTables, quality, tables } from "../dunstkreis/atmosphere";
@@ -116,8 +111,6 @@ export function passesFigure(root: HTMLElement) {
         "rgba32float",
         GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
     );
-    // Never written: the black behind the Moon where no sky is drawn.
-    const black = texture("sternwarte:passesBlack", "rgba32float", GPUTextureUsage.TEXTURE_BINDING);
     const air = (() => {
         let made: { key: string; texture: GPUTexture; horizon: number; table: ReturnType<typeof airTable> } | null =
             null;
@@ -214,16 +207,11 @@ export function passesFigure(root: HTMLElement) {
         if (moon?.curve === curve || !moonMaps) return moon?.pass ?? null;
         moon?.pass.destroy();
         moon = null;
-        const made = await createMoonPass(device as GPUDevice, {
-            format: "rgba8unorm",
-            toneMap: curve,
-            dither: true,
-            background: true,
-            behind: true,
-            maps: moonMaps,
-            nightVision: false,
-            samples: 4,
-        });
+        const made = await createMoonPassWith(
+            device as GPUDevice,
+            { display: { toneMap: curve, dither: true }, maps: moonMaps, samples: 4 },
+            { unexposedInputs: true },
+        );
         moon = { curve, pass: made };
         return made;
     }
@@ -297,29 +285,26 @@ export function passesFigure(root: HTMLElement) {
                 constellations: { names: null, opacity: 0.3 },
             });
             moonPass?.update({
-                ...view,
+                camera: { ...camera, ev100 },
                 direction: s.moonDirection,
                 angularDiameter: s.moonAngularDiameter,
                 sunDirection: s.moonSunDirection,
-                sunIlluminance: SUN_ILLUMINANCE,
                 earthshine: s.earthshine,
                 exposureCompensation: localAdaptation(ev100, s.moonEV100 + (airOn ? s.moonAirStops : 0)),
                 orientation: s.moonOrientation,
-                ev100,
-                horizonZ: ground,
+                air: theAir && { texture: theAir.texture, table: theAir.table },
                 albedoMap: true,
                 relief: true,
                 shadows: true,
                 eclipse: null,
                 sunAngularDiameter: s.sunAngularDiameter,
-                refraction: airOn ? refractionTable(s.moonDirection, s.moonAngularDiameter, s.bend, s.through) : null,
                 distanceKm: s.distanceKm - model.planet.groundRadiusKm * s.moonDirection[2],
             });
             const encoder = device.createCommandEncoder({ label: "sternwarte:passes" });
             skyPass?.encode(encoder, background);
             // Under the Moon the stars alone, which its pass lays the sky over and hides behind its disc.
             p.encode(encoder, moonPass ? composed : target, skyPass && !moonPass ? { background } : {});
-            moonPass?.encode(encoder, target, { background: skyPass ? background : black, behind: composed });
+            moonPass?.encode(encoder, target, { ...(skyPass && { background }), behind: composed });
             device.queue.submit([encoder.finish()]);
             const inspection = await p.inspect();
             const image = await readTarget();

@@ -1,9 +1,9 @@
 import type { AirTable, AtmosphereLUTs, SkyPass } from "@himmelszelt/dunstkreis";
 import { airTable, createAirTexture, createSkyPass, LENS_VEIL } from "@himmelszelt/dunstkreis";
 import { ev100FromLuminance } from "@himmelszelt/helldunkel";
-import { horizonZ } from "@himmelszelt/nachtgestirn";
 import type { MilkyWay, StarsPass } from "@himmelszelt/sternenheer";
 import { fromDate, julianEphemerisDay, stars } from "@himmelszelt/sternzeit";
+import { horizonZ } from "../../../../packages/nachtgestirn/src/internal.js";
 import { showCode } from "../code";
 import { find } from "../dom";
 import { figureInfo } from "../figure-info";

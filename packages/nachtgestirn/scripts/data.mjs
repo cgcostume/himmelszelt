@@ -13,7 +13,7 @@ import { fetchBuilt } from "./mirror.mjs";
 const SCRIPTS = {
     maps: "the color and height maps from NASA's CGI Moon Kit, public domain, credit NASA's Scientific Visualization Studio; --size 512,1k,2k,4k,8k, the seen 512 and 1K shipped, 590 MB download, the 8K 240 MB more",
     roughness:
-        "the roughness maps from Rosenburg et al. 2011's LOLA maps, NASA PDS Geosciences Node, public domain; --size 512,1k,2k,4k, the seen 512 and 1K shipped, 41 MB download",
+        "the roughness maps from Rosenburg et al. 2011's LOLA maps, NASA PDS Geosciences Node, public domain; --size 512,1k,2k,4k, none shipped, 41 MB download",
 };
 // What the site draws: the whole Moon, its far side too, at every size up to 4K.
 const SITE = ["--whole", "--size", "512,1k,2k,4k"];

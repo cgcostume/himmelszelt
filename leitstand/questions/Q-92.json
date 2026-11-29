@@ -1,0 +1,34 @@
+{
+    "id": "Q-92",
+    "title": "nachtgestirn is frozen: the Moon's shimmer now by dunstkreis",
+    "kind": "look",
+    "state": "ready",
+    "ask": "nachtgestirn's API is frozen and on main. One thing changed that you can see: the Moon's shimmer in the air is no longer nachtgestirn's own pass but dunstkreis', as you decided for the air kit (one source for the shimmer). In the pair, the old pass is on the left, dunstkreis' on the right. The right one is a little softer. Is that fine?",
+    "recommend": "Fine as it is. The motion is of the same kind, and one pass now serves the Sun, the Moon and the stars. The softness is dunstkreis' seeing blur; if you want the Moon crisper, it is one dial there, not a second pass here.",
+    "options": ["Fine: one shimmer for all", "Too soft: tune dunstkreis' seeing for the Moon"],
+    "look": [
+        "The two shots were taken at different moments of the shimmer's clock, so they cannot match pixel by pixel.",
+        "The hero and the stars' figure did not change by a bit. The eclipse figures move by a step and a half on average, with the umbra's new default, which Q-90 then sets two stops darker.",
+        "A small Moon costs less now: 20 pixels at 2160p from 0.070 to 0.011 ms, and nothing when it is out of view (0.116 before). The package's tarball went from 1,435 to 808 kB.",
+        "The surface went from 56 to 74 names, 15 of them the family's shared camera source; 12 old names are gone."
+    ],
+    "pictures": [
+        {
+            "file": "Q-92/figure-shimmer-dunstkreis.png",
+            "caption": "The shimmer figure: nachtgestirn's own pass (left), dunstkreis' pass (right)"
+        },
+        {
+            "file": "Q-92/figure-moon.png",
+            "caption": "The Moon figure, before and after"
+        },
+        {
+            "file": "Q-92/figure-rising.png",
+            "caption": "The rising Moon, before and after"
+        },
+        {
+            "file": "Q-92/figure-eclipse-row.png",
+            "caption": "The eclipse row, before and after"
+        }
+    ],
+    "report": "leitstand/reviews/2026-11-29-nachtgestirn-freeze.md"
+}

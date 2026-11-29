@@ -190,19 +190,24 @@ test("moon.earthshineRatio peaks near new moon at some 1.2e-4 and vanishes at fu
     }
 });
 
-// nachtgestirn's illuminance, read only: the same Lambert sphere, at 180° less the Moon's phase angle, which is the
+// nachtgestirn's illuminance, read only: the same Lambert sphere, from the Moon's phase angle, whose supplement is the
 // elongation to within the Sun's parallax at the Moon, under 0.15°.
 test("moon.earthshineRatio is nachtgestirn's earthshine over its sunlight, at the same albedo", async () => {
     // Imported by a computed path, so that the declaration build does not take nachtgestirn's source in.
     const path = "../../nachtgestirn/src/orientation.js";
-    const { EARTH_GEOMETRIC_ALBEDO, earthshineIlluminance, SUN_ILLUMINANCE } = (await import(path)) as {
+    const { EARTH_COLOR, EARTH_GEOMETRIC_ALBEDO, earthshineIlluminance } = (await import(path)) as {
+        EARTH_COLOR: readonly [number, number, number];
         EARTH_GEOMETRIC_ALBEDO: number;
-        earthshineIlluminance: (phaseAngle: number, distanceKm: number) => number;
-        SUN_ILLUMINANCE: number;
+        earthshineIlluminance: (
+            phaseAngle: number,
+            distanceKm: number,
+            sunIlluminance: number[],
+        ) => [number, number, number];
     };
     for (let jd = 2461265.27; jd < 2461265.27 + 29.5; jd += 0.25) {
-        const theirs =
-            earthshineIlluminance(180 - precise.moon.phaseAngle(jd), precise.moon.distance(jd)) / SUN_ILLUMINANCE;
+        // Theirs comes per channel and tinted: under a sunlight of 1 the green channel over Earth's green is the share.
+        const lit = earthshineIlluminance(precise.moon.phaseAngle(jd), precise.moon.distance(jd), [1, 1, 1]);
+        const theirs = lit[1] / EARTH_COLOR[1];
         const ours = precise.moon.earthshineRatio(jd, EARTH_GEOMETRIC_ALBEDO);
         expect(Math.abs(ours - theirs)).toBeLessThan(2e-7);
         expect(

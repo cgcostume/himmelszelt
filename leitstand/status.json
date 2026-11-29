@@ -140,13 +140,13 @@
         {
             "id": "nachtgestirn",
             "prefix": "ng",
-            "freeze": "todo",
-            "harden": "todo"
+            "freeze": "ok",
+            "harden": "wip"
         },
         {
             "id": "sternenheer",
             "prefix": "sh",
-            "freeze": "todo",
+            "freeze": "ok",
             "harden": "wip"
         },
         {
@@ -455,8 +455,8 @@
         },
         "nachtgestirn": {
             "api": {
-                "state": "wip",
-                "note": "Freeze planned 2026-11-29 (`reviews/2026-11-29-nachtgestirn-freeze-plan.md`), after sternenheer's. Waits for Q-53 and Q-67."
+                "state": "check",
+                "note": "Frozen 2026-11-29 (`reviews/2026-11-29-nachtgestirn-freeze.md`): the frame's camera, the air as dunstkreis' table, light per channel, scene and display output, `background` and `behind` as encode inputs, the disc's box, quality levels, one default umbra; `.` 56 to 74 names with the `hz` source, `./wgsl` 4 to 3, a surface snapshot. Q-89 and Q-90 answered (ng-049, ng-051); open with Daniel: the shimmer's look (Q-92)."
             },
             "quality": {
                 "state": "todo"
@@ -470,16 +470,16 @@
                 "note": "Checked 2026-11-29: the law's constants, color, orientation and air hold from 0 to 408 km; the disc is 22 % dark (ng-047), sky and disc follow two laws (ng-048), earthshine and the umbra are open (Q-89, Q-90)."
             },
             "compose": {
-                "state": "todo",
-                "note": "Contract drafted in `FRAME.md`, waits for approval (Q-18); adoption is co-009."
+                "state": "check",
+                "note": "`FRAME.md` adopted in the freeze (co-009): the camera's exposure, the layer with what the disc leaves in alpha, over(background, over(moon, behind)), the box alone where nothing lies around it (co-012). The site's frames still expose in the Moon's pass, behind the entry, until hd-041. Left: depth input, `ngMoonAt` (M3)."
             },
             "scale": {
                 "state": "wip",
-                "note": "Measured 2026-11-29: 0.033 ms for a Moon in a sky at 1080p, 0.96 ms filling 2160p; the whole-target dispatch and a 1303 px anomaly (ng-053)."
+                "note": "Measured 2026-11-29 after the freeze: a Moon in a sky 0.011 ms at any target size by its box (0.07 before at 2160p), 0.019 to 0.06 ms more over a layer; four levels from 0.009 to 4.2 ms at 1440p; the CPU 0.010 ms for an unchanged frame. The 1,303 px disc still 0.38 ms (ng-028)."
             },
             "tests": {
                 "state": "wip",
-                "note": "No reference pictures, no test with maps, shadows, eclipse or background (ng-052)."
+                "note": "72 tests, 69 run with the GPU: 15 reference views, the contract (alpha, composition, the box, two encodes, the air against the refraction table to 408 km, the display finish), the shadow plan, the maps' encodings, the surface lock. Five references moved on purpose and wait for a remake (ng-055). GPU tests run nowhere in CI."
             },
             "sources": {
                 "state": "wip",
@@ -487,15 +487,15 @@
             },
             "docs": {
                 "state": "wip",
-                "note": "README has gaps; no API reference exists."
+                "note": "README rewritten in the family's order with Install, a Quick start on defaults and measured costs (freeze); JSDoc on every export and field. The chapter's code and API names follow; its prose is not reviewed."
             },
             "license": {
-                "state": "todo",
-                "note": "Third-party notices missing where they ship."
+                "state": "check",
+                "note": "`maps/LICENSE.md` names the maps' sources, terms and credits and ships (freeze)."
             },
             "npm": {
-                "state": "todo",
-                "note": "No changelog, no publishConfig, d.ts and tree-shaking gaps."
+                "state": "wip",
+                "note": "Freeze: declarations strict, a single import tree-shakes to 2.5 KB (26 before), the tarball 808 kB without the roughness maps. No changelog; no CI job that packs (ng-041)."
             },
             "figures": {
                 "state": "ok",
@@ -503,7 +503,7 @@
             },
             "bench": {
                 "state": "wip",
-                "note": "Numbers of 2026-11-21 are provisional: rerun on an idle GPU. Rasterized setting measured 2026-11-29 (`pnpm bench:raster`), to rerun on an idle GPU."
+                "note": "Rerun 2026-11-29 on an idle GPU, before and after the freeze (`reviews/2026-11-29-nachtgestirn-freeze.md`, section 3); the hero's Moon stage 0.013 ms at 2160p for 0.10. `bench.json` of the raster bench not rewritten."
             },
             "text": {
                 "state": "wip",
@@ -523,7 +523,7 @@
             },
             "assets": {
                 "state": "todo",
-                "note": "NASA maps; mirror manifest uncommitted (assets.md)."
+                "note": "NASA maps; the whole maps to 4K and the roughness maps wait for the mirror (ng-056); mirror manifest uncommitted (assets.md)."
             }
         },
         "sternenheer": {

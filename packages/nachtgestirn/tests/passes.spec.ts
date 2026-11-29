@@ -6,12 +6,14 @@ import { expect, test } from "@playwright/test";
 import { reisszeugSource } from "../../../reisszeug/source.js";
 import { MOON_COLOR, MOON_GEOMETRIC_ALBEDO } from "../dist/index.js";
 import {
+    EARTH_COLOR,
     moonOrientation,
     phaseLaw,
     type RefractionTable,
     refractionTable,
     SUN_COLOR,
     SUN_ILLUMINANCE,
+    sunlight,
 } from "../src/orientation.js";
 import { moonOutput } from "../src/wgsl/output.js";
 import { compileWgsl, gpuDevice } from "./gpu.js";
@@ -19,7 +21,7 @@ import { compileWgsl, gpuDevice } from "./gpu.js";
 /** A shader by name, this package's or one of the fragments it bundles from the packages that own them. */
 function wgslSource(name: string): string {
     // Fragments composed with reisszeug's chunks, as `wgsl` composes them.
-    const shared = { noise: ["hash", "noise"], shimmer: ["turbulence"] }[name];
+    const shared = { noise: ["hash", "noise"] }[name];
     if (shared)
         return [
             ...shared.map((chunk) => reisszeugSource(chunk, "ng")),
@@ -29,7 +31,7 @@ function wgslSource(name: string): string {
     const helldunkel = "../../helldunkel/src/wgsl";
     const owner =
         {
-            cube: "../../rundbild/src/wgsl",
+            air: "../../dunstkreis/src/wgsl",
             tonemap: helldunkel,
             vision: helldunkel,
             whitebalance: helldunkel,
@@ -44,7 +46,7 @@ function wgslSource(name: string): string {
 
 // Each pass with exactly the fragments its header names, so none grows a dependency it does not declare.
 // The Moon pass takes any law that defines `ngReflectance`: Hapke's of 2012, or of 1963.
-const MOON = ["params", "surface", "reflectance", "hz", "whitebalance", "tonemap", "vision", "moon"];
+const MOON = ["params", "surface", "reflectance", "hz", "air", "whitebalance", "tonemap", "vision", "moon"];
 const PASSES: Record<string, readonly string[]> = {
     moon: MOON,
     "moon with Hapke's law of 1963": MOON.map((name) => (name === "reflectance" ? "hapke1963" : name)),
@@ -53,7 +55,6 @@ const PASSES: Record<string, readonly string[]> = {
     noise: ["noise"],
     relief: ["surface", "relief"],
     shadow: [...MOON, "shadow"],
-    shimmer: [...MOON, "shimmer"],
 };
 
 for (const [name, fragments] of Object.entries(PASSES)) {
@@ -81,58 +82,69 @@ function moonSource(): Promise<typeof import("../src/moon.js")> {
 test("the params and tables pack to the uniforms' sizes with the flags where the shader reads them", async () => {
     const { PARAMS_SIZE, paramsData, TABLES_SIZE, tablesData } = await moonSource();
     const params = {
+        camera: { inverseViewProjection: new Float32Array(16), size: [64, 64] as const },
         direction: [0, 1, 0],
         angularDiameter: 0.5,
         sunDirection: [1, 0, 0],
-        sunIlluminance: 128_000,
-        sunColor: SUN_COLOR,
+        sunIlluminance: sunlight(),
         whiteBalance: whiteBalance(MOON_WHITE),
-        exposureCompensation: 0,
-        earthshine: 10,
+        exposureCompensation: 1,
+        earthshine: [10, 10, 10],
         orientation: moonOrientation({
             direction: [0, 1, 0],
             libration: { longitude: 0, latitude: 0 },
             positionAngleOfAxis: 0,
             parallacticAngle: 0,
         }),
-        transmittance: [1, 1, 1],
-        inverseViewProjection: new Float32Array(16),
-        projectionDistance: 0,
-        ev100: 15,
-        horizonZ: -1,
+        air: null,
         albedoMap: true,
         relief: true,
         shadows: true,
-        roughness: false,
-        mapColor: "tinted" as const,
+        roughnessMap: null,
         earthDirection: null,
-        shimmer: null,
         // The Moon in the middle of Earth's shadow.
         eclipse: { axis: [0, 0, 1], moonCenterKm: [0, 0, 384_400], umbraKm: 4600, penumbraKm: 8200 },
         sunAngularDiameter: 0.533,
         refraction: refractionTable([0, 1, 0], 0.5, () => 0.5),
         distanceKm: 384_400,
     } satisfies Parameters<typeof import("../src/moon.js").paramsData>[0];
-    const data = paramsData(params, null);
+    const slot = { box: [3, 4, 30, 40], origin: [3, 4], background: true, behind: false, boxOnly: false } as const;
+    const data = paramsData(params, null, null, slot);
     expect(data.byteLength).toBe(PARAMS_SIZE);
     const u = new Uint32Array(data);
     const f = new Float32Array(data);
-    // No maps: neither map flag; earthshine, the air and the eclipse; the penumbra's radius where the shader reads it.
-    expect(u[61]).toBe(16 | 32 | 64);
-    expect(f[87]).toBe(8200);
-    expect(f[44]).toBeCloseTo(1 / (1.2 * 2 ** 15), 9);
+    // No maps: neither map flag; earthshine, the refraction table, the eclipse and a background; the penumbra's radius
+    // where the shader reads it, the box and where the dispatch starts.
+    expect(u[44]).toBe(16 | 32 | 64 | 512);
+    expect(f[67]).toBe(8200);
+    expect([...u.subarray(84, 90)]).toEqual([3, 4, 30, 40, 3, 4]);
+    expect(f[27]).toBe(2);
     // Earth's center from the Moon due north on the horizon: south, a degree below.
-    expect(f[37]).toBeCloseTo(-1, 3);
-    expect(f[38]).toBeCloseTo(-6371 / 384_400, 3);
-    // The Sun's color after the shimmer's rows, and the white balance a column to a row.
-    expect([...f.subarray(100, 103)]).toEqual([...new Float32Array(SUN_COLOR)]);
+    expect(f[25]).toBeCloseTo(-1, 3);
+    expect(f[26]).toBeCloseTo(-6371 / 384_400, 3);
+    // The Sun's light per channel, and the white balance a column to a row.
+    expect([...f.subarray(20, 23)]).toEqual([...new Float32Array(sunlight())]);
     const balance = whiteBalance(MOON_WHITE);
     for (let col = 0; col < 3; col++)
-        for (let row = 0; row < 3; row++) expect(f[104 + col * 4 + row]).toBeCloseTo(balance[col * 3 + row] ?? 0, 6);
-    // Away from Earth's shadow the eclipse is left out.
-    const away = paramsData({ ...params, eclipse: { ...params.eclipse, moonCenterKm: [30_000, 0, 384_400] } }, null);
-    expect(new Uint32Array(away)[61]).toBe(16 | 32);
-    // The air's table: its bends first.
+        for (let row = 0; row < 3; row++) expect(f[72 + col * 4 + row]).toBeCloseTo(balance[col * 3 + row] ?? 0, 6);
+    // Earth and the Sun as the shadow's radii give them: the Sun's last light ends 4,600 km from the axis and is
+    // whole from 8,200 km on, to a meter.
+    const [earthKm, sunRadius] = [f[68] as number, f[69] as number];
+    const edge = (sign: number, km: number) =>
+        Math.asin(earthKm / Math.hypot(384_400, km)) - Math.atan(km / 384_400) - sign * sunRadius;
+    expect(Math.abs(edge(1, 4600)) * 384_400).toBeLessThan(0.05);
+    expect(Math.abs(edge(-1, 8200)) * 384_400).toBeLessThan(0.05);
+    // Away from Earth's shadow the eclipse is left out; the box alone, and "auto" earthshine from the phase.
+    const moved = { ...params, eclipse: { ...params.eclipse, moonCenterKm: [30_000, 0, 384_400] } } as const;
+    const away = paramsData({ ...moved, earthshine: "auto" }, null, null, {
+        ...slot,
+        background: false,
+        boxOnly: true,
+    });
+    expect(new Uint32Array(away)[44]).toBe(16 | 32 | 2048);
+    // A quarter Moon sees a quarter Earth: a full Earth's 15 lux over pi.
+    expect(new Float32Array(away)[29]).toBeCloseTo((15.26 / Math.PI) * SUN_COLOR[1] * EARTH_COLOR[1], 1);
+    // The refraction table: its bends first, in radians.
     const tables = tablesData(params);
     expect(tables.byteLength).toBe(TABLES_SIZE);
     expect(new Float32Array(tables)[0]).toBeCloseTo(0.5 * (Math.PI / 180), 6);
@@ -159,10 +171,17 @@ test("a full Moon is flat and as bright as its albedo says, a new Moon dark but 
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
     const { createMoonPass } = await import("../dist/index.js");
-    const wgsl = await import("../dist/wgsl.js");
+    const { createMoonPassWith } = await import("../dist-internal/internal.js");
+    const hapke1963 = wgslSource("hapke1963");
     const size = 64;
-    // The defaults: the Moon alone, linear, premultiplied.
-    const pass = await createMoonPass(device, { format: "rgba32float" });
+    // The frame's layer in cd/m²: the Moon alone, linear, premultiplied, the camera's exposure at 1.
+    const pass = await createMoonPass(device, { output: "scene", format: "rgba32float" });
+    // And display output into a float target, to read what the white balance makes of it.
+    const shown = await createMoonPassWith(
+        device,
+        { display: { toneMap: "clip", dither: false } },
+        { format: "rgba32float" },
+    );
     const target = device.createTexture({
         size: [size, size],
         format: "rgba32float",
@@ -185,13 +204,17 @@ test("a full Moon is flat and as bright as its albedo says, a new Moon dark but 
     ) => {
         through.update({
             refraction,
-            whiteBalance: balance,
+            ...(through === shown ? { whiteBalance: balance } : {}),
             direction: [0, 1, 0],
             angularDiameter,
             sunDirection,
-            earthshine,
-            inverseViewProjection,
-            ev100: -Math.log2(1.2),
+            earthshine: [0, 1, 2].map((c) => earthshine * (SUN_COLOR[c] ?? 0) * (EARTH_COLOR[c] ?? 0)) as [
+                number,
+                number,
+                number,
+            ],
+            // Display output a hundredth of the light, under the clip; scene output cd/m².
+            camera: { inverseViewProjection, size: [size, size], ev100: through === shown ? 14 : -Math.log2(1.2) },
         });
         const encoder = device.createCommandEncoder();
         through.encode(encoder, target);
@@ -217,20 +240,26 @@ test("a full Moon is flat and as bright as its albedo says, a new Moon dark but 
     // Near the limb, 90 % of the radius out, still as bright: Lommel-Seeliger, not Lambert.
     const limb = at(full, 32 + Math.round(29 * 0.9), 32);
     expect(limb).toBeGreaterThan(center * 0.95);
-    expect(alpha(full, 32, 32)).toBe(1);
-    expect(alpha(full, 1, 1)).toBe(0);
+    // In alpha, what the disc leaves of what lies behind it.
+    expect(alpha(full, 32, 32)).toBe(0);
+    expect(alpha(full, 1, 1)).toBe(1);
     // Without maps a rock of the Moon's color in the Sun's; balanced on the Sun the Moon's own color, on the Moon gray,
     // both within a percent, as Bradford's adaptation is not a division per channel.
     const lum = (v: readonly number[]) => 0.2126 * (v[0] ?? 0) + 0.7152 * (v[1] ?? 0) + 0.0722 * (v[2] ?? 0);
     const tint = MOON_COLOR.map((c) => c / lum(MOON_COLOR));
     const lit = tint.map((t, c) => t * (SUN_COLOR[c] ?? 0));
     for (const c of [0, 1, 2]) expect(channel(full, 32, 32, c) / center).toBeCloseTo((lit[c] ?? 0) / lum(lit), 3);
-    const onSun = await render([0, -1, 0], 0, null, pass, whiteBalance(SUN_WHITE));
-    const sunCenter = at(onSun, 32, 32);
-    for (const c of [0, 1, 2]) expect(channel(onSun, 32, 32, c) / sunCenter).toBeCloseTo(tint[c] ?? 0, 1);
-    const onMoon = await render([0, -1, 0], 0, null, pass, whiteBalance(MOON_WHITE));
-    const moonCenter = at(onMoon, 32, 32);
-    for (const c of [0, 1, 2]) expect(channel(onMoon, 32, 32, c) / moonCenter).toBeCloseTo(1, 1);
+    // Display output, sRGB encoded, decoded again.
+    const decoded = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    const balanced = async (white: readonly [number, number, number]) => {
+        const pixels = await render([0, -1, 0], 0, null, shown, whiteBalance(white));
+        expect(alpha(pixels, 32, 32)).toBe(1);
+        expect(alpha(pixels, 1, 1)).toBe(1);
+        const rgb = [0, 1, 2].map((c) => decoded(channel(pixels, 32, 32, c)));
+        return rgb.map((c) => c / lum(rgb));
+    };
+    for (const [c, value] of (await balanced(SUN_WHITE)).entries()) expect(value).toBeCloseTo(tint[c] ?? 0, 1);
+    for (const value of await balanced(MOON_WHITE)) expect(value).toBeCloseTo(1, 1);
 
     // The Sun behind the Moon: its disc dark but for a full Earth's 13 lux, bluer than sunlight, as bright.
     const dark = await render([0, 1, 0], 13);
@@ -250,7 +279,7 @@ test("a full Moon is flat and as bright as its albedo says, a new Moon dark but 
         refractionTable([0, 1, 0], angularDiameter, (a) => -0.25 * a),
     );
     const extent = (pixels: Float32Array, along: (i: number) => [number, number]) =>
-        Array.from({ length: size }, (_, i) => alpha(pixels, ...along(i))).reduce((sum, a) => sum + a, 0);
+        Array.from({ length: size }, (_, i) => 1 - alpha(pixels, ...along(i))).reduce((sum, a) => sum + a, 0);
     const wide = extent(squeezed, (i) => [i, 32]);
     expect(wide).toBeCloseTo(
         extent(full, (i) => [i, 32]),
@@ -284,11 +313,15 @@ test("a full Moon is flat and as bright as its albedo says, a new Moon dark but 
         let [sum, covered] = [0, 0];
         for (let i = 0; i < size * size; i++) {
             sum += pixels[i * 4 + 1] ?? 0;
-            covered += pixels[i * 4 + 3] ?? 0;
+            covered += 1 - (pixels[i * 4 + 3] ?? 1);
         }
         return sum / covered;
     };
-    const pass1963 = await createMoonPass(device, { format: "rgba32float", reflectance: wgsl.hapke1963 });
+    const pass1963 = await createMoonPassWith(
+        device,
+        { output: "scene", format: "rgba32float" },
+        { reflectance: hapke1963 },
+    );
     const full1963 = await render([0, -1, 0], 0, null, pass1963);
     const quarter = mean(await render([1, 0, 0], 0, null, pass1963)) / mean(full1963);
     pass1963.destroy();
@@ -305,70 +338,18 @@ test("a full Moon is flat and as bright as its albedo says, a new Moon dark but 
 
     for (const resource of [target, staging]) resource.destroy();
     pass.destroy();
+    shown.destroy();
 });
 
-test("the pass compiles with each model of night vision, and refuses one without a background", async () => {
+test("the pass compiles with each model of night vision, in display output", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
     const { createMoonPass } = await import("../dist/index.js");
     for (const nightVision of [true, "kirk-obrien", "jensen", { model: "jensen", strength: 0.5 }] as const) {
         device.pushErrorScope("validation");
-        const pass = await createMoonPass(device, { background: true, toneMap: "neutral", nightVision });
+        const pass = await createMoonPass(device, { display: { nightVision } });
         expect(await device.popErrorScope()).toBeNull();
         pass.destroy();
     }
-    await expect(createMoonPass(device, { nightVision: true })).rejects.toThrow(/without a background/);
-});
-
-test("what lies behind the Moon is hidden by the disc's coverage, the background's light added whole", async () => {
-    const device = await gpuDevice();
-    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
-    if (!device) return;
-    const { createMoonPass } = await import("../dist/index.js");
-    await expect(createMoonPass(device, { behind: true })).rejects.toThrow(/without a background/);
-    const size = 64;
-    const pass = await createMoonPass(device, { format: "rgba32float", background: true, behind: true });
-    const texture = (usage: number) => device.createTexture({ size: [size, size], format: "rgba32float", usage });
-    const filled = (value: number) => {
-        const t = texture(GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST);
-        device.queue.writeTexture(
-            { texture: t },
-            new Float32Array(size * size * 4).fill(value),
-            { bytesPerRow: size * 16 },
-            [size, size],
-        );
-        return t;
-    };
-    const [background, behind] = [filled(2), filled(8)];
-    const target = texture(GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC);
-    const staging = device.createBuffer({
-        size: size * size * 16,
-        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
-    });
-    // A new Moon without earthshine, half the frame wide: a dark disc, exposed at 1.
-    const half = Math.tan(0.5 * (Math.PI / 180));
-    pass.update({
-        direction: [0, 1, 0],
-        angularDiameter: 0.5,
-        sunDirection: [0, 1, 0],
-        sunIlluminance: 0,
-        earthshine: 0,
-        inverseViewProjection: new Float32Array([half, 0, 0, 0, 0, 0, half, 0, 0, 0, 0, 1, 0, 1, 0, 0]),
-        ev100: -Math.log2(1.2),
-    });
-    const encoder = device.createCommandEncoder();
-    pass.encode(encoder, target, { background, behind });
-    encoder.copyTextureToBuffer({ texture: target }, { buffer: staging, bytesPerRow: size * 16 }, [size, size]);
-    device.queue.submit([encoder.finish()]);
-    await staging.mapAsync(GPUMapMode.READ);
-    const pixels = new Float32Array(staging.getMappedRange().slice(0));
-    staging.unmap();
-    const at = (x: number, y: number) => pixels[(y * size + x) * 4] ?? 0;
-    // The disc's center shows the background alone, a corner the background and what lies behind.
-    expect(at(size / 2, size / 2)).toBeCloseTo(2, 4);
-    expect(at(1, 1)).toBeCloseTo(10, 4);
-    expect(pixels[3]).toBe(1);
-    for (const resource of [background, behind, target, staging]) resource.destroy();
-    pass.destroy();
 });

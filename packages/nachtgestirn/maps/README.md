@@ -2,9 +2,13 @@
 
 Made by `scripts/maps.mjs` and `scripts/roughness.mjs`, in the repository `pnpm data:maps` and `pnpm data:roughness`, where the
 package is installed `npx @himmelszelt/nachtgestirn data maps` and `data roughness`, each with `--size
-512,1k,2k,4k[,8k]` and `--whole` or `--seen`. The package ships the seen 512 and 1K; the whole ones up to 4K are checked
-in for the site; the seen ones from 2K and every 8K are ignored by git, and `data` fetches them built from the asset
-mirror (github.com/cgcostume/himmelszelt-assets) unless `--build` is given.
+512,1k,2k,4k[,8k]` and `--whole` or `--seen`. The package ships the seen color and height maps at 512 and 1K, no
+roughness; the whole ones up to 4K are checked in for the site; the seen ones from 2K and every 8K are ignored by git,
+and `data` fetches them built from the asset mirror (github.com/cgcostume/himmelszelt-assets) unless `--build` is
+given. Whose data they are made from, and on what terms: `LICENSE.md`.
+
+The names and the encodings below are part of the package's API: `MOON_MAPS`, `MOON_MAPS_WHOLE` and `MOON_ROUGHNESS`
+name these files, and `createMoonMaps` reads these encodings. Another encoding would come under another name.
 
 `moon-color-*.webp` and `moon-height-*.webp` come from NASA's CGI Moon Kit (https://svs.gsfc.nasa.gov/4720), credit
 NASA's Scientific Visualization Studio: the color map of December 2025, from the LROC WAC Hapke-normalized mosaic, lossy

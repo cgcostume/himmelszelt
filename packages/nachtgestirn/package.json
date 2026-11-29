@@ -45,12 +45,11 @@
         "scripts/mirror.mjs",
         "assets.json",
         "maps/README.md",
+        "maps/LICENSE.md",
         "maps/moon-color-seen-512.webp",
         "maps/moon-color-seen-1k.webp",
         "maps/moon-height-seen-512.webp",
-        "maps/moon-height-seen-1k.webp",
-        "maps/moon-roughness-seen-512.webp",
-        "maps/moon-roughness-seen-1k.webp"
+        "maps/moon-height-seen-1k.webp"
     ],
     "publishConfig": {
         "access": "public",
@@ -66,7 +65,8 @@
         "data:roughness": "node scripts/roughness.mjs",
         "data:phase": "node scripts/phase.mjs",
         "assets": "node scripts/data.mjs assets",
-        "data": "pnpm data:maps && pnpm data:roughness && pnpm data:phase"
+        "data": "pnpm data:maps && pnpm data:roughness && pnpm data:phase && pnpm data:umbra",
+        "data:umbra": "node scripts/umbra.mjs"
     },
     "peerDependencies": {
         "sharp": "^0.35.4"

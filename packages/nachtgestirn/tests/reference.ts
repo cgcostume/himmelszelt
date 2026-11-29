@@ -10,16 +10,18 @@ import sharp from "sharp";
 import {
     createMoonMaps,
     createMoonPass,
+    EARTH_COLOR,
     type EarthShadow,
-    horizonZ,
-    liftedDirection,
     MOON_MAPS,
     type MoonMaps,
     type MoonPass,
     moonOrientation,
     refractedSunlight,
     refractionTable,
+    SUN_COLOR,
 } from "../dist/index.js";
+// Where the model air lifts the Moon's center, to aim the camera by: the package's own solver, behind its entry.
+import { liftedDirection } from "../dist-internal/internal.js";
 
 const DEG = Math.PI / 180;
 export const REFERENCE_DIR = fileURLToPath(new URL("./reference/", import.meta.url));
@@ -31,8 +33,8 @@ type Vec3 = [number, number, number];
 
 export interface View {
     name: string;
-    /** "display": tone mapped rgba8unorm, its RGB compared. "linear": the Moon alone, premultiplied, rgba16float, all
-     *  four channels compared. */
+    /** "display": display output, tone mapped rgba8unorm, its RGB compared. "linear": scene output, the Moon alone,
+     *  premultiplied, rgba16float, all four channels compared. */
     output: "display" | "linear";
     /** Which of the shipped maps, or none: a disc of even albedo. */
     maps: "512" | "1k" | null;
@@ -123,7 +125,7 @@ const through = (altitude: number): Vec3 | null => {
 // And the same air around Earth's limb for the umbra: the bend of a ray grazing `heightKm` up, and what gets through.
 const refracted = () =>
     refractedSunlight({
-        deflection: (heightKm) => 0.0203 * Math.exp(-heightKm / 7.6),
+        deflection: (heightKm) => (0.0203 / DEG) * Math.exp(-heightKm / 7.6),
         transmittance: (heightKm) => {
             const air = 75 * Math.exp(-heightKm / 7.6);
             return [Math.exp(-0.09 * air), Math.exp(-0.14 * air), Math.exp(-0.26 * air)];
@@ -131,7 +133,6 @@ const refracted = () =>
         umbraKm: 4600,
         penumbraKm: 8200,
         distanceKm: 384_400,
-        sunAngularRadius: 0.00465,
     });
 
 // Dawn has no images to copy from: a decoded image is its bytes, written as they are.
@@ -157,7 +158,8 @@ async function decoded(url: string | URL): Promise<ImageBitmap> {
 }
 
 const mapsMade = new Map<string, Promise<MoonMaps>>();
-function mapsOf(device: GPUDevice, size: "512" | "1k") {
+/** A shipped set of maps on the test device, decoded by sharp. */
+export function mapsOf(device: GPUDevice, size: "512" | "1k") {
     let made = mapsMade.get(size);
     if (!made) {
         shimImages(device);
@@ -183,9 +185,7 @@ function passFor(device: GPUDevice, v: View) {
         made = (async () =>
             createMoonPass(device, {
                 maps: v.maps ? await mapsOf(device, v.maps) : null,
-                ...(v.output === "display"
-                    ? { format: "rgba8unorm", toneMap: "neutral", background: Boolean(v.background) }
-                    : { format: "rgba16float" }),
+                ...(v.output === "display" ? { display: { dither: false } } : { output: "scene" }),
             }))();
         passes.set(key, made);
     }
@@ -201,6 +201,13 @@ const unit = (a: Vec3): Vec3 => a.map((c) => c / Math.hypot(...a)) as Vec3;
 const along = (a: Vec3, b: Vec3, c: Vec3, [x, y, z]: Vec3): Vec3 =>
     [0, 1, 2].map((k) => (a[k] as number) * x + (b[k] as number) * y + (c[k] as number) * z) as Vec3;
 
+const half = (bits: number) => {
+    const exponent = (bits >> 10) & 0x1f;
+    const mantissa = bits & 0x3ff;
+    const value = exponent === 0 ? mantissa * 2 ** -24 : (1 + mantissa / 1024) * 2 ** (exponent - 15);
+    return bits & 0x8000 ? -value : value;
+};
+
 const toHalf = (value: number) => {
     const floats = new Float32Array([value]);
     const bits = new Uint32Array(floats.buffer)[0] as number;
@@ -210,20 +217,23 @@ const toHalf = (value: number) => {
     return ((bits >> 16) & 0x8000) | (exponent << 10) | ((bits >> 13) & 0x3ff);
 };
 
-function backgroundOf(device: GPUDevice, { top, bottom }: NonNullable<View["background"]>) {
+// The sky's layer: its cd/m², as half floats hold them, times the camera's exposure, with nothing hidden.
+function backgroundOf(device: GPUDevice, { top, bottom }: NonNullable<View["background"]>, exposure: number) {
     const [width, height] = SIZE;
-    const halves = new Uint16Array(width * height * 4);
+    const floats = new Float32Array(width * height * 4);
     for (let y = 0; y < height; y++) {
         const t = y / (height - 1);
-        const texel = [0, 1, 2].map((c) => toHalf((top[c] as number) * (1 - t) + (bottom[c] as number) * t));
-        for (let x = 0; x < width; x++) halves.set([...texel, toHalf(1)], (y * width + x) * 4);
+        const texel = [0, 1, 2].map(
+            (c) => half(toHalf((top[c] as number) * (1 - t) + (bottom[c] as number) * t)) * exposure,
+        );
+        for (let x = 0; x < width; x++) floats.set([...texel, 1], (y * width + x) * 4);
     }
     const texture = device.createTexture({
         size: [...SIZE],
-        format: "rgba16float",
+        format: "rgba32float",
         usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
     });
-    device.queue.writeTexture({ texture }, halves, { bytesPerRow: width * 8 }, SIZE);
+    device.queue.writeTexture({ texture }, floats, { bytesPerRow: width * 16 }, SIZE);
     return texture;
 }
 
@@ -284,12 +294,12 @@ export async function render(device: GPUDevice, v: View): Promise<Uint8Array> {
             positionAngleOfAxis: 0,
             parallacticAngle: 0,
         }),
-        inverseViewProjection,
-        ev100: v.ev100,
-        earthshine: v.earthshine ?? 0,
+        camera: { inverseViewProjection, size: SIZE, ev100: v.ev100 },
+        earthshine: [0, 1, 2].map(
+            (c) => (v.earthshine ?? 0) * (SUN_COLOR[c] as number) * (EARTH_COLOR[c] as number),
+        ) as Vec3,
         eclipse,
         refraction: v.air === undefined ? null : refractionTable(trueDirection, DIAMETER, bend, through),
-        horizonZ: v.air === undefined ? -1 : horizonZ(2),
     });
     const [format, texelBytes] = v.output === "display" ? (["rgba8unorm", 4] as const) : (["rgba16float", 8] as const);
     const target = device.createTexture({
@@ -297,7 +307,7 @@ export async function render(device: GPUDevice, v: View): Promise<Uint8Array> {
         format,
         usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC,
     });
-    const background = v.background ? backgroundOf(device, v.background) : null;
+    const background = v.background ? backgroundOf(device, v.background, 1 / (1.2 * 2 ** v.ev100)) : null;
     const bytesPerRow = Math.ceil((width * texelBytes) / 256) * 256;
     const buffer = device.createBuffer({
         size: bytesPerRow * height,
@@ -333,21 +343,14 @@ export async function settled(device: GPUDevice, v: View): Promise<Uint8Array> {
     return bytes;
 }
 
-/** What of a view is compared: the RGB of display output, as the alpha behind a tone mapped picture carries nothing
- *  to look at, and all of the linear layer, whose alpha is the disc's coverage. */
+/** What of a view is compared: the RGB of display output, whose alpha is 1, and all of the scene's layer, whose alpha
+ *  is what the disc leaves of what lies behind it. */
 export function compared(v: View, bytes: Uint8Array): Uint8Array {
     if (v.output === "linear") return bytes;
     const rgb = new Uint8Array((bytes.length / 4) * 3);
     for (let i = 0; i < bytes.length / 4; i++) rgb.set(bytes.subarray(i * 4, i * 4 + 3), i * 3);
     return rgb;
 }
-
-const half = (bits: number) => {
-    const exponent = (bits >> 10) & 0x1f;
-    const mantissa = bits & 0x3ff;
-    const value = exponent === 0 ? mantissa * 2 ** -24 : (1 + mantissa / 1024) * 2 ** (exponent - 15);
-    return bits & 0x8000 ? -value : value;
-};
 
 /** 8-bit RGB to look at: display output as it is, the linear layer as x / (1 + x), sRGB encoded. */
 export function shown(v: View, bytes: Uint8Array): Uint8Array {
