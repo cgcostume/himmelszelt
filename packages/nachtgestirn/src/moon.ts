@@ -38,6 +38,10 @@ export interface MoonPassOptions {
     /** Whether `encode` composes over a background in cd/m², false by default: the Moon alone, premultiplied, with its
      *  coverage of each pixel in alpha, for a renderer that composites itself. */
     background?: boolean;
+    /** Whether `encode` also takes what lies behind the Moon, `behind`: the stars' light alone, which the disc hides
+     *  by its coverage of each pixel, the background's light, the air's in front of the Moon, added whole. False by
+     *  default. With `background` only. */
+    behind?: boolean;
     /** The Moon's maps, from `createMoonMaps`; without, a uniform disc of the geometric albedo. */
     maps?: MoonMaps | null;
     /** A roughness map, from `loadMoonRoughness`, or null, none, by default; `setRoughness` sets it later. */
@@ -241,6 +245,8 @@ export interface MoonParams {
 export interface EncodeOptions {
     /** The sky behind the Moon, in cd/m², the target's size: a float texture with `TEXTURE_BINDING` usage. */
     background?: GPUTexture;
+    /** What lies behind the Moon, for a pass made with `behind`: the stars alone, in cd/m², the target's size. */
+    behind?: GPUTexture;
     /** Timestamps around the pass, for timing it. */
     timestampWrites?: GPUComputePassTimestampWrites;
 }
@@ -451,6 +457,7 @@ export async function createMoonPass(device: GPUDevice, options: MoonPassOptions
         toneMap = false,
         headroom = 1,
         background = false,
+        behind = false,
         maps = null,
         roughness = null,
         samples = 1,
@@ -466,6 +473,8 @@ export async function createMoonPass(device: GPUDevice, options: MoonPassOptions
     if (!(Number.isInteger(samples) && samples >= 1)) throw new Error(`nachtgestirn: ${samples} rays per pixel`);
     if (!Number.isInteger(terminatorSamples)) throw new Error(`nachtgestirn: ${terminatorSamples} rays per pixel`);
     const dither = options.dither ?? false;
+    if (behind && !background)
+        throw new Error("nachtgestirn: `behind` without a background; the disc hides it under the background's light");
     if (nightVision !== false && !background)
         throw new Error("nachtgestirn: night vision without a background; it works on the composed light");
     const vision = nightVisionParams(nightVision);
@@ -491,6 +500,7 @@ export async function createMoonPass(device: GPUDevice, options: MoonPassOptions
         NG_HEADROOM: headroom,
         NG_DITHER: dither ? 1 : 0,
         NG_BACKGROUND: background ? 1 : 0,
+        NG_BEHIND: behind ? 1 : 0,
         NG_SAMPLES: samples,
         NG_TERMINATOR_SAMPLES: Math.max(terminatorSamples, samples),
         NG_NIGHT_VISION: vision.model,
@@ -533,6 +543,7 @@ export async function createMoonPass(device: GPUDevice, options: MoonPassOptions
             texture(11),
             { binding: 12, visibility: GPUShaderStage.COMPUTE, texture: { viewDimension: "3d" } },
             samplerAt(13),
+            texture(14, "unfilterable-float"),
         ],
     });
     const outputOf = (target: GPUTextureFormat) =>
@@ -801,6 +812,7 @@ export async function createMoonPass(device: GPUDevice, options: MoonPassOptions
                         { binding: 11, resource: (roughnessMap ?? blank).createView() },
                         { binding: 12, resource: (noise ?? blank3d).createView() },
                         { binding: 13, resource: noiseSampler },
+                        { binding: 14, resource: (encodeOptions.behind ?? noBackground).createView() },
                     ],
                 });
             if (remake && shadowPass && shadowMap && made) {

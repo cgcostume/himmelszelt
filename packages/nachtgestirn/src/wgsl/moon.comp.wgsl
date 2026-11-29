@@ -17,6 +17,8 @@
 @group(0) @binding(7) var ngShadowMap: texture_2d<f32>;
 // The sky behind the Moon, in cd/m², with NG_BACKGROUND.
 @group(0) @binding(8) var ngBackground: texture_2d<f32>;
+// What lies behind the Moon, the stars' light alone in cd/m², which the disc hides by its coverage, with NG_BEHIND.
+@group(0) @binding(14) var ngBehind: texture_2d<f32>;
 // The Moon alone, linear and premultiplied, as the layer pass wrote it: what `shimmer.comp.wgsl` moves about.
 @group(0) @binding(9) var ngLayer: texture_2d<f32>;
 // How rough the ground is below the relief's texels, with NG_FLAG_ROUGHNESS: red the median slope over 57 m in tenths of
@@ -37,6 +39,7 @@ override NG_DITHER: bool = false;
 // range, as helldunkel's `nightVisionParams` fills `HdNightVision`. Without one the Moon alone, premultiplied, with its
 // coverage in alpha.
 override NG_BACKGROUND: bool = false;
+override NG_BEHIND: bool = false;
 override NG_NIGHT_VISION: u32 = 0u;
 override NG_NIGHT_STRENGTH: f32 = 1.0;
 override NG_NIGHT_LOW_LOG10: f32 = -1.0;
@@ -792,7 +795,10 @@ fn ngFinish(luminance: vec3f, coverage: f32, pixel: vec2u) -> vec4f {
     var color = luminance * ngParams.discGain;
     var alpha = coverage;
     if (NG_BACKGROUND) {
-        let behind = textureLoad(ngBackground, vec2i(pixel), 0).rgb;
+        var behind = textureLoad(ngBackground, vec2i(pixel), 0).rgb;
+        if (NG_BEHIND) {
+            behind = behind + textureLoad(ngBehind, vec2i(pixel), 0).rgb * (1.0 - coverage);
+        }
         color = color + behind;
         alpha = 1.0;
         if (NG_NIGHT_VISION != HD_NIGHT_VISION_OFF) {

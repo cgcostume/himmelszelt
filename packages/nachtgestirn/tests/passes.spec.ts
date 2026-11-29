@@ -318,3 +318,55 @@ test("the pass compiles with each model of night vision, and refuses one without
     }
     await expect(createMoonPass(device, { nightVision: true })).rejects.toThrow(/without a background/);
 });
+
+test("what lies behind the Moon is hidden by the disc's coverage, the background's light added whole", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const { createMoonPass } = await import("../dist/index.js");
+    await expect(createMoonPass(device, { behind: true })).rejects.toThrow(/without a background/);
+    const size = 64;
+    const pass = await createMoonPass(device, { format: "rgba32float", background: true, behind: true });
+    const texture = (usage: number) => device.createTexture({ size: [size, size], format: "rgba32float", usage });
+    const filled = (value: number) => {
+        const t = texture(GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST);
+        device.queue.writeTexture(
+            { texture: t },
+            new Float32Array(size * size * 4).fill(value),
+            { bytesPerRow: size * 16 },
+            [size, size],
+        );
+        return t;
+    };
+    const [background, behind] = [filled(2), filled(8)];
+    const target = texture(GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC);
+    const staging = device.createBuffer({
+        size: size * size * 16,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    });
+    // A new Moon without earthshine, half the frame wide: a dark disc, exposed at 1.
+    const half = Math.tan(0.5 * (Math.PI / 180));
+    pass.update({
+        direction: [0, 1, 0],
+        angularDiameter: 0.5,
+        sunDirection: [0, 1, 0],
+        sunIlluminance: 0,
+        earthshine: 0,
+        inverseViewProjection: new Float32Array([half, 0, 0, 0, 0, 0, half, 0, 0, 0, 0, 1, 0, 1, 0, 0]),
+        ev100: -Math.log2(1.2),
+    });
+    const encoder = device.createCommandEncoder();
+    pass.encode(encoder, target, { background, behind });
+    encoder.copyTextureToBuffer({ texture: target }, { buffer: staging, bytesPerRow: size * 16 }, [size, size]);
+    device.queue.submit([encoder.finish()]);
+    await staging.mapAsync(GPUMapMode.READ);
+    const pixels = new Float32Array(staging.getMappedRange().slice(0));
+    staging.unmap();
+    const at = (x: number, y: number) => pixels[(y * size + x) * 4] ?? 0;
+    // The disc's center shows the background alone, a corner the background and what lies behind.
+    expect(at(size / 2, size / 2)).toBeCloseTo(2, 4);
+    expect(at(1, 1)).toBeCloseTo(10, 4);
+    expect(pixels[3]).toBe(1);
+    for (const resource of [background, behind, target, staging]) resource.destroy();
+    pass.destroy();
+});
