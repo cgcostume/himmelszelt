@@ -61,8 +61,9 @@ cd/m², tone mapped or linear. What that costs on your GPU is on the line under 
 
 Drag to look around, scroll to zoom, and set the moment and the place under it, which the clouds, the Sun and the sky
 follow. The sliders in the panel shape the clouds and switch the parts of their light. The figure is exposed a stop
-brighter than [dunstkreis' light meter](../dunstkreis/#from-light-to-pixels) reads the clear sky, as a photographer
-exposes for clouds: metered as they come, bright clouds turn gray.
+brighter than [dunstkreis' light meter](../dunstkreis/#from-light-to-pixels) reads the clear sky in view, as a
+photographer exposes for clouds: metered as they come, bright clouds turn gray. At night the Moon lights them, and the
+stars of [sternenheer](../sternenheer/) show through the gaps.
 
 <Clouds
     try={{
@@ -173,8 +174,8 @@ nearly straight on that a cloud renderer, gewoelk too, counts it as light passed
 half around its source again wherever the clouds let some light through: most where three fifths of it pass, none in
 clear air or behind thick cloud. `corona` sets the droplets' radius, 10 µm by default for a glow 2° in radius, some
 seven Moons across, and how far their sizes vary, since only droplets all of one size draw rings around it. The Moon's
-corona takes its direction and its light, `moonDirection` and `moonIlluminance`; the clouds themselves are lit by the
-Sun alone so far.
+corona takes its direction and its light, `moonDirection` and `moonIlluminance`; the clouds themselves take one light,
+and once the Sun no longer reaches them, the figures here pass the Moon's in its place.
 
 <Planned title="Direct, multiple and ambient">
 One cloud lit by each term alone, and the summed density towards the Sun as a slice through the light grid, at three

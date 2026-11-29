@@ -744,12 +744,26 @@ export function topocentricPositionAngleOfAxisApprox(time: AstronomicalTime | Da
     return topocentricAxisApprox(time, observer).positionAngleOfAxis;
 }
 
-/** Geocentric elongation of the Moon from the Sun (ψ), their separation on the sky, in degrees, 0 to 180, per
- *  Meeus 48.2. */
 function separationFromSun(moonPosition: EquatorialCoords, sunPosition: EquatorialCoords): number {
     const { rightAscension: a, declination: d } = moonPosition;
 
     return angularSeparation(sunPosition.rightAscension, sunPosition.declination, a, d);
+}
+
+/**
+ * The Moon's geocentric elongation (ψ), its separation from the Sun on the sky, in degrees, 0 to 180, from their
+ * apparent places per Meeus 48.2: the almanacs' elongation, as the Explanatory Supplement to the Astronomical Almanac
+ * defines it for any body. 90 at the quarters; at new and full moon the Moon's latitude keeps it up to 5.3° from 0 and
+ * 180, closer only near an eclipse. Tells neither waxing from waning nor east from west: that is
+ * {@link elongationInLongitude}.
+ */
+export function elongation(jde: JulianEphemerisDay): number {
+    return separationFromSun(apparentPosition(jde), sun.apparentPosition(jde));
+}
+
+/** Approximation of {@link elongation}, from the approximate chain: within 0.11° of it from 1900 to 2100. */
+export function elongationApprox(jde: JulianEphemerisDay): number {
+    return separationFromSun(apparentPositionApprox(jde), sun.apparentPositionApprox(jde));
 }
 
 /**
@@ -758,7 +772,7 @@ function separationFromSun(moonPosition: EquatorialCoords, sunPosition: Equatori
  * the Moon's parallax, about 1°; there is no topocentric twin.
  */
 export function phaseAngle(jde: JulianEphemerisDay): number {
-    const psi = separationFromSun(apparentPosition(jde), sun.apparentPosition(jde)) * DEG_TO_RAD;
+    const psi = elongation(jde) * DEG_TO_RAD;
     const R = sun.distance(jde);
 
     return Math.atan2(R * Math.sin(psi), distance(jde) - R * Math.cos(psi)) * RAD_TO_DEG;
@@ -789,15 +803,15 @@ export function phaseAngleApprox(jde: JulianEphemerisDay): number {
 /**
  * The Moon's geocentric elongation in longitude, its apparent longitude less the Sun's, in degrees, 0 to 360: 0 at new
  * moon, 90 at first quarter, 180 at full moon and 270 at last quarter, as Meeus ch. 49 defines the phases. Below 180 the
- * Moon is waxing, above it waning. Not the elongation as a separation on the sky, ψ of Meeus 48.2, 0 to 180, which the
- * Moon's latitude keeps from 0 at most new moons. The true counterpart of {@link meanElongation}.
+ * Moon is waxing, east of the Sun in the evening sky, above it waning. Not the almanacs' {@link elongation}, the
+ * separation on the sky, 0 to 180. The true counterpart of {@link meanElongation}.
  */
-export function elongation(jde: JulianEphemerisDay): number {
+export function elongationInLongitude(jde: JulianEphemerisDay): number {
     return normalizeDegrees(apparentEclipticalPosition(jde).longitude - sun.apparentLongitude(jde));
 }
 
-/** Approximation of {@link elongation}, from the approximate chain. */
-export function elongationApprox(jde: JulianEphemerisDay): number {
+/** Approximation of {@link elongationInLongitude}, from the approximate chain. */
+export function elongationInLongitudeApprox(jde: JulianEphemerisDay): number {
     return normalizeDegrees(apparentEclipticalPositionApprox(jde).longitude - sun.apparentLongitudeApprox(jde));
 }
 
@@ -880,12 +894,10 @@ function between(a: Direction, aDistance: number, b: Direction, bDistance: numbe
  * ashen light on the Moon's night side.
  */
 export function earthshineRatio(jde: JulianEphemerisDay, geometricAlbedo = GEOMETRIC_ALBEDO): number {
-    const psi = separationFromSun(apparentPosition(jde), sun.apparentPosition(jde));
-    return earthshineRatioOf(psi, distance(jde), geometricAlbedo);
+    return earthshineRatioOf(elongation(jde), distance(jde), geometricAlbedo);
 }
 
 /** Approximation of {@link earthshineRatio}, from the approximate chain: within 4e-7 of it, 0.3 % of the peak. */
 export function earthshineRatioApprox(jde: JulianEphemerisDay, geometricAlbedo = GEOMETRIC_ALBEDO): number {
-    const psi = separationFromSun(apparentPositionApprox(jde), sun.apparentPositionApprox(jde));
-    return earthshineRatioOf(psi, distanceApprox(jde), geometricAlbedo);
+    return earthshineRatioOf(elongationApprox(jde), distanceApprox(jde), geometricAlbedo);
 }

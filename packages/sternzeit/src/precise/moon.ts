@@ -20,6 +20,7 @@ export {
     earthshineRatio,
     eclipticalPosition,
     elongation,
+    elongationInLongitude,
     equatorialHorizontalParallax,
     geocentricDirection,
     horizontalPosition,

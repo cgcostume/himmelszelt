@@ -78,7 +78,7 @@ confirmed yet.
 | At 10 km the Sun rises some twenty minutes earlier at mid-latitudes and sets as much later | The Sun | lib | against 1 m, `sun.rising`/`setting`: 52.39° N 22.7, 32.4, 28.3 min (Mar 20, Jun 21, Dec 21); 45° N 19.6, 24.8, 23.0; equator 14 to 15; 60° N 28 to 59 | ok | 2026-11-29 |
 | Earthshine a little over a ten-thousandth of sunlight at new moon; geometric albedo 0.434 | The Moon | lib, src | `moon.earthshineRatio`: 0.434 (6371 / Δ)² at a full Earth, 1.19e-4 at 384,400 km (1.06e-4 to 1.39e-4 apogee to perigee); NSSDC Earth sheet 0.434 (read by the library's pass) | ok | 2026-11-29 |
 | van de Hulst's book gives the Lambert sphere's phase law behind `moon.earthshineRatio` | People, The Moon | src | the row below verified the Lommel-Seeliger law in the book; the Lambert sphere's law in it is recalled, not seen | open | 2026-11-29 |
-| Waxing while the elongation is under 180° | The Moon, code | lib | `moon.elongation` signed 0 to 360 in longitude | ok | 2026-11-29 |
+| Waxing while the elongation in longitude is under 180° | The Moon, code | lib | `moon.elongationInLongitude`, 0 to 360; `moon.elongation` is the separation, 0 to 180 | ok | 2026-11-29 |
 | Libration from the varying speed along the orbit and the tilt of the axis | The Moon | src | Meeus ch. 53 (recalled); the glossary's "orbit and axis" | fixed | 2026-11-29 |
 | Analemma's dots crowd at top and bottom: the solstices, Latin for the Sun standing still | The Sun | lib, web | monthly dots closest around June and December; solstitium from sol + sistere | ok | 2026-10-12 |
 

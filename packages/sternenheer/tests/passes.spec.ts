@@ -10,7 +10,12 @@ import {
 } from "@himmelszelt/dunstkreis";
 import type { DisplayOptions } from "@himmelszelt/helldunkel";
 import { expect, test } from "@playwright/test";
-import { createStarsPassWith, illuminanceFromMagnitude, type StarsParams } from "../dist-internal/internal.js";
+import {
+    createStarsPassWith,
+    illuminanceFromMagnitude,
+    MAGNITUDE_ZERO_ILLUMINANCE,
+    type StarsParams,
+} from "../dist-internal/internal.js";
 import { starsOutput } from "../src/wgsl/output.js";
 import { compileWgsl, gpuDevice } from "./gpu.js";
 
@@ -29,6 +34,9 @@ function wgslSource(name: string): string {
             vision: helldunkel,
         }[name] ?? "../src/wgsl";
     const read = (file: string) => readFileSync(new URL(`${owner}/${file}`, import.meta.url), "utf8");
+    // The zero point comes from light.ts, as src/wgsl/internal.ts prepends it.
+    if (name === "params")
+        return `const SH_MAGNITUDE_ZERO_LUX: f32 = ${MAGNITUDE_ZERO_ILLUMINANCE};\n${read("params.wgsl")}`;
     try {
         return read(`${name}.wgsl`);
     } catch {

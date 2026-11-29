@@ -1,0 +1,14 @@
+{
+    "id": "Q-96",
+    "title": "The assets repository has uncommitted changes",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "To publish the star tiers and now the Milky Way's map (Q-37, Q-86) I have to commit and tag in himmelszelt-assets. It holds uncommitted changes I did not make in this session: LICENSES.md, README.md, manifest.json (431 lines more), and the new .gitignore, notices/ and scripts/. May I commit them together with the new files, or are they yours to finish first?",
+    "recommend": "Let me read them, bring them up to date with the four tiers and the map, and show you the diff before anything is pushed. Publishing there is public and cannot be fully taken back.",
+    "options": [
+        "Read them, update, show me the diff before pushing (recommended)",
+        "Leave them: publish the new files alone",
+        "Wait, I finish them first"
+    ],
+    "look": ["Nothing is published until you answer: the site keeps drawing the local files under pnpm dev."]
+}

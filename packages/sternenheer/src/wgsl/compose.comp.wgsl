@@ -119,7 +119,7 @@ fn shMilkyWayAt(direction: vec3f, pixel: vec2f) -> vec3f {
     let rightAscension = atan2(equatorial.y, equatorial.x);
     let declination = asin(clamp(equatorial.z, -1.0, 1.0));
     let uv = vec2f(fract(0.5 - rightAscension / (2.0 * SH_PI)), (0.5 * SH_PI - declination) / SH_PI);
-    let across = distance(shPixelRay(pixel), shPixelRay(pixel + vec2f(1.0, 0.0)));
+    let across = distance(hzCameraRay(shCamera, pixel), hzCameraRay(shCamera, pixel + vec2f(1.0, 0.0)));
     let level = log2(max(across * f32(textureDimensions(shMilkyWay).y) / SH_PI, 1e-6));
     var light = textureSampleLevel(shMilkyWay, shMilkyWaySampler, uv, level).rgb;
     if (shParams.milkyWayStops > 0.0) {
@@ -148,7 +148,7 @@ struct ShSkyLight {
 
 fn shSkyLight(pixel: vec2u) -> ShSkyLight {
     let center = vec2f(pixel) + 0.5;
-    let view = shPixelRay(center);
+    let view = hzCameraRay(shCamera, center);
     var color = vec3f(0.0);
     var stars = vec3f(0.0);
     var sky = view.z >= shParams.horizonZ;

@@ -261,25 +261,63 @@ test("at a rising the upper limb is on the visible horizon, at the ground and fr
     }
 });
 
-test("the elongation is east of the Sun below 180, as the separation on the sky has it", () => {
-    for (let jde = 2451545; jde < 2451545 + 3 * 365.25; jde += 5.3) {
-        for (const planet of PLANETS) {
-            const body = precise.planets[planet];
-            const elongation = body.elongation(jde);
-            const separation = precise.angularSeparation(body.apparentPosition(jde), precise.sun.apparentPosition(jde));
-            const inLongitude = Math.min(elongation, 360 - elongation);
-            // The planet's latitude keeps the separation from the longitudes' difference, by up to 9° near the Sun.
-            expect(Math.abs(separation - inLongitude), `${planet} ${jde}`).toBeLessThan(9);
-            // East of the Sun, its right ascension is larger.
-            if (inLongitude > 10 && inLongitude < 170) {
-                const east =
-                    (body.apparentPosition(jde).rightAscension -
-                        precise.sun.apparentPosition(jde).rightAscension +
-                        360) %
-                        360 <
-                    180;
-                expect(elongation < 180, `${planet} ${jde}`).toBe(east);
+test("the elongation is the separation on the sky, and the elongation in longitude is east of the Sun below 180", () => {
+    for (const [name, ns] of ENTRIES) {
+        for (let jde = 2451545; jde < 2451545 + 3 * 365.25; jde += 5.3) {
+            for (const planet of PLANETS) {
+                const body = ns.planets[planet];
+                const [at, sun] = [body.apparentPosition(jde), ns.sun.apparentPosition(jde)];
+                const separation = ns.angularSeparation(at, sun);
+                expect(Math.abs(body.elongation(jde) - separation), `${name} ${planet} ${jde}`).toBeLessThan(1e-8);
+                const inLongitude = body.elongationInLongitude(jde);
+                const apart = Math.min(inLongitude, 360 - inLongitude);
+                // The planet's latitude keeps the separation from the longitudes' difference, by up to 9° near the Sun.
+                expect(Math.abs(separation - apart), `${name} ${planet} ${jde}`).toBeLessThan(9);
+                // East of the Sun, its right ascension is larger.
+                if (apart > 10 && apart < 170) {
+                    const east = (at.rightAscension - sun.rightAscension + 360) % 360 < 180;
+                    expect(inLongitude < 180, `${name} ${planet} ${jde}`).toBe(east);
+                }
             }
+        }
+    }
+});
+
+// Against Horizons' apparent places and the chain's own Sun, which is within 1" of JPL's: the planet's stated place.
+for (const [name, ns] of ENTRIES) {
+    test(`${name}: the planets' elongation is the separation of Horizons' place from the Sun within the stated place`, () => {
+        for (const planet of PLANETS) {
+            const body = ns.planets[planet];
+            const [worst, at] = largest(horizons.planets.geocentric[planet], ([jde = 0, ra = 0, dec = 0]) => {
+                const theirs = precise.angularSeparation(
+                    { rightAscension: ra, declination: dec },
+                    ns.sun.apparentPosition(jde),
+                );
+                return Math.abs(body.elongation(jde) - theirs) * 3600;
+            });
+            expect(worst, `${planet} ${at}`).toBeLessThan(STATED[name][planet].place);
+        }
+    });
+}
+
+// Fred Espenak's geocentric ephemerides of 2020 from JPL's DE405 (astropixels.com/ephemeris/planets/venus2020.html,
+// mercury2020.html), whose "Solar Elong" is the planet's angular position from the Sun, E or W, at 0h UTC, to 0.1°:
+// the greatest elongations of Venus (March 24, 46.1° E; August 13, 45.8° W) and Mercury (February 10, 18.2° E;
+// March 24, 27.8° W). Within 0.05°, the table's rounding, plus the chain's stated place.
+test("the planets' greatest elongations of 2020 are Espenak's", () => {
+    const facts = [
+        ["venus", "2020-03-24", 46.1, true],
+        ["venus", "2020-08-13", 45.8, false],
+        ["mercury", "2020-02-10", 18.2, true],
+        ["mercury", "2020-03-24", 27.8, false],
+    ] as const;
+    for (const [name, ns] of ENTRIES) {
+        for (const [planet, day, degrees, east] of facts) {
+            const jde = ns.julianEphemerisDay(new Date(`${day}T00:00:00Z`));
+            const body = ns.planets[planet];
+            const tolerance = 0.05 + STATED[name][planet].place / 3600;
+            expect(Math.abs(body.elongation(jde) - degrees), `${name} ${planet} ${day}`).toBeLessThan(tolerance);
+            expect(body.elongationInLongitude(jde) < 180, `${name} ${planet} ${day}`).toBe(east);
         }
     }
 });

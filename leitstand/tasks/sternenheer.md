@@ -175,6 +175,8 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       Second round 2026-11-29: the map is NASA's layer of the stars fainter than the catalogs, so it never held the catalog's light; its level is a fit to one band of sky. Prototypes of two per-direction rules with pictures, none in the package yet (Q-51).
 - [ ] **sh-081** [P2] Tier 3's arrival hitches the main thread for about 0.2 s (decoding 46 ms, `starsPassOptions` 157 ms): a worker, or in pieces
 - [ ] **sh-083** [P0] Publish the four tiers (Q-37): the six files to the assets repository under a new tag, `STAR_TIERS` on, the `unpublished-stars` plugin removed; where `milkyway-cells.bin` goes first (Q-75)
+      Q-75 and Q-86 answered 2026-11-29: the cells table and the map go to the mirror too; waits for Q-96 (the mirror's uncommitted changes)
+- [ ] **sh-100** [P0] NASA's Milky Way map and the cells table out of the npm package, fetched like the tiers (Q-86, Q-75): `files` in package.json, the default source of `createMilkyWay`, `pnpm assets`, CI's data set, README, LICENSE.md with NASA's credit line beside the files, the chapter; out of the box the package draws Yale's stars and no Milky Way
 - [x] **sh-084** [P1] A quality level caps the deepest tier fetched (low 1, medium 2, high 3, ultra 4, never by default): proposed in the swap report's section 11, the freeze decides the names
       Freeze, 2026-11-29: `quality` on the pass and on `starTierFor(view, { margin, quality })`: low 1, medium 2, high 3, ultra 4.
 - [ ] **sh-085** [P2] With all tiers the map is black in 54 % of the calibration band's cells at high and 75 % at ultra, the total 1.4 % and 6.4 % over: Tycho-2's stars past 11.5 are also in NASA's map. Stars only there; the anchor is slightly low
@@ -376,7 +378,9 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
       with metering off, at -9 (pictures 11 to 18). Daniel to say which look is the bar. SDR only: the hero's
       HDR headroom is not in the set.
 - [ ] **sh-082** [P1] The reference pictures' `figure` and `manual` looks (01 to 07, 11 to 18) still carry the doubled blue: move them to night vision without white balance, shown before and after, with the freeze
-- [ ] **sh-091** [P0] After Q-84: the 18 display reference pictures remade once, together with the move to `hzCameraProject` and `hzCameraRay` and the one zero point in WGSL (today 2.6e-5 apart from the exported one), since each of the three moves every reference
+- [x] **sh-091** [P0] After Q-84: the 18 display reference pictures remade once, together with the move to `hzCameraProject` and `hzCameraRay` and the one zero point in WGSL (today 2.6e-5 apart from the exported one), since each of the three moves every reference
+      Done 2026-11-29: the passes call `hzCameraRay` and `hzCameraProject` (the struct by value costs nothing: 0.254/0.285/0.279 ms before and after), WGSL's zero point comes from the exported one, `DISPLAY_MOVED` gone, all 21 views remade; the largest display move 1.25 of 255, the light's totals within 5.5e-5
+- [ ] **sh-101** [P2] The Milky Way's mip level hangs on the f32 difference of two nearly equal rays: at a 10° field single pixels move by up to 8e-3 when the compiler merely rearranges the ray's arithmetic (mean 7e-6). Take the level from the camera's pixel angle instead
 - [ ] **sh-092** [P1] Left by the freeze: quality "low" without the split of tiles and sums, `memoryBytes`, the chapter's prose (still the old catalogs' story), the CHANGELOG, the raster and hero benches rerun on the new API
       2026-11-29 (`reviews/2026-11-29-sternenheer-hardening.md`): `memoryBytes`, the CHANGELOG, the prose and both benches done; quality "low"'s split left.
 - [ ] **sh-093** [P1] GPU tests in CI on Mesa's llvmpipe (`mesa-vulkan-drivers`): 67 pass in 1.5 min here, 22 fail: the 21 references fail by float differences (1.1e-4), one exact zero in the swap rule's test reads 6.8e-7. M

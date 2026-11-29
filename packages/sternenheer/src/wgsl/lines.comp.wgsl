@@ -48,14 +48,14 @@ fn shLinePieces(@builtin(global_invocation_id) id: vec3u) {
     if (first.w == 0.0 || second.w == 0.0) {
         return;
     }
-    let a = shProject(normalize(mix(first.xyz, second.xyz, f32(piece) / f32(SH_LINE_PIECES))));
-    let b = shProject(normalize(mix(first.xyz, second.xyz, f32(piece + 1u) / f32(SH_LINE_PIECES))));
+    let a = hzCameraProject(shCamera, normalize(mix(first.xyz, second.xyz, f32(piece) / f32(SH_LINE_PIECES))));
+    let b = hzCameraProject(shCamera, normalize(mix(first.xyz, second.xyz, f32(piece + 1u) / f32(SH_LINE_PIECES))));
     if (a.z <= 0.0 || b.z <= 0.0) {
         return;
     }
     // The stars the line stops short of, far away where the projection does not reach them.
-    let starA = shProject(first.xyz);
-    let starB = shProject(second.xyz);
+    let starA = hzCameraProject(shCamera, first.xyz);
+    let starB = hzCameraProject(shCamera, second.xyz);
     let reach = shLineParams.width + 1.0;
     let size = shCamera.size;
     if (any(max(a.xy, b.xy) < vec2f(-reach)) || any(min(a.xy, b.xy) > size + reach)) {
