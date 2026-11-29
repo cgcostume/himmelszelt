@@ -1,6 +1,7 @@
 // The ideas side by side: every shot by today's pass and by each idea's, their pictures, and for each idea its march
 // against one without the distance field and its light grid against the light summed along the ray.
-// `node ideas.mjs [idea ...]`, all without names.
+// `node ideas.mjs [idea ...]`, all without names; `VIEWS=above,sunset` for some of the views, `PICTURES=1` for the
+// pictures alone.
 
 import { difference, differenceRgb, gpu, png, studio } from "./lib.mjs";
 import { IDEAS, OUT, PASS, SHOTS } from "./shots.mjs";
@@ -21,6 +22,7 @@ for (const name of names) {
         const options = { ...PASS, ...idea.pass, study: idea.study };
         const marched = await s.render(options, shot);
         png(`${OUT}${view}-${name}.png`, 1200, 675, marched);
+        if (process.env.PICTURES) continue;
         const brute = await s.render(
             { ...options, maxSteps: 16384, study: { ...idea.study, GW_STUDY_BRUTE: 1 } },
             shot,

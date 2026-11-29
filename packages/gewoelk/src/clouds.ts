@@ -85,8 +85,6 @@ export interface CloudPassOptions {
     lightTolerance?: number | "auto";
     /** Timestamps around the detail noise's pass, the one thing computed at creation, for timing it. */
     timestampWrites?: GPUComputePassTimestampWrites;
-    /** Overrides of the march's and the composition's shaders by name, `GW_STUDY_*`, for the studies under `research/`: not part of the API. */
-    study?: Record<string, number>;
 }
 
 /** Where a keyframe's passes go and how they are timed: the frame's own encoder, or one submitted at once. */
@@ -175,8 +173,6 @@ export interface CloudPass {
     readonly keyframes: Keyframes | null;
     /** Bytes of the textures the pass holds: maps, volumes, the flood's and the detail noise. */
     readonly memoryBytes: number;
-    /** For the studies under `research/`, not part of the API: a column's cloud per texel, see `ray.wgsl`. */
-    readonly studyLabels: GPUTexture;
     /**
      * Takes the parameters over and writes the uniforms, and rebuilds what they changed: a cloud map when its shape
      * evolved, the cloudscape's voxels and distance field after its map, and its light after that or when the sun
@@ -229,6 +225,9 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         nearDetailKm = 0,
     } = options;
     const grid = { size: 256, layers: 32, ...options.grid };
+    // For the studies under `research/`, kept out of the declarations: overrides of the march's and the composition's
+    // shaders by name, `GW_STUDY_*`, and below a column's cloud per texel, `studyLabels` on the pass, see `ray.wgsl`.
+    const study = (options as { study?: Record<string, number> }).study;
     const dither = options.dither ?? false;
     const keyframed = options.keyframes ?? false;
     // Bound whatever `dither` says: the binding stays in the layout.
@@ -416,7 +415,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 GW_NEAR_LIGHT_SAMPLES: nearLightSamples,
                 GW_NEAR_DETAIL: nearDetailKm,
                 GW_BACKGROUND: background ? 1 : 0,
-                ...options.study,
+                ...study,
             },
         ),
         pipeline(
@@ -438,7 +437,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 GW_HEADROOM: headroom,
                 GW_DITHER: dither ? 1 : 0,
                 GW_BACKGROUND: background ? 1 : 0,
-                ...options.study,
+                ...study,
             },
         ),
     ]);
@@ -961,7 +960,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         lightTexture: light,
         ambientTexture: ambient,
         detailTexture: detail,
-        studyLabels,
+        ...{ studyLabels },
         keyframes,
         high: highSheet,
         deep: deepLayer,

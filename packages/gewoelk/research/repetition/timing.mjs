@@ -29,7 +29,10 @@ for (const view of process.env.VIEWS?.split(",") ?? Object.keys(SHOTS)) {
         cases.push({
             name,
             memory: pass.memoryBytes,
-            record: (encoder) => (pass.update(params, encoder), pass.encode(encoder, target, { background })),
+            record: (encoder) => {
+                pass.update(params, encoder);
+                pass.encode(encoder, target, { background });
+            },
         });
     }
     const times = await time(device, cases);

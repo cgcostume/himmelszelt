@@ -331,7 +331,7 @@ export function png(path, width, height, rgb) {
 }
 
 // Every compute pass begun while a frame is stamped gets a pair of timestamps of its own, kept by its label.
-const SLOTS = 16;
+const SLOTS = 8;
 let stamp = null;
 const begin = GPUCommandEncoder.prototype.beginComputePass;
 GPUCommandEncoder.prototype.beginComputePass = function (d) {
@@ -361,14 +361,13 @@ export async function time(device, cases, runs = 41, warm = 6) {
             stamp = { querySet, base: frame * SLOTS, labels: [] };
             await c.record(encoder);
             labels.push(stamp.labels);
-            const count = stamp.labels.length * 2;
             stamp = null;
-            if (count > 0) encoder.resolveQuerySet(querySet, frame * SLOTS, count, resolve, frame * SLOTS * 8);
             device.queue.submit([encoder.finish()]);
             await device.queue.onSubmittedWorkDone();
             frame++;
         }
     const encoder = device.createCommandEncoder();
+    encoder.resolveQuerySet(querySet, 0, SLOTS * frames, resolve, 0);
     encoder.copyBufferToBuffer(resolve, 0, read, 0, size);
     device.queue.submit([encoder.finish()]);
     await read.mapAsync(GPUMapMode.READ);

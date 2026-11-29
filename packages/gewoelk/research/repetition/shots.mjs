@@ -10,7 +10,7 @@ export const PASS = { grid: { size: 256, layers: 64 }, maxSteps: 256, nearLightS
 export const SHOTS = {
     /** From a rooftop towards the horizon, the sun behind the left shoulder: the rows the owner saw. */
     horizon: {
-        camera: { azimuth: 20, altitude: 9, fov: 75, heightM: 20 },
+        camera: { azimuth: 0, altitude: 13, fov: 75, heightM: 20 },
         sun: [220, 40],
         ev100: 14.5,
         cloudscape: mediocris.shape,
@@ -74,12 +74,17 @@ export const IDEAS = {
     // them where there were 16, and no copy within 64 km.
     wide: {
         pass: { mapSize: 2048 },
-        cloudscape: (c) => ({ extentKm: 64, cells: 16 }),
+        cloudscape: () => ({ extentKm: 64, cells: 16 }),
     },
     // The same with twice the voxels across, half as fine as today's: four times the memory.
     wideFine: {
         pass: { mapSize: 2048, grid: { size: 512, layers: 64 } },
-        cloudscape: (c) => ({ extentKm: 64, cells: 16 }),
+        cloudscape: () => ({ extentKm: 64, cells: 16 }),
+    },
+    // Twice as far across with as many voxels, each twice as wide.
+    wide32: {
+        pass: { mapSize: 1024 },
+        cloudscape: () => ({ extentKm: 32, cells: 8 }),
     },
     // Twice as far across with as many voxels, and read twice.
     wideTwice: {

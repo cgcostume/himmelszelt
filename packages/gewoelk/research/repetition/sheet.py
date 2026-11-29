@@ -1,4 +1,6 @@
-"""Sheets of labelled panels from the study's pictures: python3 sheet.py <out.png> <columns> <label=picture.png> ..."""
+"""Sheets of labelled panels from the study's pictures: python3 sheet.py <out.png> <columns> <label=picture.png> ...
+CROP=left,top,right,bottom cuts every picture to that part first."""
+import os
 import sys
 from PIL import Image, ImageDraw, ImageFont
 
@@ -8,6 +10,8 @@ font = ImageFont.load_default(size=22)
 tiles = []
 for label, path in panels:
     picture = Image.open(path).convert("RGB")
+    if os.environ.get("CROP"):
+        picture = picture.crop(tuple(int(v) for v in os.environ["CROP"].split(",")))
     picture = picture.resize((width, round(picture.height * width / picture.width)), Image.LANCZOS)
     draw = ImageDraw.Draw(picture)
     box = draw.textbbox((0, 0), label, font=font)
