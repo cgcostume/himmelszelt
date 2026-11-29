@@ -198,7 +198,11 @@ test("moon.earthshineRatio is nachtgestirn's earthshine over its sunlight, at th
     const { EARTH_COLOR, EARTH_GEOMETRIC_ALBEDO, earthshineIlluminance } = (await import(path)) as {
         EARTH_COLOR: readonly [number, number, number];
         EARTH_GEOMETRIC_ALBEDO: number;
-        earthshineIlluminance: (phaseAngle: number, distanceKm: number, sunIlluminance: number[]) => [number, number, number];
+        earthshineIlluminance: (
+            phaseAngle: number,
+            distanceKm: number,
+            sunIlluminance: number[],
+        ) => [number, number, number];
     };
     for (let jd = 2461265.27; jd < 2461265.27 + 29.5; jd += 0.25) {
         // Theirs comes per channel and tinted: under a sunlight of 1 the green channel over Earth's green is the share.
