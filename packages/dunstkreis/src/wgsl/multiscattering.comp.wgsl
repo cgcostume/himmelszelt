@@ -12,8 +12,12 @@
 @group(0) @binding(2) var dkLutSampler: sampler;
 @group(0) @binding(3) var dkMultiScatteringOut: texture_storage_2d<rgba16float, write>;
 
-// Directions sampled per axis, so 64 in total, one per invocation of a texel's workgroup. Hillaire's own value.
-const DK_MS_DIRECTIONS: u32 = 8u;
+// The sphere's directions: DK_MS_AZIMUTHS around each of DK_MS_RINGS rings. Hillaire spreads 8 by 8 evenly, which
+// leaves no direction within 7° of the horizon, where all of deep twilight's second order comes from: the zenith 1.4
+// stops dark with the Sun 9° down. Rings crowded towards the horizon put the nearest at 0.2°, within 0.03 stops of
+// sixteen thousand directions down to a Sun 14° below, for twice Hillaire's cost; 24 by 24 even ones cost six times.
+const DK_MS_AZIMUTHS: u32 = 8u;
+const DK_MS_RINGS: u32 = 16u;
 
 struct DkMultiScatterSample {
     // Second-order scattered light: what arrives after exactly one further bounce.
@@ -82,8 +86,8 @@ fn dkIntegrateMultiScattering(a: DkAtmosphere, h: f32, direction: vec3f, sunDire
     return result;
 }
 
-// One workgroup per texel, as in Hillaire's own: its 64 invocations trace a direction each, and the sums over them are
-// shared. Rather than one invocation tracing all 64, which leaves the GPU nearly idle on a table this small.
+// One workgroup per texel, as in Hillaire's own: its 64 invocations trace two directions each, and the sums over them
+// are shared. Rather than one invocation tracing all 128, which leaves the GPU nearly idle on a table this small.
 @compute @workgroup_size(64)
 fn dkPrecomputeMultiScattering(
     @builtin(workgroup_id) texel: vec3u,
@@ -97,21 +101,25 @@ fn dkPrecomputeMultiScattering(
     let muS = altitudeMuS.y;
     let sunDirection = vec3f(sqrt(max(1.0 - muS * muS, 0.0)), 0.0, muS);
 
-    // Uniform over the sphere: azimuth linear, polar angle inverted through the cosine, so that equal-area patches get
-    // equal numbers of samples rather than clustering at the poles.
-    let i = index % DK_MS_DIRECTIONS;
-    let j = index / DK_MS_DIRECTIONS;
-    let azimuth = 2.0 * DK_PI * (f32(i) + 0.5) / f32(DK_MS_DIRECTIONS);
-    let cosPolar = 1.0 - 2.0 * (f32(j) + 0.5) / f32(DK_MS_DIRECTIONS);
-    let sinPolar = sqrt(max(1.0 - cosPolar * cosPolar, 0.0));
-    let direction = vec3f(sinPolar * cos(azimuth), sinPolar * sin(azimuth), cosPolar);
-    let sample = dkIntegrateMultiScattering(a, h, direction, sunDirection);
+    // Azimuth linear; the rings evenly spaced in u, whose square, kept signed, is the cosine of the polar angle: dense
+    // at the horizon, each weighted by the band of the sphere it stands for, 2 |u| du, so the sum stays a fair average.
+    var luminance = vec4f(0.0);
+    var transfer = vec4f(0.0);
+    for (var n = index; n < DK_MS_AZIMUTHS * DK_MS_RINGS; n = n + 64u) {
+        let azimuth = 2.0 * DK_PI * (f32(n % DK_MS_AZIMUTHS) + 0.5) / f32(DK_MS_AZIMUTHS);
+        let u = 1.0 - 2.0 * (f32(n / DK_MS_AZIMUTHS) + 0.5) / f32(DK_MS_RINGS);
+        let cosPolar = u * abs(u);
+        let sinPolar = sqrt(max(1.0 - cosPolar * cosPolar, 0.0));
+        let direction = vec3f(sinPolar * cos(azimuth), sinPolar * sin(azimuth), cosPolar);
+        let sample = dkIntegrateMultiScattering(a, h, direction, sunDirection);
+        luminance = luminance + 2.0 * abs(u) * sample.luminance;
+        transfer = transfer + 2.0 * abs(u) * sample.transfer;
+    }
 
-    // Both are integrals over the sphere with the isotropic phase, 4 pi / N per direction times 1 / (4 pi):
-    // plain averages over the directions (Hillaire eqs. 5 and 7).
-    let directions = f32(DK_MS_DIRECTIONS * DK_MS_DIRECTIONS);
-    let luminance = dkWorkgroupSum(sample.luminance, index) / directions;
-    let transfer = dkWorkgroupSum(sample.transfer, index) / directions;
+    // Both are integrals over the sphere with the isotropic phase, 4 pi / N per direction times 1 / (4 pi): averages
+    // over the directions, weighted as above (Hillaire eqs. 5 and 7).
+    luminance = dkWorkgroupSum(luminance, index) / f32(DK_MS_AZIMUTHS * DK_MS_RINGS);
+    transfer = dkWorkgroupSum(transfer, index) / f32(DK_MS_AZIMUTHS * DK_MS_RINGS);
 
     // The geometric series over all remaining orders. Clamped below 1 because a transfer of 1 would mean a
     // perfectly conserving atmosphere and an infinite sum.
