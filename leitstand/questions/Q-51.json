@@ -2,23 +2,41 @@
     "id": "Q-51",
     "title": "The Milky Way under the deeper tiers",
     "kind": "look",
-    "state": "preparing",
-    "ask": "The map is scaled as a whole by what the catalog leaves over: too bright with Yale alone, down to 0.19 with all tiers, where the galactic center loses its core. The second round subtracts, per direction, only the light of the stars drawn there. Pictures of that are coming; these two show the problem.",
-    "recommend": "Per direction, if the pictures hold.",
+    "state": "ready",
+    "ask": "With the deeper tiers, how bright is the Milky Way's map? Each picture shows four versions side by side, from left: today's reference, one factor for the whole sky (as built), \"swap\", and \"all light\". Which is right to your eye?",
+    "recommend": "\"Swap\", the third panel: it keeps the reference's core and lanes and adds the deeper stars.",
     "options": [
-        "Per direction: the map less the stars drawn there.",
-        "The map at today's scale, some light counted twice.",
-        "As built: one factor for the whole sky."
+        "One factor for the whole sky (second panel): simple, the total light exact, but the core and its lanes go.",
+        "Swap (third panel): the map as in the reference, less the stars the tiers add in each direction. Keeps the core. The total light comes out 19 % high in the calibration band. Costs a table of 2 MiB and a little work per pixel; not built into the package yet.",
+        "All light (fourth panel): too bright everywhere, shown for comparison only."
     ],
     "pictures": [
         {
-            "file": "Q-51/cmp-12-manual-gc60-summer.png",
-            "caption": "The galactic center, 60°, EV100 -9. Top: today's reference. Bottom: all tiers with the map scaled to 0.19."
+            "file": "Q-51/side-12-manual-gc60-summer.png",
+            "caption": "The galactic center, 60°, EV100 -9. Reference, one factor, swap, all light."
         },
         {
-            "file": "Q-51/cmp-08-hero-85.png",
-            "caption": "The hero's view, 85°. Top: today's reference. Bottom: all tiers."
+            "file": "Q-51/side-08-hero-85.png",
+            "caption": "The hero's view, 85°."
+        },
+        {
+            "file": "Q-51/side-01-figure-default120.png",
+            "caption": "sh Fig. 1 at 120°."
+        },
+        {
+            "file": "Q-51/side-15-manual-gc10-summer-tycho.png",
+            "caption": "The galactic center at 10°."
+        },
+        {
+            "file": "Q-51/side-18-manual-zenith100-yale.png",
+            "caption": "Yale's catalog alone: every rule leaves it brighter than its reference, and the spokes around the pole come from the prototype's cells, which a real build would replace."
         }
     ],
-    "report": "reviews/2026-11-28-star-tiers-design.md"
+    "report": "reviews/2026-11-28-star-tiers-design.md",
+    "asked": [
+        {
+            "question": "Why can it not simply be exact?",
+            "answer": "The map is NASA's layer of the stars fainter than the catalogs, and its brightness was fitted so that map and catalog stars together match the starlight measured in one band of sky. That fit holds on average, not in every direction: in the Milky Way the catalog's stars already hold more light than the map does."
+        }
+    ]
 }

@@ -109,6 +109,7 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 - [ ] **sh-069** [P0] The site moves to the tiers: `loadStars` and `starsPassOptions` in the renderer and the hero, the lines matched by place, tier 2 under a field of view where tier 1 thins out
       In work since 2026-11-29: Daniel wants to see the tiers on the site before the files are published (Q-37), the next tier loading as soon as its first star would show, with a margin.
       Built 2026-11-29, uncommitted: under dev the figure and the hero load tier 1, then the next when the camera's limit plus 0.5 mag passes its cut (7.5, 9.5); published builds keep today's catalogs. At night every view ends with all three tiers, drawn to V 11.5: the hero's stars 0.65 ms against 0.30, 11.7 MiB against 6.7. Tier 1 goes through the tiles, tiers 2 and 3 through the deep path.
+      Committed 2026-11-29 (21da3ac), dev only. Left: publishing the files (Q-37), then `STAR_TIERS` on and the build guard out.
 - [ ] **sh-070** [P1] A cited source for the B-V a spectral type stands for, used for Yale's 310 stars without one
 - [ ] **sh-071** [P1] The override list: Betelgeuse's color, Canopus' magnitude and four stars' motions from Yale, where Tycho-2 is saturated or silent; to decide
       Decided 2026-11-29 (Q-36): as built, with the tiers' three other choices: tier 2 drawn as tiles, Yale's original checked in, stars without a known motion placed for 2030.
@@ -144,8 +145,10 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 - [ ] **sh-078** [P2] Streaming: each cell's block runs compressed on their own with an index, so a prefix can be fetched; the cluster encoding (9 % smaller) can wait
 - [ ] **sh-080** [P0] The Milky Way under the deeper tiers: the whole map scaled by the share drawn darkens the galactic center (Q-51)
       Seen 2026-11-29 on the references with all tiers: totals 0.29 to 0.67 of today's at the center, the map at 0.19 everywhere. To do per direction.
+      Second round 2026-11-29: the map is NASA's layer of the stars fainter than the catalogs, so it never held the catalog's light; its level is a fit to one band of sky. Prototypes of two per-direction rules with pictures, none in the package yet (Q-51).
 - [ ] **sh-081** [P2] Tier 3's arrival hitches the main thread for about 0.2 s (decoding 46 ms, `starsPassOptions` 157 ms): a worker, or in pieces
-- [ ] **sh-082** [P2] Under dev the catalog buttons "Hipparcos" and "Tycho-2" now do the same; one goes or both are renamed (with the UX batch)
+- [x] **sh-082** [P2] Under dev the catalog buttons "Hipparcos" and "Tycho-2" now do the same; one goes or both are renamed (with the UX batch)
+      Done 2026-11-29: under dev the group offers Yale alone and the tiers, one pressed at a time.
 
 ## Composable
 
