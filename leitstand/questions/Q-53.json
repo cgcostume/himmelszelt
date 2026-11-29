@@ -3,7 +3,10 @@
     "title": "Night vision: one blue, or the rods",
     "kind": "look",
     "state": "preparing",
-    "ask": "helldunkel's night vision blends towards one blue, the bluest of the published night grays (Jensen 2000). Newer work models the rods. First the figures must stop doubling the blue (the site's adoption of helldunkel's pass); then both models side by side on the night pictures.",
+    "ask": "helldunkel's night vision blends towards one blue, the bluest of the published night grays (Jensen 2000). Newer work models the rods. First the figures must stop doubling the blue (the site's adoption of helldunkel's pass); then both models side by side on the night pictures. A second part, found by nachtgestirn's plan: in a composed frame the Moon's disc reaches night vision already dimmed by the eye's local adaptation, so a dimmed Moon may turn bluish. Pictures for both parts come together.",
     "recommend": "Make the public names model-neutral now; choose the model by the pictures.",
-    "report": "reviews/2026-11-29-helldunkel-sota.md"
+    "report": "reviews/2026-11-29-helldunkel-sota.md",
+    "look": [
+        "Being prepared: the night pictures in both models, and the Moon three ways (today, through the display pass with the dimming, without it)."
+    ]
 }

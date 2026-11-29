@@ -25,6 +25,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-61)
 - [ ] **Q-62** gewoelk: delete the two research figures: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-62)
 - [ ] **Q-63** gewoelk's freeze: sixteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-63)
+- [ ] **Q-64** nachtgestirn's freeze: eighteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-64)
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
 - [x] **Q-42** No name reserved for Bruneton's table. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
 - [x] **Q-43** The view-weighted meter moves into dunstkreis. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.

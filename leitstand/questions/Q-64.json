@@ -1,0 +1,24 @@
+{
+    "id": "Q-64",
+    "title": "nachtgestirn's freeze: eighteen API choices",
+    "kind": "claude",
+    "state": "ready",
+    "ask": "The freeze plan lists the API choices I would take myself; the reasons are in the plan, section 1. The larger ones are below. One is yours to veto in particular: `hapke1963`, osgHimmel's reflectance law, would leave the public API with the other figure-only laws and live on in the chapter's figure.",
+    "numbers": [
+        ["", "Choice"],
+        ["N1", "The whole maps from 512 to 4K are published built, on the mirror"],
+        ["N3", "The shimmer leaves nachtgestirn entirely; dunstkreis' pass does it (Q-46)"],
+        ["N4", "The camera as dunstkreis takes it (Q-45)"],
+        ["N6", "The air comes in as dunstkreis' air table, a texture input"],
+        ["N8", "The Sun's light as RGB in one value, not illuminance plus color"],
+        ["N9", "`output` and one `display` group of helldunkel's options"],
+        [
+            "N10",
+            "Figure-only things leave: the `reflectance` option with the laws beside the default, `hapke1963` among them"
+        ],
+        ["N11", "Quality levels low to ultra set the sample counts and the shadows' source"],
+        ["N13", "Earth's shadow taken as sternzeit gives it; the unused `umbraKm` is read or removed"],
+        ["N18", "The Moon's local adaptation computed on the GPU"]
+    ],
+    "report": "leitstand/reviews/2026-11-29-nachtgestirn-freeze-plan.md"
+}
