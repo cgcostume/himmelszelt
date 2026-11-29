@@ -527,8 +527,8 @@
         },
         "sternenheer": {
             "api": {
-                "state": "wip",
-                "note": "Freeze planned 2026-11-29 (`reviews/2026-11-29-sternenheer-freeze-plan.md`). Waits for Q-37 (the tiers published) and Q-51."
+                "state": "check",
+                "note": "Frozen 2026-11-29 (`reviews/2026-11-29-sternenheer-freeze.md`): one `stars` option, the frame's camera, scene and display output, points for planets, quality levels, lines by place; `.` 88 to 73 names, `./wgsl` 3 to 1, a surface snapshot. Open with Daniel: Q-84."
             },
             "quality": {
                 "state": "todo"
@@ -538,11 +538,11 @@
             },
             "correct": {
                 "state": "wip",
-                "note": "Night vision checked 2026-11-29: the rods' blue is the strongest its source offers, the figure's white balance doubles it, and bright stars lose their color at long exposures. Fixes to decide. A moonless night meters at EV100 -6.5, decided."
+                "note": "In display output each star is judged by its own light under night vision and the balance acts inside it (freeze, 2026-11-29); a composed frame still judges by pixel, M3. The zero point is typed twice, 2.6e-5 apart, to unify with the next remake of the references."
             },
             "compose": {
-                "state": "todo",
-                "note": "Contract drafted in `FRAME.md`, waits for approval (Q-18); adoption is co-008."
+                "state": "check",
+                "note": "`FRAME.md` adopted in the freeze (co-008): the camera's exposure, the layer with alpha 1, the background an encode input, the Moon hiding the stars by coverage. Left: depth input, `shStarsAt` (M3)."
             },
             "scale": {
                 "state": "wip",
@@ -550,7 +550,7 @@
             },
             "tests": {
                 "state": "wip",
-                "note": "Reference pictures of 21 fixed views compared in the GPU tests (b9039d6); GPU tests run nowhere in CI."
+                "note": "88 tests, 84 run with the GPU; contract tests and the surface lock new. The 21 references' light holds to 1e-10; the display pictures of 18 moved and wait for a remake (Q-84). GPU tests run nowhere in CI."
             },
             "sources": {
                 "state": "wip",
@@ -558,7 +558,7 @@
             },
             "docs": {
                 "state": "wip",
-                "note": "README has gaps; no API reference exists."
+                "note": "README rewritten in the family's order with Install, Quick start and measured costs (freeze). The chapter still tells the old catalogs' story; no API reference."
             },
             "license": {
                 "state": "wip",
@@ -574,7 +574,7 @@
             },
             "bench": {
                 "state": "wip",
-                "note": "Numbers of 2026-11-21 are provisional: rerun on an idle GPU. Rasterized setting measured 2026-11-29 (`pnpm bench:raster`), to rerun on an idle GPU."
+                "note": "Freeze, 2026-11-29, 2560x1440, EV100 -6.5: tier 1 0.25 ms at 85°, tiers 1 to 3 0.74, before and after alike; the four levels 0.16, 0.43, 0.74, 1.01 ms (`tests/bench.mjs`)."
             },
             "text": {
                 "state": "wip",

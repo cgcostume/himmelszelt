@@ -4,14 +4,17 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 
 ## API
 
-- [ ] **sh-001** [P0] Rename the params that share an option's name: `faintStarCount`, `deepStarMagnitude`, `constellationNames` (10.P0.2)
+- [x] **sh-001** [P0] Rename the params that share an option's name: `faintStarCount`, `deepStarMagnitude`, `constellationNames` (10.P0.2)
+      Freeze, 2026-11-29: one `stars` option; `constellations` a style group; `background` an encode input only.
       `faintStars`, `deepStars`, `constellations` are data in `StarsPassOptions` and a count, a magnitude, a selection
       in `StarsParams` (stars.ts:27/128, 31/130, 33/135). Also `background`: a boolean option (stars.ts:48) and a
       texture in `EncodeOptions` (stars.ts:195).
-- [ ] **sh-002** [P0] Drop the `starLight` and `milkyWay` multipliers, keep the compensations in stops (10.P0.3)
+- [x] **sh-002** [P0] Drop the `starLight` and `milkyWay` multipliers, keep the compensations in stops (10.P0.3)
+      Freeze, 2026-11-29: `drawStars`, `drawMilkyWay`; the compensations in stops.
       stars.ts:116-123, multiplied together at 466-467; the site uses the multipliers as on/off only. Off by data
       absence or `drawStars`/`drawMilkyWay` booleans.
-- [ ] **sh-003** [P0] Move the internals to `./internals` or stop exporting them (10.P0.4)
+- [x] **sh-003** [P0] Move the internals to `./internals` or stop exporting them (10.P0.4)
+      Freeze, 2026-11-29: behind `src/internal.ts`, not an entry of the package.
       Partly done 2026-11-28: `PARAMS_SIZE` and `paramsData` are internal. Left public, unsure: `halo*`,
       `deepStarBlocks`. Its `./wgsl` holds only other packages' snippets: sternenheer has no binding-free snippet of
       its own yet, which the fused path will need (`shStarsAt`).
@@ -19,48 +22,65 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       `haloGrid`, `haloLevels`, `haloLevelWidth`, `haloWeights`, `packedStarColors`, `COMPACT_BLOCK_WORDS`,
       `DEEP_STEPS`, `cellDirection`, `isCompact`, `constellationMask`. Export `Frame` if `paramsData` stays.
       Needs decision D3.
-- [ ] **sh-004** [P0] Use one default contract with nachtgestirn for `format`, `toneMap`, `background` (10.P0.5)
+- [x] **sh-004** [P0] Use one default contract with nachtgestirn for `format`, `toneMap`, `background` (10.P0.5)
+      Freeze, 2026-11-29: `output`, one `display` group, `format` optional, as dunstkreis.
       Here `format` required, `toneMap` "neutral", `background` true (stars.ts:21, 538, 540); nachtgestirn rgba16float,
       false, false (moon.ts:445-448). Preferably linear, no background, rgba16float. Needs decision D2.
-- [ ] **sh-005** [P0] Take the Moon's true direction in `occluder.direction` and lift it in compose with `dkAirLifted` (10.P0.6)
+- [x] **sh-005** [P0] Take the Moon's true direction in `occluder.direction` and lift it in compose with `dkAirLifted` (10.P0.6)
+      Freeze, 2026-11-29: obsolete: `occluder` is gone, the Moon pass hides the stars behind its disc (`behind`).
       Today the lifted direction (stars.ts:81-83), while nachtgestirn's `direction` is the true one with refraction.
       Needs nachtgestirn's decision D2 on true vs shown directions.
 - [x] **sh-006** [P0] Dropped, decided 2026-11-28 (Q-08): the lines stay in the stars pass, see sh-035 (10.P0.7)
       Option 2: run after the final tone map with the same `skyRotation`, view, `air`, `horizonZ`, `occluder`;
       removes 5 params, 3 bindings and 12 uniform words from `StarsPass`. Breaking, so before 1.0. Needs decision D1.
-- [ ] **sh-007** [P1] Accept a `GPUTextureView` with an explicit size in `encode`, for cube faces, layers and mips (10.P1.2)
+- [x] **sh-007** [P1] Accept a `GPUTextureView` with an explicit size in `encode`, for cube faces, layers and mips (10.P1.2)
+      Freeze, 2026-11-29: `StarsTexture`, a texture or `{ view, width, height }`, for the target and the background.
       `encode` calls `target.createView()` (stars.ts:1257).
-- [ ] **sh-008** [P1] Export `fetchPlanes`, or let the `*FromBuffer` functions take the gzip container directly (10.P1.5)
+- [x] **sh-008** [P1] Export `fetchPlanes`, or let the `*FromBuffer` functions take the gzip container directly (10.P1.5)
+      Freeze, 2026-11-29: obsolete: the byte-plane loaders left the surface.
       Their docs require it (catalog.ts:112, 133, 264, 335), but it is not exported.
-- [ ] **sh-009** [P1] Let the loaders accept `string | URL | ArrayBuffer | Response`, not only fetched URLs (10.P1.6)
+- [x] **sh-009** [P1] Let the loaders accept `string | URL | ArrayBuffer | Response`, not only fetched URLs (10.P1.6)
+      Freeze, 2026-11-29: `loadStars` and `loadConstellations` take a URL, a `Response` or the bytes.
       catalog.ts:139, milkyway.ts:289: no bytes, no `Response`, no Node.
-- [ ] **sh-010** [P1] Default `knee` to `headroom` (10.P1.9)
+- [x] **sh-010** [P1] Default `knee` to `headroom` (10.P1.9)
+      Freeze, 2026-11-29: the default `knee` is the display's `headroom`.
       stars.ts:248 vs 40; the site sets `knee: headroom` by hand (renderer.ts:566).
-- [ ] **sh-011** [P1] Derive the default `capacity` from the star count: 64 for the BSC, 256 with Hipparcos (10.P1.10)
+- [x] **sh-011** [P1] Derive the default `capacity` from the star count: 64 for the BSC, 256 with Hipparcos (10.P1.10)
+      Freeze, 2026-11-29: by the quality level: 64 to "medium", 256 from "high".
       64 overflows with `faintStars` (stars.ts:543); the site raises it to 256 (renderer.ts:383).
-- [ ] **sh-012** [P0] Reserve a per-frame `points: { direction, illuminance, color }[]` param for planets in the 1.0 design (10.P1.11); what sternzeit hands over per planet and the proposed B-V colors: `reviews/2026-11-29-sternzeit-planets.md` section 6
+- [x] **sh-012** [P0] Reserve a per-frame `points: { direction, illuminance, color }[]` param for planets in the 1.0 design (10.P1.11); what sternzeit hands over per planet and the proposed B-V colors: `reviews/2026-11-29-sternzeit-planets.md` section 6
+      Freeze, 2026-11-29: built: `points`, 64 at most, drawn through the stars' bin pass, without twinkling.
       Leave room in the binning's index bits (stars.ts:352-356) and the splat layout now. Needs decision D5.
 - [ ] **sh-013** [P1] Add a CPU helper for label anchors, a J2000 direction per constellation, no text in the library (Constellations)
       The report's recommendation with option 2. Needs decision D1.
-- [ ] **sh-014** [P2] Default `SH_DITHER` to false in compose.comp.wgsl, as the TS default (10.P2.3)
+- [x] **sh-014** [P2] Default `SH_DITHER` to false in compose.comp.wgsl, as the TS default (10.P2.3)
+      Freeze, 2026-11-29: `SH_DITHER` false; dither on by default for an 8-bit target, the family's rule.
       compose.comp.wgsl:37 vs stars.ts:547: a consumer composing `wgsl.compose` gets dither on.
-- [ ] **sh-015** [P2] Type `loadCatalog`'s parameter `CatalogVariant | (string & {}) | URL` so the hint survives the d.ts (10.P2.4)
+- [x] **sh-015** [P2] Type `loadCatalog`'s parameter `CatalogVariant | (string & {}) | URL` so the hint survives the d.ts (10.P2.4)
+      Freeze, 2026-11-29: obsolete: `loadCatalog` left the surface.
       catalog.ts:176.
-- [ ] **sh-016** [P2] Key `MILKY_WAY_MAPS` `"2k"`, `"4k"`, `"8k"`, as nachtgestirn sizes its maps (10.P2.7)
+- [x] **sh-016** [P2] Key `MILKY_WAY_MAPS` `"2k"`, `"4k"`, `"8k"`, as nachtgestirn sizes its maps (10.P2.7)
+      Freeze, 2026-11-29: "2k", "4k", "8k".
       milkyway.ts:188: `small`, `large`, `8k`.
-- [ ] **sh-017** [P2] Add a `pixelRatio` param for `psfPixels` and the line widths, as dunstkreis has (10.P2.9)
+- [x] **sh-017** [P2] Add a `pixelRatio` param for `psfPixels` and the line widths, as dunstkreis has (10.P2.9)
+      Freeze, 2026-11-29: `pixelRatio` scales the lines' width and gap; `psfPixels` stays in device pixels.
       The site scales the line params by `pixelRatio` but not `psfPixels` (renderer.ts:576-577).
-- [ ] **sh-018** [P2] Type `loadFaintStars`' result as `PackedStars | DeepStars` (3)
+- [x] **sh-018** [P2] Type `loadFaintStars`' result as `PackedStars | DeepStars` (3)
+      Freeze, 2026-11-29: obsolete: the loader left the surface.
       At runtime it is a `DeepStars` when compact (catalog.ts:296-300); callers need `isCompact` to see it.
-- [ ] **sh-019** [P2] Mark `readStars`, `StarImage`, `inspect`, `debug`, `timings` as debug API outside the frozen surface (4)
+- [x] **sh-019** [P2] Mark `readStars`, `StarImage`, `inspect`, `debug`, `timings` as debug API outside the frozen surface (4)
+      Freeze, 2026-11-29: `StarsDebug`, only on `createStarsPassWith` of the internal entry.
       `StarImage` fixes the 48-byte splat layout (stars.ts:228) as API.
-- [ ] **sh-020** [P2] Make `maxRadius` internal and `threshold` a creation option (5)
+- [x] **sh-020** [P2] Make `maxRadius` internal and `threshold` a creation option (5)
+      Freeze, 2026-11-29: `threshold` a creation option, the level's by default; the radius internal.
 
 ## Quality
 
-- [ ] **sh-021** [P2] Write the debug clock's "compose" entry also when `timestampWrites` is given, or document it (10.P2.2)
+- [x] **sh-021** [P2] Write the debug clock's "compose" entry also when `timestampWrites` is given, or document it (10.P2.2)
+      Freeze, 2026-11-29: the caller's `timestampWrites` span the call, the first pass to the last; the debug clock is then not resolved.
       stars.ts:1259-1264.
-- [ ] **sh-022** [P2] Warn when `deepStars` or `faintStars` are given without a `catalog` (4)
+- [x] **sh-022** [P2] Warn when `deepStars` or `faintStars` are given without a `catalog` (4)
+      Freeze, 2026-11-29: obsolete with the one `stars` option.
       Silently dropped today (stars.ts:587, 636).
 - [ ] **sh-023** [P2] Load constellations through the gzip byte-plane container like every other loader (3)
       `loadConstellations` fetches a raw `.bin` (constellations.ts:137-141).
@@ -90,21 +110,26 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       Asked for by Daniel on 2026-11-28: the blue may be too strong, and stars at the horizon should turn
       more orange through the air. Check the extinction's reddening and what the eye's shift leaves of it.
 
-- [ ] **sh-025** [P1] Give each `encode` its own uniforms (a small ring), or document one encode per submit (10.P1.1)
+- [x] **sh-025** [P1] Give each `encode` its own uniforms (a small ring), or document one encode per submit (10.P1.1)
+      Freeze, 2026-11-29: a ring of 64 frames' uniforms and of deep block lists; `encode` writes no buffer it has bound before.
       Two `encode`s before one submit share the buffer written by `queue.writeBuffer` (stars.ts:1122): cube faces and
       stereo views draw with the second call's params.
 - [x] **sh-026** [P1] Dropped, decided 2026-11-28: the lines are light in the sky and keep going through the air and the tone curve (10.P1.3)
       compose.comp.wgsl:171-191. Daniel wants them bent and colored by the air like the stars.
-- [ ] **sh-027** [P2] Name `CONSTELLATIONS`' "Ser" "Serpens", not "Serpens Cauda" (10.P2.8)
+- [x] **sh-027** [P2] Name `CONSTELLATIONS`' "Ser" "Serpens", not "Serpens Cauda" (10.P2.8)
+      Freeze, 2026-11-29: "Serpens".
       constellations.ts:79; the lines hold both halves.
-- [ ] **sh-028** [P2] Make the occluder an antialiased ellipse squeezed by the air, not a hard disc (10.P2.11)
+- [x] **sh-028** [P2] Make the occluder an antialiased ellipse squeezed by the air, not a hard disc (10.P2.11)
+      Freeze, 2026-11-29: obsolete: no occluder.
       compose.comp.wgsl:146; it is the only thing removing stars behind the Moon.
-- [ ] **sh-029** [P2] Stop pairing the shipped lines with another catalog after `setCatalog` (4)
+- [x] **sh-029** [P2] Stop pairing the shipped lines with another catalog after `setCatalog` (4)
+      Freeze, 2026-11-29: the lines are matched by place to whatever stars are held, at `setStars` too.
       Lines index BSC rows (constellations.ts:113-118): drop or reject them for a foreign catalog.
 
 - [x] **sh-066** [P0] The order of white balance and night vision: the balance before the eye, or none while night vision is on (with helldunkel's display pass)
       Done 2026-11-29 on the site: no white balance while night vision is on; blue over red in the stars figure 3.99 to 2.24 without the Moon. Left: the hero's clouds are composed after the Moon pass' night vision and stay golden by moonlight (Q-53, M3's display step). Report: `reviews/2026-11-29-helldunkel-site-adoption.md`.
-- [ ] **sh-067** [P0] Each star's share of cones from its own illuminance, before the cap at white: bright stars keep their color at any exposure
+- [x] **sh-067** [P0] Each star's share of cones from its own illuminance, before the cap at white: bright stars keep their color at any exposure
+      Freeze, 2026-11-29: in display output: `shStarSeen`, each star judged over an eye point spread of an arcminute; composed frames wait for M3.
       Changes the bin and compose passes: measure the cost.
 - [ ] **sh-068** [P1] dunstkreis exports its meter samples: their count, their offsets in the light buffer, and each sample's direction (with dk-027)
 - [ ] **sh-069** [P0] The site moves to the tiers: `loadStars` and `starsPassOptions` in the renderer and the hero, the lines matched by place, tier 2 under a field of view where tier 1 thins out
@@ -126,7 +151,8 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       Each star as an additive quad: 0.05 ms for 10,000 stars with an equal picture. Deep stars (0.58 ms at 85 deg) unsolved.
       Encodings by cluster save 9 % of the file and no time. The pop-in: at EV -6.5 the limit at 85 deg is V 12.3, below the whole catalog.
       Prototypes kept in `~/.claude/projects/-mnt-data-Development-himmel/keep/stars-cost-prototypes.tar.gz`.
-- [ ] **sh-073** [P0] A limiting magnitude that moves continuously with zoom and exposure, the last half magnitude faded in, the Milky Way scaled by the same limit
+- [x] **sh-073** [P0] A limiting magnitude that moves continuously with zoom and exposure, the last half magnitude faded in, the Milky Way scaled by the same limit
+      Freeze, 2026-11-29: the limit is computed on the GPU from the camera's exposure.
       Cures the pop-in; needs tiers 2 and 3 already at 85 deg at night (7.6 MB, 1.1 ms today). A wanted change against the 85 deg reference: Daniel decides.
       Decided 2026-11-29: the limit is always the camera's, with night vision on or off.
       Built 2026-11-29, uncommitted: `limitingMagnitude`, the pass' `depth` option, the last half magnitude faded by smoothstep on both paths. Its Milky Way rule is sh-080.
@@ -149,17 +175,20 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       Second round 2026-11-29: the map is NASA's layer of the stars fainter than the catalogs, so it never held the catalog's light; its level is a fit to one band of sky. Prototypes of two per-direction rules with pictures, none in the package yet (Q-51).
 - [ ] **sh-081** [P2] Tier 3's arrival hitches the main thread for about 0.2 s (decoding 46 ms, `starsPassOptions` 157 ms): a worker, or in pieces
 - [ ] **sh-083** [P0] Publish the four tiers (Q-37): the six files to the assets repository under a new tag, `STAR_TIERS` on, the `unpublished-stars` plugin removed; where `milkyway-cells.bin` goes first (Q-75)
-- [ ] **sh-084** [P1] A quality level caps the deepest tier fetched (low 1, medium 2, high 3, ultra 4, never by default): proposed in the swap report's section 11, the freeze decides the names
+- [x] **sh-084** [P1] A quality level caps the deepest tier fetched (low 1, medium 2, high 3, ultra 4, never by default): proposed in the swap report's section 11, the freeze decides the names
+      Freeze, 2026-11-29: `quality` on the pass and on `starTierFor(view, { margin, quality })`: low 1, medium 2, high 3, ultra 4.
 - [ ] **sh-085** [P2] With all tiers the map is black in 54 % of the calibration band's cells at high and 75 % at ultra, the total 1.4 % and 6.4 % over: Tycho-2's stars past 11.5 are also in NASA's map. Stars only there; the anchor is slightly low
 - [x] **sh-082** [P2] Under dev the catalog buttons "Hipparcos" and "Tycho-2" now do the same; one goes or both are renamed (with the UX batch)
       Done 2026-11-29: under dev the group offers Yale alone and the tiers, one pressed at a time.
 
 ## Composable
 
-- [ ] **sh-030** [P2] Wrap the bundled `dk*`/`hd*` snippets under `sh` with `prefixed`, or document the collision (10.P2.14)
+- [x] **sh-030** [P2] Wrap the bundled `dk*`/`hd*` snippets under `sh` with `prefixed`, or document the collision (10.P2.14)
+      Freeze, 2026-11-29: `./wgsl` holds `hz` alone.
       A consumer who also concatenates dunstkreis' or helldunkel's snippets gets duplicate declarations
       (wgsl/index.ts:18-19).
-- [ ] **sh-031** [P2] Accept a CPU refraction table besides dunstkreis' GPU air texture (7)
+- [x] **sh-031** [P2] Accept a CPU refraction table besides dunstkreis' GPU air texture (7)
+      Freeze, 2026-11-29: obsolete (Q-19): the air is dunstkreis' texture.
       Without dunstkreis there is no way to feed refraction or extinction; the air texture's layout is private.
       Needs decision D4.
 - [ ] **sh-032** [P2] Add a depth or mask input so a rasterizer drawing the sky last can skip covered pixels (7)
@@ -204,20 +233,25 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 
 - [ ] **sh-079** [P1] Trim the tests for 1.0: the reference pictures (652 MB on disk, git-ignored, 21 views) down to the manifest's numbers or a few small views; `reference.ts` (688 lines) and `variants.spec.ts` kept only as far as they guard the release
       Daniel, 2026-11-29: good while the stars are worked on, out of proportion to keep. In git the tests are 3,519 lines beside 3,511 of source, like sternzeit's. After the freeze (M5).
-- [ ] **sh-043** [P2] Add GPU contract tests: `background: false` alpha 0, `occluder`, two encodes, size changes, `destroy` (9)
+- [x] **sh-043** [P2] Add GPU contract tests: `background: false` alpha 0, `occluder`, two encodes, size changes, `destroy` (9)
+      Freeze, 2026-11-29: `tests/contract.spec.ts`.
 - [ ] **sh-044** [P2] Add GPU tests for constellation lines, tone curves, `setCatalog` and `debug` timings (9)
 
 ## Sources
 
-- [ ] **sh-045** [P2] Cite Moffat 1969 for the halo profile (10.P2.13)
+- [x] **sh-045** [P2] Cite Moffat 1969 for the halo profile (10.P2.13)
+      Freeze, 2026-11-29: in the README's references and at `spreadWeights`.
       stars.ts:309-314.
 
 ## Docs
 
-- [ ] **sh-046** [P2] Fix the README's PSF floor (0.6 px, README.md:21) and the ESA download sizes (mirror first, README.md:119) (10.P2.10)
+- [x] **sh-046** [P2] Fix the README's PSF floor (0.6 px, README.md:21) and the ESA download sizes (mirror first, README.md:119) (10.P2.10)
+      Freeze, 2026-11-29: README rewritten in G2's order.
       The CLI fetches 1.3 MB and 26 MB from the mirror; 15 and 200 MB apply only with `--build`.
-- [ ] **sh-047** [P2] Correct the README's "lines the same at any exposure": they pass white balance, dark adaptation, tone curve (8)
-- [ ] **sh-048** [P2] Add the `ev100: UNIT_EV100, displayEV100: ev100` pairing to the README for a renderer that exposes later (5)
+- [x] **sh-047** [P2] Correct the README's "lines the same at any exposure": they pass white balance, dark adaptation, tone curve (8)
+      Freeze, 2026-11-29: README rewritten.
+- [x] **sh-048** [P2] Add the `ev100: UNIT_EV100, displayEV100: ev100` pairing to the README for a renderer that exposes later (5)
+      Freeze, 2026-11-29: README, "Use", `displayEV100`.
 - [ ] **sh-049** [P2] Write JSDoc for `createStarsPass`, `StarsPassOptions`, `EncodeOptions`, `Rgb`, `SUN_MAGNITUDE`, `wgsl`, `capacity` (10.P2.1)
       Also fix `update`'s doc (stars.ts:206): it takes the parameters over, `encode` writes them.
 
@@ -234,7 +268,8 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       Done 2026-11-28 (551cacb): in a declaration a `.wgsl` import resolves to a string declaration, so no d.ts imports a chunk; `tests/dist-types.spec.ts` in every package typechecks a consumer of every entry with `skipLibCheck: false`.
       `./spiral-D4xOWLua-BDfb0zYx-C-6T8guX.js`: TS7016 for strict consumers without `skipLibCheck`, `wgsl.*` typed
       `any` with it.
-- [ ] **sh-053** [P1] Build asset URLs lazily inside the loaders, or one module per asset family, so bundlers emit only what is used (10.P1.7)
+- [x] **sh-053** [P1] Build asset URLs lazily inside the loaders, or one module per asset family, so bundlers emit only what is used (10.P1.7)
+      Freeze, 2026-11-29: the URLs are `/* @__PURE__ */` constants.
       Vite emits every `new URL("../data/...", import.meta.url)` present at build time: Tycho (26 MB), the 8K map
       (18.5 MB), ESA files (catalog.ts:170-173, 289-292, 425-428; milkyway.ts:188-197). Verify with a Vite build.
 - [ ] **sh-054** [P1] Add a CI job that packs the package and builds a minimal Vite app, strict typecheck without `skipLibCheck` (10.P1.8)

@@ -425,8 +425,8 @@ export function spreadLevelWidth(level: number): number {
 }
 
 /**
- * The share of a spread's light each of the grid's `levels` takes, finest first, for spread light `width` pixels wide: a Moffat
- * profile of β 3/2, (1 + r² / α²)^-3/2, which falls with the cube of the distance as the eye's glare does, written as
+ * The share of a spread's light each of the grid's `levels` takes, finest first, for spread light `width` pixels wide:
+ * a Moffat profile (Moffat 1969) of β 3/2, (1 + r² / α²)^-3/2, which falls with the cube of the distance as the eye's glare does, written as
  * Gaussians of every width, α² / 2t for t of a gamma distribution of shape 1/2, whose CDF is erf √t. Each level takes
  * those nearest its own width, the finest also all narrower ones, the coarsest all wider ones: the shares add up to 1.
  */
