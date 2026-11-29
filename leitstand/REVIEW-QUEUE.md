@@ -19,6 +19,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-63** gewoelk's freeze: sixteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-63)
 - [ ] **Q-69** Deep twilight is too dark: the fix: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-69)
 - [ ] **Q-71** rb Fig. 2: how to show the spherical harmonics: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-71)
+- [ ] **Q-72** Three star tiers or four: to look at, preparing. [Card](http://localhost:4321/leitstand/#Q-72)
 - [ ] **Q-74** The Milky Way's swap as built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-74)
 - [ ] **Q-75** The swap's table: in the npm package or beside the tiers: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-75)
 - [ ] **Q-76** What "elongation" means, for the Moon and the planets: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-76)
