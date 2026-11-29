@@ -39,7 +39,8 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 - **Q-38**: height stays in sternzeit's chapter. The rail mutes it while the figure in view ignores it, and it can
   still be changed (site-037).
 - **Q-39**: the rail's model for settings is agreed, kept simple: a figure's element names what it reads and what it
-  sets in an attribute, one small function in the rail does the rest. No machinery out of proportion; the site's and
+  sets in an attribute, one small function in the rail does the rest. A setting is live while at least one figure
+  visible on screen reads it, and muted otherwise. No machinery out of proportion; the site's and
   the chapters' code stays lean.
 - **Feedback on figures comes in M6**, when the chapters are reconsidered: Daniel will switch, replace and modify
   some. Until then only what a library must offer for a figure is worth saying early, before its API is frozen.
