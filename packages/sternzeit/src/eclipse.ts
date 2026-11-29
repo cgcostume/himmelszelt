@@ -24,7 +24,7 @@ export interface SolarEclipseState {
      *  (the zenith point of the Sun's disc) counterclockwise as the observer sees it, i.e. towards decreasing azimuth,
      *  as `moon.brightLimbAngle` counts. NASA's local circumstances give it as V, beside P from the north point. Which
      *  side of the Sun the Moon covers it from. */
-    positionAngle: number;
+    zenithPositionAngle: number;
     /**
      * How deep the eclipse is, not the Moon's phase (see `moon.phaseAngle` for that).
      * 0 (centered, deepest total/annular eclipse) to 1 (Sun/Moon discs just touching, first/last contact),
@@ -52,7 +52,7 @@ function classifySolarEclipse(
 
     return {
         separation,
-        positionAngle: positionAngleDeg,
+        zenithPositionAngle: positionAngleDeg,
         phase: phase(separation, inner, outer),
         magnitude: (outer - separation) / (2 * sunRadius),
     };

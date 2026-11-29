@@ -88,13 +88,13 @@ confirmed yet.
 |---|---|---|---|---|---|
 | June solstice: Sun 23.4° above the celestial equator | Armillary sphere | lib | δ 23.44° on 2026-06-21 12:00 UTC | ok | 2026-10-11 |
 | Year 1000: ΔT 26 minutes, eclipse 6.5° of longitude off | ΔT | lib, derived | 1571 s; 15°/h × 26.2 min = 6.5° | ok | 2026-10-11 |
-| Berlin, sunset June 21: northwest, azimuth 312°, 42° past west | Observer's frame | lib | `sun.setting` at 1 m (link sets h=0): 19:33:38 UTC, azimuth 312.3° | ok | 2026-11-29 |
+| Berlin, sunset June 21: northwest, azimuth 312°, 42° past west | Observer's frame | lib | `sun.setting` at 5 m, the link's height: 19:34:02 UTC, azimuth 312.4° | ok | 2026-11-29 |
 | Sydney: path through the north, analemma on its head | Sun path | lib | noon azimuth 351° to 1° all year; big loop (January) at 77°, small (July) at 35° | ok | 2026-10-11 |
-| Tromsø: Sun up May 18 to July 24, down November 28 to January 14 | Daylight | lib | `sun.transit`, `sun.rising`/`setting` either side of it, upper limb on the visible horizon at 1 m (the link sets h=0), 2026/27; first sunrise January 15, 10:29 UTC | ok | 2026-11-29 |
+| Tromsø: Sun up all day May 18 to July 26, down all day November 28 to January 14, in its own time | Daylight | lib | `sun.rising`/`setting` at 5 m, the link's height, 2026/27, in UTC: set May 16 22:09, rise 23:10, next set July 26 22:19, which is July 27 00:19 there; last set November 27 10:56, next rise January 15 10:24. The upper limb clears or misses the visible horizon by 0.03° or more on each edge day, in both variants; at 1 m and at 10 m one edge is within 0.005°. July 24 was two days short | fixed | 2026-11-29 |
 | A day and a half after new moon: earthshine at its bluest | Moon | lib | new moon 2026-11-09 07 UTC; 8.9% on Nov 10, 18 UTC | ok | 2026-10-11 |
 | Moon almost 2% larger high in the sky than on the horizon | Moon | lib | 1 + sin π at most 1.0179, 2000-2100 | ok | 2026-10-15 |
 | Total lunar eclipse 2026-03-03 11:34 UTC, a few weeks before the March equinox | Orbits | lib | phase 0.262, umbral magnitude 1.129; equinox March 20, 14:46 UTC | ok | 2026-10-15 |
-| Burgos, August 12, 2026, 18:29 UTC: totality, Sun 8° up | Eclipses | lib | at 1 m (link sets h=0): `eclipse.nextSolar` total, maximum 18:29:08, c2 18:28:15 to c3 18:30:02, magnitude 1.014; altitude 8.2° | ok | 2026-11-29 |
+| Burgos, August 12, 2026, 18:29 UTC: totality, Sun 8° up | Eclipses | lib | at 5 m, the link's height: `eclipse.nextSolar` total, maximum 18:29:08, c2 18:28:15 to c3 18:30:02, magnitude 1.014; altitude 8.2° | ok | 2026-11-29 |
 | Quito in December: evening crescents on their backs | Moon calendar | lib | bright limb 181° and 178.5° at 19:00 local, Dec 12 and 13 | ok | 2026-10-11 |
 
 ### Glossary and table tooltips
@@ -115,6 +115,7 @@ confirmed yet.
 | Apogee up to about 406,700 km, perigee down to about 356,400 km, 14% wider | Apogee, Perigee | lib | 356,437 to 406,705 km, 2000-2100; ratio 1.141 | ok | 2026-10-15 |
 | L1 and L2 about 1.5 million km from Earth | Lagrange points | derived | (μ/3)^(1/3) AU with μ = 1/328,900: 1.50 million km | ok | 2026-10-15 |
 | Sternzeit: sidereal time, kept by the stars; German for Star Trek's stardate. "Since 1799" and "one culmination of a star to the next" (the stellar day, not the sidereal) removed | sternzeit | web | German dub: "Sternzeit" | fixed | 2026-10-11 |
+| In orbit the horizon lies 20° lower and the Sun rises an hour or more before civil dawn | The Sun | lib | `refractedHorizonDip` 19.9° at 408 km; `sun.rising` 61 to 190 min before `altitudeCrossing(CIVIL_TWILIGHT)` over latitudes 0° to 60° and five months of 2026 | ok | 2026-11-29 |
 
 ## helldunkel
 
@@ -304,7 +305,7 @@ confirmed yet.
 | Lommel-Seeliger at full Moon: a half at the center and at the rim | Sunlight on dust | derived | mu0 / (mu0 + mu) with mu0 = mu | ok | 2026-11-04 |
 | Opposition surge a factor 2 at 0, gone by 90° | Sunlight on dust | src, lib | Hapke's B(g, 0.6) as Jensen et al. 2001; `ngRetrodirective` | ok | 2026-11-04 |
 | osgHimmel's scattering term makes the quarters a stop too bright | Sunlight on dust | derived | Hapke66's S at 90°: 0.477 against Jensen's 0.418, times the same LS integral: 0.18 vs 0.077 of full, about 1.2 stops | ok | 2026-11-04 |
-| Geometric albedo 0.12, Earth's 0.367 | Sunlight on dust, Earthshine, glossary | src | NASA fact sheets | ok | 2026-11-04 |
+| Geometric albedo 0.12, Earth's 0.434 | Sunlight on dust, Earthshine, glossary | src | NASA fact sheets; Earth's sheet of November 15, 2024, read in the audit of 2026-11-28, has 0.434 where an older one had 0.367 | fixed | 2026-11-29 |
 | Full Moon some 4,900 cd/m² before the air | Sunlight on dust | lib | `meanLuminance(0)` = 4,889 | ok | 2026-11-04 |
 | A quarter Moon gives a tenth, by the phase law | Sunlight on dust | src, lib | Cox 2000: 10^(-0.4 (0.026 a + 4e-9 a^4)); `phaseLaw(90)` = 0.091 | ok | 2026-11-04 |
 | Phase angle at full Moon stays a few degrees | Sunlight on dust | lib | `moon.phaseAngle` on 2026-11-24 18:00 UTC: 5.2°; 0.3° in the eclipse of 2028-12-31 | ok | 2026-11-04 |
@@ -317,9 +318,9 @@ confirmed yet.
 | The color map nearly neutral | The face we see | lib | near side mean linear 0.4125, 0.3924, 0.3828: R/G 1.05, B/G 0.98 | ok | 2026-11-04 |
 | Mare Tranquillitatis bluer, titanium-rich | The face we see | src | LROC WAC color; high-Ti basalts are bluer (common knowledge in lunar spectroscopy) | ok | 2026-11-04 |
 | Near side mean reflectance 0.396 | Quick start | lib | `scripts/maps.mjs` | ok | 2026-11-04 |
-| A full Earth lights the Moon with some 13 lux, a ten thousandth of the Sun | Earthshine | lib | `earthshineIlluminance(0, 384400)` = 12.9 lx; 12.9 / 128,000 = 1.0e-4 | ok | 2026-11-04 |
-| About fifty times what a full Moon gives Earth | Earthshine | derived | full Moon 4,889 cd/m² times 0.71 air times 6.5e-5 sr = 0.23 lx; 12.9 / 0.23 = 56 | ok | 2026-11-04 |
-| Earth four times wider and three times brighter | Earthshine | src | radii 6,371 / 1,737 = 3.7; albedo 0.367 / 0.12 = 3.1 | ok | 2026-11-04 |
+| A full Earth lights the Moon with some 15 lux, a little over a ten thousandth of the Sun | Earthshine | lib | `earthshineIlluminance(0, 384400)` = 15.26 lx; 15.26 / 128,000 = 1.19e-4 | fixed | 2026-11-29 |
+| About fifty times what a full Moon gives Earth | Earthshine | lib | `moonIlluminance(0, 384400)` = 0.314 lx above the air; 15.26 / 0.314 = 49 | ok | 2026-11-29 |
+| Earth almost four times as wide and almost four times as bright | Earthshine | src | radii 6,371 / 1,737 = 3.67; albedo 0.434 / 0.12 = 3.62 | fixed | 2026-11-29 |
 | Night side half a candela per square meter, thirteen stops below | Earthshine | derived | 0.12 / pi times 12.9 = 0.49 cd/m²; 4,889 / 0.49 = 10,000 = 13.3 stops | ok | 2026-11-04 |
 | March 21, 2026, 19:30 local, Berlin: a crescent of a tenth 21° up in the west, end of twilight | Earthshine | lib | 18:30 UTC: lit 9.7 %, altitude 21.3°, azimuth 271°, Sun -11.1° | ok | 2026-11-04 |
 | Penumbra some 8,200 km wide, umbra 4,600 km in radius | Earth's shadow | lib | sternzeit's glossary; `eclipse.lunar` radii | ok | 2026-11-04 |

@@ -117,19 +117,6 @@ export function meanObliquityApprox(jde: JulianEphemerisDay): number {
     return (0.409093 - 0.000227 * T) * RAD_TO_DEG;
 }
 
-/** Pressure scale height of an isothermal atmosphere at the standard sea level's 288.15 K, in meters: R·T₀ / (M·g). */
-export const PRESSURE_SCALE_HEIGHT_M = 8434.5;
-
-/**
- * Air pressure at a given height above sea level, relative to the sea-level pressure (so 1 at h = 0), by the
- * barometric formula for an isothermal atmosphere of {@link PRESSURE_SCALE_HEIGHT_M}: 7 % above the standard
- * atmosphere's at 10 km, twice it at 30 km. Refraction does not scale with it but with the density,
- * {@link airDensityRatio}.
- */
-export function airPressureRatio(heightM: number): number {
-    return Math.exp(-heightM / PRESSURE_SCALE_HEIGHT_M);
-}
-
 // The U.S. Standard Atmosphere 1976 up to 86 km, isothermal above: each layer's base in geopotential meters and its
 // temperature gradient in kelvins per meter, from 288.15 K at sea level.
 // biome-ignore format: one layer to a column

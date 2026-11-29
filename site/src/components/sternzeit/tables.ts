@@ -22,8 +22,8 @@ const UNITS: Record<string, string> = {
     EQUATORIAL_RADIUS_KM: "km",
     MEAN_SYNODIC_MONTH: "d",
     MEAN_NEW_MOON: "jd",
-    PRESSURE_SCALE_HEIGHT_M: "m",
-    airPressureRatio: "",
+    airDensityRatio: "",
+    GEOMETRIC_ALBEDO: "",
     distance: "km",
     orbitEccentricity: "",
     "solar.phase": "",
@@ -34,10 +34,20 @@ const UNITS: Record<string, string> = {
     "lunar.penumbralMagnitude": "",
     "lunar.umbraRadiusKm": "km",
     "lunar.penumbraRadiusKm": "km",
+    "lunar.geometricUmbraRadiusKm": "km",
+    "lunar.geometricPenumbraRadiusKm": "km",
     illuminatedFraction: "",
     sunDirection: "",
     direction: "",
+    geocentricDirection: "",
     earthshineRatio: "",
+    earthshineRatioOf: "",
+    "nextLunar.umbralMagnitude": "",
+    "nextLunar.penumbralMagnitude": "",
+    "previousLunar.umbralMagnitude": "",
+    "previousLunar.penumbralMagnitude": "",
+    "nextSolar.magnitude": "",
+    "previousSolar.magnitude": "",
 };
 const DEFAULT_UNIT = "deg";
 
@@ -47,6 +57,62 @@ const DESCRIPTIONS: Record<string, [title: string, text: string]> = {
     altitudeAboveVisibleHorizon: [
         "Altitude above the visible horizon",
         "How high a body appears above the visible horizon: its true altitude lifted by refraction, the horizon lowered by its dip for an observer above sea level.",
+    ],
+    apparentAltitude: [
+        "Apparent altitude",
+        "Where a body is seen: its true altitude lifted by refraction, counted from the horizontal, at any height.",
+    ],
+    refractedHorizonDip: [
+        "Refracted horizon dip",
+        "How far the visible horizon lies below the horizontal for an observer above sea level, the light's bent path through the air included.",
+    ],
+    visibleHorizonTrueAltitude: [
+        "True altitude on the visible horizon",
+        "The true altitude of a body seen exactly on the visible horizon: below the horizontal by the dip and by the refraction there.",
+    ],
+    airDensityRatio: [
+        "Air density ratio",
+        "Air density relative to sea level, at the observer's height, in the U.S. Standard Atmosphere of 1976: what refraction scales with.",
+    ],
+    rising: [
+        "Rising",
+        "The next moment the body's upper limb comes over the visible horizon, with refraction and the dip of the observer's height.",
+    ],
+    setting: [
+        "Setting",
+        "The next moment the body's upper limb sinks under the visible horizon, with refraction and the dip of the observer's height.",
+    ],
+    transit: [
+        "Transit",
+        "The next moment the body crosses the observer's meridian, close to its highest point of the day.",
+    ],
+    altitudeCrossing: [
+        "Altitude crossing",
+        "The next moment the body's center crosses a true altitude, upwards or downwards: no refraction, no dip, as the twilights are defined.",
+    ],
+    nextPhase: [
+        "Next phase",
+        "The Moon's next principal phase: new moon, first quarter, full moon or last quarter, when it runs 0°, 90°, 180° or 270° ahead of the Sun in longitude.",
+    ],
+    nextLunar: [
+        "Next lunar eclipse",
+        "The next eclipse of the Moon that is at least partial, with its kind, magnitudes and contacts. It is seen wherever the Moon is up then.",
+    ],
+    previousLunar: [
+        "Previous lunar eclipse",
+        "The last eclipse of the Moon that was at least partial, with its kind, magnitudes and contacts.",
+    ],
+    nextSolar: [
+        "Next solar eclipse",
+        "The next eclipse of the Sun seen from the observer's place and height, with its kind and magnitude at maximum and its contacts.",
+    ],
+    previousSolar: [
+        "Previous solar eclipse",
+        "The last eclipse of the Sun seen from the observer's place and height, with its kind and magnitude at maximum and its contacts.",
+    ],
+    geocentricDirection: [
+        "Geocentric direction",
+        "Unit vector to the body as seen from Earth's center, in the observer's ENU frame (x east, y north, z up): without the parallax of the observer's place.",
     ],
     brightLimbAngle: [
         "Bright limb angle",
@@ -68,14 +134,6 @@ const DESCRIPTIONS: Record<string, [title: string, text: string]> = {
     MEAN_NEW_MOON: [
         "Mean new moon epoch",
         "The mean new moon of January 6, 2000, as a Julian Day: lunation k falls at this plus k mean synodic months, a full moon half a lunation later.",
-    ],
-    PRESSURE_SCALE_HEIGHT_M: [
-        "Pressure scale height",
-        "The height over which air pressure drops by a factor of e, in the standard atmosphere, in meters.",
-    ],
-    airPressureRatio: [
-        "Air pressure ratio",
-        "Air pressure relative to sea level, at the observer's height: exp(-height / pressure scale height).",
     ],
     distance: ["Distance", "Distance from Earth's center to the body's center, in kilometers."],
     direction: [
@@ -105,11 +163,28 @@ const NOTES: Record<string, string> = {
     julianDay: "Here: the chosen moment, in UT.",
     julianEphemerisDay: "Here: the chosen moment moved on by ΔT, the Julian Day the orbits are computed at.",
     atmosphericRefraction:
-        "Here: from the Sun's true altitude right now, at the observer's height; n/a once it is more than 1° below the horizon.",
+        "Here: from the Sun's true altitude right now, at the observer's height; n/a once it is below the visible horizon.",
     atmosphericRefractionFromApparent:
         "Here: from the Sun's apparent altitude, the direction a renderer's view ray already has.",
     horizonDip: "Here: at the observer's height.",
     altitudeAboveVisibleHorizon: "Here: the Sun's, at the observer's height.",
+    "solar.zenithPositionAngle":
+        "Here: from the Sun's center to the Moon's, counted not from north but from the zenith point of the Sun's disc, counterclockwise as the observer sees it.",
+    "lunar.eclipticPositionAngle":
+        "Here: from the axis of Earth's shadow to the Moon, counted from ecliptic north through increasing longitude.",
+    apparentAltitude: "Here: the Sun's, at the observer's height.",
+    refractedHorizonDip: "Here: at the observer's height.",
+    visibleHorizonTrueAltitude: "Here: at the observer's height.",
+    airDensityRatio: "Here: at the observer's height.",
+    rising: "Here: the next after the chosen moment, at the observer's place and height.",
+    setting: "Here: the next after the chosen moment, at the observer's place and height.",
+    transit: "Here: the next after the chosen moment, at the observer's place.",
+    altitudeCrossing:
+        "Here: the next sinking through -6° after the chosen moment, which for the Sun is the end of civil twilight.",
+    nextPhase: "Here: the next after the chosen moment.",
+    lunation: "Here: the lunation the chosen moment falls in.",
+    earthshineRatioOf:
+        "Here: at Earth's phase angle seen from the Moon and the Moon's distance right now, as earthshineRatio takes them.",
 };
 
 // Same markup and styling as the Term component in the text: a dotted underline with a tooltip.
@@ -123,7 +198,7 @@ function nameCell(name: string, field?: string) {
     const terms: Record<string, string> = GLOSSARY_TERMS;
     const glossaryName = terms[key] ?? terms[name];
     const entry = glossaryName ? lookupEntry(glossaryName) : undefined;
-    const own = DESCRIPTIONS[key] ?? (field ? undefined : DESCRIPTIONS[name]);
+    const own = DESCRIPTIONS[key] ?? DESCRIPTIONS[name];
     const note = NOTES[key] ?? NOTES[name];
     const [title, text] = entry ? [entry.term, entry.html] : own ? [own[0], escapeText(own[1])] : [];
     if (title === undefined) return `<td>${label}</td>`;
@@ -138,48 +213,108 @@ function sunAltitude(jd: number) {
     return precise.sun.horizontalPosition(precise.fromJulianDay(jd), state).altitude;
 }
 
-// Refraction is only meaningful for a body at or near the horizon, not for one well below it: null reads as n/a. Below
-// about a degree under the horizon its fit no longer holds (see earth.altitudeAboveVisibleHorizon).
-const REFRACTION_FLOOR_DEG = -1;
+// Refraction lifts a body that is seen, not one below the visible horizon: null reads as n/a.
 function refractionTowardsSun(fn: Fn, jd: number, apparent: boolean) {
     const altitude = sunAltitude(jd);
-    if (altitude < REFRACTION_FLOOR_DEG) return null;
+    if (altitude < precise.earth.visibleHorizonTrueAltitude(state)) return null;
     const conditions = state;
     return fn(apparent ? altitude + precise.earth.atmosphericRefraction(altitude, conditions) : altitude, conditions);
 }
 
 // How to call an export that isn't just fn(julianDay). The state is an observer too: it has latitude, longitude, heightM. Anything not listed here falls back to
 // fn.length === 0 ? fn() : fn(jd), with jd in ephemeris time.
-const CALL_OVERRIDES: Record<string, (fn: Fn, jd: number) => unknown> = {
+type Call = (fn: Fn, jd: number) => unknown;
+// jd is already an absolute instant; fromJulianDay(jd) (offset 0) round-trips it as a UT AstronomicalTime, which is
+// what the functions of a moment expect. A nonzero offset here would double-shift the instant, since jd carries no
+// timezone to begin with.
+const atMoment: Call = (fn, jd) => fn(precise.fromJulianDay(jd));
+const forObserver: Call = (fn, jd) => fn(precise.fromJulianDay(jd), state);
+
+// The eclipses either side of a moment stay the same until it passes one of them, so scrubbing through time searches
+// once: per variant and body the pair last found, and the moments between its two eclipses.
+type EclipseSearch = "nextLunar" | "previousLunar" | "nextSolar" | "previousSolar";
+const found = new Map<string, { place: string; from: number; to: number; next: unknown; previous: unknown }>();
+function eclipseTime(eclipse: unknown) {
+    const at = isPlainObject(eclipse) ? (eclipse.greatest ?? eclipse.maximum) : null;
+    return at instanceof Date ? precise.julianDayFromDate(at) : null;
+}
+const eclipseSearch =
+    (name: EclipseSearch): Call =>
+    (fn, jd) => {
+        const solar = name.endsWith("Solar");
+        const [variantName, searches] =
+            fn === precise.eclipse[name] ? ["precise", precise.eclipse] : ["approx", approx.eclipse];
+        const key = `${variantName} ${solar ? "solar" : "lunar"}`;
+        const place = solar ? `${state.latitude} ${state.longitude} ${state.heightM}` : "";
+        let pair = found.get(key);
+        if (!pair || pair.place !== place || jd <= pair.from || jd >= pair.to) {
+            const time = precise.fromJulianDay(jd);
+            const [next, previous] = solar
+                ? [searches.nextSolar(time, state), searches.previousSolar(time, state)]
+                : [searches.nextLunar(time), searches.previousLunar(time)];
+            pair = {
+                place,
+                from: eclipseTime(previous) ?? -Infinity,
+                to: eclipseTime(next) ?? Infinity,
+                next,
+                previous,
+            };
+            found.set(key, pair);
+        }
+        return name.startsWith("next") ? pair.next : pair.previous;
+    };
+
+const CALL_OVERRIDES: Record<string, Call> = {
     atmosphericRefraction: (fn, jd) => refractionTowardsSun(fn, jd, false),
     // Fed the apparent altitude it expects: the true one lifted by the refraction from the row above.
     atmosphericRefractionFromApparent: (fn, jd) => refractionTowardsSun(fn, jd, true),
-    // jd is already an absolute instant; fromJulianDay(jd) (offset 0) round-trips it as a UT AstronomicalTime,
-    // which is what julianDay() inside horizontalPosition/parallacticAngle expects. A nonzero offset here
-    // would double-shift the instant, since jd carries no timezone to begin with.
-    horizontalPosition: (fn, jd) => fn(precise.fromJulianDay(jd), state),
-    topocentricPosition: (fn, jd) => fn(precise.fromJulianDay(jd), state),
-    parallacticAngle: (fn, jd) => fn(precise.fromJulianDay(jd), state),
-    brightLimbAngle: (fn, jd) => fn(precise.fromJulianDay(jd), state),
+    horizontalPosition: forObserver,
+    topocentricPosition: forObserver,
+    parallacticAngle: forObserver,
+    brightLimbAngle: forObserver,
+    topocentricLibrations: forObserver,
+    topocentricPositionAngleOfAxis: forObserver,
     altitudeAboveVisibleHorizon: (fn, jd) => fn(sunAltitude(jd), state),
     apparentAltitude: (fn, jd) => fn(sunAltitude(jd), state),
     refractedHorizonDip: (fn) => fn(state),
     visibleHorizonTrueAltitude: (fn) => fn(state),
     airDensityRatio: (fn) => fn(state.heightM),
-    sunDirection: (fn, jd) => fn(precise.fromJulianDay(jd), state),
-    direction: (fn, jd) => fn(precise.fromJulianDay(jd), state),
-    airPressureRatio: (fn) => fn(state.heightM),
+    sunDirection: forObserver,
+    direction: forObserver,
+    geocentricDirection: forObserver,
     horizonDip: (fn) => fn(state.heightM),
     // The time functions take the moment itself, as a date; deltaT takes its Julian Day in UT.
-    julianDay: (fn, jd) => fn(precise.fromJulianDay(jd)),
-    julianEphemerisDay: (fn, jd) => fn(precise.fromJulianDay(jd)),
-    modifiedJulianDay: (fn, jd) => fn(precise.fromJulianDay(jd)),
-    siderealTime: (fn, jd) => fn(precise.fromJulianDay(jd)),
-    apparentSiderealTime: (fn, jd) => fn(precise.fromJulianDay(jd)),
+    julianDay: atMoment,
+    julianEphemerisDay: atMoment,
+    modifiedJulianDay: atMoment,
+    siderealTime: atMoment,
+    apparentSiderealTime: atMoment,
     deltaT: (fn, jd) => fn(jd),
     // lunar takes just jd like the fn(jd) default already handles; only solar needs observer location too.
-    solar: (fn, jd) => fn(precise.fromJulianDay(jd), state),
-    topocentricAngularDiameter: (fn, jd) => fn(precise.fromJulianDay(jd), state),
+    solar: forObserver,
+    topocentricAngularDiameter: forObserver,
+    // The events look ahead (or back) from the chosen moment.
+    rising: forObserver,
+    setting: forObserver,
+    transit: forObserver,
+    altitudeCrossing: (fn, jd) => fn(precise.fromJulianDay(jd), state, precise.sun.CIVIL_TWILIGHT, "setting"),
+    nextPhase: atMoment,
+    lunation: atMoment,
+    nextLunar: eclipseSearch("nextLunar"),
+    previousLunar: eclipseSearch("previousLunar"),
+    nextSolar: eclipseSearch("nextSolar"),
+    previousSolar: eclipseSearch("previousSolar"),
+    earthshineRatioOf: (fn, jd) => {
+        const jde = ephemerisDay(jd);
+        const [moon, sun] = [precise.moon.apparentPosition(jde), precise.sun.apparentPosition(jde)];
+        const earthPhaseAngle = precise.angularSeparation(
+            sun.rightAscension,
+            sun.declination,
+            moon.rightAscension,
+            moon.declination,
+        );
+        return fn(earthPhaseAngle, precise.moon.distance(jde));
+    },
 };
 
 const DECIMALS = 4;
@@ -225,6 +360,8 @@ function formatDegreesLike(rawValue: number, rawSuffix: string, degreesValue: nu
 
 function formatNumber(n: number, unit: string) {
     if (!Number.isFinite(n)) return String(n);
+    // A ratio too small for four decimals, like earthshine's ten-thousandth, keeps its digits.
+    if (unit === "" && n !== 0 && Math.abs(n) < 1e-3) return n.toExponential(3);
     if (unit === "deg") return formatDegreesLike(n, "°", n);
     // The unit column still says "rad" (that's genuinely what the export returns); only the DMS half
     // converts to degrees; the parenthetical stays the actual raw radian value, not a converted one.
@@ -232,8 +369,19 @@ function formatNumber(n: number, unit: string) {
     return formatDecimal(n, unit);
 }
 
+// An instant to the second, in UTC whatever the page's clock: "2026-08-12 18:28:15".
+const formatDate = (date: Date) =>
+    new Date(Math.round(date.getTime() / 1000) * 1000).toISOString().slice(0, 19).replace("T", " ");
+
+// The unit a value is shown with: an instant reads in UTC, a name or a missing value has none.
+const unitOf = (value: unknown, unit: string) =>
+    value instanceof Date ? "UTC" : typeof value === "string" || value === null ? "" : unit;
+
 function formatValue(value: unknown, unit: string): string {
     if (typeof value === "number") return formatNumber(value, unit);
+    if (value instanceof Date) return formatDate(value);
+    // A field with nothing to hold, like the contacts of totality in a partial eclipse.
+    if (value === null) return "none";
     // Vectors in one row, as a tuple: "( 0.6951, -0.4916, -0.5245)".
     if (Array.isArray(value)) return `(${value.map((n) => formatDecimal(Number(n), unit)).join(", ")})`;
     if (typeof value === "object" && value !== null) {
@@ -256,9 +404,17 @@ function callExport(name: string, entry: unknown, jd: number) {
     }
 }
 
-// Objects get one row per field; arrays (vectors) stay one row, see formatValue.
+// Objects get one row per field; arrays (vectors) and dates stay one row, see formatValue.
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
+    return typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof Date);
+}
+
+// An object's fields by their dotted path, "contacts.u1" for one inside another.
+function leaves(value: unknown, prefix = ""): [string, unknown][] {
+    if (!isPlainObject(value)) return [];
+    return Object.entries(value).flatMap(([key, field]): [string, unknown][] =>
+        isPlainObject(field) ? leaves(field, `${prefix}${key}.`) : [[`${prefix}${key}`, field]],
+    );
 }
 
 // Delta as a signed, fixed-decimal value with the row's own unit suffix, e.g. "Δ +0.0004°". Kept as a plain
@@ -274,19 +430,24 @@ function formatDelta(delta: number, unit: string) {
     return `Δ ${sign}${formatted}${suffix}`;
 }
 
-// The precise values are plain; an approximate one carries how far off the precise value it is, a hover away.
-function cell(value: unknown, present: boolean, unit: string, preciseValue: unknown, precisePresent: boolean) {
-    if (!present) return `<td class="value missing">n/a</td>`;
+// How far a value is off the precise one, null where it is not: numbers in their unit, instants in seconds.
+function deltaOf(value: unknown, preciseValue: unknown, unit: string) {
+    if (typeof value === "number" && typeof preciseValue === "number") {
+        return value === preciseValue ? null : formatDelta(value - preciseValue, unit);
+    }
+    if (!(value instanceof Date && preciseValue instanceof Date)) return null;
+    const seconds = Math.round((value.getTime() - preciseValue.getTime()) / 1000);
+    return seconds === 0 ? null : `Δ ${seconds < 0 ? "-" : "+"}${Math.abs(seconds).toLocaleString("en-US")}\u202fs`;
+}
+
+// The unit and the value. The precise values are plain; an approximate one carries how far off the precise value it
+// is, a hover away.
+function cells(value: unknown, present: boolean, unit: string, preciseValue: unknown, precisePresent: boolean) {
+    if (!present) return `<td class="unit">${unit}</td><td class="value missing">n/a</td>`;
     const formatted = formatValue(value, unit);
-    const hasDelta =
-        variant === "approx" &&
-        precisePresent &&
-        typeof value === "number" &&
-        typeof preciseValue === "number" &&
-        value !== preciseValue;
-    if (!hasDelta) return `<td class="value">${formatted}</td>`;
-    const tip = `<strong>${formatDelta(value - preciseValue, unit)}</strong> off the precise value.`;
-    return `<td class="value">${tooltip(formatted, tip)}</td>`;
+    const delta = variant === "approx" && precisePresent ? deltaOf(value, preciseValue, unit) : null;
+    const shown = delta ? tooltip(formatted, `<strong>${delta}</strong> off the precise value.`) : formatted;
+    return `<td class="unit">${unitOf(value, unit)}</td><td class="value">${shown}</td>`;
 }
 
 function computeRows(names: string[], preciseNs: Namespace, approxNs: Namespace, jd: number) {
@@ -303,30 +464,18 @@ function computeRows(names: string[], preciseNs: Namespace, approxNs: Namespace,
         // Object results (apparentPosition, horizontalPosition, position, opticalLibrations, ...) get one row
         // per field instead of one combined "key: value, key: value" row.
         if (isPlainObject(preciseValue) || isPlainObject(approxValue)) {
-            const fields = [
-                ...new Set([
-                    ...(isPlainObject(preciseValue) ? Object.keys(preciseValue) : []),
-                    ...(isPlainObject(approxValue) ? Object.keys(approxValue) : []),
-                ]),
-            ];
-            return fields.map((field) => {
-                const preciseHasField = isPlainObject(preciseValue) && field in preciseValue;
-                const approxHasField = isPlainObject(approxValue) && field in approxValue;
+            const [preciseFields, approxFields] = [new Map(leaves(preciseValue)), new Map(leaves(approxValue))];
+            const shown = variant === "approx" ? approxFields : preciseFields;
+            return [...new Set([...preciseFields.keys(), ...approxFields.keys()])].map((field) => {
                 // Most object exports (apparentPosition, position, ...) have every field share one unit, but
                 // eclipse states mix degrees/km/dimensionless/strings, so a "name.field" entry wins if present.
                 const fieldUnit = UNITS[`${name}.${field}`] ?? unit;
-                const fieldOf = (value: unknown) => (isPlainObject(value) ? value[field] : undefined);
-                const shown: [unknown, boolean] =
-                    variant === "approx"
-                        ? [fieldOf(approxValue), approxHasField]
-                        : [fieldOf(preciseValue), preciseHasField];
-                return `<tr>${nameCell(name, field)}<td class="unit">${fieldUnit}</td>${cell(...shown, fieldUnit, fieldOf(preciseValue), preciseHasField)}</tr>`;
+                return `<tr>${nameCell(name, field)}${cells(shown.get(field), shown.has(field), fieldUnit, preciseFields.get(field), preciseFields.has(field))}</tr>`;
             });
         }
 
-        return [
-            `<tr>${nameCell(name)}<td class="unit">${unit}</td>${cell(...((variant === "approx" ? [approxValue, hasApprox] : [preciseValue, hasPrecise]) as [unknown, boolean]), unit, preciseValue, hasPrecise)}</tr>`,
-        ];
+        const [shown, present] = variant === "approx" ? [approxValue, hasApprox] : [preciseValue, hasPrecise];
+        return [`<tr>${nameCell(name)}${cells(shown, present, unit, preciseValue, hasPrecise)}</tr>`];
     });
 }
 
@@ -362,9 +511,10 @@ function renderDomain(domainName: Domain, jd: number, open: boolean) {
     // e.g. apparentPosition/equatorialHorizontalParallax/topocentricPosition/horizontalPosition stay adjacent
     // as a pipeline, which sorting would scatter (a.../e.../h.../t...).
     const names = [...new Set([...Object.keys(preciseNs), ...Object.keys(approxNs)])];
-    const rows = computeRows(names, preciseNs, approxNs, jd);
+    // Folded until asked for, because a table of this length is a wall to scroll past in the middle of the text: its
+    // rows are computed once it is open.
+    const rows = open ? computeRows(names, preciseNs, approxNs, jd) : [];
 
-    // Folded until asked for, because a table of this length is a wall to scroll past in the middle of the text.
     // The cards have no heading row, so the variant toggle sits above them instead.
     return `
         <details class="fold table-fold"${open ? " open" : ""}>
@@ -413,7 +563,16 @@ const render = () => {
 
 // The details element's toggle event does not bubble, so it is caught on the way down instead.
 for (const container of tableContainers) {
-    container.addEventListener("toggle", () => syncControls(container), true);
+    container.addEventListener(
+        "toggle",
+        () => {
+            // Opened with its rows still to compute: rendered now, which syncs the controls too.
+            const fold = container.querySelector<HTMLDetailsElement>(".table-fold");
+            if (fold?.open && !fold.querySelector("tbody tr")) renderTable(container);
+            else syncControls(container);
+        },
+        true,
+    );
     // On the container, not on the button, which is rewritten with the rest of the table on every change.
     container.addEventListener("click", (event) => {
         const button = event.target instanceof Element ? event.target.closest<HTMLElement>(".variant") : null;

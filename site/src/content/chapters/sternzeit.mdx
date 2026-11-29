@@ -283,7 +283,9 @@ radius puts its center some 0.83° below the horizontal at sea level, the almana
 From higher up the horizon sinks by the dip and the air bends the light more: at 10 km the Sun rises some twenty
 minutes earlier at mid-latitudes and sets as much later. Dawn and dusk are when the center passes 6° below the
 horizontal, the start and end of the <Term of="Golden hour">golden</Term> and the <Term of="Blue hour">blue hour</Term>
-lie at other angles, and `sun.altitudeCrossing` finds any threshold you care to render. Each function searches forward
+lie at other angles, and `sun.altitudeCrossing` finds any threshold you care to render. The twilights are defined for
+the ground and count from the horizontal at any height: in orbit, where the horizon lies 20° lower, the Sun rises an
+hour or more before dawn. Each function searches forward
 from a moment and returns a `Date`, or null when there is none within the days you give it. Searched from the Sun's
 noon, the morning lies in the half day before it and the evening in the half day after, wherever you are:
 

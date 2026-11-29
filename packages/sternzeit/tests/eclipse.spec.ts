@@ -113,13 +113,13 @@ test("eclipse.lunar umbral magnitude is the canon's, its geometric shadow a litt
 
 // Before greatest eclipse at Nazas the Moon still stands off the Sun's center: the Sun's bright limb seen from the Moon
 // faces back along the same line, so both angles, counted the same way, differ by 180°.
-test("eclipse.solar positionAngle runs counterclockwise from up, as moon.brightLimbAngle does", () => {
+test("eclipse.solar zenithPositionAngle runs counterclockwise from up, as moon.brightLimbAngle does", () => {
     for (const ns of [precise, approx]) {
         const at = time(2024, 4, 8, 17, 30, 0);
         const state = ns.eclipse.solar(at, SOLAR_ECLIPSE_PLACE);
         const opposite = ns.normalizeDegrees(ns.moon.brightLimbAngle(at, SOLAR_ECLIPSE_PLACE) + 180);
-        expect(Math.abs(((state.positionAngle - opposite + 540) % 360) - 180)).toBeLessThan(1);
-        expect(state.positionAngle).toBeGreaterThanOrEqual(0);
-        expect(state.positionAngle).toBeLessThan(360);
+        expect(Math.abs(((state.zenithPositionAngle - opposite + 540) % 360) - 180)).toBeLessThan(1);
+        expect(state.zenithPositionAngle).toBeGreaterThanOrEqual(0);
+        expect(state.zenithPositionAngle).toBeLessThan(360);
     }
 });

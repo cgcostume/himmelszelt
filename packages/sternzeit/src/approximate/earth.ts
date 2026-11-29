@@ -3,7 +3,6 @@
 export { EQUATORIAL_RADIUS_KM } from "../coords.js";
 export {
     airDensityRatio,
-    airPressureRatio,
     altitudeAboveVisibleHorizon,
     apparentAltitude,
     atmosphericRefraction,
@@ -14,7 +13,6 @@ export {
     meanObliquityApprox as meanObliquity,
     obliquityNutationApprox as obliquityNutation,
     orbitEccentricityApprox as orbitEccentricity,
-    PRESSURE_SCALE_HEIGHT_M,
     refractedHorizonDip,
     trueObliquityApprox as trueObliquity,
     visibleHorizonTrueAltitude,

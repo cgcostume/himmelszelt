@@ -67,13 +67,6 @@ test("earth.atmosphericRefraction defaults leave Bennett's formula untouched", (
     }
 });
 
-test("earth.airPressureRatio is the isothermal atmosphere's", () => {
-    expect(precise.earth.airPressureRatio(0)).toBe(1);
-    expect(precise.earth.airPressureRatio(1000)).toBeCloseTo(0.888, 3);
-    expect(precise.earth.airPressureRatio(10000)).toBeCloseTo(0.3056, 4);
-    expect(precise.earth.airPressureRatio(85_000)).toBeLessThan(1e-4);
-});
-
 // The U.S. Standard Atmosphere 1976's densities at geometric heights, in kg/m³, over its 1.225 at sea level.
 test("earth.airDensityRatio is the standard atmosphere's", () => {
     expect(precise.earth.airDensityRatio(0)).toBe(1);
