@@ -69,6 +69,9 @@ override DK_MOON_VIEW: bool = false;
 // over, and its colors fade towards blue. Before the exposure, the sky's light as it is.
 override DK_DARK_ADAPTED: bool = false;
 
+// The aureole marched per pixel, never read from its table: the reference the table is held to.
+override DK_AUREOLE_MARCH: bool = false;
+
 // Which rows of the sky-view table a dispatch writes: 0 all, 1 the sky above the horizon, 2 the ground below it, lit
 // by the sky as well as the sun.
 override DK_SKY_VIEW_ROWS: u32 = 0u;

@@ -167,8 +167,8 @@ test("the requirements name every limit the passes use, within WebGPU's defaults
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
     const { requiredLimits } = skyRequirements({ format: "rgba8unorm", outputSize: 3840, aerialPerspective: true });
-    expect(requiredLimits.maxBindingsPerBindGroup).toBe(11);
-    expect(requiredLimits.maxSampledTexturesPerShaderStage).toBe(5);
+    expect(requiredLimits.maxBindingsPerBindGroup).toBe(12);
+    expect(requiredLimits.maxSampledTexturesPerShaderStage).toBe(6);
     expect(requiredLimits.maxStorageTexturesPerShaderStage).toBe(2);
     expect(requiredLimits.maxStorageBuffersPerShaderStage).toBe(2);
     expect(requiredLimits.maxUniformBuffersPerShaderStage).toBe(4);

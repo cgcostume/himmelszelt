@@ -83,6 +83,31 @@ fn dkPrecomputeSkyView(@builtin(global_invocation_id) id: vec3u) {
     textureStore(dkSkyViewOut, vec2i(i32(id.x), i32(row)), min(luminance * scale, vec4f(65504.0)));
 }
 
+// The aureole's table, in the sky-view table's layout: dkRaymarchAerosol per texel, the smooth part of the aureole, the
+// sunlit aerosols along the bent ray dimmed by the air in front, which the sky pass multiplies by the narrow lobe's
+// phase per pixel. Built with the sky-view table, for the Sun or, with DK_MOON_VIEW, the Moon, times the light's share
+// of the Sun's and the table's scale, as the sky-view table is. No eclipse: in one the sky pass marches instead.
+@compute @workgroup_size(8, 8)
+fn dkPrecomputeAureole(@builtin(global_invocation_id) id: vec3u) {
+    let texels = textureDimensions(dkSkyViewOut);
+    if (id.x >= texels.x || id.y >= texels.y) {
+        return;
+    }
+    let a = dkAtmosphere;
+    let h = clamp(dkParams.observerAltitude, 0.0, a.Rt - a.Rg);
+    let size = vec2f(texels);
+    let muAzimuth = dkSkyViewMuAzimuth(a, h, (vec2f(id.xy) + 0.5) / size, size);
+    let mu = muAzimuth.x;
+    let sinView = sqrt(max(1.0 - mu * mu, 0.0));
+    let sinAzimuth = sqrt(max(1.0 - muAzimuth.y * muAzimuth.y, 0.0));
+    let direction = vec3f(sinView * muAzimuth.y, sinView * sinAzimuth, mu);
+    let muS = clamp(select(dkParams.sunDirection.z, dkParams.moonDirection.z, DK_MOON_VIEW), -1.0, 1.0);
+    let light = vec3f(sqrt(max(1.0 - muS * muS, 0.0)), 0.0, muS);
+    let column = dkRaymarchAerosol(a, dkTransmittanceLut, dkLutSampler, h, direction, light);
+    let scale = select(dkParams.skyViewScale, dkParams.moonlight * dkParams.moonViewScale, DK_MOON_VIEW);
+    textureStore(dkSkyViewOut, vec2i(id.xy), min(column * (a.solarIlluminance * scale), vec4f(65504.0)));
+}
+
 // The sky's irradiance on the ground, ∫ L μ dω over the hemisphere above: the table's upper half summed texel by
 // texel, each texel's luminance times the cosine-weighted solid angle it covers above the horizontal, ∫ μ dμ dφ over
 // its extent, on both sides of the sun's meridian, which the table holds once. Exact for the table, where points spread
