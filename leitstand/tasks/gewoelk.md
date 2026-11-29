@@ -298,6 +298,7 @@ medium (256x256x64): a whole rebuild 11.4 to 13.5 ms, of it the distance field's
 - [x] **gw-097** [P1] Shape in two sets, live and next, next built off screen in slabs under a budget, then blended in place: 92 MiB at medium against 288 with today's keyframes
       And the distance field at half size, rounded down: the flood from 6.3 to an estimated 0.8 ms.
 - [ ] **gw-098** [P1] A budget in milliseconds for upkeep, spent by a cost model; modes static, slow, live; `update()` paces everything and reports `rebuilt`, `pending`, `stale`, `upkeepMs`; `settle()`; the four keyframe calls internal
+      With it (Q-63, G17): the clearing as one object, `clearBeyond: { fromKm, toKm, centerKm }`, in place of `clearingKm`, `clearingFromKm`, `clearingCenterKm`
       Static must cost nothing after the first build: key the sunlight table's pass, and the CPU leftovers at
       `clouds.ts:1074` and `1084`.
 - [ ] **gw-099** [P2] The layered maps and the high sheet: tolerances and round-robin bakes, one spare map for the sheet, swapped

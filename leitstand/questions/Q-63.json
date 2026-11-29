@@ -19,7 +19,14 @@
             "G10",
             "`sunlight`, `sunlightAt` and `apparentElevation` go; light comes from the shared lights and the atmosphere"
         ],
-        ["G12", "Display output keeps the ground shadow, scene output does not; rain's dimming stays in alpha"]
+        ["G12", "Display output keeps the ground shadow, scene output does not; rain's dimming stays in alpha"],
+        [
+            "G17",
+            "The clearing's three keys become one: `clearBeyond: { fromKm, toKm, centerKm }`, left out for clouds to the horizon; no magic 0, and `toKm` cannot fall under `fromKm` (Daniel's remark of 2026-11-29: `clearingKm` and `clearingFromKm` on every cloud are hard to read)"
+        ]
     ],
-    "report": "leitstand/reviews/2026-11-29-gewoelk-freeze-plan.md"
+    "report": "leitstand/reviews/2026-11-29-gewoelk-freeze-plan.md",
+    "asked": [
+        "2026-11-29: every cloud needs `clearingKm` and `clearingFromKm`; would a range, or a start and an end, be easier? Suggested: one object, `clearBeyond: { fromKm, toKm, centerKm }` (G17)."
+    ]
 }
