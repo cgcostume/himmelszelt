@@ -1,0 +1,13 @@
+{
+    "id": "Q-60",
+    "title": "gewoelk: the default cloud model",
+    "kind": "look",
+    "state": "preparing",
+    "ask": "When a caller says nothing, are the low clouds the layered model or the voxel model? Layered is cheaper (62 to 66 MiB against 132, the hero 4.5 ms against 9.8); the voxel heaps look better up close. Both stay in the library either way.",
+    "recommend": "Layered as the default.",
+    "look": [
+        "Being prepared: 24 pictures side by side, four weathers at noon, at a low Sun and by a full Moon, in both models, with their cost.",
+        "Until then: the hero at / under pnpm dev has the model switch."
+    ],
+    "report": "leitstand/reviews/2026-11-29-gewoelk-freeze-plan.md"
+}

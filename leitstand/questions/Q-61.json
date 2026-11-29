@@ -1,0 +1,14 @@
+{
+    "id": "Q-61",
+    "title": "gewoelk: which cloud numbers are public",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "The designers in the chapter let a reader copy a cloud kind as an object. Whatever is in that object is frozen API. The low, deep and middle layers have 10 to 16 physical numbers each. The high sheet has 32, many of them names of its generator, which was rewritten once and will change again with the contrails.",
+    "recommend": "(b): the sheet keeps nine physical numbers public, and its designer becomes a tool on the site.",
+    "options": [
+        "(a) All numbers public",
+        "(b) Low, deep and middle public; of the high sheet only nine physical ones (recommended)",
+        "(c) Kinds by name only, no numbers"
+    ],
+    "report": "leitstand/reviews/2026-11-29-gewoelk-freeze-plan.md"
+}

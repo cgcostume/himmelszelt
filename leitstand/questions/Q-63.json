@@ -1,0 +1,25 @@
+{
+    "id": "Q-63",
+    "title": "gewoelk's freeze: sixteen API choices",
+    "kind": "claude",
+    "state": "ready",
+    "ask": "The freeze plan lists the API choices I would take myself; the reasons are in the plan, section 1. The ones that depart from an earlier task or document are below. They are taken as each pass starts.",
+    "numbers": [
+        ["", "Choice"],
+        ["G1", "The factory is named `createCloudPass`, as the family rule has it, not `createClouds`"],
+        ["G2", "The model is a creation option, `low: \"layered\" | \"voxel\"`"],
+        ["G3", "Moonlight as one key light the library picks: the Sun or the Moon"],
+        ["G5", "Quality no longer changes the weather: `motion` leaves it, and `reach` stops setting the clearing"],
+        [
+            "G6",
+            "Change over time is one option, `motion: \"static\" | \"slow\" | \"live\"`; the keyframe calls become internal"
+        ],
+        ["G9", "The present contrail API leaves the public surface until the rework; the hero keeps its contrails"],
+        [
+            "G10",
+            "`sunlight`, `sunlightAt` and `apparentElevation` go; light comes from the shared lights and the atmosphere"
+        ],
+        ["G12", "Display output keeps the ground shadow, scene output does not; rain's dimming stays in alpha"]
+    ],
+    "report": "leitstand/reviews/2026-11-29-gewoelk-freeze-plan.md"
+}

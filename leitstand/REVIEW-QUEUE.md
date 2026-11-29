@@ -21,6 +21,10 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-55** The deep stars summed by tile: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-55)
 - [ ] **Q-58** Planets and constellation names in 1.0: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-58)
 - [ ] **Q-59** sternenheer's freeze: eleven API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-59)
+- [ ] **Q-60** gewoelk: the default cloud model: to look at, preparing. [Card](http://localhost:4321/leitstand/#Q-60)
+- [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-61)
+- [ ] **Q-62** gewoelk: delete the two research figures: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-62)
+- [ ] **Q-63** gewoelk's freeze: sixteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-63)
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
 - [x] **Q-42** No name reserved for Bruneton's table. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
 - [x] **Q-43** The view-weighted meter moves into dunstkreis. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
