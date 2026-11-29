@@ -16,7 +16,8 @@ export const getStaticPaths = () => (import.meta.env.DEV ? [{ params: { view: un
 
 const status = readStatus();
 const files = readTasks();
-const queue = openItems("REVIEW-QUEUE.md");
+// Without the questions, which the cards show.
+const queue = openItems("REVIEW-QUEUE.md").filter((item) => !/^\*\*Q-\d+\*\*.*#Q-\d+\)$/.test(item));
 const inbox = openItems("BRAINDUMP.md", "Inbox");
 const triaged = openItems("BRAINDUMP.md", "Triaged");
 // The questions, those Daniel can answer now first: to look at, then to choose, then what waits for its pictures.

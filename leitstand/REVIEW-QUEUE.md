@@ -10,7 +10,28 @@ pictures or the figure and steps to see it; Daniel answers here or in the chat, 
 
 ## Decisions that block M1 and M2
 
-The questions are cards now, one file each in `questions/`, shown at the top of `/leitstand` under "Questions": ready for Daniel, being prepared, and those Claude decides unless he objects.
+Every question is a card: one file in `questions/`, shown at the top of `/leitstand` with its pictures. This list is written from the cards by `node leitstand/queue.mjs`; open ones first.
+
+<!-- questions -->
+- [ ] **Q-37** Publish the star tiers: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-37)
+- [ ] **Q-40** The Sun's aureole: a table or the exact march: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-40)
+- [ ] **Q-41** dunstkreis stays compute only, depth comes later: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-41)
+- [ ] **Q-42** No name reserved for Bruneton's table: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-42)
+- [ ] **Q-43** The view-weighted meter moves into dunstkreis: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-43)
+- [ ] **Q-45** dunstkreis takes the frame's camera: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-45)
+- [ ] **Q-46** One shimmer pass: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-46)
+- [ ] **Q-48** dunstkreis' quality levels: to look at, preparing. [Card](http://localhost:4321/leitstand/#Q-48)
+- [ ] **Q-49** The aerial volume's lookup stays: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-49)
+- [ ] **Q-50** The Moon's illuminance stays one number: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-50)
+- [ ] **Q-51** The Milky Way under the deeper tiers: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-51)
+- [ ] **Q-53** Night vision: one blue, or the rods: to look at, preparing. [Card](http://localhost:4321/leitstand/#Q-53)
+- [ ] **Q-54** The tone curve "aces" becomes "filmic": Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-54)
+- [ ] **Q-55** The deep stars summed by tile: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-55)
+- [ ] **Q-56** rundbild's additions as built: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-56)
+- [x] **Q-44** Exposure on a single sky pass. (b), as a fallback and not the default: a single sky pass exposes by the camera's EV100 unless `autoExposure` is asked for; then it meters itself for display output, with compensation and a range. Daniel, 2026-11-29.
+- [x] **Q-47** Figure-only things leave dunstkreis' public API. Yes, with two exceptions that stay public because others will use them: the ground grid, and the debug overlay, which gets a better name (sky grid) and finer lines when zoomed in. The rest of the list leaves, the osgHimmel and RGB models included. `clampObserverHeight` goes because the library clamps inside wherever a function needs it. Daniel, 2026-11-29.
+- [x] **Q-57** The night sky lights the ground. No. The libraries stay with what is physically reasonable to light by; a ground lit at the scale of a millilux is not needed, and an application adds its own light where it wants one. Daniel, 2026-11-29.
+<!-- /questions -->
 
 
 ## Decisions that block the release
