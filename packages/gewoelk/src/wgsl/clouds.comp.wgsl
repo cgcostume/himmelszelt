@@ -23,8 +23,6 @@
 @group(0) @binding(14) var<uniform> gwLayered: GwLayered;
 @group(0) @binding(15) var gwLayerMaps: texture_2d_array<f32>;
 @group(0) @binding(16) var gwLayerSampler: sampler;
-// The deep layer as its own march wrote it, at its own size: its light and what it lets through.
-@group(0) @binding(17) var gwDeepLight: texture_2d<f32>;
 // How far away what a pixel shows is, for a composition that orders the cloudscape with other clouds: x the distances
 // in km summed by their shares of the pixel, y those shares, so that their quotient, the mean distance, can be read
 // between pixels.
@@ -394,14 +392,10 @@ fn gwClouds(@builtin(global_invocation_id) id: vec3u) {
                 let at = min(vec2u((vec2f(id.xy) + 0.5) / vec2f(size) * vec2f(full)), full - 1u);
                 behind = textureLoad(gwBackground, at, 0).rgb;
             }
-            var sky = gwAirLight(o, v, behind, GW_BACKGROUND);
+            // The air's light, which far clouds fade into: the sky's alone, never a deep layer's clouds behind them, whose
+            // picture would else show in the air in front of a nearer cloud.
+            let sky = gwAirLight(o, v, behind, GW_BACKGROUND);
             let uv = (vec2f(id.xy) + 0.5) / vec2f(size);
-            // A far cloud fades into what lies behind it: a deep layer over the sky, where one covers it, or the sky
-            // the layer hides would shine in front of it.
-            if (gwLayered.layer[GW_LAYER_DEEP].enabled != 0u) {
-                let deep = textureSampleLevel(gwDeepLight, gwClampSampler, uv, 0.0);
-                sky = deep.rgb + deep.a * sky;
-            }
             result = gwCloudscape(o, v, sun, shell.near, t1, gwJitter(id.xy, gwParams.frame), uv, sky);
         }
     }
