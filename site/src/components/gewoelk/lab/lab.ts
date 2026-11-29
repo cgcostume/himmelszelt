@@ -1,4 +1,5 @@
 import { GROUND_GRID_STRENGTH, groundGridOffsets } from "@himmelszelt/dunstkreis";
+import { camera } from "@himmelszelt/dunstkreis/wgsl";
 import * as gewoelk from "@himmelszelt/gewoelk/wgsl";
 import { TONE_CURVE_IDS } from "@himmelszelt/helldunkel";
 import { tonemap } from "@himmelszelt/helldunkel/wgsl";
@@ -67,7 +68,7 @@ export function viewData(view: {
     return data;
 }
 /** What every research pass starts with: camera rays, tone curves, phase functions, the ground's grid, the view. */
-export const PRELUDE = [gewoelk.camera, tonemap, gewoelk.phase, dunstkreis.groundgrid, view].join("\n");
+export const PRELUDE = [camera, tonemap, gewoelk.phase, dunstkreis.groundgrid, view].join("\n");
 export const NOISE = gewoelk.noise;
 
 export type Presets = Record<string, Record<string, number>>;

@@ -4,10 +4,9 @@
 // march that samples towards the sun. Written as the voxel march writes its cloudscape: light in cd/m², premultiplied,
 // with what the layers let through of what lies behind, their shadow on the ground in it where a ray ends there.
 // Under the deep layer's tall columns rain falls, and where the sun reaches it, it sends back the bows of `rainbow.wgsl`.
-// Requires `wgsl.noise`, `params.wgsl`, dunstkreis' `camera.wgsl`, `rainbow.wgsl`, `layerread.wgsl`, `godrays.comp.wgsl` and the output
-// binding.
-// With GW_LAYER_ADAPTIVE it strides by the maps' max pyramids, which `layerpyramid.comp.wgsl` fills. It also writes how
-// far away what each pixel shows is, for whoever composes the layers with something else by depth.
+// Requires `wgsl.noise`, `params.wgsl`, dunstkreis' `camera.wgsl`, `rainbow.wgsl`, `layerread.wgsl` and the output
+// binding. It also writes how far away what each pixel shows is, for whoever composes the layers with something else by
+// depth.
 
 @group(0) @binding(0) var<uniform> gwParams: GwParams;
 @group(0) @binding(1) var<uniform> gwSunlight: GwSunlight;
@@ -20,8 +19,6 @@
 @group(0) @binding(6) var gwLayerRainbow: texture_2d<f32>;
 // helldunkel's blue noise, tiled over the rays: the march's jitter where `gwLayered.blueNoise` asks for it.
 @group(0) @binding(8) var gwLayerBlueNoise: texture_2d<f32>;
-// The maps' max pyramids, read with GW_LAYER_ADAPTIVE: a layer of the array and its levels for each layer's map.
-@group(0) @binding(9) var gwLayerPyramids: texture_2d_array<f32>;
 // Beside the output, how far away what each pixel shows is, its clouds and its rain: x the steps' distances in km, summed
 // by their shares of the pixel, y those shares. Their quotient is the mean distance, and both are 0 where nothing is.
 @group(1) @binding(1) var gwLayerDepth: texture_storage_2d<rgba16float, write>;
@@ -30,9 +27,6 @@
 override GW_LAYER_MAX_STEPS: u32 = 128u;
 // Orders of scattering of the sun's light, as the voxel march's `GW_SCATTERING_OCTAVES`.
 const GW_LAYER_SCATTERING_OCTAVES: u32 = 8u;
-// Whether the march asks the pyramids how far the air ahead is clear and strides that far at once. Without, and where
-// cloud may be near, it strides blindly through clear air, 2.5 steps at a time, and steps back at the first cloud.
-override GW_LAYER_ADAPTIVE: bool = false;
 
 const GW_LAYER_COUNT: u32 = 3u;
 // How far the low clouds' base sinks in a front's rain, in km.
@@ -71,12 +65,8 @@ const GW_LAYER_RAIN_WET_STEPS: u32 = 3u;
 const GW_LAYER_RAIN_WET_REACH: f32 = 12.0;
 // Below this transmittance a ray is done.
 const GW_LAYER_MIN_TRANSMITTANCE: f32 = 0.01;
-// A blind stride through clear air, in steps. The adaptive march's longest stride, in km, the shortest it asks the
-// pyramids for, in steps, and what a stride it has stopped asking for grows by with every step, until it asks again.
+// A blind stride through clear air, in steps.
 const GW_LAYER_BLIND: f32 = 2.5;
-const GW_LAYER_STRIDE: f32 = 32.0;
-const GW_LAYER_ASKED: f32 = 8.0;
-const GW_LAYER_ASK_AGAIN: f32 = 1.1;
 // How far a flank's bulge moves a read of the map at most, as a share of `bulge` times the clouds' size.
 const GW_LAYER_BULGE: f32 = 0.3;
 const GW_LAYER_LUMA: vec3f = vec3f(0.2126, 0.7152, 0.0722);
@@ -291,77 +281,6 @@ fn gwLayerWet(p: vec3f, sun: vec3f) -> f32 {
     return wet * way / f32(GW_LAYER_RAIN_WET_STEPS);
 }
 
-// Whether the layers have no cloud along the ray `v` from `p` as far as `reach` km: by their slabs, and by their maps'
-// pyramids, asked for a block wide enough for all that moves a read of the map off the ray's own way, the shear, the
-// flanks' bulge and the map's filter. Over a block's tallest column and its steepest top no billow heaps higher, and an
-// anvil hangs no lower than its widest skirt. It may say no where the air is clear, never yes where it is not.
-fn gwLayerClear(p: vec3f, v: vec3f, reach: f32) -> bool {
-    let radius = gwParams.planetRadius;
-    let ends = vec2f(length(p), length(p + v * reach)) - radius;
-    // The ray's heights along the stretch: between its ends', less the little it sags below them.
-    let low = min(ends.x, ends.y) - reach * reach / (8.0 * radius);
-    let high = max(ends.x, ends.y);
-    let near = gwLayerGround(p);
-    let out = length(near - gwLayered.clearingCenter);
-    // The least and the most the clearing takes along the stretch: beyond it nothing is left.
-    var thinned = vec2f(0.0);
-    let clearing = gwLayered.clearing;
-    if (clearing > 0.0) {
-        if (out - reach >= clearing) {
-            return true;
-        }
-        thinned = smoothstep(vec2f(min(gwLayered.clearingFrom, 0.99 * clearing)), vec2f(clearing), out + vec2f(-reach, reach));
-    }
-    let underFront = gwLayerUnderFront();
-    let levels = textureNumLevels(gwLayerPyramids);
-    let blocks = f32(textureDimensions(gwLayerPyramids).x);
-    for (var i = 0u; i < GW_LAYER_COUNT; i = i + 1u) {
-        let l = gwLayered.layer[i];
-        if (l.enabled == 0u) {
-            continue;
-        }
-        // Under a front the low clouds thin, sink and fray by its shade, which the pyramid does not hold.
-        let scud = select(0.0, GW_LAYER_SCUD_DROP, i == 0u && underFront);
-        if (high <= l.base - scud || low >= l.base + l.depth) {
-            continue;
-        }
-        let at = near + gwLayered.observer - gwLayered.shear * (ends.x - l.base);
-        let aside = (reach + scud) * (1.0 + length(gwLayered.shear)) + 0.5 * sqrt(2.0) * GW_LAYER_BULGE * l.bulge * l.size;
-        var uv = (at - l.drift) / l.tile;
-        var extent = l.tile;
-        if (l.kind == 3u) {
-            let x = dot(at, l.heading) - l.frontAt;
-            if (x <= -aside || x >= l.frontDepth + aside) {
-                continue;
-            }
-            uv = vec2f(clamp(x / l.frontDepth, 0.0, 1.0), dot(at, vec2f(l.heading.y, -l.heading.x)) / l.tile);
-            extent = min(l.tile, l.frontDepth);
-        }
-        // A block of level n knows of all cloud up to 2^n - 1 blocks of the first level from any point in it. The last
-        // level knows the whole map.
-        let level = min(u32(ceil(log2(1.0 + aside * blocks / extent))), levels - 1u);
-        let across = textureDimensions(gwLayerPyramids, level);
-        let m = textureLoad(gwLayerPyramids, min(vec2u(fract(uv) * vec2f(across)), across - 1u), i, level);
-        let h = (vec2f(low, high) - l.base) / l.depth;
-        if (m.r > thinned.x) {
-            if (scud > 0.0) {
-                return false;
-            }
-            let value = (m.r - thinned.x) / max(1.0 - thinned.x, 1e-3);
-            let dip = min(0.15 / l.depth, 0.3);
-            let slope = l.depth * m.a / max(1.0 - thinned.y, 1e-3);
-            let heap = min(l.detail * GW_LAYER_HEAP * gwLayered.noiseScale / l.depth, 0.5 * value);
-            if (h.x < dip + value * (1.0 - dip) + heap * sqrt(1.0 + slope * slope)) {
-                return false;
-            }
-        }
-        if (l.kind >= 2u && m.g > 0.0 && h.x < GW_LAYER_ANVIL_TOP && h.y > GW_LAYER_ANVIL_TOP - GW_LAYER_ANVIL_THICK * m.g) {
-            return false;
-        }
-    }
-    return true;
-}
-
 // The lowest base and the highest top of the layers that are on.
 fn gwLayerBounds() -> vec2f {
     var bounds = vec2f(1e9, -1e9);
@@ -412,17 +331,7 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
         let farthest = min(select(outer.far, earth.near, grounded), 4.0 * fade);
         let lit = 1.0 - exp(-max(farthest, 0.0) / fade);
         var shade = vec2f(0.0);
-        // With god rays their table answers instead, for each stretch of the ray and for the air in front of a cloud,
-        // and the shade takes the air's share of the light behind, not its light as a share of the horizon's.
-        let way = gwGodRaysWay(v);
-        var airShare = lit;
-        if (GW_GOD_RAYS) {
-            let shares = gwGodRaysShares(cosTheta, fade);
-            let air = gwGodRaysAir(o, v, way, lit, fade, bounds, shares);
-            shade = vec2f(air.x, 1.0);
-            airShare = gwGodRaysShare(o, v, air.y, lit, farthest, fade, grounded, shares);
-        }
-        for (var k = 0u; k < select(GW_LAYER_AIR_STEPS, 0u, GW_GOD_RAYS); k = k + 1u) {
+        for (var k = 0u; k < GW_LAYER_AIR_STEPS; k = k + 1u) {
             let part = (f32(k) + within) / f32(GW_LAYER_AIR_STEPS);
             let p = o + v * (-fade * log(1.0 - part * lit));
             let thin = exp(-max(length(p) - radius, 0.0) / 8.0);
@@ -435,32 +344,15 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
         // Jittered by a whole stride, so the bands a fixed start would draw turn into grain.
         var t = t0 + jitter * gwParams.jitter * gwLayered.stepMin * (1.0 + max(t0, 0.0) * gwLayered.stepGrowth) * GW_LAYER_BLIND;
         // Striding through clear air; at the first cloud a stride back, and on in steps until the air has been clear
-        // for a few of them. The adaptive march first asks the pyramids whether the air is clear for a long stride: for
-        // twice as long a one where it was, for half as long where it was not, and not at all for a while once that
-        // is hardly longer than a blind stride. A long stride counts for the blind ones it stands for, so a ray goes
-        // as far on its steps as without.
+        // for a few of them.
         var striding = true;
         var clear = 0u;
-        var stride = GW_LAYER_STRIDE;
         for (var i = 0u; i < GW_LAYER_MAX_STEPS; i = i + 1u) {
             if (t >= t1 || through < GW_LAYER_MIN_TRANSMITTANCE) {
                 break;
             }
             let step = gwLayered.stepMin * (1.0 + t * gwLayered.stepGrowth);
             let p = o + v * t;
-            if (GW_LAYER_ADAPTIVE && striding) {
-                if (stride < GW_LAYER_ASKED * step) {
-                    stride = stride * GW_LAYER_ASK_AGAIN;
-                } else if (gwLayerClear(p, v, stride)) {
-                    // Short of the stride's end by a jittered blind stride, so the next sample falls anywhere in one.
-                    t = t + stride - within * GW_LAYER_BLIND * step;
-                    i = i + u32(stride / (GW_LAYER_BLIND * step)) - 1u;
-                    stride = min(2.0 * stride, GW_LAYER_STRIDE);
-                    continue;
-                } else {
-                    stride = 0.5 * stride;
-                }
-            }
             let here = gwLayerDensity(p, true, GW_LAYER_COUNT);
             if (here.x <= 0.0) {
                 clear = clear + 1u;
@@ -505,11 +397,7 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
             let source = light * orders + ambient;
             let passed = exp(-here.x * step);
             let near = exp(-t / fade);
-            var veil = haze;
-            if (GW_GOD_RAYS) {
-                veil = mix(horizon, murk, GW_LAYER_AIR_SHADED * gwGodRaysBefore(o, v, way, t, bounds));
-            }
-            luminance = luminance + through * (1.0 - passed) * (source * near + veil * (1.0 - near));
+            luminance = luminance + through * (1.0 - passed) * (source * near + haze * (1.0 - near));
             cloudDepth = cloudDepth + through * (1.0 - passed) * vec2f(t, 1.0);
             through = through * passed;
             t = t + step;
@@ -593,7 +481,7 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
         }
         // What lies behind the layers is seen through the air under them: where that is shaded, less of the sky's or
         // the ground's own color arrives, and the shaded air's gray instead.
-        let veiled = shaded * airShare;
+        let veiled = shaded * lit;
         luminance = luminance + through * veiled * murk;
         through = through * (1.0 - veiled);
     }

@@ -39,27 +39,6 @@ interface Contrail {
    *  fades out over its last third. */
   opticalDepth: number;
 }
-/** An aircraft at cruise: where it is, in km east and north, where it heads, as a compass azimuth in degrees, and how fast. */
-interface Aircraft {
-  atKm: readonly [number, number];
-  headingDeg: number;
-  /** Speed over the ground in m/s, 230 by default. */
-  speedMps?: number;
-}
-/** The air a trail is laid into. */
-interface ContrailAir {
-  /** How long a trail lasts, in seconds: a few in dry air, an hour and more where the air is supersaturated over ice. */
-  persistenceS: number;
-  /** The wind up there, east and north in m/s, none by default: the trail drifts with it, the aircraft does not. */
-  wind?: readonly [number, number];
-  /** How fast a trail widens, in m/s, 1.5 by default, and its optical depth where it is young, 0.3. */
-  spreadMps?: number;
-  opticalDepth?: number;
-}
-/** The streaks a pass draws at most: the rest of a longer list is left out. */
-export declare const MAX_CONTRAILS = 16;
-/** The trail behind `aircraft` in `air`: straight, as long as the aircraft flew while the trail lasted, less the wind's drift. */
-export declare function contrailBehind(aircraft: Aircraft, air: ContrailAir): Contrail;
 //#endregion
 //#region src/corona.d.ts
 /** A corona: the droplets' radius in micrometers and how far their sizes vary, as a share of it. */
@@ -71,19 +50,6 @@ interface Corona {
 }
 /** Droplets of 10 µm, varying by 25 %, an ordinary cloud's: a glow out to 2° with a brownish red rim, and no ring. */
 export declare const DEFAULT_CORONA: Corona;
-/** The wavelengths in nanometers the corona is drawn at for red, green and blue. */
-export declare const CORONA_WAVELENGTHS: readonly [610, 550, 465];
-/**
- * The lobe a cloud's droplets diffract light of `wavelengthNm` into, per steradian and 1 over the sphere, at `angle`
- * degrees from the source: Airy's pattern of a disc as wide as the droplet, its rings fading into their mean with the
- * angle as the droplets' sizes vary. The TypeScript twin of `gwDiffractionLobe` in `wgsl.corona`, for plotting it.
- */
-export declare function diffractionLobe(angle: number, wavelengthNm: number, corona?: Corona): number;
-/**
- * How much of a source's light comes through cloud of `transmittance` diffracted once and not scattered otherwise, as
- * `gwCoronaShare` in `wgsl.corona`: times the source's illuminance and `diffractionLobe`, the corona in cd/m².
- */
-export declare function coronaShare(transmittance: number): number;
 //#endregion
 //#region src/layers.d.ts
 /** A layer of cloud from `baseKm` up, shaped by a map of its own: scattered heaps or a closed deck, by its coverage. */
@@ -475,7 +441,7 @@ interface LayeredParams {
   highWind: readonly [number, number];
   /** How far the clouds lean with the wind as they rise, in km per km of height. */
   shear: number;
-  /** How fast the maps change, in changes per hour, looping every `EVOLUTION_PERIOD`: 0 keeps them, and nothing is baked again. */
+  /** How fast the maps change, in changes per hour, looping every 8: 0 keeps them, and nothing is baked again. */
   evolution: number;
   /** Where the evolution stands at time 0, none by default: to go on from where the maps stood. */
   evolutionOffset?: number;
@@ -493,7 +459,7 @@ interface LayeredParams {
   clearingCenterKm?: readonly [number, number];
   /** The time the drift and the evolution are taken at, in seconds. */
   timeS: number;
-  /** Contrails at the high sheet's altitude, none by default, `MAX_CONTRAILS` at most: drawn with a sheet or without. */
+  /** Contrails at the high sheet's altitude, none by default, 16 at most: drawn with a sheet or without. */
   contrails?: readonly Contrail[];
 }
 export declare const DEFAULT_LAYERED_PARAMS: LayeredParams;
@@ -517,7 +483,7 @@ interface CloudscapeParams {
   offset: number;
   wind: readonly [number, number];
   evolution: number;
-  /** Where the drift and the evolution start from at time 0, for continuity: see `continuedMotion`. */
+  /** Where the drift and the evolution start from at time 0, for continuity when the wind or the evolution change. */
   driftOffsetKm?: readonly [number, number];
   evolutionOffset?: number;
   seed: number;
@@ -571,11 +537,6 @@ interface CloudscapeParams {
    *  as no volume is rebuilt for it. The caller adds to it over time, at half a meter a second, say. */
   detailShiftKm?: number;
 }
-/** The slab's height, in km: the ordinary clouds' layer, times the towers' scale. Of a cloudscape already sized. */
-export declare const slabHeightKm: (c: CloudscapeParams) => number;
-/** The cloudscape with every length of its clouds times its `size`, its base and the distances in sight kept, and
- *  its extinction divided by it, so each cloud lets as much light through as before. */
-export declare function sizedCloudscape(c: CloudscapeParams): CloudscapeParams;
 type Rgb = readonly [number, number, number];
 /** Everything that may change per frame. */
 interface CloudParams {
@@ -585,7 +546,7 @@ interface CloudParams {
    *  `@himmelszelt/dunstkreis` gives it: what lights the clouds without a `sunlight` table. */
   sunIlluminance: Rgb;
   /** The sun's illuminance aloft, in lux, at the altitudes and elevations `sunlightRows` names, row after row,
-   *  `SUNLIGHT_ENTRIES` each: clouds far towards the sun stay lit after the near ones, reddened, and the planet's
+   *  32 each: clouds far towards the sun stay lit after the near ones, reddened, and the planet's
    *  shadow climbs them at dusk. Without it, `sunIlluminance` where the sun clears the horizon, cut off beyond: an
    *  update keeps what it is not given, `null` clears it. */
   sunlight?: readonly Rgb[] | null;
@@ -642,47 +603,13 @@ interface CloudParams {
   deepSeed?: number;
   deepSinceS?: number;
 }
-export declare const DEFAULT_CLOUDSCAPE: CloudscapeParams;
 export declare const DEFAULT_CLOUD_PARAMS: CloudParams;
-/** The map's evolution coordinate loops at this value: `evolution * hours` wraps by it. */
-export declare const EVOLUTION_PERIOD = 8;
-/** Where the drift wraps, in km: far beyond any tile, so the noises of other periods never jump, and still within
- *  what 32-bit floats resolve to a meter. At 8 m/s it wraps once in twelve days. */
-export declare const DRIFT_PERIOD_KM = 8192;
-/** Where a layer has drifted to with its wind by `timeS`, in km, from `offsetKm`, wrapped by `DRIFT_PERIOD_KM`. */
-export declare function drift(wind: readonly [number, number], timeS: number, offsetKm?: readonly [number, number]): [number, number];
-/** The map's third coordinate at `timeS` for a layer evolving at `evolution` changes per hour, from `offset`. */
-export declare const evolutionAt: (evolution: number, timeS: number, offset?: number) => number;
-/** What moves a layer: its wind and evolution and where they start from. */
-interface LayerMotion {
-  wind: readonly [number, number];
-  evolution: number;
-  driftOffsetKm?: readonly [number, number];
-  evolutionOffset?: number;
-}
-/**
- * The offsets that let a layer go on from where `previous` had it at `timeS` with the wind and evolution of `next`:
- * drift and evolution are functions of the time, so a new rate alone would move the clouds by all the time since the
- * epoch at once. Spread into the next layer, `{ ...next, ...continuedMotion(previous, next, timeS) }`.
- */
-export declare function continuedMotion(previous: LayerMotion, next: LayerMotion, timeS: number): {
-  driftOffsetKm: [number, number];
-  evolutionOffset: number;
-};
-/** Entries per row of the sunlight table, evenly over the row's elevations. */
-export declare const SUNLIGHT_ENTRIES = 32;
 /** A row of the sunlight table: an altitude, and the sun's elevations above the local horizon it runs over. */
 interface SunlightRow {
   altitudeKm: number;
   fromRad: number;
   toRad: number;
 }
-/**
- * Where the clouds want the sun's illuminance: four rows, the cloudscape's base and top, the high sheet's altitude where
- * there is one, and the top again, over the elevations the sun has above the horizon of anything at that altitude in sight. It stands higher over a
- * cloud towards it, by the angle the planet curves through in between.
- */
-export declare function sunlightRows(p: CloudParams): SunlightRow[];
 //#endregion
 //#region src/weather.d.ts
 type Numeric<T> = { [K in keyof T as T[K] extends number | undefined ? K : never]?: number; };
@@ -1009,117 +936,7 @@ type WeatherName = keyof typeof WEATHER;
  */
 export declare function mixWeather(a: Weather, b: Weather, t: number): Weather;
 //#endregion
-//#region src/layerpass.d.ts
-/**
- * The layered model's march: three layers of cloud, each read from a map of its own, marched together per pixel with
- * no volume built first. It writes the layers alone, as the voxel march writes its cloudscape, from the same frame
- * uniform and sunlight table, for a compose pass that takes either.
- */
-/** How the layers are marched and lit. Lengths in km. */
-interface LayerMarchSettings {
-  /** The first step's length, and how steps grow with the distance, per km. */
-  stepKm: number;
-  stepGrowth: number;
-  /** How far the march goes through the layers. */
-  reachKm: number;
-  /** The distance at which a cloud has faded to 1/e into the horizon's light: the air in between. */
-  fadeKm: number;
-  /** One tile of the detail noise. */
-  noiseKm: number;
-  /** Each further order of scattering's share of the one before, 0 for single scattering alone. */
-  multiScatter: number;
-  /** What the sky's and the ground's light on the clouds is multiplied by. */
-  ambient: number;
-  /**
-   * Whether a ray's jitter is helldunkel's blue noise, the same every frame, not interleaved gradient noise: grain
-   * without a lattice at the clouds' edges, where a few steps decide what a ray sees.
-   */
-  blueNoise: boolean;
-}
-/** The march's settings as the research figure's sliders had them. */
-export declare const DEFAULT_LAYER_MARCH: LayerMarchSettings;
-/** What a layer march is created with: its settings, and what cannot change afterwards. */
-interface LayerMarchOptions extends Partial<LayerMarchSettings> {
-  /** Texels across a layer's map, 512 by default. */
-  mapSize?: number;
-  /** A detail noise to share, as a cloud pass' `detailTexture`; without, the march makes its own, 128 texels a side. */
-  detail?: GPUTexture;
-  /** Steps a ray takes at most, 128 by default. */
-  maxSteps?: number;
-  /**
-   * God rays: the shafts of sunlight and of the clouds' shade in the air, from a table of the layers' shade made anew
-   * with every march, a quarter of `mapSize` by `mapSize` texels. Off by default: the air's shade is one number a ray.
-   */
-  godRays?: boolean;
-  /**
-   * An adaptive stride: a max pyramid of every map, a third of a map's texels in all and filled with it, tells a ray
-   * whether the air ahead is clear, and where it is the ray strides as far as 32 km at once. The same picture but for
-   * its grain, and as measured no faster: air outside the layers' slabs is cheap already, and within them a block that
-   * is clear of cloud, bulge and shear included, is rare where clouds stand as close as they are wide. Off by default:
-   * a ray strides 2.5 steps blindly through clear air and steps back at a cloud.
-   */
-  adaptiveStride?: boolean;
-  /** The blue noise the rays are jittered by where `blueNoise` is set, helldunkel's `blueNoiseTexture(device)` by default. */
-  blueNoiseTexture?: GPUTexture;
-}
-/** What an update may change besides the sky. */
-interface LayerUpdateOptions {
-  /** Settings of the march to change, kept from then on. */
-  settings?: Partial<LayerMarchSettings>;
-  /** Where the observer stands over the ground the layers were laid out on, km east and north; kept, [0, 0] at first. */
-  observerKm?: readonly [number, number];
-  /** Timestamps around the maps' bake, where one runs. */
-  timestampWrites?: GPUComputePassTimestampWrites;
-}
-/** A frame's inputs to the march: the voxel march's uniform and sunlight table, and the size to march at. */
-interface LayerEncodeOptions {
-  /** `GwParams`, as `paramsData` packs it, and `GwSunlight`, as `sunlightData` does: uniform buffers. */
-  params: GPUBuffer;
-  sunlight: GPUBuffer;
-  width: number;
-  height: number;
-  /** Timestamps around the pass, for timing it. */
-  timestampWrites?: GPUComputePassTimestampWrites;
-}
-/** A layer march: its maps baked when their shape changes, and the layers marched into a texture of its own. */
-interface LayerMarch {
-  /** The layers as last marched, premultiplied luminance in cd/m² and what they let through, rgba16float. */
-  readonly texture: GPUTexture;
-  /**
-   * x the distances in km of what each pixel of `texture` shows, summed by their shares of the pixel, y those shares:
-   * their quotient is the mean distance; rgba16float.
-   */
-  readonly depth: GPUTexture;
-  /** `GwLayered` as the march reads it, `wgsl.layerread`'s: for a pass that reads the layers' maps itself. */
-  readonly uniforms: GPUBuffer;
-  /** The layers' maps, an array of the low, the deep and the middle layer's: for inspection. */
-  readonly maps: GPUTexture;
-  /** The maps' max pyramids with an adaptive stride, a layer of the array each and its levels: for inspection. */
-  readonly pyramids: GPUTexture | null;
-  /** The detail noise the layers' surfaces are heaped by, rgba8unorm, a volume that tiles: its own or the shared one. */
-  readonly detail: GPUTexture;
-  /** Bytes of the textures the march holds: the maps, their pyramids, its output and depth, and the detail noise where it is its own. */
-  readonly memoryBytes: number;
-  /** Writes the uniforms for `params` and bakes the maps whose shape changed; returns whether any was baked. */
-  update(params: LayeredParams, encoder: GPUCommandEncoder, options?: LayerUpdateOptions): boolean;
-  /** Records the march into `texture`, sized `width` by `height`. */
-  encode(encoder: GPUCommandEncoder, options: LayerEncodeOptions): void;
-  destroy(): void;
-}
-/** Creates the layered model's march on `device`; it owns its maps and its output, not the frame's uniforms. */
-export declare function createLayerMarch(device: GPUDevice, options?: LayerMarchOptions): Promise<LayerMarch>;
-//#endregion
 //#region src/highsheet.d.ts
-/** What a high sheet's pass is made with. */
-interface HighSheetOptions {
-  /** Texels across the map, a power of two, 1024 by default: its levels halve down to one. Softened puffs look the
-   *  same at any size, as their blur is in km; sharp ones and the veil's lines get finer with it. */
-  mapSize?: number;
-  /** How fast the billows creep, in m/s, 0.5 by default: free, as the map is not baked again for it. */
-  billowSpeed?: number;
-  /** The row of the sunlight table with the sun's light at the sheet's altitude, 2 by default: the high sheet's. */
-  sunlightRow?: number;
-}
 /** What an update of the high sheet may take besides its parameters. */
 interface HighSheetUpdateOptions {
   /** Where the observer stands over the ground, in km east and north of where they started, there by default. */
@@ -1153,8 +970,76 @@ interface HighSheetPass {
   encode(encoder: GPUCommandEncoder, options: HighSheetEncodeOptions): void;
   destroy(): void;
 }
-/** The pass of the high sheet of a layered sky on `device`: `update` it with the sky, then `encode` it for a frame. */
-export declare function createHighSheet(device: GPUDevice, options?: HighSheetOptions): Promise<HighSheetPass>;
+//#endregion
+//#region src/layerpass.d.ts
+/**
+ * The layered model's march: three layers of cloud, each read from a map of its own, marched together per pixel with
+ * no volume built first. It writes the layers alone, as the voxel march writes its cloudscape, from the same frame
+ * uniform and sunlight table, for a compose pass that takes either.
+ */
+/** How the layers are marched and lit. Lengths in km. */
+interface LayerMarchSettings {
+  /** The first step's length, and how steps grow with the distance, per km. */
+  stepKm: number;
+  stepGrowth: number;
+  /** How far the march goes through the layers. */
+  reachKm: number;
+  /** The distance at which a cloud has faded to 1/e into the horizon's light: the air in between. */
+  fadeKm: number;
+  /** One tile of the detail noise. */
+  noiseKm: number;
+  /** Each further order of scattering's share of the one before, 0 for single scattering alone. */
+  multiScatter: number;
+  /** What the sky's and the ground's light on the clouds is multiplied by. */
+  ambient: number;
+  /**
+   * Whether a ray's jitter is helldunkel's blue noise, the same every frame, not interleaved gradient noise: grain
+   * without a lattice at the clouds' edges, where a few steps decide what a ray sees.
+   */
+  blueNoise: boolean;
+}
+/** What an update may change besides the sky. */
+interface LayerUpdateOptions {
+  /** Settings of the march to change, kept from then on. */
+  settings?: Partial<LayerMarchSettings>;
+  /** Where the observer stands over the ground the layers were laid out on, km east and north; kept, [0, 0] at first. */
+  observerKm?: readonly [number, number];
+  /** Timestamps around the maps' bake, where one runs. */
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+/** A frame's inputs to the march: the voxel march's uniform and sunlight table, and the size to march at. */
+interface LayerEncodeOptions {
+  /** `GwParams`, as `paramsData` packs it, and `GwSunlight`, as `sunlightData` does: uniform buffers. */
+  params: GPUBuffer;
+  sunlight: GPUBuffer;
+  width: number;
+  height: number;
+  /** Timestamps around the pass, for timing it. */
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+/** A layer march: its maps baked when their shape changes, and the layers marched into a texture of its own. */
+interface LayerMarch {
+  /** The layers as last marched, premultiplied luminance in cd/m² and what they let through, rgba16float. */
+  readonly texture: GPUTexture;
+  /**
+   * x the distances in km of what each pixel of `texture` shows, summed by their shares of the pixel, y those shares:
+   * their quotient is the mean distance; rgba16float.
+   */
+  readonly depth: GPUTexture;
+  /** `GwLayered` as the march reads it, `wgsl.layerread`'s: for a pass that reads the layers' maps itself. */
+  readonly uniforms: GPUBuffer;
+  /** The layers' maps, an array of the low, the deep and the middle layer's: for inspection. */
+  readonly maps: GPUTexture;
+  /** The detail noise the layers' surfaces are heaped by, rgba8unorm, a volume that tiles: its own or the shared one. */
+  readonly detail: GPUTexture;
+  /** Bytes of the textures the march holds: the maps, its output and depth, and the detail noise where it is its own. */
+  readonly memoryBytes: number;
+  /** Writes the uniforms for `params` and bakes the maps whose shape changed; returns whether any was baked. */
+  update(params: LayeredParams, encoder: GPUCommandEncoder, options?: LayerUpdateOptions): boolean;
+  /** Records the march into `texture`, sized `width` by `height`. */
+  encode(encoder: GPUCommandEncoder, options: LayerEncodeOptions): void;
+  destroy(): void;
+}
 //#endregion
 //#region src/clouds.d.ts
 /** The cloudscape's voxel grid: `size` voxels east and north over its extent, `layers` over its height. */
@@ -1211,12 +1096,12 @@ interface CloudPassOptions {
     maxSteps?: number;
   };
   /** Whether the cloudscape changes by keyframes, false by default: its volumes are then built ahead, over as many
-   *  frames as the caller likes, and the march reads a blend of the last two, see `Keyframes`. Three more sets of
+   *  frames as the caller likes, and the march reads a blend of the last two, see `keyframes`. Three more sets of
    *  the volumes in memory. */
   keyframes?: boolean;
   /**
    * How far the sun may move, in degrees, before the cloudscape's summed light and the deck's means are computed again
-   * (a keyframe's too): "auto" by default, `defaultLightTolerance`, a quarter of a voxel of a shadow's shift; 0 recomputes on
+   * (a keyframe's too): "auto" by default, a quarter of a voxel of a shadow's shift, at least 0.05°; 0 recomputes on
    * any change. Everything else of the light follows the sun every frame. 0 or more.
    */
   lightTolerance?: number | "auto";
@@ -1320,12 +1205,6 @@ interface CloudPass {
   encode(encoder: GPUCommandEncoder, target: GPUTexture, options?: EncodeOptions): void;
   destroy(): void;
 }
-type Vec3 = readonly [x: number, y: number, z: number];
-/**
- * The light's default tolerance, in degrees: the sun's move that shifts the shadow of a cloud 1 km above by a quarter
- * of a voxel across, h Δe / sin² e at elevation e, at least 0.05°. 0.29° at 35° for 16 km over 256 voxels, 0.05° at 10°.
- */
-export declare function defaultLightTolerance(cloudscape: CloudscapeParams, gridSize: number, sunDirection: Vec3): number;
 export declare function createCloudPass(device: GPUDevice, options: CloudPassOptions): Promise<CloudPass>;
 //#endregion
 //#region src/layered.d.ts
@@ -1376,14 +1255,10 @@ interface LayeredCloudPassOptions {
   blueNoise?: GPUTexture;
   /** Whether `encode` composes over a background in cd/m², true by default; without, the clouds alone, premultiplied. */
   background?: boolean;
-  /** How the layers are marched and lit, where it differs from `DEFAULT_LAYER_MARCH`. */
+  /** How the layers are marched and lit, where it differs from the defaults. */
   march?: Partial<LayerMarchSettings>;
   /** A detail noise to share, as a cloud pass' `detailTexture`; without, the pass makes its own. */
   detail?: GPUTexture;
-  /** God rays, the shafts of sunlight and of the clouds' shade in the air: see `LayerMarchOptions`. Off by default. */
-  godRays?: boolean;
-  /** An adaptive stride, by a max pyramid of every map: see `LayerMarchOptions`. Off by default. */
-  adaptiveStride?: boolean;
 }
 /**
  * What the layered clouds are told, all of it optional and kept until told otherwise: the sky, as a weather's name,
@@ -1502,9 +1377,6 @@ interface Rainbow {
  * Palmer's 0.58 and the 0.4 of a narrower gamma distribution, at an eighth of a degree per texel.
  */
 export declare const DEFAULT_RAINBOW: Rainbow;
-/** The scattering angles at the table's left and right edges, as `GW_RAINBOW_FROM` and `GW_RAINBOW_TO` in WGSL. */
-export declare const RAINBOW_FROM = 0;
-export declare const RAINBOW_TO = 180;
 /** A table of the rain's phase function over the scattering angle, one row of rgba texels. */
 interface RainbowTable {
   /** Per texel the phase for red, green and blue in linear sRGB and for luminance, each per steradian. */
@@ -1514,38 +1386,13 @@ interface RainbowTable {
   from: number;
   to: number;
 }
-/** The refractive index of water at 20 °C against air at a wavelength in nm: 1.3330 in sodium's yellow light. */
-export declare function waterIndex(wavelengthNm: number): number;
-/**
- * Where a bow stands, in degrees from the antisolar point, by its ray of least deviation: the primary, `order` 1, at
- * 42.3° in red and 40.6° in violet, the secondary at 50.4° and 53.5°. The brightest light lies a little to the lit side.
- */
-export declare function bowRadius(order?: 1 | 2, wavelengthNm?: number): number;
-/** The angle between a view ray and the antisolar point, for the sun's direction: 180° less the scattering angle. */
-export declare function antisolarAngle(direction: readonly number[], sunDirection: readonly number[]): number;
-/** How high a bow's top stands over the horizon for a sun at `sunElevation`: under it, no bow from the ground. */
-export declare const bowTop: (sunElevation: number, order?: 1 | 2) => number;
-/**
- * The direction `radius` degrees from the antisolar point and `around` degrees about it, from the top of that circle
- * clockwise as seen: a point on a bow of that radius. With the sun in the zenith, the top is the north.
- */
-export declare function bowDirection(sunDirection: readonly number[], radius: number, around?: number): [number, number, number];
-/**
- * Rain's extinction per km at `rate` mm/h, by Marshall and Palmer's (1948) drop sizes: the drops' cross-sections alone,
- * as the table counts them. The light a drop diffracts, as much again, stays so near the beam that it counts as passed.
- */
-export declare const rainExtinction: (rate: number) => number;
-/** The drops' mean radius in mm at `rate` mm/h, each counted by its cross-section, by Marshall and Palmer's sizes. */
-export declare const rainDropRadius: (rate: number) => number;
 /**
  * The rain's phase function over the scattering angle, per steradian in red, green, blue and luminance: the light
  * reflected off the drops, let through them, and sent back after one and two reflections inside, the two bows by Airy's
  * theory. Times the sun's illuminance and the rain's optical depth along a ray, where that is thin, the rain's light in
- * cd/m²; the optical depth counts the drops' cross-sections, see `rainExtinction`. The four orders hold 99.7 % of what
+ * cd/m²; the optical depth counts the drops' cross-sections. The four orders hold 99.7 % of what
  * a drop scatters; colors no screen shows are drawn towards gray at their luminance.
  */
 export declare function rainbowTable(options?: Partial<Rainbow>): RainbowTable;
-/** The table at a scattering `angle` in degrees, between its texels as `gwRainbowPhase` in `wgsl.rainbow` reads it. */
-export declare function rainbowPhase(table: RainbowTable, angle: number): [number, number, number, number];
 //#endregion
-export type { AerialPerspective, Aircraft, CloudLayer, CloudParams, CloudPass, CloudPassOptions, CloudQuality, CloudscapeParams, CloudscapeType, CloudscapeTypeName, Contrail, ContrailAir, Corona, DeepLayer, EncodeOptions, GridOptions, HighSheet, HighSheetEncodeOptions, HighSheetOptions, HighSheetPass, HighSheetUpdateOptions, KeyframeOptions, Keyframes, LayerEncodeOptions, LayerMarch, LayerMarchOptions, LayerMarchSettings, LayerMotion, LayerUpdateOptions, LayeredCloudParams, LayeredCloudPass, LayeredCloudPassOptions, LayeredEncodeOptions, LayeredParams, LayeredQuality, LayeredSky, LayeredUpdateOptions, QualityLevel, Rainbow, RainbowTable, ResolvedQuality, Sky, SkyDials, SunlightAtmosphere, SunlightRow, Weather, WeatherName };
+export type { AerialPerspective, CloudLayer, CloudParams, CloudPass, CloudPassOptions, CloudQuality, CloudscapeType, CloudscapeTypeName, Corona, DeepLayer, EncodeOptions, GridOptions, HighSheet, LayeredCloudParams, LayeredCloudPass, LayeredCloudPassOptions, LayeredEncodeOptions, LayeredParams, LayeredQuality, LayeredSky, LayeredUpdateOptions, QualityLevel, Rainbow, RainbowTable, ResolvedQuality, Sky, SkyDials, SunlightAtmosphere, Weather, WeatherName };

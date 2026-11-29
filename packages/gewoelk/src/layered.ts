@@ -58,14 +58,10 @@ export interface LayeredCloudPassOptions {
     blueNoise?: GPUTexture;
     /** Whether `encode` composes over a background in cd/m², true by default; without, the clouds alone, premultiplied. */
     background?: boolean;
-    /** How the layers are marched and lit, where it differs from `DEFAULT_LAYER_MARCH`. */
+    /** How the layers are marched and lit, where it differs from the defaults. */
     march?: Partial<LayerMarchSettings>;
     /** A detail noise to share, as a cloud pass' `detailTexture`; without, the pass makes its own. */
     detail?: GPUTexture;
-    /** God rays, the shafts of sunlight and of the clouds' shade in the air: see `LayerMarchOptions`. Off by default. */
-    godRays?: boolean;
-    /** An adaptive stride, by a max pyramid of every map: see `LayerMarchOptions`. Off by default. */
-    adaptiveStride?: boolean;
 }
 
 /**
@@ -152,8 +148,6 @@ export async function createLayeredCloudPass(
             ...options.march,
             mapSize: quality.mapSize,
             maxSteps: quality.maxSteps,
-            godRays: options.godRays ?? false,
-            adaptiveStride: options.adaptiveStride ?? false,
             blueNoiseTexture: blueNoise,
             ...(options.detail && { detail: options.detail }),
         }),

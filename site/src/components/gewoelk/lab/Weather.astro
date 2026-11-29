@@ -138,9 +138,7 @@ const SPEED = choice(
             </OptionGroup>
             <Quality figure={id} reads="layered" dials={["reach", "sampling", "motion"]} combo />
             <OptionGroup name="render">
-                <button type="button" class="view-toggle" data-field="rays.on" aria-pressed="false" title="God rays: the shafts of sunlight and of the clouds' shade in the air, from a table of the layers' shade made with every march. Clearest towards a low Sun in hazy air">god rays</button>
                 <button type="button" class="view-toggle" data-field="noise.blue" aria-pressed="false" title="Jitters the rays by blue noise, the same every frame, not by interleaved gradient noise: grain without a lattice where a few steps decide what a ray sees">blue noise</button>
-                <button type="button" class="view-toggle" data-field="stride.adaptive" aria-pressed="false" title="An adaptive stride: a max pyramid of every layer's map tells a ray where the air ahead is clear, and there it strides as far as 32 km at once">adaptive stride</button>
                 <button type="button" class="view-toggle" data-field="filter.box" aria-pressed="false" title="Brings the marched layers to the frame's size by a box of three of their texels at every pixel: the grain of the rays' jitter evens out, where four plain taps leave a raster of dots at half and at quarter scale">box filter</button>
                 <button type="button" class="view-toggle" data-field="textures.on" aria-pressed="false" title="The textures the figure renders from, down the left of the view: hover one for what it is for">textures</button>
                 <button type="button" class="view-toggle" data-field="ground.grid" aria-pressed="true" title="A grid on the ground, for orientation, speed and height: thin lines every 10 km, 1 km, 100 m and on down to 1 mm, each level showing once its cells are a few pixels across">grid</button>

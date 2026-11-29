@@ -20,8 +20,7 @@ function wgslSource(name: string): string {
 // Each pass with exactly the fragments its header names, so none grows a dependency it does not declare.
 const PASSES: Record<string, readonly string[]> = {
     layermap: ["noise", "layermap"],
-    layerpyramid: ["layerpyramid"],
-    layers: ["noise", "params", "camera", "rainbow", "layerread", "layers", "godrays"],
+    layers: ["noise", "params", "camera", "rainbow", "layerread", "layers"],
 };
 const OUTPUTS: Record<string, string> = { layers: cloudOutput("rgba16float") };
 
@@ -182,66 +181,7 @@ test("a clearing set off from the observer leaves a patch of cloud where it is c
     sunlight.destroy();
 });
 
-test("god rays dim the sky seen under a deck's edge, without grain, and leave a sky without clouds alone", async () => {
-    const device = await gpuDevice();
-    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
-    if (!device) return;
-    wgslAsStrings();
-    const { readTexture } = await import("@himmelszelt/dunstkreis");
-    const { createLayerMarch } = await import("../src/layerpass.js");
-    const { CLOUD_TYPES, DEFAULT_LAYERED_PARAMS, DEFAULT_LAYERED_SKY } = await import("../src/layers.js");
-    const { DEFAULT_CLOUD_PARAMS, paramsData, sunlightData } = await import("../src/params.js");
-
-    device.pushErrorScope("validation");
-    const uniform = (data: ArrayBuffer) => {
-        const buffer = device.createBuffer({
-            size: data.byteLength,
-            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-        });
-        device.queue.writeBuffer(buffer, 0, data);
-        return buffer;
-    };
-    // Looking north along the horizon from the ground, the sun 60 degrees up in the north, under a deck that ends 12 km
-    // out: the rows just over the horizon see the sky beyond its edge, through air the deck shades.
-    const frame = { ...DEFAULT_CLOUD_PARAMS };
-    const [params, sunlight] = [uniform(paramsData(frame, 1)), uniform(sunlightData(frame))];
-    const march = await createLayerMarch(device, { mapSize: 128, godRays: true });
-    const none = { coverage: 0 };
-    const deck = (coverage: number) => ({
-        ...DEFAULT_LAYERED_SKY,
-        low: { ...DEFAULT_LAYERED_SKY.low, ...CLOUD_TYPES.low.deck, coverage },
-        deep: { ...DEFAULT_LAYERED_SKY.deep, ...none },
-        middle: { ...DEFAULT_LAYERED_SKY.middle, ...none },
-    });
-    const size = 96;
-    const strip = async (coverage: number, index: number) => {
-        device.queue.writeBuffer(params, 0, paramsData(frame, index));
-        const encoder = device.createCommandEncoder();
-        march.update({ ...DEFAULT_LAYERED_PARAMS, sky: deck(coverage), clearingKm: 12, clearingFromKm: 8 }, encoder);
-        march.encode(encoder, { params, sunlight, width: size, height: size });
-        device.queue.submit([encoder.finish()]);
-        const { data } = await readTexture(device, march.texture);
-        expect(data.every((value, i) => Number.isFinite(value) && value >= 0 && (i % 4 < 3 || value <= 1))).toBe(true);
-        // What the three rows over the horizon let through.
-        const from = (size / 2 - 3) * size;
-        return Array.from({ length: 3 * size }, (_, i) => data[(from + i) * 4 + 3] ?? 1);
-    };
-    const mean = (values: number[]) => values.reduce((sum, x) => sum + x, 0) / values.length;
-    const shaded = await strip(1, 1);
-    const again = await strip(1, 2);
-    const clear = await strip(0.01, 3);
-    expect(await device.popErrorScope()).toBeNull();
-    expect(mean(shaded)).toBeLessThan(0.97);
-    expect(mean(shaded)).toBeGreaterThan(0.5);
-    // The table has no samples to jitter: another frame's rays give the same shade.
-    expect(Math.max(...shaded.map((x, i) => Math.abs(x - (again[i] ?? 0))))).toBeLessThan(2e-3);
-    expect(mean(clear)).toBeGreaterThan(0.995);
-    march.destroy();
-    params.destroy();
-    sunlight.destroy();
-});
-
-test("blue noise jitters the rays as much and the same every frame, and an adaptive stride sees the same clouds by pyramids that hold each block's most", async () => {
+test("blue noise jitters the rays as much and the same every frame", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
@@ -257,12 +197,7 @@ test("blue noise jitters the rays as much and the same every frame, and an adapt
     const params = device.createBuffer({ size: paramsData(frame, 1).byteLength, usage });
     const sunlight = device.createBuffer({ size: sunlightData(frame).byteLength, usage });
     device.queue.writeBuffer(sunlight, 0, sunlightData(frame));
-    const mapSize = 128;
-    const [blind, adaptive] = await Promise.all([
-        createLayerMarch(device, { mapSize }),
-        createLayerMarch(device, { mapSize, adaptiveStride: true }),
-    ]);
-    expect(blind.pyramids).toBeNull();
+    const blind = await createLayerMarch(device, { mapSize: 128 });
     // Heaps, towers with anvils and a middle layer, thinning out towards a clearing.
     const sky = { ...DEFAULT_LAYERED_SKY, deep: { ...DEFAULT_LAYERED_SKY.deep, coverage: 0.5 } };
     const size = 64;
@@ -278,7 +213,6 @@ test("blue noise jitters the rays as much and the same every frame, and an adapt
         return Array.from({ length: size * size }, (_, i) => data[i * 4 + 3] ?? 1);
     };
     const mean = (values: number[]) => values.reduce((sum, x) => sum + x, 0) / values.length;
-    const apart = (a: number[], b: number[]) => a.filter((x, i) => Math.abs(x - (b[i] ?? 0)) > 0.5).length;
     const differing = (a: number[], b: number[]) => a.filter((x, i) => x !== b[i]).length;
 
     // Interleaved gradient noise is another every frame; the blue noise stays, and hides as much sky on the whole.
@@ -290,34 +224,8 @@ test("blue noise jitters the rays as much and the same every frame, and an adapt
     expect(Math.abs(mean(blue) - mean(gradient))).toBeLessThan(0.01);
     expect(mean(gradient)).toBeLessThan(0.9);
 
-    // The adaptive stride: the same clouds, but for the grain at their edges, and none lost.
-    const strided = await through(adaptive, 1, false);
-    expect(Math.abs(mean(strided) - mean(gradient))).toBeLessThan(0.01);
-    expect(apart(strided, gradient)).toBeLessThan(0.01 * size * size);
-
-    // Its pyramids: a block of the first level holds the most of its two by two texels of the map, the last the whole map's.
-    const pyramids = adaptive.pyramids as GPUTexture;
-    expect([pyramids.width, pyramids.mipLevelCount]).toEqual([mapSize / 2, Math.log2(mapSize / 2) + 1]);
-    for (const layer of [0, 1, 2]) {
-        const map = (await readTexture(device, adaptive.maps, layer)).data;
-        const first = (await readTexture(device, pyramids, layer, 0)).data;
-        const last = (await readTexture(device, pyramids, layer, pyramids.mipLevelCount - 1)).data;
-        let short = 0;
-        const most = [0, 0, 0, 0];
-        for (let y = 0; y < mapSize; y++) {
-            for (let x = 0; x < mapSize; x++) {
-                for (let c = 0; c < 4; c++) {
-                    const value = map[(y * mapSize + x) * 4 + c] ?? 0;
-                    most[c] = Math.max(most[c] ?? 0, value);
-                    if ((first[((y >> 1) * (mapSize / 2) + (x >> 1)) * 4 + c] ?? 0) < value) short += 1;
-                }
-            }
-        }
-        expect(short).toBe(0);
-        expect(Array.from(last)).toEqual(most);
-    }
     expect(await device.popErrorScope()).toBeNull();
-    for (const march of [blind, adaptive]) march.destroy();
+    blind.destroy();
     params.destroy();
     sunlight.destroy();
 });

@@ -1,4 +1,4 @@
-import type { LayeredCloudPass } from "@himmelszelt/gewoelk";
+import type { LayeredCloudPass } from "../../../../../packages/gewoelk/src/layered.js";
 import * as wgsl from "../../../../../packages/gewoelk/src/wgsl/internal.js";
 
 /**

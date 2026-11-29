@@ -64,9 +64,9 @@ Deep in a thick cloud, where the octaves of scattering die out, the light diffus
 The layers are shells around the planet, so the sun stands higher over a cloud towards it, by a degree every 111 km.
 The light grid holds the summed density towards the sun at four elevations above the local horizon, along straight
 rays through the curved slab, and the march interpolates them at each point's own elevation: no flip when the sun
-crosses the horizontal, but a sweep across the sky. The sun's light itself comes from `sunlight`, a table by altitude
-and elevation that `sunlightRows` asks for (dunstkreis' transmittance table fills it): far clouds towards the sun stay
-lit after the near ones, reddened, and the planet's shadow climbs them at dusk.
+crosses the horizontal, but a sweep across the sky. The sun's light itself comes from a table by altitude and
+elevation, filled from dunstkreis' transmittance table given as `atmosphere`: far clouds towards the sun stay lit after
+the near ones, reddened, and the planet's shadow climbs them at dusk.
 
 High cloud is the layered model's **high sheet**, for a pass made with `high`: patches and bands of puffs, ripples,
 ribs and veil, baked into one map and read once where the ray crosses its sphere, at the target's full size, so it
@@ -104,23 +104,22 @@ Thin cloud lays a corona around the Sun and the Moon: its droplets diffract thei
 bluish white inside and red at its rim, where the clouds let some of that light through. `corona`, `DEFAULT_CORONA` by
 default, sets the droplets' radius, 10 µm, and how far their sizes vary, 0.25, which leaves no ring; `false`
 turns it off. The Sun's is lit by `sunIlluminance`, the Moon's by `moonDirection` and `moonIlluminance`, none by
-default; the clouds themselves are lit by the Sun alone. `diffractionLobe` and `coronaShare` are the same numbers in
-TypeScript, and `wgsl.corona` holds the binding-free functions, `gwCorona` and `gwCoronaLobe`.
+default; the clouds themselves are lit by the Sun alone. `wgsl.corona` holds the binding-free functions, `gwCorona` and
+`gwCoronaLobe`.
 
-### Kinds, quality and contrails
+### Kinds and quality
 
 `CLOUDSCAPE_TYPES` names kinds of voxel cloud by their species, `humilis`, `mediocris`, `congestus`, `stratocumulus`
 and `stratus`: each a `shape`, the cloudscape's numbers it sets, and the `grid` that holds it without waste. The
 weathers take their cloudscapes from them.
 
 ```js
-import { CLOUDSCAPE_TYPES, cloudQuality, contrailBehind, createCloudPass, DEFAULT_CLOUDSCAPE } from "@himmelszelt/gewoelk";
+import { CLOUDSCAPE_TYPES, cloudQuality, createCloudPass, DEFAULT_CLOUD_PARAMS } from "@himmelszelt/gewoelk";
 
 const quality = cloudQuality({ reach: "high", sampling: "medium", motion: "low" });
 const clouds = await createCloudPass(device, { format: "rgba8unorm", high: true, ...quality.voxel });
-const cloudscape = { ...DEFAULT_CLOUDSCAPE, ...CLOUDSCAPE_TYPES.congestus.shape, ...quality.clearing };
-const contrails = [contrailBehind({ atKm: [4, -2], headingDeg: 70 }, { persistenceS: 600, wind: [18, 7] })];
-clouds.update({ ...frame, cloudscape, contrails });
+const cloudscape = { ...DEFAULT_CLOUD_PARAMS.cloudscape, ...CLOUDSCAPE_TYPES.congestus.shape, ...quality.clearing };
+clouds.update({ ...frame, cloudscape });
 ```
 
 `cloudQuality` turns three dials of four levels each, `"low"` to `"ultra"`, into what the passes are made and updated
@@ -131,12 +130,6 @@ change `evolves`, the keyframes' `stepsPerFrame` and the layered model's `evolut
 bakes of its maps. `nearDetailKm` reads the detail noise a second time, five times finer, within that distance of
 the eye, for an observer who flies among the clouds.
 
-Contrails are streaks at the high sheet's altitude, `MAX_CONTRAILS` at most, drawn where the sheet is read, with a
-sheet or without, for a pass made with `high`. A `Contrail` is two ends over the ground, a width at each and an optical
-depth; `contrailBehind` lays one behind an `Aircraft` in a `ContrailAir`, as long as the aircraft flew while the trail
-lasted, less the wind's drift. Where the aircraft are, and how long a trail lasts in the air up there, is the caller's
-to say.
-
 ### Change over time
 
 Three things change a cloudscape, at three costs. The wind's drift is a uniform. So is `detailShiftKm`, how far the
@@ -146,8 +139,8 @@ XT, which `update` does at once in the frame that asks.
 
 The Sun's direction is held by a tolerance: the summed light and the deck's means are computed again only once the Sun
 (or the Moon, passed as `sunDirection`) has moved farther than `lightTolerance` degrees from where they were last
-computed for, so a running clock does not relight the whole volume every frame. Its default, `"auto"`, is
-`defaultLightTolerance`: the move that shifts the shadow of a cloud 1 km above by a quarter of a voxel across, h Δe / sin² e
+computed for, so a running clock does not relight the whole volume every frame. Its default, `"auto"`, is the move
+that shifts the shadow of a cloud 1 km above by a quarter of a voxel across, h Δe / sin² e
 at the Sun's elevation e, at least 0.05°; 0.29° at 35° and 0.05° at 10° for the default 16 km over 256 voxels. `0`
 recomputes on any change, as for a figure that shows the light itself move; any number of degrees from 0 up sets it.
 Everything else of the light follows the Sun every frame: its direction for the phase function, the near samples and
@@ -176,9 +169,9 @@ the march reads. It costs three more sets of the volumes in memory, and the blen
 keyframe is built by the first `update`.
 
 Every identifier in the WGSL is prefixed `gw`/`GW_`; `@himmelszelt/gewoelk/wgsl` exports the binding-free fragments for
-inlining: `noise`, `phase`, `corona` and `rainbow`, with dunstkreis' `camera`, `aerial` and `airLookup`, bundled at
-build time. helldunkel's `tonemap` and `whitebalance`, which the passes inline, come from `@himmelszelt/helldunkel/wgsl`
-alone. The passes' own shaders and their uniforms stay inside the package.
+inlining: `noise`, `phase`, `corona` and `rainbow`. What the passes inline of dunstkreis (`camera`, `aerial`) and of
+helldunkel (`tonemap`, `whitebalance`) comes from their own `/wgsl` entries alone. The passes' own shaders and their
+uniforms stay inside the package.
 
 ## Status
 

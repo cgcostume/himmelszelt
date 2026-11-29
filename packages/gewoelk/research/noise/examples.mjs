@@ -1,7 +1,7 @@
-// Pictures of the noise before and now, side by side in `out/`, the baseline's on the left: the functions themselves,
-// the maps the package bakes from them, and the sheets' noise. Each picture's mean is printed beside its name.
+// Pictures of the noise before and now, side by side in `out/`, the baseline's on the left: the functions themselves
+// and the maps the package bakes from them. Each picture's mean is printed beside its name.
 import { mkdirSync } from "node:fs";
-import { gpu, layerMapGroups, noise2, pipelineOf, png, SIDES } from "./lib.mjs";
+import { gpu, layerMapGroups, pipelineOf, png, SIDES } from "./lib.mjs";
 import { cloudModel, highModel, layerModel, storageFormat } from "./models.mjs";
 
 const { device } = await gpu();
@@ -66,46 +66,6 @@ const FUNCTIONS = {
 for (const [name, expression] of Object.entries(FUNCTIONS)) {
     for (const [side, { shader }] of SIDES.entries()) await picture(name, side, shader("noise.wgsl"), expression, 12);
 }
-
-// The sheets' noise, km across the picture: gwSheet's density of a patch, as it stacks them.
-const density = (noise) => `
-fn exampleFlow(ground: vec2f) -> vec2f {
-    let sweep = ${noise("ground / 15.0", "0.5", "3u")} * 2.4;
-    let hook = ${noise("ground / 3.0", "1.5", "4u")} * 0.48;
-    return vec2f(ground.x, ground.y + sweep + hook);
-}
-fn exampleSheet(ground: vec2f, ripples: f32) -> f32 {
-    let footprint = 0.002;
-    let flow = exampleFlow(ground);
-    let bundle = 0.5 + 0.5 * ${noise("vec2f(flow.x / 9.9, flow.y / 3.0)", "5.7", "15u")};
-    let fiber = gwFibers(flow, 0.6, 4.0, 10.0, footprint, 3u) * mix(1.0, smoothstep(0.45, 0.8, bundle), 0.5);
-    let eroding = (1.0 - fiber) * 0.7 * 0.9;
-    var n = clamp((0.75 - eroding) / max(1.0 - eroding, 1e-3), 0.0, 1.0) * mix(1.0, 1.8 * fiber, 0.7);
-    n = n * mix(1.0, gwRipples(flow, 0.6, footprint, 3u), ripples);
-    let broad = ${noise("ground / 12.0", "8.9", "33u")};
-    let flocking = (1.0 - gwFlocks(ground, 0.15, footprint, 3u)) * 0.15;
-    n = clamp((n - flocking) / max(1.0 - flocking, 1e-3), 0.0, 1.0);
-    return n * mix(1.0, 2.0 * gwGrain(ground, 0.1, footprint, 3u), 0.5) * max(1.0 + 0.4 * broad, 0.0);
-}`;
-const sheets = SIDES.map(({ shader }) => {
-    const [noise, sheet] = [shader("noise.wgsl"), shader("sheet.wgsl")];
-    const functions = sheet.slice(
-        sheet.indexOf("// A sheet's fibers"),
-        sheet.indexOf("// Light scattered along a ray"),
-    );
-    return `${noise}\n${functions}\n${density((p, z, seed) => noise2(sheet, p, seed, z))}`;
-});
-const SHEETS = {
-    "3-sheet-fibers-6km": ["gwFibers(exampleFlow(p), 0.6, 4.0, 10.0, 0.002, 3u)", 6],
-    "3-sheet-flocks-1.5km": ["gwFlocks(p, 0.15, 0.002, 3u)", 1.5],
-    "3-sheet-grain-1km": ["gwGrain(p, 0.1, 0.002, 3u)", 1],
-    "3-sheet-ripples-6km": ["gwRipples(exampleFlow(p), 0.6, 0.002, 3u)", 6],
-    "3-sheet-whole-24km": ["exampleSheet(p, 0.0)", 24],
-    "3-sheet-whole-6km": ["exampleSheet(p, 0.0)", 6],
-    "3-sheet-rippled-12km": ["exampleSheet(p, 1.0)", 12],
-};
-for (const [name, [expression, span]] of Object.entries(SHEETS))
-    for (const side of [0, 1]) await picture(name, side, sheets[side], expression, span);
 
 // The maps, baked by the package's shaders from each noise.
 for (const [side, { shader }] of SIDES.entries()) {

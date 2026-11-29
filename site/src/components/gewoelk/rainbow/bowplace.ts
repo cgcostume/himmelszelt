@@ -1,4 +1,4 @@
-import { bowDirection, bowRadius, bowTop } from "@himmelszelt/gewoelk";
+import { bowDirection, bowRadius, bowTop } from "../../../../../packages/gewoelk/src/rainbow.js";
 import { find } from "../../dom";
 import { onDisplay } from "../../dunstkreis/atmosphere";
 import { onDemand } from "../../frame";

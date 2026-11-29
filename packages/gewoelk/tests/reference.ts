@@ -17,13 +17,10 @@ import {
 import {
     type CloudParams,
     type CloudPass,
-    type Contrail,
     cloudQuality,
-    contrailBehind,
     createCloudPass,
     createLayeredCloudPass,
     DEFAULT_CLOUD_PARAMS,
-    DEFAULT_CLOUDSCAPE,
     type LayeredCloudParams,
     type LayeredCloudPass,
     layeredSky,
@@ -31,6 +28,7 @@ import {
     WEATHER,
     type WeatherName,
 } from "../dist/index.js";
+import { type Contrail, contrailBehind } from "../src/contrails.js";
 import { decodePng, encodePng } from "./png.js";
 
 const DEG = Math.PI / 180;
@@ -356,7 +354,7 @@ export async function updateWith(
             ...shared,
             planetRadiusKm: s.luts.model.planet.groundRadiusKm,
             cloudscape: {
-                ...DEFAULT_CLOUDSCAPE,
+                ...DEFAULT_CLOUD_PARAMS.cloudscape,
                 ...WEATHER[inputs.weather].cloudscape,
                 wind: wind(),
                 evolution: 0,

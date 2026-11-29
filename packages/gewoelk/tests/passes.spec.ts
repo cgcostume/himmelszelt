@@ -205,7 +205,7 @@ test("the light is computed again only once the sun moved past its tolerance, or
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
-    const { createCloudPass, DEFAULT_CLOUD_PARAMS, defaultLightTolerance } = await import("../dist/index.js");
+    const { createCloudPass, DEFAULT_CLOUD_PARAMS } = await import("../dist/index.js");
     device.pushErrorScope("validation");
     const grid = { size: 64, layers: 16 };
     // The sun at 35°, turned by an angle about the zenith: its own direction moves by that times the cosine of 35°.
@@ -215,8 +215,8 @@ test("the light is computed again only once the sun moved past its tolerance, or
         return [Math.sin(a) * Math.cos(elevation), Math.cos(a) * Math.cos(elevation), Math.sin(elevation)] as const;
     };
     const cloudscape = DEFAULT_CLOUD_PARAMS.cloudscape;
-    const tolerance = defaultLightTolerance(cloudscape, grid.size, sunAt(0));
-    expect(tolerance).toBeCloseTo(((16 / 64 / 4) * Math.sin(elevation) ** 2 * 180) / Math.PI, 6);
+    // "auto": a quarter of a voxel of the shadow's shift, for the 16 km slab on 64 voxels.
+    const tolerance = ((16 / 64 / 4) * Math.sin(elevation) ** 2 * 180) / Math.PI;
 
     const auto = await createCloudPass(device, { format: "rgba16float", background: false, grid });
     expect(auto.update({ ...DEFAULT_CLOUD_PARAMS, sunDirection: sunAt(0) })).toBe(true);

@@ -196,7 +196,6 @@ const DIALS = [
             </OptionGroup>
             <OptionGroup name="performance">
                 {DIALS.map((d) => <Choice figure={id} {...d} combo />)}
-                <button type="button" class="view-toggle" data-field="godRays.on" aria-pressed="false" title="Shafts of light under the clouds, in the layered model: a pass of its own">god rays</button>
                 <button type="button" class="view-toggle" data-field="smooth.on" aria-pressed="true" title="Antialiasing: the Moon's disc by four rays a pixel, and the layered clouds brought to the frame's size by a box of three texels. The passes are compute passes, which have no MSAA: each smooths its own edges">antialiasing</button>
                 <button type="button" class="view-toggle" data-field="ground.grid" aria-pressed="true" title="A grid on the ground, for orientation, speed and height: thin lines every 10 km, 1 km, 100 m and on down, each level showing once its cells are a few pixels across">ground grid</button>
             </OptionGroup>

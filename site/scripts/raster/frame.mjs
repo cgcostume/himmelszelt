@@ -15,7 +15,6 @@ import {
     createCloudPass,
     createLayeredCloudPass,
     DEFAULT_CLOUD_PARAMS,
-    DEFAULT_CLOUDSCAPE,
     WEATHER,
 } from "@himmelszelt/gewoelk";
 import { createDisplayPass, createMeterPass, localAdaptation } from "@himmelszelt/helldunkel";
@@ -500,7 +499,7 @@ export async function createFrame(device) {
                 ...common,
                 planetRadiusKm: luts.model.planet.groundRadiusKm,
                 cloudscape: {
-                    ...DEFAULT_CLOUDSCAPE,
+                    ...DEFAULT_CLOUD_PARAMS.cloudscape,
                     ...WEATHER.scattered.cloudscape,
                     evolution: 0,
                     ...quality.clearing,

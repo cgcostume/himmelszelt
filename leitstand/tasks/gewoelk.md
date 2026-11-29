@@ -122,9 +122,9 @@ From `reviews/2026-11-28-api-gewoelk.md`; the number in brackets at a task's end
       About 270 of its 369 lines go. Needs decision D2.
 - [ ] **gw-040** [P0] Give the layered pass its own uniform packer instead of a fake voxel `CloudParams` (10.P0.2)
       layered.ts:244-256 packs through a disabled cloudscape and sheet: the layered model depends on the voxel layout.
-- [ ] **gw-041** [P1] Remove adaptive stride: `adaptiveStride`, `pyramids`, `layerpyramid.comp.wgsl`, `GW_LAYER_ADAPTIVE` (10.P1.1)
+- [x] **gw-041** [P1] Remove adaptive stride: `adaptiveStride`, `pyramids`, `layerpyramid.comp.wgsl`, `GW_LAYER_ADAPTIVE` (10.P1.1)
       Measured no gain, 3 to 12 % slower (layerpass.ts:65-71). Needs decision D4.
-- [ ] **gw-042** [P1] Remove god rays, or unexport them until the march has in-scattered air light (10.P1.2)
+- [x] **gw-042** [P1] Remove god rays, or unexport them until the march has in-scattered air light (10.P1.2)
       +0.04 to 0.1 ms, picture hardly changes (layerpass.ts:56-59, godrays.comp.wgsl). Needs decision D4.
 - [ ] **gw-043** [P1] Make the hero call `cloudQuality` instead of rebuilding `ResolvedQuality` field by field (10.P1.15)
       site hero.ts:207-230.
@@ -295,7 +295,7 @@ medium (256x256x64): a whole rebuild 11.4 to 13.5 ms, of it the distance field's
       for lattice noise in motion; frame time at a day in a minute. 1 to 1.5 days.
 - [ ] **gw-095** [P1] Liveliness without rebuilds: the detail noise moves against the shape in the march, in all three models; a constant lean for the voxel model
 - [ ] **gw-096** [P2] Light as prefix sums in the Sun's sheared space: 8 to 64 times fewer samples, an estimated 0.05 to 0.5 ms for a full relight
-- [ ] **gw-097** [P1] Shape in two sets, live and next, next built off screen in slabs under a budget, then blended in place: 92 MiB at medium against 288 with today's keyframes
+- [x] **gw-097** [P1] Shape in two sets, live and next, next built off screen in slabs under a budget, then blended in place: 92 MiB at medium against 288 with today's keyframes
       And the distance field at half size, rounded down: the flood from 6.3 to an estimated 0.8 ms.
 - [ ] **gw-098** [P1] A budget in milliseconds for upkeep, spent by a cost model; modes static, slow, live; `update()` paces everything and reports `rebuilt`, `pending`, `stale`, `upkeepMs`; `settle()`; the four keyframe calls internal
       Static must cost nothing after the first build: key the sunlight table's pass, and the CPU leftovers at
@@ -305,7 +305,7 @@ medium (256x256x64): a whole rebuild 11.4 to 13.5 ms, of it the distance field's
 
 ## Research
 
-- [ ] **gw-088** [P2] `research/noise` still reads the deleted `sheet.wgsl`: drop the sheets' benches from its scripts, keep its numbers as history
+- [x] **gw-088** [P2] `research/noise` still reads the deleted `sheet.wgsl`: drop the sheets' benches from its scripts, keep its numbers as history
       `models.mjs` (`sheetBench`), `passes.mjs`, `examples.mjs`; the README's rows on the sheets' noise describe
       what was measured then. Not run by any build or test.
 - [ ] **gw-089** [P2] The sunlight table keeps a fourth row that now repeats the cloudscape's top: drop it when the table's layout is settled
@@ -340,7 +340,7 @@ medium (256x256x64): a whole rebuild 11.4 to 13.5 ms, of it the distance field's
 
 Audit: `reviews/2026-11-28-illustration-only-features.md`. Not acted on yet.
 
-- [ ] **gw-092** [P1] God rays and adaptive stride leave text, bindings 7 and 9, placeholder textures and a dead variable in every march
+- [x] **gw-092** [P1] God rays and adaptive stride leave text, bindings 7 and 9, placeholder textures and a dead variable in every march
       Both are compiled out by overrides but concatenated in; with Q-09 they go entirely (gw-042).
       Measured 2026-11-28: no frame time (1.688 against 1.687 ms), 7.5 ms of 96 ms cold compile.
 - [x] **gw-093** [P2] `COPY_SRC` on every texture for inspection: measure whether it costs, and set it only for a debug pass
@@ -352,7 +352,8 @@ Plan: `reviews/2026-11-29-gewoelk-freeze-plan.md`, six passes. Pass 1's report: 
 
 - [x] **gw-096** [P0] Pass 1, the measure: a surface snapshot (96 names on `.`, 7 on `./wgsl`), 32 reference pictures compared bit for bit, baselines, the sheets for Q-60
       Done 2026-11-29. `pnpm --filter @himmelszelt/gewoelk reference` and `baseline`; the pictures are git-ignored, 20 MB.
-- [ ] **gw-097** [P0] Pass 2, out: god rays, adaptive stride, unexports, foreign WGSL; pictures bit identical
+- [x] **gw-097** [P0] Pass 2, out: god rays, adaptive stride, unexports, foreign WGSL; pictures bit identical
+      Done 2026-11-29: `.` from 96 to 50 names, `./wgsl` from 7 to 4, 1,060 lines deleted, all 32 pictures bit identical. Left for pass 3: the `contrails` field, `sunlight`, the getters. Report: `reviews/2026-11-29-gewoelk-pass2.md`.
 - [ ] **gw-098** [P0] Pass 3, one description: one factory with `low`, one params type, one quality, kinds and weathers merged, names and units
 - [ ] **gw-099** [P0] Pass 4, upkeep: `motion`, pacing, tolerances, resources on use, shipped rainbow tables
 - [ ] **gw-100** [P0] Pass 5, the contract: hz camera and lights, `output` and `display`, alpha, the key light (needs dunstkreis frozen)

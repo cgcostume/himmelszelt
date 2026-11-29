@@ -1,5 +1,4 @@
-// The models the bakes are timed and pictured with, and a bench of the sheets' noise.
-import { noise2 } from "./lib.mjs";
+// The models the bakes are timed and pictured with.
 
 // A mackerel sky under a veil with ribs, every part of the high map's bake on, by the model's field names: the struct
 // changes between commits, and each side packs it as its own shader lays it out.
@@ -45,29 +44,4 @@ export function cloudModel(towers) {
     new Uint32Array(buffer)[10] = 8;
     new Float32Array(buffer)[11] = 2;
     return buffer;
-}
-
-/** What gwSheet asks of the noise for a pixel whose footprint is `footprint` km: 18 gradient noises at the finest. */
-export function sheetBench(sheet, footprint) {
-    const n = (p, seed, z) => noise2(sheet, p, seed, z);
-    const functions = sheet.slice(
-        sheet.indexOf("// A sheet's fibers"),
-        sheet.indexOf("// Light scattered along a ray"),
-    );
-    return `${functions}
-@group(0) @binding(0) var benchOut: texture_storage_2d<r32float, write>;
-@compute @workgroup_size(8, 8, 1)
-fn bench(@builtin(global_invocation_id) id: vec3u) {
-    let ground = vec2f(id.xy) * 0.013 + 3.0;
-    let sweep = ${n("ground / 25.0", "5u", "0.5")} * 4.0;
-    let hook = ${n("ground / 5.0", "6u", "1.5")} * 0.8;
-    let flow = vec2f(ground.x, ground.y + sweep + hook);
-    let bundle = 0.5 + 0.5 * ${n("vec2f(flow.x / 3.3, flow.y)", "17u", "5.7")};
-    let fiber = gwFibers(flow, 1.0, 2.0, 6.0, ${footprint}, 5u) * bundle;
-    let ripples = gwRipples(flow, 1.0, ${footprint}, 5u);
-    let broad = ${n("ground / 40.0", "35u", "8.9")};
-    let flocks = gwFlocks(ground, 0.5, ${footprint}, 5u);
-    let grain = gwGrain(ground, 0.2, ${footprint}, 5u);
-    textureStore(benchOut, vec2i(id.xy), vec4f(fiber + ripples + broad + flocks + grain));
-}`;
 }

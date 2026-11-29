@@ -261,10 +261,9 @@ with it.
 
 One cloud up there is not baked but drawn: the contrail. Raise its depth in the figure, and a trail crosses the patch,
 young and sharp at one end and as old at the other as a trail lasts, spread wide and broken into lumps by then. A
-trail is a streak over the ground with a width at either end, read with the sheet at no cost in memory, and
-`contrailBehind` lays one behind an aircraft from where it is, where it heads and how long a trail lasts in the air up
-there: seconds where the air is dry, an hour and more where it is moist enough for the ice to stay. Where the aircraft
-are is yours to say.
+trail is a streak over the ground with a width at either end, read with the sheet at no cost in memory, and laid
+behind an aircraft from where it is, where it heads and how long a trail lasts in the air up there: seconds where the
+air is dry, an hour and more where it is moist enough for the ice to stay.
 
 <Designer place="high" />
 
@@ -286,9 +285,8 @@ Drag the ray from the middle of the drop to its rim, and the angle at the eye gr
 <Drop />
 
 Water bends blue light more than red: its <Term of="Refractive index">refractive index</Term> rises from 1.330 at
-700 nm to 1.343 at 400 nm, which `waterIndex` has from Daimon and Masumura's measurements <Cite id="daimon2007" />.
-So every wavelength has a least deviation of its own, and `bowRadius` puts red at 42.5° and violet at 40.6°, a band
-three and a half Suns wide. Light reflected twice inside the drop makes the secondary bow at 51°, a seventh as bright
+700 nm to 1.343 at 400 nm, as Daimon and Masumura measured it <Cite id="daimon2007" />. So every wavelength has
+a least deviation of its own, red at 42.5° and violet at 40.6°, a band three and a half Suns wide. Light reflected twice inside the drop makes the secondary bow at 51°, a seventh as bright
 and with its colors the other way round. Between the two bows no light of either kind arrives:
 <Term of="Alexander's band">Alexander's band</Term>, named after Alexander of Aphrodisias, who taught in Athens around
 the year 200 <Cite id="jackson1999" />. This is where a painted bow goes wrong. A rainbow is the bright rim of a disc
@@ -315,8 +313,7 @@ white <Term of="Fogbow">fogbow</Term>, 2° farther in.
 <Phase />
 
 Where a bow stands is geometry alone. The antisolar point lies as far under the horizon as the Sun stands over it, so
-the primary bow's top is 42° less the Sun's elevation up, which is `bowTop`: half a circle at sunset, a low arc in the
-afternoon, and nothing once the Sun is higher than 42° (<Fig id="bow-place" />). Drag the Sun up, and both bows sink
+the primary bow's top is 42° less the Sun's elevation up: half a circle at sunset, a low arc in the afternoon, and nothing once the Sun is higher than 42° (<Fig id="bow-place" />). Drag the Sun up, and both bows sink
 into the ground, the primary gone with the Sun 42° up and the secondary at 51°. That is why rainbows belong to mornings
 and evenings: on June 21 in Potsdam the Sun is too high for a primary bow from 9:46 to 16:33 local time. The rest of
 the circle lies under the horizon, and only an observer with rain beneath, on a mountain or in a plane, has drops there
@@ -325,32 +322,28 @@ of the light that makes it.
 
 <BowPlace />
 
-For a renderer all of this is one lookup per view ray. `antisolarAngle` is the ray's angle from the antisolar point,
-the table at 180° less it gives red, green and blue per steradian, and times the Sun's illuminance and the rain's
-optical depth along the ray, as long as that is thin, it is light in cd/m² to add over the sky behind.
-`rainDropRadius` and `rainExtinction` turn a rain rate into the drops' size and that depth, by Marshall and Palmer's
-sizes. The table takes some 50 ms to compute and changes only with the rain; a shader reads it as one row of texels
-through `gwRainbowPhase` in `wgsl.rainbow`. The view ray, the Sun's direction and illuminance and the kilometers of
-sunlit rain along the ray are yours:
+For a renderer all of this is one lookup per view ray. The table at the angle between the ray and the Sun gives red,
+green and blue per steradian, and times the Sun's illuminance and the rain's optical depth along the ray, as long as
+that is thin, it is light in cd/m² to add over the sky behind. `rainbowTable` computes it for a size of drops in some
+50 ms, and it changes only with the rain; a shader reads it as one row of texels through `gwRainbowOf` in
+`wgsl.rainbow`. The view ray and the Sun's direction, both unit vectors, the Sun's illuminance and a `dot` product
+are yours:
 
 ```ts
-import {
-    antisolarAngle,
-    rainbowPhase,
-    rainbowTable,
-    rainDropRadius,
-    rainExtinction,
-} from "@himmelszelt/gewoelk";
+import { rainbowTable } from "@himmelszelt/gewoelk";
 
-const rate = 5; // mm/h, a shower: drops of 0.52 mm
-const table = rainbowTable({ dropRadiusMm: rainDropRadius(rate) });
+// Drops of 0.52 mm, those of a shower of 5 mm/h.
+const table = rainbowTable({ dropRadiusMm: 0.52 });
+const depth = 0.25; // 500 m of that shower in sunlight
 
-const angle = 180 - antisolarAngle(viewDirection, sunDirection);
-const depth = rainExtinction(rate) * sunlitKm; // 0.25 through 500 m
-const [red, green, blue] = rainbowPhase(table, angle).map(
-    (phase) => phase * sunIlluminance * depth,
-);
-// On the bow's crest under 100,000 lux: 3,800 cd/m² in green.
+const cosTheta = dot(viewDirection, sunDirection);
+const angle = (Math.acos(cosTheta) * 180) / Math.PI;
+const at = (angle - table.from) / (table.to - table.from);
+const texel = Math.round(at * table.width - 0.5);
+const [red, green, blue] = table.data
+    .slice(4 * texel, 4 * texel + 3)
+    .map((phase) => phase * sunIlluminance * depth);
+// On the bow's crest under 100,000 lux: 3,900 cd/m² in green.
 ```
 
 ## Research figures
@@ -399,7 +392,7 @@ seventeen years after he introduced it; the original had won him an Academy Awar
 
 The rainbow's numbers are older. René Descartes traced rays through a drop in 1637 and found the angle they crowd at
 <Cite id="descartes1637" />, and two centuries on George Airy treated the same drop as a wave, in a paper on the light
-near a caustic whose function still carries his name <Cite id="airy1838" />. The water in `waterIndex` was measured by
+near a caustic whose function still carries his name <Cite id="airy1838" />. The water's index was measured by
 Masahiko Daimon and Akira Masumura in 2007, from the near infrared into the ultraviolet <Cite id="daimon2007" />, and
 the sizes of raindrops are J. S. Marshall and W. McK. Palmer's of 1948, from a paper two pages long
 <Cite id="marshall1948" />. John David Jackson, the author of Classical Electrodynamics, told the bow's whole story

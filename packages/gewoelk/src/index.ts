@@ -5,20 +5,8 @@
 
 // biome-ignore-all assist/source/organizeImports: exports are hand-grouped by domain, not alphabetical
 
-export type { CloudParams, CloudscapeParams, LayerMotion, SunlightRow } from "./params.js";
-export {
-    DEFAULT_CLOUD_PARAMS,
-    DEFAULT_CLOUDSCAPE,
-    EVOLUTION_PERIOD,
-    SUNLIGHT_ENTRIES,
-    DRIFT_PERIOD_KM,
-    continuedMotion,
-    drift,
-    evolutionAt,
-    sizedCloudscape,
-    slabHeightKm,
-    sunlightRows,
-} from "./params.js";
+export type { CloudParams } from "./params.js";
+export { DEFAULT_CLOUD_PARAMS } from "./params.js";
 
 // Weather as presets of the clouds' shape, and blends between them.
 export type { CloudscapeType, CloudscapeTypeName, Weather, WeatherName } from "./weather.js";
@@ -38,21 +26,9 @@ export {
     mixLayeredSky,
 } from "./layers.js";
 
-// The layered model as passes: the marched layers, the high sheet, and both composed over a background.
-export type {
-    LayerEncodeOptions,
-    LayerMarch,
-    LayerMarchOptions,
-    LayerMarchSettings,
-    LayerUpdateOptions,
-} from "./layerpass.js";
-export { createLayerMarch, DEFAULT_LAYER_MARCH } from "./layerpass.js";
-export type { HighSheetEncodeOptions, HighSheetOptions, HighSheetPass, HighSheetUpdateOptions } from "./highsheet.js";
+// The layered model as one pass: the marched layers and the high sheet, composed over a background.
 export type { CloudQuality, QualityLevel, ResolvedQuality } from "./quality.js";
 export { cloudQuality } from "./quality.js";
-export type { Aircraft, Contrail, ContrailAir } from "./contrails.js";
-export { contrailBehind, MAX_CONTRAILS } from "./contrails.js";
-export { createHighSheet } from "./highsheet.js";
 export type {
     LayeredCloudParams,
     LayeredCloudPass,
@@ -69,28 +45,13 @@ export type {
     CloudPassOptions,
     EncodeOptions,
     GridOptions,
-    KeyframeOptions,
-    Keyframes,
     SunlightAtmosphere,
 } from "./clouds.js";
-export { createCloudPass, defaultLightTolerance } from "./clouds.js";
+export { createCloudPass } from "./clouds.js";
 
-// Rainbows: what raindrops send of the sun's light into every scattering angle, as a table, and where the bows stand.
+// Rainbows: what raindrops send of the sun's light into every scattering angle, as the table `wgsl.rainbow` reads.
 export type { Rainbow, RainbowTable } from "./rainbow.js";
-export {
-    antisolarAngle,
-    bowDirection,
-    bowRadius,
-    bowTop,
-    DEFAULT_RAINBOW,
-    RAINBOW_FROM,
-    RAINBOW_TO,
-    rainbowPhase,
-    rainbowTable,
-    rainDropRadius,
-    rainExtinction,
-    waterIndex,
-} from "./rainbow.js";
+export { DEFAULT_RAINBOW, rainbowTable } from "./rainbow.js";
 // The corona thin cloud lays around the Sun and the Moon.
 export type { Corona } from "./corona.js";
-export { CORONA_WAVELENGTHS, coronaShare, DEFAULT_CORONA, diffractionLobe } from "./corona.js";
+export { DEFAULT_CORONA } from "./corona.js";

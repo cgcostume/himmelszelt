@@ -22,7 +22,7 @@ export interface CloudscapeParams {
     offset: number;
     wind: readonly [number, number];
     evolution: number;
-    /** Where the drift and the evolution start from at time 0, for continuity: see `continuedMotion`. */
+    /** Where the drift and the evolution start from at time 0, for continuity when the wind or the evolution change. */
     driftOffsetKm?: readonly [number, number];
     evolutionOffset?: number;
     seed: number;
@@ -109,7 +109,7 @@ export interface CloudParams {
      *  `@himmelszelt/dunstkreis` gives it: what lights the clouds without a `sunlight` table. */
     sunIlluminance: Rgb;
     /** The sun's illuminance aloft, in lux, at the altitudes and elevations `sunlightRows` names, row after row,
-     *  `SUNLIGHT_ENTRIES` each: clouds far towards the sun stay lit after the near ones, reddened, and the planet's
+     *  32 each: clouds far towards the sun stay lit after the near ones, reddened, and the planet's
      *  shadow climbs them at dusk. Without it, `sunIlluminance` where the sun clears the horizon, cut off beyond: an
      *  update keeps what it is not given, `null` clears it. */
     sunlight?: readonly Rgb[] | null;

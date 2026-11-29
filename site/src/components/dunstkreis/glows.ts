@@ -1,8 +1,8 @@
 import type { AtmosphereLUTs, SkyPass } from "@himmelszelt/dunstkreis";
 import { apparentDirection, clampObserverHeight, createSkyPass, LENS_VEIL, readTexture } from "@himmelszelt/dunstkreis";
-import { coronaShare, diffractionLobe } from "@himmelszelt/gewoelk";
 import { veilingGlare } from "@himmelszelt/helldunkel";
 import { fromJulianDay, julianEphemerisDay, sun } from "@himmelszelt/sternzeit";
+import { coronaShare, diffractionLobe } from "../../../../packages/gewoelk/src/corona.js";
 import { find } from "../dom";
 import { onDemand } from "../frame";
 import { paintRange } from "../range";

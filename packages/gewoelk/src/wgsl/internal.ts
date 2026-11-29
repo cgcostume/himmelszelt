@@ -1,19 +1,19 @@
 /**
  * The passes' own WGSL, never on the `./wgsl` entry: the `.comp.wgsl` passes declare their bindings at group 0 and take
  * their output from `cloudOutput(format)` at group 1; `params` is the per-frame uniform's structs they all bind, `ray`
- * what the voxel passes share along a pixel's ray, and `layerread` reads the layered model's maps.
+ * what the voxel passes share along a pixel's ray, and `layerread` reads the layered model's maps. dunstkreis' `camera`
+ * and `aerial`, and `airLookup`, what `sunlight` reads its transmittance table with, are bundled at build time.
  */
+import { atmosphere, common, lut, sampling } from "@himmelszelt/dunstkreis/wgsl";
 import cloudmap from "./cloudmap.comp.wgsl";
 import clouds from "./clouds.comp.wgsl";
 import compose from "./compose.comp.wgsl";
 import detail from "./detail.comp.wgsl";
-import godrays from "./godrays.comp.wgsl";
 import highmap from "./highmap.comp.wgsl";
 import highsheet from "./highsheet.comp.wgsl";
 import { phase } from "./index.js";
 import layered from "./layered.comp.wgsl";
 import layermap from "./layermap.comp.wgsl";
-import layerpyramid from "./layerpyramid.comp.wgsl";
 import layerread from "./layerread.wgsl";
 import layers from "./layers.comp.wgsl";
 import light from "./light.comp.wgsl";
@@ -23,22 +23,20 @@ import ray from "./ray.wgsl";
 import sunlight from "./sunlight.comp.wgsl";
 import voxel from "./voxel.comp.wgsl";
 
+export { aerial, camera } from "@himmelszelt/dunstkreis/wgsl";
 export { tonemap, whitebalance } from "@himmelszelt/helldunkel/wgsl";
 export * from "./index.js";
 export { cloudOutput } from "./output.js";
-// The layered model's passes: a layer's map and its max pyramid, the layers' march, the high sheet's map and its read,
-// and their composition.
+// The layered model's passes: a layer's map, the layers' march, the high sheet's map and its read, and their composition.
 export {
     cloudmap,
     clouds,
     compose,
     detail,
-    godrays,
     highmap,
     highsheet,
     layered,
     layermap,
-    layerpyramid,
     layerread,
     layers,
     light,
@@ -50,3 +48,5 @@ export {
 
 /** What every pass reads, binding-free: the parameters' structs and the geometry, with `phase`. */
 export const params = [phase, paramsSource].join("\n");
+
+export const airLookup = [atmosphere, common, lut, sampling].join("\n");
