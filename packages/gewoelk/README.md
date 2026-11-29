@@ -58,9 +58,9 @@ the clouds' size whatever the tile's. And a pass made with `readTwice` reads the
 larger in every length and shifted by (0.37, 0.61) of that larger tile, never turned, so the summed light towards the
 sun holds for it. The two readings' densities add, so their optical depths do, the second's times 1.37: the light is as
 exact as one reading's. The smaller of the two distances steps the march, which stays conservative. The two lattices
-line up again after 137 tiles, 4384 km, and no two tiles of the sky hold the same clouds. It costs no memory and some
-two to four tenths more of the march's time; `coverage` still means the same amount of cloud, each reading built with
-less, by a table measured on the volumes.
+line up again after 137 tiles, 4384 km, and no two tiles of the sky hold the same clouds. It costs no memory and a third to a half
+more of the march's time; `coverage` still means the same amount of cloud, each reading built with less, by a table
+measured on the volumes.
 
 The air in front of the clouds is not dimmed by their shadow, as the sky beside them is not: a far cloud seen from under
 the deck would else fade into a darker copy of the sky, a band along the horizon. The ground in the background lies in
@@ -215,6 +215,10 @@ levels of the detail noise, clouds casting shadows on the ground, flocks of bird
 
 Part of the [himmelszelt monorepo](https://github.com/cgcostume/himmelszelt); run `pnpm build`, `pnpm typecheck`,
 `pnpm test` and `pnpm test:gpu` from the repository root or here.
+
+`research/repetition` holds what the tile and the two readings were measured by: the share of the sky a coverage
+covers (`covered.mjs`, the table `coverageBuilt` reads), pictures by tile size and against another build
+(`pictures.mjs`), and a frame's time before and after (`timing.mjs`).
 
 `research/noise` times the noise and the passes that bake from it under Dawn, A/B against an earlier commit, and
 renders both side by side: see its README.

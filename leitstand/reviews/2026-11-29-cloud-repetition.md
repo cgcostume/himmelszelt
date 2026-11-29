@@ -294,3 +294,113 @@ against the brute one and the grid against the summed light, as `ideas.mjs` does
   keyframes the second reading morphs with the first.
 - The 24 ms rebuild is the README's number, not measured again.
 - Whether b's two sizes of cloud read as natural for every kind is a question of taste, and needs your eye.
+
+## 7. Built
+
+Decided by the owner on 2026-11-29 (Q-77): the tile 32 km by default and its size configurable, the volume read twice
+from the quality high on, no dropping of clouds, `variation` retired in the voxel model. Built on the same branch
+after a merge of main (5b2386b); the study's overrides, the bend, the drop and the labels are gone from `src`.
+
+**The tile.** `extentKm` is 32 by default and `update` refuses a value outside 16 to 64 with a `RangeError` that names
+the bounds, before it takes anything over. The lower bound is the owner's "down to 16 km"; by the code the first thing to break below it
+is the distance field, whose 2 km must fit a quarter of the tile, at 8 km (**C**, not tried). The upper one is where the finest grid
+(ultra, 384 voxels) reaches the size at which near clouds fray. The clouds keep their size whatever the tile's:
+`cellKm`, 4, a lattice cell of the map, takes the place of `cells`, and a tile holds `extentKm / cellKm` of them,
+rounded. Voxels across, by quality (**C**), and what was seen from under the nearest clouds at 256 voxels
+(`built-fray.png`, **M**): they hold their shape to 156 m and fray at 188 m and beyond.
+
+| quality | voxels | 16 km | 32 km | 64 km |
+|---|---|---|---|---|
+| low | 128 | 125 m | 250 m | 500 m |
+| medium, high | 256 | 62.5 m | 125 m | 250 m |
+| ultra | 384 | 42 m | 83 m | 167 m |
+
+So medium and high hold up to some 40 km, ultra to 64, and low is past the limit at the default already. At low's
+third of the frame that hardly shows (`built-low.png`, **M**), so its grid is left at 128; 192 voxels would cost 30.8
+MiB for 14.5.
+
+**Read twice.** `readTwice`, a creation option, false by default, true in `cloudQuality` from `sampling: "high"`. The
+plainest name I found: it is what the owner called it, it says what the march does, and it is a boolean beside
+`keyframes`, `dither` and `high`; `readings: 1 | 2` would promise a third reading nobody plans. The second reading is
+1.37 times larger in every length and shifted by (0.37, 0.61) of its tile, constants in `params.wgsl`, documented
+there and in the README. The deck's mean transmission now counts both readings.
+
+- **March conservative (M, test):** against a march without the distance field, mean difference 0.296 of 255 read
+  once and 0.295 read twice.
+- **Light exact (M, test):** against the density summed along the ray, 0.698 read once and 0.703 read twice: the
+  floor is the grid's own, the second reading adds nothing.
+- **Coverage recalibrated (M, `covered.mjs`):** the share of the sky's columns a volume covers was measured for
+  coverage 0 to 1 in twentieths, four seeds, on the default cloudscape, and kept as a table of 21 numbers; each of two
+  readings is built at the coverage whose share f' gives 1 - (1 - f')² = f. Checked on the five kinds over 40 tiles
+  each way, read once against read twice: humilis 0.166 and 0.168, mediocris 0.334 and 0.333, congestus 0.284 and
+  0.281, stratocumulus 0.992 and 0.992, stratus 1 and 1. It is the covered share that is kept; the second reading's
+  clouds are 1.37 times taller, so the water is not.
+
+**Retired.** `variation` and `variationKm` are gone from `CloudscapeParams`, the uniform and the march, and the stride
+through thinned cloud with them. The clearing used the same stride; under the medium clearing the march without it is
+nearer the brute one (**M**: 0.58 against 0.88 from above, 0.18 against 0.21 towards the horizon) for 8 to 10 % of a
+frame, which is noise. The layered model never had a `variation` and shares none of this code: nothing changed there.
+
+**Names (surface snapshot updated on purpose).** Came: `CloudPassOptions.readTwice`, `CloudscapeParams.cellKm`,
+`readTwice` in `ResolvedQuality.voxel`. Went: `CloudscapeParams.cells`, `.variation`, `.variationKm`. No exported value
+came or went.
+
+**What a tile holds now (M, `census.mjs`):** at 32 km 45 to 62 clouds for the kinds at their own coverage, the largest
+11 to 22 % of the cloud, where 16 km had 10 to 22 with one of 40 %.
+
+**What follows the tile by itself:** the light's tolerance (0.57° at 35° now), the billows' cells, the flood's reach,
+the ground's shadow, the keyframes' keys, the presets and the site's figures and hero, none of which name a tile size.
+`cellKm` scales with `size` as the extent does.
+
+**Tests.** `tests/tile.spec.ts`: the default, the cells, the quality's default, the coverage's mapping, the bounds, and
+the two GPU checks above, for one reading and two. The brute march needs nothing from the package: a distance field
+of a meter's reach and 16,384 steps. The light summed along the ray is `tests/direct.ts`, which rewrites the march's
+shader as the pass makes it. All of gewoelk's tests under the GPU: 85 pass, and the 14 voxel references differ.
+
+**References that move, not remade:** all 14 of the voxel model, `noon-`, `sun3-` and `fullMoon-` each `-fair-voxel`,
+`-scattered-voxel`, `-towering-voxel`, `-overcast-voxel`, and `noon-scattered-voxel-linear`,
+`noon-frontAhead-voxel`: at medium the tile is 32 km, so every one draws other clouds (mean 8 to 51 of 255). The 18 of
+the layered model are bit for bit.
+
+**Timings (M).** Main's `dist` against the built one in one process, interleaved, medians of 41, each quality's own
+steps, volume and readings at a scale of 1, so the size is the rays'. Memory is the same: 14.5 MiB low, 114.0 MiB
+medium and high.
+
+| rays | view | low | medium | high |
+|---|---|---|---|---|
+| 1280 x 720 | horizon | 0.57 to 0.58 ms, 1.02x | 1.06 to 1.06, 1.01x | 1.00 to 1.47, 1.47x |
+| | above | 0.25 to 0.28, 1.10x | 0.91 to 0.80, 0.88x | 1.05 to 1.60, 1.52x |
+| | overcast | 0.77 to 0.76, 0.99x | 1.28 to 1.22, 0.96x | 1.52 to 2.38, 1.56x |
+| | sunset | 0.38 to 0.39, 1.04x | 1.13 to 1.12, 0.99x | 1.14 to 1.53, 1.34x |
+| 2560 x 1440 | horizon | 1.66 to 1.68, 1.01x | 2.71 to 2.66, 0.98x | 2.53 to 3.58, 1.41x |
+| | above | 0.76 to 0.91, 1.20x | 2.38 to 2.35, 0.99x | 2.73 to 4.01, 1.47x |
+| | overcast | 2.56 to 2.55, 0.99x | 4.02 to 3.91, 0.97x | 3.98 to 5.90, 1.48x |
+| | sunset | 1.18 to 1.35, 1.15x | 2.47 to 2.47, 1.00x | 2.49 to 3.35, 1.34x |
+
+Low and medium are within the noise but for low from above at the larger size, 1.20x, 0.15 ms: its voxels are 250 m
+now. High pays for the second reading, 1.34x to 1.56x.
+
+**Site.** `/gewoelk/` and `/moep` loaded on port 4335 under Chromium with WebGPU on the RX 7900 XT, every figure
+scrolled into view: no console error or warning. The figure's `variation` slider line is gone; the chapter's two
+passages and the README say 32 km and 125 m, a paragraph in "From a map" tells of the two readings, and `site/FACTS.md`
+has three rows for it. The pages were loaded at night, so their clouds were not looked at there.
+
+**Pictures:** `site/public/leitstand/Q-77/built-horizon.png`, `built-above.png`, `built-deck.png`, `built-sunset.png`,
+each main at medium, the build at medium and at high, and 16 km at high; `built-fray.png`; `built-low.png`.
+
+**Scripts.** `research/repetition/` keeps `covered.mjs`, `pictures.mjs`, `timing.mjs`, `census.mjs` with `lib.mjs`,
+`labels.mjs`, `shots.mjs` and `sheet.py`, all run on the built code. `today.mjs`, `variation.mjs`, `light.mjs` and
+`ideas.mjs` needed the overrides and are removed; they are in the branch's history at 918ea25.
+
+**Left.**
+- The layered model's low and middle layers still repeat every 24 and 28 km; a broad field over their threshold
+  would be consistent there and is not built.
+- Wind: the drift wraps at 8192 km, a multiple of 16 and 32 km but not of the second reading's 43.84 km nor of a tile
+  such as 40 km, so those clouds jump once when the drift wraps, every twelve days at 8 m/s, as the layered model's
+  layers and the detail noise already do. A fix needs a drift per period, in f64 on the CPU.
+- Change over time was not run: with keyframes both readings morph together, as they read the same volumes.
+- The sunlight table's rows and the light grid's span still end at one reading's top; the second's tops stand 1.37
+  times higher and take the top row's light.
+- The noise is read once per reading where a point is in both clouds; one read could serve both.
+- The figure that sets tile size against resolution (gw-115) is not built; `built-fray.png` is its material.
+- The 14 voxel references want remaking once the look is approved.

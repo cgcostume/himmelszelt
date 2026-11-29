@@ -58,8 +58,8 @@ export interface CloudPassOptions {
     grid?: GridOptions;
     /** Whether the march reads the cloudscape's volume twice, false by default: a second time 1.37 times larger and
      *  shifted, its clouds among the first's, so that no two tiles of the sky hold the same clouds and the eye finds
-     *  no rows towards the horizon. The same memory, about half again the march's time. The cloudscape's `coverage`
-     *  still means the same amount of cloud: each reading is built with less. */
+     *  no rows towards the horizon. The same memory, a third to a half more of the march's time. The cloudscape's
+     *  `coverage` still means the same amount of cloud: each reading is built with less. */
     readTwice?: boolean;
     /** Texels on a side of the detail noise, 128 by default. */
     detailSize?: number;
