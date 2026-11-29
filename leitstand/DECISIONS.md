@@ -36,6 +36,10 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 - **Q-36**: the star tiers' four choices stand as built (sh-071).
 - **Q-37, not closed**: no publishing of the tier files before Daniel has seen them on the site.
 - **Q-10**: bringing each package's decisions when its freeze starts is Claude's process; nothing to decide.
+- **Q-38**: height stays in sternzeit's chapter. The rail mutes it while the figure in view ignores it, and it can
+  still be changed (site-037).
+- **Feedback on figures comes in M6**, when the chapters are reconsidered: Daniel will switch, replace and modify
+  some. Until then only what a library must offer for a figure is worth saying early, before its API is frozen.
 - **Open questions get a number** in `REVIEW-QUEUE.md` the moment they come up, so Daniel can answer by number.
 
 ## 2026-11-28

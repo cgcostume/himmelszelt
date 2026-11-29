@@ -154,3 +154,4 @@ Sources: reviews/2026-11-28-site-inventory.md (site, part B), PLAN.md, himmelsze
       Seen 2026-11-29, three runs of 19: one failure each in two of them, none when the file runs by itself.
 - [ ] **site-037** [P1] The rail mutes a setting the current figure does not read, and leaves it usable: dimmed, not out of reach
       Daniel, 2026-11-29. Today the rail mutes whole groups by page and puts their controls out of reach. Needs each figure to say what it reads, and the rail to follow the figure in view. With the UX batch (M6).
+      The model proposed in Q-39: live, ignored or taken over, from one declaration per figure of what it reads and what it sets; a change of a muted setting says which figures read it.
