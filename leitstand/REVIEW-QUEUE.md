@@ -19,6 +19,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-73** Clouds against your seven references: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-73)
 - [ ] **Q-75** The swap's table: in the npm package or beside the tiers: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-75)
 - [ ] **Q-76** What "elongation" means, for the Moon and the planets: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-76)
+- [ ] **Q-82** Clouds showing through clouds: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-82)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
@@ -46,14 +47,14 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-66** sternzeit throws on impossible input. Decided by Claude on 2026-11-29 as stated and built (sz-062). Object and it reopens.
 - [x] **Q-67** The Moon's disc under night vision. As recommended: the disc keeps its color. And it must not overbrighten the scene; it stays yellowish, more so the lower it stands, through the air. Daniel, 2026-11-29.
 - [x] **Q-68** A lone sky pass: metered by the whole sky or by the view. The whole sky for now, as built. Daniel, 2026-11-29.
-- [x] **Q-69** Deep twilight is too dark: the fix. As recommended: 8 by 16 directions with the rings bunched at the horizon. And: make sure the old custom ramp over the day is not applied by accident; it should be gone by default. Daniel, 2026-11-29.
+- [x] **Q-69** Deep twilight is too dark: the fix. As recommended: 8 by 16 directions with the rings bunched at the horizon. And: make sure the old custom ramp over the day is not applied by accident; it should be gone by default. Daniel, 2026-11-29. Built differently after a check at altitude: the approved scheme was right on the ground only (up to 5.7 stops off aloft, today's table up to 21). Landed: 120 directions crowded at the limb for each height, within 0.05 stops from the ground to orbit, the same look from the ground (0.03 stops) and the same cost, about 2 ms once per air.
 - [x] **Q-70** The default air: how hazy is a clear day. Ok: 0.05 as the default, the haze set up as a parameter a user can reach, and a small figure in the dunstkreis chapter to play with it (a slider; places such as a dirty city, a typical European city and clean northern air as marks, with their sources). Daniel, 2026-11-29.
 - [x] **Q-72** Three star tiers or four. Four tiers: "I like the 4 tier version", low with every star of the constellations' lines, and the planets with it later. Low to 7, medium to 9.5, high to 11.5, ultra everything. Daniel, 2026-11-29.
 - [x] **Q-74** The Milky Way's swap as built. Land it: "looks good, the right column, much better than the current state". Daniel, 2026-11-29.
 - [x] **Q-77** Clouds that repeat: what to build. 32 km by default, the tile size configurable (16 km for more detail, up to about 40 km or more for one weather seen from afar); "read twice" from "high" on; dropping clouds is not built. A figure that sets tile size against resolution is wanted (gw-115). Daniel, 2026-11-29.
 - [x] **Q-78** `toUT` after leap seconds end. Go: `toUT` becomes `toUTC`. Daniel, 2026-11-29.
 - [x] **Q-79** A `Date` as UTC: three follow-ups. Taken as approved ("isn't Q-79 already approved?"). Daniel, 2026-11-29.
-- [x] **Q-80** The site's ramp over the day: off by default?. Yes, as suggested: off by default everywhere, kept as the switch in dk Fig. 1 and the grading figure's preset. Daniel, 2026-11-29.
+- [x] **Q-80** The site's ramp over the day: off by default?. Yes, as suggested: off by default everywhere, kept as the switch in dk Fig. 1 and the grading figure's preset. Daniel, 2026-11-29. Built and landed the same day: at the end of civil twilight (Sun at -6°) the sky now meters as bright as day, 1.5 stops brighter than with the ramp; noon and night are unchanged.
 - [x] **Q-81** The clear day's haze: which particles. The right column, as recommended: g 0.65, albedo 0.97. Daniel, 2026-11-29.
 <!-- /questions -->
 
