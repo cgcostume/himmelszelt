@@ -191,6 +191,15 @@ export function sunInViewFrame(time: AstronomicalTime, observer: Observer) {
     return { right: dot(sun, right), up: dot(sun, up), toward: -dot(sun, lineOfSight) };
 }
 
+/** A body where the observer sees it: at its apparent altitude, the true one lifted by refraction at their height. */
+export const apparentHorizontal = (horizontal: HorizontalCoords, heightM: number): HorizontalCoords => ({
+    ...horizontal,
+    altitude: precise.earth.apparentAltitude(horizontal.altitude, { heightM }),
+});
+
+/** The apparent altitude of the visible horizon: below the horizontal by the dip, refraction included. */
+export const visibleHorizonAltitude = (heightM: number) => -precise.earth.refractedHorizonDip({ heightM });
+
 // Earthshine peaks at about this share of sunlight, a full Earth at the Moon's mean distance (see moon.earthshineRatio):
 // the night side is at its bluest.
 export const EARTHSHINE_MAX = 1.2e-4;

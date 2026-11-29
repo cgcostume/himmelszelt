@@ -1,12 +1,30 @@
 import * as precise from "@himmelszelt/sternzeit";
 import { find } from "../dom";
 import { onDemand, watchView } from "../frame";
-import { nearestEclipse, SEARCH_YEARS, SOLAR_REACH_DEG } from "./eclipsesearch";
 import { drawSvg, escapeText, sunGlow, svgText, veiledHorizon } from "./figure";
 import { arrowAround, offPanelArrowSvg } from "./offpanel";
 import { offsetSliders } from "./offset";
 import { ephemerisDay, onChange, state, update } from "./state";
 import { clock } from "./zone";
+
+// Geocentric separation under which the Moon may cover the Sun somewhere on Earth: the two discs are about half a
+// degree wide, and parallax moves the Moon by up to another degree.
+const SOLAR_REACH_DEG = 2.5;
+// How far the buttons search, either way.
+const SEARCH_YEARS = 20;
+
+/**
+ * The next (`step` 1) or last (-1) eclipse more than an hour from `jd`, at its greatest moment, as a Julian Day: of the
+ * Moon at least partial, of the Sun seen from the chosen place at its height, while the Sun is up there.
+ */
+function nearestEclipse(jd: number, step: number, lunar: boolean) {
+    const from = precise.dateFromJulianDay(jd + step / 24);
+    const options = { withinYears: SEARCH_YEARS };
+    const found = lunar
+        ? (step > 0 ? precise.eclipse.nextLunar : precise.eclipse.previousLunar)(from, options)?.greatest
+        : (step > 0 ? precise.eclipse.nextSolar : precise.eclipse.previousSolar)(from, state, options)?.maximum;
+    return found ? precise.julianDayFromDate(found) : null;
+}
 
 // Both panels share a 200 x 200 viewBox centered on the origin: the Sun, or the axis of Earth's shadow, sits in the middle.
 const HALF = 100;

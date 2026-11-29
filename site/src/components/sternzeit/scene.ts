@@ -5,6 +5,7 @@ import { find } from "../dom";
 import { onDemand } from "../frame";
 import { leader } from "../inset";
 import {
+    apparentHorizontal,
     COMPASS,
     drawSvg,
     gridLine,
@@ -17,6 +18,7 @@ import {
     sunRays as symbolRays,
     themeColor,
     themeColors,
+    visibleHorizonAltitude,
 } from "./figure";
 import { arrowAround, offPanelArrowSvg } from "./offpanel";
 import { ephemerisDay, onChange, state } from "./state";
@@ -391,12 +393,9 @@ function makeAltAzPanel(elementSelector: string, anchorIsSun: boolean) {
 const sunView = makeAltAzPanel("#sunView", true);
 const moonView = makeAltAzPanel("#moonView", false);
 
-// The locked views show sunrise and sunset to the second, so their altitudes are over the visible horizon: lifted by
-// refraction, the horizon lowered by the observer's height (see earth.altitudeAboveVisibleHorizon). The horizon line stays where it is.
-const seen = (h: HorizontalCoords) => ({
-    ...h,
-    altitude: precise.earth.altitudeAboveVisibleHorizon(h.altitude, state),
-});
+// The locked views show sunrise and sunset to the second: each body at its apparent altitude, the horizon line at the
+// visible horizon's, below the horizontal by the dip at the observer's height.
+const seen = (h: HorizontalCoords) => apparentHorizontal(h, state.heightM);
 
 // The bodies' paths across the sky, dimmed, twelve hours either way of the moment: a line in ten-minute steps and a
 // dot on every whole hour of the chosen clock. Computed once per moment and place, and shared by both panels.
@@ -534,17 +533,19 @@ function updateAltAzPanel(
     panel.element.setAttribute("viewBox", `${left} ${center.y - half} ${2 * half} ${2 * half}`);
 
     // The ground below the horizon first, so everything else draws on top of it; it reaches past the nadir's view.
-    let svg = `<rect x="${left}" y="0" width="${2 * half}" height="${180 + half}" class="figure-ground"/>`;
+    const horizonY = -visibleHorizonAltitude(state.heightM);
+    let svg = `<rect x="${left}" y="${horizonY}" width="${2 * half}" height="${180 + half}" class="figure-ground"/>`;
     for (const angle of ALTAZ_GRID_ANGLES) {
         // Only lines whose label fits whole into the panel.
         if (Math.abs(-angle - center.y) > half - 8 * unitsPerPx) continue;
         svg += gridLine(-angle, left, right, `${angle}°`, unitsPerPx);
     }
-    svg += `<line x1="${left}" y1="0" x2="${right}" y2="0" class="figure-horizon"/>`;
+    svg += `<line x1="${left}" y1="${horizonY}" x2="${right}" y2="${horizonY}" class="figure-horizon"/>`;
     // The compass directions on the horizon, where the x axis is plain azimuth: they pass by as the body moves.
     COMPASS.forEach((label, i) => {
         const x = ((i * 45 - anchorHorizontal.azimuth + 540) % 360) - 180;
-        if (Math.abs(x) < half - 12 * unitsPerPx) svg += svgText(x, labelAboveY(0, unitsPerPx), label, "figure-label");
+        if (Math.abs(x) < half - 12 * unitsPerPx)
+            svg += svgText(x, labelAboveY(horizonY, unitsPerPx), label, "figure-label");
     });
     // The other body's path faintly, then the locked body's own: the panel follows that one, so it is the one to read.
     const sunPathSvg = (other: boolean) => pathSvg(sunPath, anchorHorizontal.azimuth, "altaz-path-sun", other);

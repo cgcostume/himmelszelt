@@ -386,9 +386,10 @@ place, a third of the Moon's width, more than a pixel of any view of the whole s
 <Term of="Proper motion">proper motion</Term>, is far smaller: the fastest star in the catalog, Groombridge 1830,
 crosses a Moon's width in 260 years.
 
-sternzeit does the astronomy, as it does for the Sun and the Moon: `stars.apparentPosition` moves one star by its
-proper motion and precesses it to the date, per Meeus' chapter 21, and `stars.horizontalMatrix` folds the precession and
-the sidereal time at your place into one rotation from the catalog's frame into your east, north and up. The pass takes
+sternzeit does the astronomy, as it does for the Sun and the Moon: `stars.meanPosition` moves one star by its proper
+motion and precesses it to the date, per Meeus' chapter 21, `stars.apparentPosition` adds the nutation and the
+aberration, and `stars.horizontalMatrix` folds the precession, the nutation and the sidereal time at your place into
+one rotation from the catalog's frame into your east, north and up. The pass takes
 that rotation and turns nine thousand stars by it on the GPU, each one moved by its own proper motion first. Step the
 moment a day at a time in <Fig id="stars" />, and the whole sky turns a degree, four minutes earlier each night. A y-up
 engine takes the directions as `(x, z, -y)`.

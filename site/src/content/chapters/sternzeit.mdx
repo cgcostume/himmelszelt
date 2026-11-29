@@ -8,8 +8,6 @@ references:
     - jensen2001
     - saemundsson1986
     - nssdc
-    - nishita1993
-    - bruneton2008
     - mueller2012vmv
     - espenak2006
     - espenak2009
@@ -43,12 +41,13 @@ import Term from "../../components/Term.astro";
 
 Before there were clocks, the sky was the clock: the Sun set the day, the Moon the month, the seasons the year. That is
 why its motions can be predicted so well, forward or back, for any place and any moment. sternzeit computes the Sun's
-and the Moon's part of them and leaves the stars to [sternenheer](../sternenheer/). It answers the way a renderer
-asks: with the direction to point a light along, the angle to turn a crescent by, how brightly Earth lights the Moon's
-night side, and how far an eclipse has come, as a number a shader can use. None of it is guesswork. Jean Meeus wrote
-the recipes down <Cite id="meeus1998" />, and [SunCalc](https://github.com/mourner/suncalc),
-[astronomia](https://github.com/commenthol/astronomia) and [Astronomy Engine](https://github.com/cosinekitty/astronomy)
-compute them in JavaScript already; sternzeit is the one made for real-time rendering.
+and the Moon's part of them, and where the stars stand, while how they look is left to [sternenheer](../sternenheer/).
+It answers the way a renderer asks: with the direction to point a light along, the angle to turn a crescent by, how
+brightly Earth lights the Moon's night side, and how far an eclipse has come, as a number a shader can use. None of it
+is guesswork. Jean Meeus wrote the recipes down <Cite id="meeus1998" />, and
+[SunCalc](https://github.com/mourner/suncalc), [astronomia](https://github.com/commenthol/astronomia) and [Astronomy
+Engine](https://github.com/cosinekitty/astronomy) compute them in JavaScript already; sternzeit is the one made for
+real-time rendering.
 
 `@himmelszelt/sternzeit` is written in TypeScript and ships as typed ES modules without a single dependency. It touches
 neither the DOM nor the GPU, so it runs anywhere JavaScript runs, in a worker or on a server too, and it is cheap enough
@@ -170,21 +169,22 @@ without it (<Tab id="earth" />).
 <Table domain="earth" />
 <Controls />
 
-The table also holds the constants the atmosphere needs: Earth's radius <Cite id="nssdc" />, the thickness of the
-atmosphere <Cite id="nishita1993" /> <Cite id="bruneton2008" />, and the
-<Term of="Atmospheric refraction">refraction</Term> that keeps the Sun visible for a few minutes after it has
-geometrically set <Cite id="saemundsson1986" />. Raise the height to 10 km, a jet's cruising altitude, and the{" "}
-<Term of="Horizon dip">horizon dips</Term> by more than 3° (`horizonDip`).
+The table also holds Earth's radius <Cite id="nssdc" />, the <Term of="Atmospheric refraction">refraction</Term>
+that keeps the Sun visible for a few minutes after it has geometrically set <Cite id="saemundsson1986" />, and how far
+below the horizontal you see the horizon. Raise the height to 10 km, a jet's cruising altitude, and the{" "}
+<Term of="Horizon dip">horizon dips</Term> by about 3° (`refractedHorizonDip`), while a Sun on it is lifted almost twice
+as much as at sea level, by more than a degree: its light passes the dense air near the ground on the way in and on the
+way out.
 
 ## Coordinates on the sky
 
 To say where something stands on the sky takes two angles, as longitude and latitude do on Earth, and every pair needs a
-reference: a plane to measure from, and a zero on it. Astronomy has four such systems, and each exists because one step
-of the computation is simplest in it. Two of them are built on the tilt and the vernal equinox. The equinox makes a
+reference: a plane to measure from, and a zero on it. Four of them matter here, and each exists because one step of
+the computation is simplest in it. Two of them are built on the tilt and the vernal equinox. The equinox makes a
 natural zero: it is one of the two points where the equator and the ecliptic cross, so it lies on both, and the Sun
 marks it every March, no star needed. <Term of="Ecliptic coordinates">Ecliptic coordinates</Term> take the plane of
 Earth's orbit, the ecliptic (<Fig id="armillary-sphere" />), as their equator. The Sun never leaves it, and the Moon and
-the planets stay within a few degrees, so orbits are computed here: an ecliptic longitude, l, counted from the vernal
+the planets stay within a few degrees, so orbits are computed here: an ecliptic longitude, λ, counted from the vernal
 equinox, and a small latitude, β, off the plane.
 
 <Term of="Equatorial coordinates">Equatorial coordinates</Term> take Earth's equator instead, carried out onto the sky
@@ -230,9 +230,10 @@ position on, where Earth's rotation comes in, they take the moment as `fromDate`
 The last call is the one a renderer places and lights things by: `direction` returns the `horizontalPosition` as a unit
 vector in the observer's east-north-up frame, <Term of="ENU">ENU</Term> for short, with x pointing east, y north and z
 up; an engine with y up, as most real-time renderers have it, assigns it as `(x, z, -y)`. Refraction is left out on
-purpose. The altitude is the geometric one, where the body stands, not where the air lifts it for the eye, at the
-horizon by more than the Sun's own diameter. Bending the light that way is the job of an atmosphere renderer such as
-[dunstkreis](../dunstkreis/), and `earth.atmosphericRefraction` gives an estimated lift where you need it.
+purpose. The altitude is the true one, where the body stands, not where the air lifts it for the eye, at the horizon
+by more than the Sun's own diameter. Bending the light that way is the job of an atmosphere renderer such as
+[dunstkreis](../dunstkreis/), and `earth.apparentAltitude` gives the lifted altitude where you need it, from the ground
+up to orbit.
 
 ## The Sun
 
@@ -264,7 +265,7 @@ Aberration hides a subtlety. Sunlight is 8 minutes 20 seconds old, but the delay
 20.5 arcseconds behind where it actually stands <Cite id="meeus1998" />. That is a ninetieth of the Sun's width,
 invisible to the eye, but it moves the start and end of an eclipse by some 40 seconds. The true longitude leaves it
 out, the apparent position adds it, and so `sun.direction` points where the Sun shows. For the Moon, 1.3 light seconds
-away, the shift is under an arcsecond, and sternzeit leaves it out.
+away, the shift is under an arcsecond and already part of the series its position comes from.
 
 So far, the Sun is a direction: where it stands at any moment, and the paths it takes over a day and over a year. To
 draw it, a renderer also needs its size, and the analemma's uneven loops already hinted that it changes: Earth moves
@@ -276,44 +277,39 @@ of the Sun's disc, grows by as much.
 <Table domain="sun" />
 <Controls height={false} />
 
-With the Sun's altitude at hand, the library leaves out the conveniences on purpose: there is no `sunrise()`, and no
-`dawn()` or `dusk()` either. Each is the moment the altitude crosses a threshold, so walking a day in one-minute steps
-finds all of them, the start and end of the <Term of="Golden hour">golden</Term> and the
-<Term of="Blue hour">blue hour</Term> too, or any other threshold you care to render.
+With the Sun's altitude at hand, the moments a day is made of follow, each where the altitude crosses a threshold.
+Sunrise and sunset are when the Sun's upper limb touches the visible horizon, which with refraction and the Sun's own
+radius puts its center some 0.83° below the horizontal at sea level, the almanacs' number <Cite id="meeus1998" />.
+From higher up the horizon sinks by the dip and the air bends the light more: at 10 km the Sun rises some twenty
+minutes earlier at mid-latitudes and sets as much later. Dawn and dusk are when the center passes 6° below the
+horizontal, the start and end of the <Term of="Golden hour">golden</Term> and the <Term of="Blue hour">blue hour</Term>
+lie at other angles, and `sun.altitudeCrossing` finds any threshold you care to render. Each function searches forward
+from a moment and returns a `Date`, or null when there is none within the days you give it. Searched from the Sun's
+noon, the morning lies in the half day before it and the evening in the half day after, wherever you are:
 
 ```ts
-import {
-    fromDate, fromJulianDay, julianDay, sun, toDate,
-} from "@himmelszelt/sternzeit";
+import { sun } from "@himmelszelt/sternzeit";
 
-// Midnight by the Sun at your longitude, not at Greenwich's, so the
-// day holds sunrise before sunset wherever you are.
-const offset = longitude / 360;
-const today = julianDay(fromDate(new Date())) + offset;
-const midnight = Math.floor(today - 0.5) + 0.5 - offset;
-const at = (minute: number) => fromJulianDay(midnight + minute / 1440);
-// One altitude a minute, computed once for every threshold below.
-const altitudes = Array.from({ length: 1441 }, (_, minute) =>
-    sun.horizontalPosition(at(minute), { latitude, longitude }).altitude);
-
-function crossings(deg: number): Date[] {
-    const found: Date[] = [];
-    for (let minute = 1; minute <= 1440; minute++) {
-        if ((altitudes[minute - 1] > deg) !== (altitudes[minute] > deg)) {
-            found.push(toDate(at(minute)));
-        }
-    }
-    return found;
-}
-
-// The Sun is up once its refracted upper limb clears the horizon,
-// the -0.833 degrees every almanac uses. Both stay undefined in the
-// midnight sun or the polar night.
-const [sunrise, sunset] = crossings(-0.833);
-const [dawn, dusk] = crossings(-6); // civil twilight
+const observer = { latitude, longitude, heightM };
+const HALF_DAY = 43_200_000;
+// The Sun's noon closest to now: it crosses the meridian, highest.
+const noon = sun.transit(new Date(Date.now() - HALF_DAY), observer);
+const before = new Date(noon.getTime() - HALF_DAY);
+// Null where the Sun does not cross: midnight sun or polar night.
+const half = { withinDays: 0.5 };
+const sunrise = sun.rising(before, observer, half);
+const sunset = sun.setting(noon, observer, half);
+const morning = (deg: number) =>
+    sun.altitudeCrossing(before, observer, deg, "rising", 0.5);
+const evening = (deg: number) =>
+    sun.altitudeCrossing(noon, observer, deg, "setting", 0.5);
+const dawn = morning(sun.CIVIL_TWILIGHT); // -6 degrees
+const dusk = evening(sun.CIVIL_TWILIGHT);
+// The golden hour runs from 4 degrees below to 6 degrees above.
+const golden = [morning(-4), morning(6), evening(6), evening(-4)];
 ```
 
-Run for the chosen day, place and clock:
+Run for the chosen day, place, height and clock:
 <SunTimes />
 
 Computed for every day of a year, the same crossings can be used to visualize the year's light (<Fig id="daylight" />):
@@ -339,24 +335,27 @@ its own pace. Being close also means a parallax of up to a degree, so the topoce
 
 Beyond the Moon's position, the table holds what a renderer needs to draw the Moon. Its size swings far more than the
 Sun's: the Moon looks about 14% wider at its closest than at its farthest, the gap between a supermoon and a micromoon.
-It always shows the same face, almost: its tilted orbit and varying speed let us peek a few degrees around its edges
-over a month, the optical <Term of="Libration">libration</Term>, so that over time we see 59% of its surface. From your
-own place it turns a little more, by up to a degree over a day, as Earth's turning carries you around its center: the
-diurnal libration, which `topocentricLibrations` adds.
+It always shows the same face, almost: its varying speed along its orbit and the tilt of its axis let us peek a few
+degrees around its edges over a month, the optical <Term of="Libration">libration</Term>, so that over time we see 59%
+of its surface <Cite id="jensen2001" />. From your own place it turns a little more, by up to a degree over a day, as
+Earth's turning carries you around its center: the diurnal libration, which `topocentricLibrations` adds.
 
 Then there is its light. Half of the Moon is always in sunshine, and its phase is how much of that half we see. The
 <Term of="Phase angle">phase angle</Term>, the angle Sun-Moon-Earth, measures it, and the
 <Term of="Illuminated fraction">illuminated fraction</Term> turns that into what the phase looks like, from 0 at new
 moon to 1 at full moon <Cite id="meeus1998" />. It is only a first measure of moonlight, though: a half moon gives about
-a tenth of the full moon's light, not half, as the shadows of its craters grow longer away from full moon. For shading
-the Moon itself, a renderer wants the light direction: `sunDirection` points from the Moon's center to the Sun, in ENU
-like every other direction here. It differs from the Sun's direction seen from Earth by at most 0.16°, under a third of
-the Sun's width, since the Moon stands 384,000 km off to the side.
+a tenth of the full moon's light, not half, for reasons in its rough and dusty surface that
+[nachtgestirn](../nachtgestirn/) takes apart. For shading the Moon itself, a renderer wants the light direction:
+`sunDirection` points from the Moon's center to the Sun, in ENU like every other direction here. It differs from the
+Sun's direction seen from Earth by at most 0.16°, under a third of the Sun's width, since the Moon stands 384,000 km off
+to the side.
 
 The night side is not entirely dark, and not a hole either: no star has ever shone through the Moon. Earth reflects
 sunlight too, and around new moon, when Earth seen from the Moon is almost full, that earthshine gives the unlit part of
 a thin crescent a faint, ashen glow. How strong it is follows from Earth's phase as seen from the Moon
-<Cite id="vandehulst1980" />, scaled by Earth's albedo <Cite id="jensen2001" />.
+<Cite id="vandehulst1980" /> and from how much light Earth sends back, its{" "} <Term of="Geometric albedo">geometric
+albedo</Term> of 0.434 <Cite id="nssdc" />: a little over a ten-thousandth of the sunlight on the Moon at new moon,
+which `moon.earthshineRatio` gives.
 
 Even a Moon drawn without any shading needs one angle: the tilt of its crescent. Getting it wrong is a classic: games
 and illustrations like to hang a crescent in the night sky with its lit side up. That cannot happen. The lit side always
@@ -379,8 +378,8 @@ const observer = { latitude, longitude };
 // Functions of a bare Julian Day take ephemeris time.
 const jde = julianEphemerisDay(time);
 const lit = moon.illuminatedFraction(jde); // 0 new, 1 full
-// Half a day on tells waxing from waning without a calendar.
-const waxing = moon.illuminatedFraction(jde + 0.5) > lit;
+// Waxing while the Moon is less than 180 degrees ahead of the Sun.
+const waxing = moon.elongation(jde) < 180;
 // Counterclockwise from up, as the crescent stands in your sky.
 const brightLimb = moon.brightLimbAngle(time, observer);
 // For shading: from the Moon's center to the Sun, and Earth's glow.
@@ -421,7 +420,7 @@ forwards or backwards from the moment you are on and jump to the next eclipse's 
 catalogs list every eclipse over five millennia <Cite id="espenak2006" /> <Cite id="espenak2009" />, but the search
 finds them from the positions alone: only a full moon can enter Earth's shadow and only a new moon can cross the Sun, so
 it needs to look closer only once a <Term of="Lunation">lunation</Term>. The solar search answers for the place you
-chose, which is why it often lands on a modest partial eclipse.
+chose, at its height, which is why it often lands on a modest partial eclipse.
 
 Eclipses also come in pairs. They happen in seasons, while the Sun stands near one of the two points where the Moon's
 orbit crosses the ecliptic, and a season lasts longer than the month from one new moon to the next. So every eclipse of
@@ -439,64 +438,24 @@ the number the catalogs give (<Tab id="eclipse" />).
 <Controls height={false} />
 
 Rare as they are, eclipses should not cost a renderer anything on every frame, yet they are special enough to be worth a
-notification when one comes. This example finds the next total lunar eclipse, stepping from full moon to full moon and
-narrowing each candidate down to the minute by <Term of="Bisection">bisection</Term>. The buttons above search much
-the same way (<Fig id="eclipse-views" />):
+notification when one comes. `eclipse.nextLunar` finds the next eclipse of the Moon and `eclipse.nextSolar` the next
+one of the Sun seen from your place, each with its kind, magnitude and contacts, and `previousLunar` and
+`previousSolar` look back. They search as the buttons above do (<Fig id="eclipse-views" />), one full or new moon at a
+time, and pin each candidate down to the second. How you announce it is up to you, so this example ends in a function
+you bring yourself, `notify`:
 
 ```ts
-import {
-    eclipse, fromDate, fromJulianDay, julianDay, julianEphemerisDay, moon,
-    toDate,
-} from "@himmelszelt/sternzeit";
+import { eclipse } from "@himmelszelt/sternzeit";
 
-// Only a full moon can be eclipsed, so step by lunations rather than
-// by days. Full moons sit half a lunation after the counted new ones.
-const { MEAN_NEW_MOON, MEAN_SYNODIC_MONTH } = moon;
-const firstFullMoon = MEAN_NEW_MOON + MEAN_SYNODIC_MONTH / 2;
-
-const MINUTE = 1 / 1440;
-
-// The search runs in UT, the orbits in ephemeris time.
-const shadow = (jd: number) => eclipse.lunar(julianEphemerisDay(jd));
-const offset = (jd: number) => shadow(jd).axisOffsetKm;
-// Totality: the whole disc fits inside the umbra.
-const total = (jd: number) => shadow(jd).umbralMagnitude >= 1;
-
-// The first minute between a and b where test turns true, by halving.
-function bisect(a: number, b: number, test: (jd: number) => boolean) {
-    while (b - a > MINUTE) {
-        const mid = (a + b) / 2;
-        if (test(mid)) b = mid;
-        else a = mid;
-    }
-    return b;
-}
-
-function nextTotalLunarEclipse(from: number): Date | null {
-    const gone = (from - firstFullMoon) / MEAN_SYNODIC_MONTH;
-    for (let month = Math.floor(gone); month < gone + 250; month++) {
-        const full = firstFullMoon + month * MEAN_SYNODIC_MONTH;
-        // The true full moon wanders up to 14 hours from the mean one;
-        // three-hour steps find the one closest to the shadow's axis.
-        let [closest, km] = [full, Infinity];
-        for (let jd = full - 0.75; jd <= full + 0.75; jd += 1 / 8) {
-            const away = offset(jd);
-            if (away < km) [closest, km] = [jd, away];
-        }
-        // The deepest moment: where the Moon stops closing in on the axis.
-        const greatest = bisect(closest - 1 / 8, closest + 1 / 8,
-            (jd) => offset(jd + MINUTE) > offset(jd));
-        if (!total(greatest)) continue;
-        // Totality lasts less than two hours, so it began within the hour.
-        const start = bisect(greatest - 1 / 24, greatest, total);
-        if (start > from) return toDate(fromJulianDay(start));
-    }
-    return null;
-}
-
-// Up to twenty years ahead; from late 2026 that is totality on
-// 2028-12-31, from 16:18 UTC.
-const next = nextTotalLunarEclipse(julianDay(fromDate(new Date())));
+const now = new Date();
+// The next eclipse of the Moon with totality, seen wherever it is up.
+const lunar = eclipse.nextLunar(now, { least: "total" });
+// From late 2026 that is the one of 2028-12-31: totality from
+// 16:16 to 17:28 UTC, the umbra's second and third contacts.
+if (lunar) notify(lunar.contacts.u2, lunar.contacts.u3);
+// The next eclipse of the Sun seen from your place, the Sun up.
+const solar = eclipse.nextSolar(now, { latitude, longitude, heightM });
+if (solar) notify(solar.contacts.c1, solar.contacts.c4);
 ```
 
 ## A month of Moons
@@ -508,34 +467,38 @@ with it. How to draw them is up to you, so the drawing falls to two functions yo
 
 ```ts
 import {
-    fromDate, julianEphemerisDay, moon, sun,
+    earth, julianEphemerisDay, moon, sun,
 } from "@himmelszelt/sternzeit";
 
 const DAY_MS = 86_400_000;
-const observer = { latitude, longitude };
-// Upper limb on the horizon, refraction included, as for sunrise.
-const isUp = (altitude: number) => altitude > -0.833;
+const observer = { latitude, longitude, heightM };
+// Up while the upper limb clears the visible horizon, as at moonrise.
+const horizon = earth.visibleHorizonTrueAltitude(observer);
+const isUp = (time: Date) =>
+    moon.horizontalPosition(time, observer).altitude +
+        moon.topocentricAngularDiameter(time, observer) / 2 > horizon;
 
 // firstDay: the first midnight, timeOfDay: milliseconds after it.
 for (let day = 0; day < days; day++) {
-    const time = fromDate(new Date(firstDay + day * DAY_MS + timeOfDay));
+    const time = new Date(firstDay + day * DAY_MS + timeOfDay);
     const jde = julianEphemerisDay(time);
     // The parallactic angle turns the sky's north into the zenith.
     const q = moon.parallacticAngle(time, observer);
     drawMoonDisc(day, {
         lit: moon.illuminatedFraction(jde),
         earthshine: moon.earthshineRatio(jde),
-        libration: moon.librations(jde),
+        // As seen from your place: up to a degree off Earth's center's.
+        libration: moon.topocentricLibrations(time, observer),
         // Counterclockwise from up, already turned into this sky.
         brightLimb: moon.brightLimbAngle(time, observer),
-        north: moon.positionAngleOfAxis(jde) - q,
-        up: isUp(moon.horizontalPosition(time, observer).altitude),
+        north: moon.topocentricPositionAngleOfAxis(time, observer) - q,
+        up: isUp(time),
     });
 }
 
 // The lanes, in ten-minute steps: the altitude picks the color.
 for (let minute = 0; minute < days * 1440; minute += 10) {
-    const time = fromDate(new Date(firstDay + minute * 60_000));
+    const time = new Date(firstDay + minute * 60_000);
     drawLane("moon", minute, moon.horizontalPosition(time, observer).altitude);
     drawLane("sun", minute, sun.horizontalPosition(time, observer).altitude);
 }
@@ -559,20 +522,22 @@ Every quantity comes in two variants. The _precise_ one follows Jean Meeus' _Ast
 night sky model of Jensen et al. <Cite id="jensen2001" />, with far fewer terms. The tables show the precise values;
 _approx_ in any table's heading switches all of them, and hovering an approximate value shows how far off it is.
 
-For most rendering, the approximation is plenty. Over a year, the Sun's approximate altitude stays within 0.002° of the
-precise one, invisible next to a disc half a degree wide. The Moon's can be off by almost a tenth of a degree, a fifth
-of its diameter: fine for a sky dome, not for an eclipse. That is what the precise variant is for, along with the exact
-moment of sunset or a telescope view. Both live behind the same names, so switching is a change of import path.
+For most rendering, the approximation is plenty. Over a year, the Sun's approximate altitude stays within a hundredth of
+a degree of the precise one, invisible next to a disc half a degree wide, and its sunset within seconds. The Moon's can
+be off by almost a tenth of a degree, a fifth of its diameter: fine for a sky dome, not for an eclipse, which the
+approximate Moon times up to five minutes off. That is what the precise variant is for, along with a telescope view.
+Both live behind the same names, so switching is a change of import path.
 
 ```ts
 import { sun } from "@himmelszelt/sternzeit"; // precise
 import { sun as fast } from "@himmelszelt/sternzeit/approx"; // approximate
 ```
 
-Neither costs a frame anything. On a desktop CPU, a Ryzen 7 7800X3D, the precise Sun takes about 2 µs a call, the
-Moon about 5 µs, and the approximate ones about 1 µs, so the quick start's two calls fit into a frame at 60 Hz some
-two thousand times over. Imported alone, the Sun adds about 4 kB to a bundle, minified and compressed, the quick
-start's Sun and Moon under 6 kB, and the whole library under 7 kB.
+Neither costs a frame anything. On a desktop CPU, a Ryzen 7 7800X3D, the precise Sun takes about 3.5 µs a call, the
+Moon about 4 µs, and the approximate ones under 1 µs, so the quick start's two calls fit into a frame at 60 Hz some
+two thousand times over. Imported alone, the precise Sun adds about 8 kB to a bundle, minified and compressed, half of
+it the series for Earth's orbit, the quick start's Sun and Moon about 11 kB, and the whole library about 14 kB; the
+approximate Sun takes under 4 kB.
 
 ## The people behind the numbers
 
@@ -583,13 +548,14 @@ still the book astronomy libraries are checked against. The asteroid
 [2213 Meeus](https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=2213) carries his name <Cite id="rasc2213" />.
 
 Þorsteinn Sæmundsson, astronomer at the University of Iceland, who computed its almanac for sixty years
-<Cite id="helgadottir2023" />, fitted the refraction behind `earth.atmosphericRefraction` <Cite id="saemundsson1986" />.
-The approximate variants follow the night sky model of Henrik Wann Jensen and his colleagues <Cite id="jensen2001" />,
-which renders the Moon, the stars, zodiacal light and airglow together with the atmosphere they shine through.
+<Cite id="helgadottir2023" />, fitted the refraction `earth.atmosphericRefraction` gives at sea level
+<Cite id="saemundsson1986" />. The approximate variants follow the night sky model of Henrik Wann Jensen and his
+colleagues <Cite id="jensen2001" />, which renders the Moon, the stars, zodiacal light and airglow together with the
+atmosphere they shine through.
 
-Hendrik van de Hulst wrote the book on light scattering whose law for a sphere's phase `moon.earthshine` applies to
-Earth seen from the Moon <Cite id="vandehulst1980" />. As a student in 1944, he predicted the faint 21 cm radio glow
-of hydrogen between the stars, the signal radio astronomers have mapped the Milky Way with ever since
-<Cite id="hovenier2001" />. And Fred
-Espenak, for decades at NASA's Goddard Space Flight Center and known as Mr. Eclipse <Cite id="anderson2025" />, compiled
-the eclipse canons with Meeus, along with the polynomials for ΔT <Cite id="espenak2006" />.
+Hendrik van de Hulst wrote the book on light scattering whose phase laws for a sphere carry `moon.earthshineRatio` over
+the phases of Earth seen from the Moon <Cite id="vandehulst1980" />. As a student in 1944, he predicted the faint 21 cm
+radio glow of hydrogen between the stars, the signal radio astronomers have mapped the Milky Way with ever since
+<Cite id="hovenier2001" />. And Fred Espenak, for decades at NASA's Goddard Space Flight Center and known as Mr. Eclipse
+<Cite id="anderson2025" />, compiled the eclipse canons with Meeus, along with the polynomials for ΔT
+<Cite id="espenak2006" />.

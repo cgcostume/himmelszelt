@@ -167,8 +167,8 @@ export function skyAt(
         moonSunDirection: moon.sunDirection(time, observer),
         moonOrientation: moonOrientation({
             direction: moonDirection,
-            libration: moon.librations(jde),
-            positionAngleOfAxis: moon.positionAngleOfAxis(jde),
+            libration: moon.topocentricLibrations(time, observer),
+            positionAngleOfAxis: moon.topocentricPositionAngleOfAxis(time, observer),
             parallacticAngle: moon.parallacticAngle(time, observer),
         }),
         moonIlluminance: moonIlluminance(phaseAngle, distanceKm),

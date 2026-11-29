@@ -6,12 +6,10 @@ import { onChange, state, update } from "./state";
 import { momentOnClock } from "./timeofday";
 import { clock, DAY_MS, instantOf, wallDayOf } from "./zone";
 
-// Ten-minute steps: rise and set are then found to the minute by bisection, and the lanes are smooth enough.
+// Ten-minute steps for the lanes, smooth enough; rise, set and transit come from sternzeit, to the second.
 const SAMPLES_PER_DAY = 144;
-// The upper limb on the horizon, refraction included: the almanacs' -0.833 degrees, for the Moon about right too.
-const RISE_ALTITUDE = -0.833;
 // The end of civil twilight: below it, the Sun lane is night.
-const TWILIGHT_ALTITUDE = -6;
+const TWILIGHT_ALTITUDE = precise.sun.CIVIL_TWILIGHT;
 // Above this the Moon has left the yellow of the long path through the air behind.
 const MOON_WHITE_ALTITUDE = 10;
 // Gradient stops along the lanes only where the color has moved on by this much, so a week takes a few dozen.
@@ -37,6 +35,12 @@ const timeOf = (ms: number) => precise.fromJulianDay(precise.julianDayFromDate(n
 const moonAltitude = (ms: number) => precise.moon.horizontalPosition(timeOf(ms), state).altitude;
 const sunAltitude = (ms: number) => precise.sun.horizontalPosition(timeOf(ms), state).altitude;
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+// A body is up while its upper limb is over the visible horizon, as sternzeit's rising and setting have it: its true
+// altitude above the visible horizon's less its semidiameter, taken once a day.
+const horizonTrueAltitude = () => precise.earth.visibleHorizonTrueAltitude(state);
+const moonSemidiameter = (ms: number) => precise.moon.topocentricAngularDiameter(timeOf(ms), state) / 2;
+const sunSemidiameter = (ms: number) => precise.sun.angularDiameter(precise.julianEphemerisDay(timeOf(ms))) / 2;
+const apparent = (trueAltitude: number) => precise.earth.apparentAltitude(trueAltitude, state);
 
 const pageMs = () => precise.dateFromJulianDay(state.jd).getTime();
 // The month shown, as year and month on the page's clock; it starts at the page's moment and then keeps to itself.
@@ -55,69 +59,51 @@ function gridDays() {
     return Array.from({ length: weeks * 7 }, (_, i) => first - weekday + i);
 }
 
-/** Narrows down where `altitude` crosses `threshold` between two instants, to well under a minute. */
-function crossing(altitude: (ms: number) => number, threshold: number, a: number, b: number) {
-    const aboveAtA = altitude(a) > threshold;
-    for (let i = 0; i < 8; i++) {
-        const m = (a + b) / 2;
-        if (altitude(m) > threshold === aboveAtA) a = m;
-        else b = m;
-    }
-    return (a + b) / 2;
-}
-
-/** Narrows down the Moon's highest point between two instants around it. */
-function culmination(a: number, b: number) {
-    for (let i = 0; i < 12; i++) {
-        const [m1, m2] = [a + (b - a) / 3, b - (b - a) / 3];
-        if (moonAltitude(m1) < moonAltitude(m2)) a = m1;
-        else b = m2;
-    }
-    return (a + b) / 2;
-}
-
 /**
  * One day's lanes and events: the color level of each sample for the Moon and the Sun, and when the Moon rises, sets and
  * stands highest. Independent of the time of day the discs are drawn at, so it is kept until the month, the place or
  * the clock changes.
  */
-type Events = { rise: number | null; set: number | null; transit: number | null; transitAltitude: number | null };
+type Events = {
+    rise: number | null;
+    set: number | null;
+    transit: number | null;
+    transitAltitude: number | null;
+    transitUp: boolean;
+};
 type DayLanes = ReturnType<typeof dayLanes>;
 
 function dayLanes(wallDay: number) {
     const start = instantOf(wallDay * DAY_MS);
     const step = (instantOf((wallDay + 1) * DAY_MS) - start) / SAMPLES_PER_DAY;
-    const times = Array.from({ length: SAMPLES_PER_DAY + 1 }, (_, i) => start + i * step);
+    const end = start + step * SAMPLES_PER_DAY;
+    const times = Array.from({ length: SAMPLES_PER_DAY }, (_, i) => start + i * step);
     const moon = times.map(moonAltitude);
     const sun = times.map(sunAltitude);
-    const events: Events = { rise: null, set: null, transit: null, transitAltitude: null };
-    const at = (i: number) => times[i] ?? start;
-    const moonAt = (i: number) => moon[i] ?? Number.NaN;
-    let highest = 0;
-    for (let i = 1; i <= SAMPLES_PER_DAY; i++) {
-        const [before, now] = [moonAt(i - 1) > RISE_ALTITUDE, moonAt(i) > RISE_ALTITUDE];
-        if (!before && now) events.rise = crossing(moonAltitude, RISE_ALTITUDE, at(i - 1), at(i));
-        if (before && !now) events.set = crossing(moonAltitude, RISE_ALTITUDE, at(i - 1), at(i));
-        if (moonAt(i) > moonAt(highest)) highest = i;
+    const withinDays = (end - start) / DAY_MS;
+    const from = new Date(start - 1);
+    const within = (date: Date | null) => (date && date.getTime() < end ? date.getTime() : null);
+    const events: Events = {
+        rise: within(precise.moon.rising(from, state, { withinDays })),
+        set: within(precise.moon.setting(from, state, { withinDays })),
+        transit: within(precise.moon.transit(from, state)),
+        transitAltitude: null,
+        transitUp: false,
+    };
+    const horizon = horizonTrueAltitude();
+    if (events.transit !== null) {
+        const altitude = moonAltitude(events.transit);
+        events.transitAltitude = apparent(altitude);
+        events.transitUp = altitude + moonSemidiameter(events.transit) > horizon;
     }
-    // A maximum inside the day, not at its edge, is a culmination; above the horizon or not, it is the transit.
-    if (highest > 0 && highest < SAMPLES_PER_DAY) {
-        events.transit = culmination(at(highest - 1), at(highest + 1));
-        events.transitAltitude = moonAltitude(events.transit);
-    }
-    const moonLevels = moon
-        .slice(0, -1)
-        .map((h) => (h > RISE_ALTITUDE ? clamp01((h - RISE_ALTITUDE) / (MOON_WHITE_ALTITUDE - RISE_ALTITUDE)) : -1));
-    const sunLevels = sun
-        .slice(0, -1)
-        .map((h) =>
-            h > RISE_ALTITUDE
-                ? 1
-                : h > TWILIGHT_ALTITUDE
-                  ? clamp01((h - TWILIGHT_ALTITUDE) / (RISE_ALTITUDE - TWILIGHT_ALTITUDE))
-                  : -1,
-        );
-    return { start, end: start + step * SAMPLES_PER_DAY, events, moonLevels, sunLevels };
+    const moonUp = horizon - moonSemidiameter(start + DAY_MS / 2);
+    const sunUp = horizon - sunSemidiameter(start + DAY_MS / 2);
+    const moonLevels = moon.map((h) => (h > moonUp ? clamp01((h - moonUp) / (MOON_WHITE_ALTITUDE - moonUp)) : -1));
+    // Up, then fading through civil twilight; from high enough, the visible horizon lies below its end.
+    const sunLevels = sun.map((h) =>
+        h > sunUp ? 1 : h > TWILIGHT_ALTITUDE ? clamp01((h - TWILIGHT_ALTITUDE) / (sunUp - TWILIGHT_ALTITUDE)) : -1,
+    );
+    return { start, end, events, moonLevels, sunLevels };
 }
 
 const LANE_COLORS = {
@@ -157,12 +143,13 @@ function disc(ms: number) {
     const lit = precise.moon.illuminatedFraction(jde);
     const earthshine = precise.moon.earthshineRatio(jde);
     const toSun = sunInViewFrame(time, state);
-    const libration = precise.moon.librations(jde);
-    const tilt = precise.moon.positionAngleOfAxis(jde) - precise.moon.parallacticAngle(time, state);
-    const { altitude, azimuth } = precise.moon.horizontalPosition(time, state);
+    const libration = precise.moon.topocentricLibrations(time, state);
+    const tilt = precise.moon.topocentricPositionAngleOfAxis(time, state) - precise.moon.parallacticAngle(time, state);
+    const { altitude: trueAltitude, azimuth } = precise.moon.horizontalPosition(time, state);
+    const altitude = apparent(trueAltitude);
     const graticule = { ...libration, tilt };
     const symbol = moonSymbol(0, 0, DISC_RADIUS, lit, toSun.right, -toSun.up, earthshine, graticule);
-    const below = altitude <= RISE_ALTITUDE;
+    const below = trueAltitude + moonSemidiameter(ms) <= horizonTrueAltitude();
     const svg = below
         ? `<g class="calendar-moon-below">${symbol}</g><circle r="${DISC_RADIUS}" class="calendar-moon-hatch"/>`
         : symbol;
@@ -181,15 +168,12 @@ function describe(wallDay: number, lanes: DayLanes, moon: ReturnType<typeof disc
         month: "short",
         timeZone: "UTC",
     });
-    const { rise, set, transit, transitAltitude } = lanes.events;
+    const { rise, set, transit, transitAltitude, transitUp } = lanes.events;
     // In the order they happen: the Moon may well set in the morning and rise again in the evening of the same day.
     const events = (
         [
             [rise, `moonrise ${clockTime(rise)}`],
-            [
-                (transitAltitude ?? -90) > RISE_ALTITUDE ? transit : null,
-                `highest ${clockTime(transit)} at ${transitAltitude?.toFixed(0)}°`,
-            ],
+            [transitUp ? transit : null, `highest ${clockTime(transit)} at ${transitAltitude?.toFixed(0)}°`],
             [set, `moonset ${clockTime(set)}`],
         ] as [number | null, string][]
     )

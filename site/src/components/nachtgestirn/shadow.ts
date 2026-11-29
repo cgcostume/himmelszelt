@@ -1,11 +1,17 @@
 import type { AtmosphereLUTs, AtmosphereModel } from "@himmelszelt/dunstkreis";
 import { EARTH_RADIUS_KM, MOON_RADIUS_KM, moonEV100 } from "@himmelszelt/nachtgestirn";
-import { eclipse, fromJulianDay, julianEphemerisDay, toDate } from "@himmelszelt/sternzeit";
+import {
+    dateFromJulianDay,
+    eclipse,
+    fromJulianDay,
+    julianDayFromDate,
+    julianEphemerisDay,
+    toDate,
+} from "@himmelszelt/sternzeit";
 import { find } from "../dom";
 import { display, onDisplay, onTables, tables } from "../dunstkreis/atmosphere";
 import { onDemand } from "../frame";
 import { paintRange } from "../range";
-import { nearestEclipse } from "../sternzeit/eclipsesearch";
 import { drawSvg, svgText } from "../sternzeit/figure";
 import { clock } from "../sternzeit/zone";
 import { noGpu } from "./laws";
@@ -27,6 +33,13 @@ const f = (n: number) => n.toFixed(1);
 const DEG = Math.PI / 180;
 const lunar = (jd: number) => eclipse.lunar(julianEphemerisDay(fromJulianDay(jd)));
 const umbral = (jd: number) => lunar(jd).umbralMagnitude;
+/** The greatest moment of the next (`step` 1) or last (-1) umbral eclipse of the Moon more than an hour from `from`. */
+function nearestEclipse(from: number, step: number) {
+    const after = dateFromJulianDay(from + step / 24);
+    const options = { withinYears: 20 };
+    const found = step > 0 ? eclipse.nextLunar(after, options) : eclipse.previousLunar(after, options);
+    return found ? julianDayFromDate(found.greatest) : null;
+}
 
 /** The first minute between a and b where `test` turns true, by halving. */
 function bisect(a: number, b: number, test: (jd: number) => boolean) {
@@ -79,14 +92,14 @@ function eclipseList() {
             let forwards = true;
             while ((covered.to < to || covered.from > from) && performance.now() < until) {
                 if (forwards && covered.to < to) {
-                    const next = nearestEclipse(covered.to, 1, true);
+                    const next = nearestEclipse(covered.to, 1);
                     if (next === null || next > to) covered.to = to;
                     else {
                         add(next);
                         covered.to = next;
                     }
                 } else if (covered.from > from) {
-                    const previous = nearestEclipse(covered.from, -1, true);
+                    const previous = nearestEclipse(covered.from, -1);
                     if (previous === null || previous < from) covered.from = from;
                     else {
                         add(previous);
@@ -150,7 +163,7 @@ export function shadowFigure(root: HTMLElement) {
     function findEclipse() {
         const from = chosen - 0.5;
         if (found && chosen >= found.from && chosen <= found.last + 0.5) return found;
-        const greatest = nearestEclipse(from, 1, true);
+        const greatest = nearestEclipse(from, 1);
         if (greatest === null) {
             found = null;
             return null;
@@ -400,7 +413,7 @@ export function shadowFigure(root: HTMLElement) {
         button.addEventListener("click", () => {
             const step = Number(button.dataset.jump);
             const from = found ? found.greatest + (step > 0 ? 0 : -0.5) : chosen;
-            const jd = nearestEclipse(from, step, true);
+            const jd = nearestEclipse(from, step);
             if (jd === null) return;
             choose(jd - 0.25);
         });

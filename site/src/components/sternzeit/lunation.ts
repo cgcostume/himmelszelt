@@ -1,28 +1,13 @@
 import * as precise from "@himmelszelt/sternzeit";
 import { find } from "../dom";
 import { paintRange } from "../range";
-import { ephemerisDay, fromSearch, linkedOnLoad, onChange, state, update } from "./state";
+import { fromSearch, linkedOnLoad, onChange, state, update } from "./state";
 
 // The slider runs through the lunation the moment is in, from one true new moon to the next, the full moon in the
-// middle: the moments the Moon's apparent longitude stands 0° from the Sun's. The first quarter is at 90°, the full
-// moon at 180°, the last at 270°. Its value is the Moon's age, the days since the new moon.
-const { MEAN_NEW_MOON, MEAN_SYNODIC_MONTH } = precise.moon;
+// middle, as moon.lunation finds them: the moments the Moon's apparent longitude stands 0° from the Sun's. The first
+// quarter is at 90°, the full moon at 180°, the last at 270°. Its value is the Moon's age, the days since the new moon.
 const HOUR = 1 / 24;
 const SECOND = 1 / 86_400;
-const elongation = (jd: number) => {
-    const t = ephemerisDay(jd);
-    return precise.moon.apparentEclipticalPosition(t).longitude - precise.sun.apparentLongitude(t);
-};
-/** When, near `guess`, the elongation reaches `target` degrees: Newton's method on the mean rate, to a second. */
-function phaseTime(guess: number, target: number) {
-    let jd = guess;
-    for (let i = 0; i < 10; i++) {
-        const step = ((((((elongation(jd) - target + 180) % 360) + 360) % 360) - 180) / 360) * MEAN_SYNODIC_MONTH;
-        jd -= step;
-        if (Math.abs(step) < SECOND) break;
-    }
-    return jd;
-}
 interface Lunation {
     start: number;
     end: number;
@@ -30,16 +15,25 @@ interface Lunation {
     phases: [number, number][];
 }
 function lunationAt(jd: number): Lunation {
-    const k = Math.floor((jd - MEAN_NEW_MOON) / MEAN_SYNODIC_MONTH);
-    let start = phaseTime(MEAN_NEW_MOON + k * MEAN_SYNODIC_MONTH, 0);
-    if (start > jd) start = phaseTime(start - MEAN_SYNODIC_MONTH, 0);
-    let end = phaseTime(start + MEAN_SYNODIC_MONTH, 0);
-    if (end <= jd) [start, end] = [end, phaseTime(end + MEAN_SYNODIC_MONTH, 0)];
-    const between = [90, 180, 270].map((target, i): [number, number] => [
-        phaseTime(start + ((i + 1) / 4) * MEAN_SYNODIC_MONTH, target),
-        target,
-    ]);
-    return { start, end, phases: [[start, 0], ...between, [end, 0]] };
+    const at = precise.moon.lunation(precise.dateFromJulianDay(jd));
+    const [start, first, full, last, end] = [
+        at.newMoon,
+        at.firstQuarter,
+        at.fullMoon,
+        at.lastQuarter,
+        at.nextNewMoon,
+    ].map(precise.julianDayFromDate) as [number, number, number, number, number];
+    return {
+        start,
+        end,
+        phases: [
+            [start, 0],
+            [first, 90],
+            [full, 180],
+            [last, 270],
+            [end, 0],
+        ],
+    };
 }
 
 /** A phase as a small disc, lit on the side the Sun is on: the right while waxing, seen from the north. */

@@ -24,18 +24,18 @@ confirmed yet.
 | Nod and slide stay below 20 arcseconds | Earth | lib | Δψ max 18.9″, Δε max 9.9″ (2000 to 2018) | ok | 2026-10-11 |
 | 20 arcseconds a hundredth of the Moon's width, covered by the Moon in half a minute | Earth | derived | 20″ / 1,865″ (mean diameter 31.1′) = 1/93; 360° / 27.32 d = 0.549″/s, 20″ in 36 s | ok | 2026-10-16 |
 | Perihelion January 3, 2026, 147 million km (orbits Try) | Earth | lib | sun.distance minimum, hourly: 2026-01-03 18:00 UTC, 147.10 million km; aphelion 2026-07-05, 152.10 | ok | 2026-10-16 |
-| Horizon dips more than 3° at 10 km | Earth | lib | 3.21°, geometric | ok | 2026-10-11 |
+| Horizon dips about 3° at 10 km; a Sun on it lifted almost twice as much as at sea level, more than a degree | Earth | lib | `refractedHorizonDip` 3.011° (geometric 3.208°); refraction on the visible horizon 64.1′ at 10 km against 34.5′ at sea level | ok | 2026-11-29 |
 | Parallax: Sun 8.8″, Moon up to a degree, two diameters | Coordinates | lib | 8.76″; 0.90° to 1.02° | ok | 2026-10-11 |
 | Refraction at the horizon more than the Sun's diameter | Coordinates | lib | 34.5′ from apparent 0°, Sun 32′ | ok | 2026-10-11 |
 | Celestial pole as high as the latitude | Coordinates | src | Meeus ch. 13 | ok | 2026-10-11 |
 | Light from the Sun 8 min 20 s, sky turns 2° meanwhile | The Sun | derived | 499 s; 2.08° | ok | 2026-10-11 |
 | Aberration 20.5″, under a ninetieth of the Sun's disc | The Sun | src, derived | Meeus 25; 1/94 | ok | 2026-10-11 |
 | Earth 30 km/s, 15,000 km in 8 min 20 s; aberration moves eclipse contacts by some 40 s | The Sun | derived | 29.8 km/s × 500 s = 14,900 km; 20.5″ / 0.51″/s (Moon against Sun) = 40 s | ok | 2026-10-12 |
-| Moon 1.3 light seconds away, its shift under an arcsecond | The Sun | derived | 1.28 s; 0.70″ | ok | 2026-10-16 |
+| Moon 1.3 light seconds away, its shift under an arcsecond and part of the series | The Sun | derived, src | 1.28 s; 0.70″; in Meeus' mean longitude (audit 2026-11-28, 2.4) | fixed | 2026-11-29 |
 | Moon moves about 13° a day against the stars | The Sun | src | 13.18° | ok | 2026-10-11 |
 | Equation of time: 16 min ahead in November, 14 behind in February | The Sun | src | Meeus ch. 28 | ok | 2026-10-11 |
 | Eccentricity about 0.0167; 3% closer, 3% larger in January | The Sun | lib | 0.01670; 3.4% | ok | 2026-10-11 |
-| Golden hour example finds sunrise before sunset anywhere | The Sun, code | lib | Los Angeles, Tokyo, Berlin | fixed | 2026-10-11 |
+| Golden hour example: sunrise in the half day before the Sun's noon, sunset in the half after, anywhere | The Sun, code | lib | `sun.transit`, then `rising`/`altitudeCrossing` from noon - 12 h and `setting` from noon, 0.5 days each: rising before noon and setting after by construction; null in midnight sun and polar night (Tromsø, 2026) | fixed | 2026-11-29 |
 | Moon's orbit tilted about 5°, Sun pulls about twice as hard as Earth | The Moon | src | 5.14°; 2.2 times | ok | 2026-10-11 |
 | Libration: a few degrees optical | The Moon | lib | 8.1° and 6.9° max | ok | 2026-10-16 |
 | Lit fraction is only a first measure of moonlight | The Moon | src | opposition surge | fixed | 2026-10-11 |
@@ -47,13 +47,13 @@ confirmed yet.
 | Eclipse phase: 0.5 and 1 for the Moon at its center on the shadow edges | Eclipses | lib | `eclipse.ts` | fixed | 2026-10-11 |
 | Every solar eclipse has a lunar one two weeks before or after | Eclipses | derived | limits 18.5° and about 17° | ok | 2026-10-11 |
 | Total solar eclipse August 12, 2026; partial lunar August 28 | Eclipses | lib, web | umbral magnitude 0.91 | ok | 2026-10-11 |
-| Next total lunar eclipse from late 2026: 2028-12-31, 16:18 UTC | Eclipses, code | lib | 16:18:42 UTC by bisection (16:18:49 on the minute grid) | ok | 2026-10-12 |
+| Next total lunar eclipse from late 2026: 2028-12-31, totality 16:16 to 17:28 UTC | Eclipses, code | lib | `eclipse.nextLunar(2026-12-01, { least: "total" })`: greatest 16:51:59, u2 16:16:19.7, u3 17:27:40 UTC, umbral magnitude 1.246 | fixed | 2026-11-29 |
 | True full moon up to 14 hours from the mean one | Eclipses, code | lib | 0.58 days | fixed | 2026-10-11 |
-| Totality lasts less than two hours, so it began within the hour of the deepest moment | Eclipses, code | web | longest total lunar eclipses about 106 minutes (July 16, 2000: 106.4 min) | ok | 2026-10-12 |
+| (removed) Totality lasts less than two hours: the hand-written search left the chapter for `eclipse.nextLunar` | Eclipses, code | | | fixed | 2026-11-29 |
 | Bisection: a day to the minute in 11 tests, a walk up to 1,440 | Glossary | derived | log2(1440) = 10.5 | ok | 2026-10-12 |
-| Eclipse snippet: bisection matches the minute walk | Eclipses, code | lib | six starts 2000 to 2032, all within a minute; 934 instead of 25,428 calls, 3.8 instead of 92 ms | ok | 2026-10-12 |
-| Sunrise snippet: altitudes once per minute | The Sun, code | lib | same four times at four places; 1,441 instead of 5,760 calls, 2.7 instead of 7.5 ms | ok | 2026-10-12 |
-| Approximate Sun within 0.002°, Moon almost a tenth | Precise and approximate | lib | 0.0013°; 0.091° (Berlin, 2026) | ok | 2026-10-11 |
+| Eclipse snippet: `eclipse.nextLunar` and `eclipse.nextSolar` with contacts | Eclipses, code | lib | names and fields as exported (contacts.u2/u3, c1/c4) | fixed | 2026-11-29 |
+| Sunrise snippet against the run output | The Sun, code | lib | suntimes.ts runs the same calls from the wall day's first transit; at 52.39° N, 2026-03-20: sunrise 05:10:13, sunset 17:20:57 UTC at 1 m (minute walk at -0.833°: 05:11, 17:21); at 10 km 04:47:29 and 17:43:46; at 408 km 02:49:56 and 19:41:59 | fixed | 2026-11-29 |
+| Approximate Sun within a hundredth of a degree, its sunset within seconds; Moon almost a tenth; approximate eclipses up to five minutes off | Precise and approximate | lib | hourly over 2026: Sun 0.0085° (52.39° N), 0.0090° (45° N); Moon 0.091°, 0.092°; sunset 3.4 s max (every third day, 52.39° N); greatest lunar eclipse 308 s max over 68 eclipses 2001 to 2030 | fixed | 2026-11-29 |
 | Meeus: meteorologist at Brussels Airport until 1993, amateur astronomer | People | src | rasc2003, rasc2213 | ok | 2026-10-11 |
 | Asteroid 2213 Meeus named for him | People | src | rasc2213 | ok | 2026-10-11 |
 | Sæmundsson computed the University of Iceland's almanac for sixty years | People | src | helgadottir2023 | fixed | 2026-10-11 |
@@ -61,19 +61,25 @@ confirmed yet.
 | van de Hulst predicted the 21 cm line in 1944 as a student; spin flip; found 1951; maps the Milky Way | People | src | hovenier2001 | ok | 2026-10-11 |
 | van de Hulst's book gives the sphere's phase law behind `moon.earthshine` | People | src, derived | jensen2001 (graphics.stanford.edu/~henrik/papers/nightsky/nightsky.pdf) gives the earthshine formula and the Lommel-Seeliger law with ref. [46], van de Hulst, Multiple Light Scattering, Academic Press 1980; the book (archive.org multiplelightsca0001huls) indexes the Lommel-Seeliger law at pp. 196, 606 to 610, the formula's page not seen; integrating mu0 / (mu0 + mu) over a lit sphere numerically gives 1 - sin(a/2) tan(a/2) ln cot(a/4) to 4 places at 30° to 150°, the code's law | ok | 2026-11-22 |
 | Espenak: NASA Goddard until 2009, Mr. Eclipse, canons with Meeus | People | src | anderson2025 | ok | 2026-10-11 |
-| A few microseconds per call; frame at 60 Hz over 16,000 µs | Opening | lib | measured, Ryzen 7 7800X3D, node, 1000 distinct moments: sun.direction 2.4, moon.direction 5.4 µs | ok | 2026-10-16 |
-| Precise Sun about 2 µs, Moon about 5, approximate about 1; quick start fits a 60 Hz frame some two thousand times | Precise and approximate | lib | same run: 2.40, 5.39; approx 1.00, 1.23 µs; 16,667 / 7.8 = 2,100 | ok | 2026-10-16 |
-| Sun alone about 4 kB, Sun and Moon under 6 kB, whole library under 7 kB, minified and compressed | Precise and approximate | lib | rolldown --minify, brotli 11: 3.9, 5.6, 6.7 kB (gzip 9: 4.4, 6.3, 7.5 kB); pnpm size | ok | 2026-10-16 |
+| A few microseconds per call; frame at 60 Hz over 16,000 µs | Opening | lib | measured, Ryzen 7 7800X3D, node 24, 20,000 distinct moments: sun.direction 3.5, moon.direction 3.8 µs | ok | 2026-11-29 |
+| Precise Sun about 3.5 µs, Moon about 4, approximate under 1; quick start fits a 60 Hz frame some two thousand times | Precise and approximate | lib | same run: 3.47, 3.86; approx 0.63, 0.80 µs; 16,667 / 7.3 = 2,280 | fixed | 2026-11-29 |
+| Precise Sun alone about 8 kB, half of it Earth's series; Sun and Moon about 11 kB; whole library about 14 kB; approximate Sun under 4 kB | Precise and approximate | lib | rolldown --minify of dist, brotli 11: 7.8, 11.2, 14.2 kB; approx Sun 3.6 kB (Sun and Moon 5.5) | fixed | 2026-11-29 |
 | Positions do not depend on the browser's time zone | Counting time, code | lib | `fromDate` keeps the instant, offset only for the wall clock | ok | 2026-10-11 |
 | Mixing UT and TT: Moon a fiftieth of its width off today, half in the year 1000 | Counting time | derived | 0.55°/h: 0.011° of 0.52°; 0.24° at ΔT 26.2 min | ok | 2026-10-11 |
 | Earth closest to the Sun in early January | Earth | lib | perihelion 2026-01-04 | ok | 2026-10-11 |
 | Full Moon about 1,900 arcseconds wide | Earth | lib | 1760″ to 2050″, 1798″ on 2026-09-21 | ok | 2026-10-11 |
 | Moon rises some 50 minutes later every day, on average | The Moon | derived | 1440 min / (synodic month - 1) = 50.5 min | ok | 2026-10-11 |
 | Moon about 14% wider at its closest than at its farthest | The Moon | lib | 0.489° to 0.558° over 19 years, ratio 1.14 | ok | 2026-10-12 |
-| Over time we see 59% of the Moon's surface | The Moon | web | libration in longitude and latitude, standard figure | ok | 2026-10-12 |
+| Over time we see 59% of the Moon's surface | The Moon | src | jensen2001: "about 59% of the lunar surface can be seen from the Earth" (audit 2026-11-28, read) | ok | 2026-11-29 |
 | A half moon gives about a tenth of the full moon's light | The Moon | web | about 2.5 magnitudes fainter at phase angle 90° (opposition surge, crater shadows) | ok | 2026-10-12 |
 | Moon's `sunDirection` within 0.16° of the Sun's from Earth, under a third of the Sun's width | The Moon | lib | 0.157° max over 19 years, Berlin; Sun 0.53° | ok | 2026-10-12 |
-| Sunrise example: nothing found in midnight sun or polar night | The Sun, code | derived | no threshold crossing, `sunrise` undefined | ok | 2026-10-11 |
+| Sunrise example: null in midnight sun or polar night | The Sun, code | lib | `withinDays: 0.5` either side of noon: no crossing, null | ok | 2026-11-29 |
+| Sunrise and sunset: the upper limb on the visible horizon, some 0.83° below the horizontal at sea level, the almanacs' number | The Sun | lib, src | `visibleHorizonTrueAltitude` -0.575° at 0 m plus semidiameter 0.262° to 0.271°: -0.84° (Meeus ch. 15: -0.8333°, recalled) | ok | 2026-11-29 |
+| At 10 km the Sun rises some twenty minutes earlier at mid-latitudes and sets as much later | The Sun | lib | against 1 m, `sun.rising`/`setting`: 52.39° N 22.7, 32.4, 28.3 min (Mar 20, Jun 21, Dec 21); 45° N 19.6, 24.8, 23.0; equator 14 to 15; 60° N 28 to 59 | ok | 2026-11-29 |
+| Earthshine a little over a ten-thousandth of sunlight at new moon; geometric albedo 0.434 | The Moon | lib, src | `moon.earthshineRatio`: 0.434 (6371 / Δ)² at a full Earth, 1.19e-4 at 384,400 km (1.06e-4 to 1.39e-4 apogee to perigee); NSSDC Earth sheet 0.434 (read by the library's pass) | ok | 2026-11-29 |
+| van de Hulst's book gives the Lambert sphere's phase law behind `moon.earthshineRatio` | People, The Moon | src | the row below verified the Lommel-Seeliger law in the book; the Lambert sphere's law in it is recalled, not seen | open | 2026-11-29 |
+| Waxing while the elongation is under 180° | The Moon, code | lib | `moon.elongation` signed 0 to 360 in longitude | ok | 2026-11-29 |
+| Libration from the varying speed along the orbit and the tilt of the axis | The Moon | src | Meeus ch. 53 (recalled); the glossary's "orbit and axis" | fixed | 2026-11-29 |
 | Analemma's dots crowd at top and bottom: the solstices, Latin for the Sun standing still | The Sun | lib, web | monthly dots closest around June and December; solstitium from sol + sistere | ok | 2026-10-12 |
 
 ### Experiments in the captions
@@ -82,13 +88,13 @@ confirmed yet.
 |---|---|---|---|---|---|
 | June solstice: Sun 23.4° above the celestial equator | Armillary sphere | lib | δ 23.44° on 2026-06-21 12:00 UTC | ok | 2026-10-11 |
 | Year 1000: ΔT 26 minutes, eclipse 6.5° of longitude off | ΔT | lib, derived | 1571 s; 15°/h × 26.2 min = 6.5° | ok | 2026-10-11 |
-| Berlin, sunset June 21: northwest, azimuth 312°, 42° past west | Observer's frame | lib | 19:34 UTC, 312.4°; March 20 271°, December 21 231° | ok | 2026-10-11 |
+| Berlin, sunset June 21: northwest, azimuth 312°, 42° past west | Observer's frame | lib | `sun.setting` at 1 m (link sets h=0): 19:33:38 UTC, azimuth 312.3° | ok | 2026-11-29 |
 | Sydney: path through the north, analemma on its head | Sun path | lib | noon azimuth 351° to 1° all year; big loop (January) at 77°, small (July) at 35° | ok | 2026-10-11 |
-| Tromsø: Sun up May 18 to July 24, down November 28 to January 14 | Daylight | lib | upper limb at -0.833°, 2026/27 | ok | 2026-10-11 |
+| Tromsø: Sun up May 18 to July 24, down November 28 to January 14 | Daylight | lib | `sun.transit`, `sun.rising`/`setting` either side of it, upper limb on the visible horizon at 1 m (the link sets h=0), 2026/27; first sunrise January 15, 10:29 UTC | ok | 2026-11-29 |
 | A day and a half after new moon: earthshine at its bluest | Moon | lib | new moon 2026-11-09 07 UTC; 8.9% on Nov 10, 18 UTC | ok | 2026-10-11 |
 | Moon almost 2% larger high in the sky than on the horizon | Moon | lib | 1 + sin π at most 1.0179, 2000-2100 | ok | 2026-10-15 |
 | Total lunar eclipse 2026-03-03 11:34 UTC, a few weeks before the March equinox | Orbits | lib | phase 0.262, umbral magnitude 1.129; equinox March 20, 14:46 UTC | ok | 2026-10-15 |
-| Burgos, August 12, 2026, 18:29 UTC: totality, Sun 8° up | Eclipses | lib | phase 0.153, magnitude 1.012, altitude 8.2° | ok | 2026-10-11 |
+| Burgos, August 12, 2026, 18:29 UTC: totality, Sun 8° up | Eclipses | lib | at 1 m (link sets h=0): `eclipse.nextSolar` total, maximum 18:29:08, c2 18:28:15 to c3 18:30:02, magnitude 1.014; altitude 8.2° | ok | 2026-11-29 |
 | Quito in December: evening crescents on their backs | Moon calendar | lib | bright limb 181° and 178.5° at 19:00 local, Dec 12 and 13 | ok | 2026-10-11 |
 
 ### Glossary and table tooltips

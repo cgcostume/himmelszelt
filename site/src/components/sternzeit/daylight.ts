@@ -6,11 +6,10 @@ import { drawSvg, LABEL_GAP, STRIP_MARGIN, stripMoment, svgText } from "./figure
 import { onChange, state, update } from "./state";
 import { clockOffsetMs, DAY_MS, wallDayOf } from "./zone";
 
-// Ten-minute rows: a pixel or so each at the strip's height. The approximate Sun is a few thousandths of a degree off,
-// far below that. A new year or place is sampled half-hourly first, on every fourth day with the days between drawn in,
-// a twelfth of the work, and in full once it has stood still for a moment.
+// Ten-minute rows: a pixel or so each at the strip's height. The approximate Sun is a hundredth of a degree off at most,
+// some two seconds of a sunset, far below that. A new year or place is found on every fourth day first, with the days
+// between drawn in, and on every day once it has stood still for a moment.
 const ROWS = 144;
-const COARSE_ROWS = 48;
 const COARSE_DAY_STEP = 4;
 const REFINE_MS = 200;
 const MINUTE_MS = 60_000;
@@ -23,36 +22,29 @@ const BANDS: [threshold: number, cls: string][] = [
     [-12, "daylight-nautical"],
     [-18, "daylight-astronomical"],
 ];
-// Sunrise and sunset: the refracted upper limb on the horizon, as every almanac counts them.
-const SUNRISE = -0.833;
 const MARGIN = { ...STRIP_MARGIN, right: 1 };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const svgEl = find<SVGSVGElement>(".daylight-panel > svg");
 const f = (n: number) => n.toFixed(1);
 
-// Where the Sun is at or above a threshold on a day, in rows from its midnight, around its highest sample: the
-// crossings interpolated between samples, read as a circle (a day later the sky is nearly the same), so a span may
-// run past either midnight; a day it stays below is a span of nothing at noon.
+// Where the Sun is above a threshold on a day, in rows from its midnight, around its transit: from the rising in the
+// half day before it to the setting in the half day after, so a span may run past either midnight; a day it stays
+// below is a span of nothing at the transit.
 type Span = [start: number, end: number];
+type Crossing = (after: Date, direction: precise.CrossingDirection, withinDays: number) => Date | null;
 
-function span(altitudes: number[], peak: number, threshold: number): Span {
-    const n = altitudes.length;
-    // In ROWS whatever the samples, so the drawing need not know how finely the day was sampled.
-    const scale = ROWS / n;
-    const at = (i: number) => altitudes[(i + n) % n] ?? Number.NaN;
-    if (at(peak) < threshold) return [(peak + 0.5) * scale, (peak + 0.5) * scale];
-    const edge = (direction: number) => {
-        for (let k = 1; k <= n / 2; k++) {
-            const [inside, outside] = [at(peak + direction * (k - 1)), at(peak + direction * k)];
-            if (outside < threshold)
-                return (peak + 0.5 + direction * (k - 1 + (inside - threshold) / (inside - outside))) * scale;
-        }
-        // Above all day: closed where it is lowest, half a day off its peak, as a day it dips below there briefly is;
-        // a row further, so the copies a day apart overlap instead of meeting in a seam.
-        return (peak + 0.5) * scale + direction * (ROWS / 2 + 1);
-    };
-    return [edge(-1), edge(1)];
+function span(crossing: Crossing, transit: number, above: boolean, dayStart: number): Span {
+    const row = (ms: number) => ((ms - dayStart) / DAY_MS) * ROWS;
+    if (!above) return [row(transit), row(transit)];
+    const rising = crossing(new Date(transit - DAY_MS / 2), "rising", 0.5);
+    const setting = crossing(new Date(transit), "setting", 0.5);
+    // Above all day: closed where it is lowest, half a day off its transit, as a day it dips below there briefly is;
+    // a row further, so the copies a day apart overlap instead of meeting in a seam.
+    return [
+        rising ? row(rising.getTime()) : row(transit) - (ROWS / 2 + 1),
+        setting ? row(setting.getTime()) : row(transit) + (ROWS / 2 + 1),
+    ];
 }
 
 // The year's bands, a span of rows per day and band; recomputed only when the year, the place or the clock changes.
@@ -69,20 +61,28 @@ function computeYear(): Year {
     if (next === key && year) return year;
     key = next;
     clearTimeout(refine);
-    year = sampleYear(shownYear, COARSE_ROWS, COARSE_DAY_STEP);
+    year = sampleYear(shownYear, COARSE_DAY_STEP);
     refine = setTimeout(() => {
         if (key !== next) return;
-        year = sampleYear(shownYear, ROWS);
+        year = sampleYear(shownYear);
         requestRender();
     }, REFINE_MS);
     return year;
 }
 
-/** The year's days, every `dayStep`th and the last sampled `rows` times, those between interpolated. */
-function sampleYear(shownYear: number, rows: number, dayStep = 1): Year {
+/** The year's days, every `dayStep`th and the last found by sternzeit's crossings, those between interpolated. */
+function sampleYear(shownYear: number, dayStep = 1): Year {
     const first = Date.UTC(shownYear, 0, 1) / DAY_MS;
     const count = Date.UTC(shownYear + 1, 0, 1) / DAY_MS - first;
     const observer = { latitude: state.latitude, longitude: state.longitude, heightM: state.heightM };
+    // The bands by the Sun's center against the horizontal, sunrise and sunset by its upper limb on the visible horizon.
+    const horizon = precise.earth.visibleHorizonTrueAltitude(observer);
+    const band =
+        (threshold: number): Crossing =>
+        (after, direction, withinDays) =>
+            approx.sun.altitudeCrossing(after, observer, threshold, direction, withinDays);
+    const riseSet: Crossing = (after, direction, withinDays) =>
+        (direction === "rising" ? approx.sun.rising : approx.sun.setting)(after, observer, { withinDays });
     const days: Day[] = [];
     for (let d = 0; d < count; d++) {
         const dayMs = (first + d) * DAY_MS;
@@ -93,19 +93,16 @@ function sampleYear(shownYear: number, rows: number, dayStep = 1): Year {
             days.push({ dayMs, offset, spans: [], sun: [0, 0] });
             continue;
         }
-        const altitudes = Array.from({ length: rows }, (_, row) => {
-            const ms = dayMs + ((row + 0.5) / rows) * DAY_MS - offset;
-            return approx.sun.horizontalPosition(
-                precise.fromJulianDay(precise.julianDayFromDate(new Date(ms))),
-                observer,
-            ).altitude;
-        });
-        const peak = altitudes.indexOf(Math.max(...altitudes));
+        const dayStart = dayMs - offset;
+        const transit = approx.sun.transit(new Date(dayStart), observer);
+        const highest = approx.sun.horizontalPosition(transit, observer).altitude;
+        const upperLimb = highest + approx.sun.angularDiameter(precise.julianEphemerisDay(transit)) / 2;
+        const t = transit.getTime();
         days.push({
             dayMs,
             offset,
-            spans: BANDS.map(([threshold]) => span(altitudes, peak, threshold)),
-            sun: span(altitudes, peak, SUNRISE),
+            spans: BANDS.map(([threshold]) => span(band(threshold), t, highest > threshold, dayStart)),
+            sun: span(riseSet, t, upperLimb > horizon, dayStart),
         });
     }
     // The days between, along a straight line from the sampled one before to the one after: in UT, then onto the day's
