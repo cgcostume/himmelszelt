@@ -61,7 +61,7 @@ to a moment and a place.
 - **The Milky Way**, NASA's Deep Star Maps 2020, the light of Gaia's stars too faint for the catalogs, in cd/m². With
   the package's maps it swaps light with the stars direction by direction: in each of 1,024 cells of the sky it gives
   up the light of the stars a frame draws there and carries that of those left out, never below black.
-- **The air**, `air`: dunstkreis' air table. Refraction lifts every star, some 34 arcminutes on the horizon;
+- **The air**, `air`: dunstkreis' air table. Refraction lifts every star, some 37 arcminutes on the horizon;
   extinction dims and reddens it; where the bend squeezes the sky a point's light is spread thinner; below the lowest
   ray that reaches space nothing is drawn. With `seeing` the stars twinkle, each by the turbulence along its ray.
 - **Points of the frame's own**, `points`: planets, satellites, drawn as the stars are.

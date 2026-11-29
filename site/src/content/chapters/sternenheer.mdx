@@ -304,7 +304,7 @@ the exposure stop by stop, and the core's peak stays at the knee while the sprea
     try={{
         label: "Canopus over Cairo",
         set: "date=2027-02-10T19:00Z&lat=30.044&lon=31.236&h=23&star=2326",
-        text: "Dune's star climbs to only some 7°, and the air takes two thirds of its light and turns it pale orange.",
+        text: "Dune's star climbs to only some 7°, and the air takes three quarters of its light and turns it pale orange.",
     }}
 />
 
@@ -414,7 +414,7 @@ const years = (julianEphemerisDay(time) - 2451545) / 365.25;
 ## Through the air
 
 The air does three things to a star's light, all of them worst near the horizon. It bends the light, so every star
-shows higher than it is: on the horizon by some 35 arcminutes, more than the Moon's width, and a star that is truly
+shows higher than it is: on the horizon by some 37 arcminutes, more than the Moon's width, and a star that is truly
 on the horizon already stands half a degree up. The pass takes the air as dunstkreis' table over the apparent altitude,
 `airTable`, traced through the same air the sky is drawn from, one small texture per height of the observer, its
 entries crowded towards the horizon, where the bend changes fastest. It lifts every star by it, looks the Milky Way up
@@ -424,8 +424,8 @@ flattens the setting Sun: two stars show closer together than they are, and a st
 fifth on the horizon. A surface such as the Milky Way keeps its brightness as it is squeezed, so only the stars are
 dimmed by it.
 
-It takes light away, more of the blue: at the zenith the air lets 87% of the green through and 77% of the blue, at 5° up
-a quarter of the green and a sixteenth of the blue, on the horizon some 4% of the red and next to none of the blue,
+It takes light away, more of the blue: at the zenith the air lets 83% of the green through and 72% of the blue, at 5° up
+a seventh of the green and 3% of the blue, on the horizon under a thousandth of the red and none of the blue,
 which is why a rising star is red and faint and why the Milky Way fades into the haze long before the horizon. The same
 table holds dunstkreis' `airTransmittance` at every altitude, and the pass dims each star and each pixel of the Milky
 Way by it.
