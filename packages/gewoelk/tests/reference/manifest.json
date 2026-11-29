@@ -1,9 +1,9 @@
 {
-    "made": "2026-11-29T17:53:45.212Z",
-    "commit": "e6fc929cd858c97837049e90f82ce0848807fe5f",
+    "made": "2026-11-29T18:25:32.401Z",
+    "commit": "af88d943b9492f72dbf08b1620c73c6f5392c352",
     "sourcesClean": true,
     "dist": {
-        "gewoelk": "edaa8e274dbd242de20d4f3609519a30f38fde09dcb502645540efbca10b158f",
+        "gewoelk": "3ccbde83e204450e9f0d98303a2d6d49043ee4284ecece383c1ece9cc8a48b0e",
         "dunstkreis": "13d618fc20bcbe26eca2124809ef36c2531ecf9a7bfcb2ad28c6643d415fdbc0",
         "helldunkel": "91eb50b860978a98b8da71d7a6127da6862b9f474e51578fbe50a75a9d6a326f"
     },
@@ -469,8 +469,8 @@
                 "quality": "medium"
             },
             "ev100": 14.5,
-            "halfs": "b6cd5d926100391e0054a3ef2d94448056c3ac4ebf5c303366fcd3863da19f2b",
-            "png": "8b2151e476c4837eaa627fcbd71d1ba7245362187cd878f5805148935d2c8a20",
+            "halfs": "2001547a59dd45df9c1107fa737bbd834f437b156df00eabf734fcd7762e62e8",
+            "png": "0c25aeeb99e22ffe28cde729ed13ea98eb7ae93ec7636d70d503a6467320658c",
             "repeatable": true
         },
         {
