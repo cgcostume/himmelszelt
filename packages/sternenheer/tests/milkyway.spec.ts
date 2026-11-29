@@ -195,7 +195,7 @@ test("the shipped cells: the map's mean over the calibration's band is what the 
     expect(sum / n / (MILKY_WAY_BAND.starlight - MILKY_WAY_BAND.stars)).toBeCloseTo(1, 1);
 });
 
-test("the depth table: the light of the stars fainter than V 6.5 a frame draws, faded, all of it summed over the sky", async () => {
+test("the depth table: the light of the stars fainter than V 6.5 a frame draws to 13.875, faded, summed over the sky", async () => {
     const { starsFromList, starsPassOptions, illuminanceFromMagnitude } = await import("../dist/index.js");
     const magnitudes = [5, 6.6, 7, 7.2, 7.9, 8.1];
     const list = magnitudes.map((magnitude, k) => ({
@@ -208,11 +208,11 @@ test("the depth table: the light of the stars fainter than V 6.5 a frame draws, 
     }));
     const { depth } = starsPassOptions(starsFromList(list));
     const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-    for (let level = 0; level < 41; level++) {
+    for (let level = 0; level < 60; level++) {
         const limit = 6.5 + level * 0.125;
         let sky = 0;
         for (let cell = 0; cell < CELLS * CELLS; cell++)
-            sky += (depth.cells[cell * 41 + level] ?? 0) * CELL_SOLID_ANGLE;
+            sky += (depth.cells[cell * 60 + level] ?? 0) * CELL_SOLID_ANGLE;
         const exact = magnitudes
             .filter((m) => m > 6.5)
             .reduce((s, m) => s + illuminanceFromMagnitude(m) * smooth((limit - m) / 0.5), 0);

@@ -15,6 +15,9 @@ for (const [subpath, specifier] of Object.entries(entries)) {
         const ours = subpath === "." ? source : await import("../src/approx.js");
         expect(entry.sun.direction(time, observer)).toEqual(ours.sun.direction(time, observer));
         expect(entry.moon.brightLimbAngle(time, observer)).toBe(ours.moon.brightLimbAngle(time, observer));
+        const elsewhere = { latitude: 45, longitude: 7 };
+        expect(entry.planets.saturn.direction(time, elsewhere)).toEqual(ours.planets.saturn.direction(time, elsewhere));
+        expect(entry.planets.mars.apparentMagnitude(2461305)).toBe(ours.planets.mars.apparentMagnitude(2461305));
         expect(Array.from(entry.stars.horizontalMatrix(time, observer))).toEqual(
             Array.from(ours.stars.horizontalMatrix(time, observer)),
         );

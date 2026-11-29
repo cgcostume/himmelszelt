@@ -413,6 +413,28 @@ test.describe("the star tiers", () => {
         ).toEqual([-1.44, 0.01, -0.546, -1.223]);
     });
 
+    test("a tier left out is neither drawn nor counted in the depth table, so its light stays the Milky Way's", async () => {
+        const read = (t: number) => readFileSync(tierFiles[t - 1] as URL).buffer as ArrayBuffer;
+        const all: Stars = (await loadStars({ from: read(1) }))
+            .with(await loadStars({ tier: 2, from: read(2) }))
+            .with(await loadStars({ tier: 3, from: read(3) }));
+        const [every, without] = [starsPassOptions(all).depth, starsPassOptions(all, [1, 3]).depth];
+        // The last level of the table holds every star past V 6.5 in full; summed over the sky, per magnitude code.
+        const sky = (cells: Float32Array, levels = 60) => {
+            let sum = 0;
+            for (let at = levels - 1; at < cells.length; at += levels) sum += cells[at] ?? 0;
+            return (sum * 4 * Math.PI) / (cells.length / levels);
+        };
+        let left = 0;
+        for (let code = 0; code < 256; code++)
+            if (code * 0.0625 - 2 > 6.5)
+                left +=
+                    ((every.counts[code] ?? 0) - (without.counts[code] ?? 0)) *
+                    illuminanceFromMagnitude(code * 0.0625 - 2);
+        expect(left).toBeGreaterThan(0);
+        expect(Math.abs(sky(every.cells) - sky(without.cells) - left) / left).toBeLessThan(1e-4);
+    });
+
     test("the total starlight per tier against the integrated starlight the Milky Way's map is calibrated to", () => {
         const { starlight } = manifest.band;
         expect(starlight).toBeCloseTo(5.7448e-5, 8);

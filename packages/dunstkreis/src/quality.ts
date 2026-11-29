@@ -62,6 +62,8 @@ export interface Features {
     moonView: boolean;
     /** The sky as the eye sees it at night, by helldunkel's `hdDarkAdaptedEye`, before the exposure. */
     darkAdapted: boolean;
+    /** The aureole marched per pixel, never read from its table. */
+    aureoleMarch: boolean;
 }
 
 /** The veil of a camera's lens as a share of the eye's own, CIE's: a two-hundredth. */
@@ -87,6 +89,7 @@ export const DEFAULT_FEATURES: Features = {
     moonlight: false,
     moonView: false,
     darkAdapted: false,
+    aureoleMarch: false,
 };
 
 /** The `constants` record for `features.wgsl`; a test pins its keys to the overrides declared there. */
@@ -112,6 +115,7 @@ export function featureConstants(features: Partial<Features> = {}): Record<strin
         DK_MOONLIGHT: Number(f.moonlight),
         DK_MOON_VIEW: Number(f.moonView),
         DK_DARK_ADAPTED: Number(f.darkAdapted),
+        DK_AUREOLE_MARCH: Number(f.aureoleMarch),
     };
 }
 

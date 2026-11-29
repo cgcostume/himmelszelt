@@ -1,0 +1,13 @@
+{
+    "id": "Q-75",
+    "title": "The swap's table: in the npm package or beside the tiers",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "The swap needs a small table (8 KB): the light of the Hipparcos stars per patch of sky, 1,024 numbers. Hipparcos is ESA's, non-commercial only, and by your decision of 2026-11-21 no ESA catalog ships in the MIT package. Is this sum per patch fine in the package, or does it go beside the tiers?",
+    "recommend": "Beside the tiers. It costs little: the swap only matters once tiers are drawn, and the tiers already carry ESA's terms. The package stays free of anything derived from ESA beyond the one calibration number. Yale's catalog alone then draws as it does today.",
+    "options": [
+        "Beside the tiers, fetched with them (recommended): the MIT package stays clean; Yale alone without the swap, as today.",
+        "In the npm package: simplest, Yale alone gets the missing stars as glow. A sum over 40 square degrees is a statistic, not the catalog, but nobody has ruled on that."
+    ],
+    "report": "leitstand/reviews/2026-11-29-milkyway-swap.md"
+}

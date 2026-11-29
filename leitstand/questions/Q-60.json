@@ -2,7 +2,7 @@
     "id": "Q-60",
     "title": "gewoelk: the default cloud model",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "When a caller says nothing, are the low clouds the layered model or the voxel model? Both stay in the library either way. Measured now: per frame they cost about the same. The voxel model's price is memory (about 158 MiB against 62 to 66) and its rebuilds (10 to 27 ms each time the weather or the light changes enough; by the full Moon it rebuilds nearly every frame today).",
     "recommend": "Layered as the default: less than half the memory and no rebuild hitches. One caution when you look: the same weather does not give the same sky in both models yet (the voxel overcast has no middle deck, its towering no deep towers, and the ground is shaded differently), so the sheets compare the presets as well as the models. Making one description serve both is part of the freeze.",
     "look": [
@@ -30,5 +30,6 @@
         ["Frame at 2560x1440, medium", "1.0 to 3.3 ms", "1.1 to 1.7 ms"],
         ["Memory", "62 to 66 MiB", "about 158 MiB"],
         ["Rebuild", "none", "10 to 27 ms each"]
-    ]
+    ],
+    "answer": "No default: both models as equals, the application must choose. Daniel, 2026-11-29."
 }

@@ -37,11 +37,11 @@ export function skyRequirements(options: RequirementOptions = {}, adapter?: GPUA
     ]);
     const requiredLimits: Record<string, number> = {
         maxBindGroups: 2,
-        // The sky pass binds eleven entries in its first group: the model, its parameters, the camera and the lights,
-        // four tables and the blue noise, a sampler and the meter's buffer.
-        maxBindingsPerBindGroup: 11,
+        // The sky pass binds twelve entries in its first group: the model, its parameters, the camera and the lights,
+        // five tables and the blue noise, a sampler and the meter's buffer.
+        maxBindingsPerBindGroup: 12,
         maxUniformBuffersPerShaderStage: 4,
-        maxSampledTexturesPerShaderStage: 5,
+        maxSampledTexturesPerShaderStage: 6,
         maxSamplersPerShaderStage: 1,
         // The meter writes its samples and the lights.
         maxStorageBuffersPerShaderStage: 2,

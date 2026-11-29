@@ -35,10 +35,10 @@ const SHIPPED = { luminance: MILKY_WAY_LUMINANCE, stops: MILKY_WAY_STOPS, cells:
  *  counted in a cell are many, and read filtered, so no edge shows. */
 export const CELLS = 32;
 /** The limiting magnitudes a depth table holds, from `CELL_FROM` in steps of `CELL_STEP`: brighter stars stay out of
- *  the map's share, and fainter than V 11.5 no catalog the pass draws goes. */
+ *  the map's share, and fainter than 13.875, where the tiers' magnitude code ends, no star the pass draws goes. */
 export const CELL_FROM = 6.5;
 export const CELL_STEP = 0.125;
-export const CELL_LEVELS = 41;
+export const CELL_LEVELS = 60;
 
 /** The cell of a unit vector in J2000 equatorial coordinates: pbrt-v4's EqualAreaSphereToSquare, row by row. */
 export function equalAreaCell(n: number, x: number, y: number, z: number): number {

@@ -32,6 +32,10 @@
 // `npx @himmelszelt/sternenheer data stars --build`, else fetched from the asset mirror. Deterministic: integer codes
 // before sorting, a total order, no dates; stars.json holds the SHA-256 of the files and of their unpacked bytes.
 // Rerunnable: `pnpm data:stars [--out <dir>] [--cache <dir>] [--force]`. Downloads 216 MB once into the cache.
+// An experiment, `--tier4`: stars-4.bin.gz alone, every star past 11.5, from where tier 3's last star ends in each cell;
+// the magnitude code clips those past 13.875. Another, `--set4 <a,b,c>`: four tiers cut at V a, b and c and the rest,
+// stars-set4-1.bin.gz to stars-set4-4.bin.gz. Either leaves the other files, the manifest and the notice untouched.
+// Tier 1 must hold every star a constellation's line ends on, among those with side records: the script fails if not.
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -46,9 +50,10 @@ const SOURCES = {
     supplement: "https://vizier.cfa.harvard.edu/ftp/cats/1/259/suppl_1.dat.gz",
     hipparcos: "https://heasarc.gsfc.nasa.gov/FTP/heasarc/dbase/tdat_files/heasarc_hipparcos.tdat.gz",
 };
-/** The cuts: the level with side records, then the three tiers, in thousandths of a magnitude. */
+/** The cuts: the level with side records, then the three tiers and the experimental fourth, in thousandths of a
+ *  magnitude. */
 const LEVEL0 = 6500;
-const CUTS = [8000, 10000, 11500];
+const CUTS = [8000, 10000, 11500, 13875];
 const BLOCK = 64;
 const CELLS = 384;
 const MAGIC = 0x54534853;
@@ -74,14 +79,23 @@ The changes were made by the himmelszelt project (https://github.com/cgcostume/h
 The scripts that make the files from the unaltered catalogues are MIT: packages/sternenheer/scripts/stars.mjs.
 `;
 
-const { out, cache, force } = options();
-const names = [1, 2, 3].map((t) => join(out, `stars-${t}.bin.gz`));
+const { out, cache, force, flag, option } = options();
+const tier4 = flag("--tier4");
+const set4 = option("--set4", null);
+const cuts = set4 ? [...set4.split(",").map((v) => Math.round(Number(v) * 1000)), CUTS[3]] : CUTS;
+if (
+    set4 &&
+    (cuts.length !== 4 || !cuts.every((c, k) => Number.isFinite(c) && c >= LEVEL0 && (k === 0 || c > cuts[k - 1])))
+)
+    throw new Error(`--set4 takes three rising magnitudes from ${LEVEL0 / 1000} on, not "${set4}"`);
+const names = [1, 2, 3, 4].map((t) => join(out, `stars-${set4 ? "set4-" : ""}${t}.bin.gz`));
 const manifestPath = join(out, "stars.json");
 const noticePath = join(out, "stars-LICENSE.txt");
 const script = fileURLToPath(import.meta.url);
 console.log(STARS_NOTICE);
-if ([...names, manifestPath].every((p) => upToDate(p, [script], force))) {
-    console.log(`${names.join(", ")} and ${manifestPath} are up to date`);
+const outputs = set4 ? names : tier4 ? [names[3]] : [...names.slice(0, 3), manifestPath];
+if (!set4 && outputs.every((p) => upToDate(p, [script], force))) {
+    console.log(`${outputs.join(", ")} are up to date`);
     process.exit(0);
 }
 const files = {
@@ -334,7 +348,7 @@ const cell = new Uint16Array(total);
 const place = new Uint32Array(total);
 const kept = [];
 for (let i = 0; i < total; i++) {
-    if (stars.v[i] > CUTS[2]) continue;
+    if (stars.v[i] > CUTS[2] && !tier4 && !set4) continue;
     const [ra, de] = [stars.ra[i] * RAD, stars.de[i] * RAD];
     const { cell: c, local } = cellOf([Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de)]);
     cell[i] = c;
@@ -348,10 +362,52 @@ for (const i of kept) byCell[cell[i]].push(i);
 const blocksUpTo = (list, to) => Math.ceil(list.filter((i) => stars.v[i] <= to).length / BLOCK);
 const bounds = byCell.map((list) => {
     const level = blocksUpTo(list, LEVEL0);
-    const b1 = Math.max(level, blocksUpTo(list, CUTS[0]));
-    const b2 = Math.max(b1, blocksUpTo(list, CUTS[1]));
-    return { level, ends: [0, b1, b2, Math.ceil(list.length / BLOCK)] };
+    const b1 = Math.max(level, blocksUpTo(list, cuts[0]));
+    const b2 = Math.max(b1, blocksUpTo(list, cuts[1]));
+    // Today's tier 3 ends at its last star; tier 4 runs on from there. In the set of four, whole blocks throughout.
+    const b3 = Math.max(b2, blocksUpTo(list, cuts[2]));
+    const n3 = set4 ? b3 * BLOCK : list.filter((i) => stars.v[i] <= cuts[2]).length;
+    return { level, n3, ends: [0, b1, b2, b3, b3 + Math.ceil(Math.max(list.length - n3, 0) / BLOCK)] };
 });
+
+// Every star a constellation's line ends on, from data/brightstars.csv, within an arcminute of one of tier 1's stars
+// with side records: what matchConstellations moves the lines onto (Mira, a variable, is three magnitudes off).
+if (!tier4) {
+    const bright = readFileSync(join(DATA, "brightstars.csv"), "utf8").trim().split("\n").slice(1);
+    const lines = readFileSync(join(DATA, "constellations.csv"), "utf8").trim().split("\n").slice(1);
+    const used = new Set(lines.flatMap((row) => row.split(",").slice(1).map(Number)));
+    const grid = new Map();
+    const key = (ra, de) => `${Math.floor(de * 60)} ${(Math.floor(ra * 60) + 21600) % 21600}`;
+    byCell.forEach((list, c) => {
+        for (let k = 0; k < bounds[c].level * BLOCK && k < list.length; k++)
+            grid.set(key(stars.ra[list[k]], stars.de[list[k]]), [
+                ...(grid.get(key(stars.ra[list[k]], stars.de[list[k]])) ?? []),
+                list[k],
+            ]);
+    });
+    let faintest = [Number.NEGATIVE_INFINITY, 0];
+    let off = [-1, 0];
+    for (const row of used) {
+        const [v, raHours, de] = bright[row].split(",").map(Number);
+        const ra = raHours * 15;
+        const cos = Math.max(Math.cos(de * RAD), 1e-3);
+        let found = -1;
+        for (let d = -1; d <= 1; d++)
+            for (let c = -Math.ceil(1 / cos); c <= Math.ceil(1 / cos); c++)
+                for (const i of grid.get(key(ra + c / 60, de + d / 60)) ?? []) {
+                    const apart = Math.hypot((((stars.ra[i] - ra + 540) % 360) - 180) * cos, stars.de[i] - de);
+                    if (apart <= 1 / 60 && (found < 0 || stars.v[i] < stars.v[found])) found = i;
+                }
+        if (found < 0)
+            throw new Error(`tier 1 lacks star ${row} of brightstars.csv, V ${v}, on a constellation's line`);
+        if (v > faintest[0]) faintest = [v, stars.v[found] / 1000];
+        if (Math.abs(stars.v[found] / 1000 - v) > Math.abs(off[1])) off = [row, stars.v[found] / 1000 - v];
+    }
+    const named = new Set(lines.map((row) => row.split(",")[0])).size;
+    console.log(
+        `tier 1 holds all ${used.size} stars of the lines of ${named} constellations; the faintest V ${faintest[0]} (Yale), ${faintest[1]} here; most off: star ${off[0]}, ${off[1].toFixed(2)}`,
+    );
+}
 
 const clamp = (x, top) => Math.min(Math.max(x, 0), top);
 const magnitudeCode = (mmag) => clamp(Math.round((mmag + 2000) / 62.5), 254);
@@ -370,7 +426,7 @@ const lux = (mmag) => MAGNITUDE_ZERO_LUX * 10 ** (-0.4 * (mmag / 1000));
 const bandSolidAngle = 2 * Math.PI * (Math.sin(BAND[1] * RAD) - Math.sin(BAND[0] * RAD));
 const step = (mmag) => clamp(Math.floor((mmag + 2000) / 250), STEPS - 1);
 const tiers = [];
-for (const tier of [1, 2, 3]) {
+for (const tier of set4 ? [1, 2, 3, 4] : tier4 ? [4] : [1, 2, 3]) {
     const cellBlocks = bounds.map(({ ends }) => ends[tier] - ends[tier - 1]);
     const sideBlocks = bounds.map(({ level }) => (tier === 1 ? level : 0));
     const blocks = cellBlocks.reduce((a, b) => a + b, 0);
@@ -383,8 +439,9 @@ for (const tier of [1, 2, 3]) {
     const sky = new Float64Array(STEPS);
     let [slot, sideSlot, count, faintest] = [0, 0, 0, Number.NEGATIVE_INFINITY];
     byCell.forEach((list, c) => {
-        const { ends, level } = bounds[c];
-        for (let k = ends[tier - 1] * BLOCK; k < ends[tier] * BLOCK; k++, slot++) {
+        const { ends, level, n3 } = bounds[c];
+        const first = tier === 4 ? n3 : ends[tier - 1] * BLOCK;
+        for (let k = first; k < first + (ends[tier] - ends[tier - 1]) * BLOCK; k++, slot++) {
             const i = list[k];
             if (tier === 1 && k < level * BLOCK) sideSlot++;
             if (i === undefined) continue;
@@ -408,8 +465,8 @@ for (const tier of [1, 2, 3]) {
     const header = new DataView(new ArrayBuffer(64));
     for (const [k, word] of [MAGIC, 1, tier, 8, BLOCK, CELLS, count, blocks].entries())
         header.setUint32(k * 4, word, true);
-    header.setFloat32(32, tier === 1 ? -99 : CUTS[tier - 2] / 1000, true);
-    header.setFloat32(36, CUTS[tier - 1] / 1000, true);
+    header.setFloat32(32, tier === 1 ? -99 : cuts[tier - 2] / 1000, true);
+    header.setFloat32(36, cuts[tier - 1] / 1000, true);
     header.setFloat32(40, 2000, true);
     header.setUint32(44, sides, true);
     header.setFloat32(48, LEVEL0 / 1000, true);
@@ -435,8 +492,8 @@ for (const tier of [1, 2, 3]) {
         stars: count,
         blocks,
         sideRecords: sides,
-        from: tier === 1 ? null : CUTS[tier - 2] / 1000,
-        completeTo: CUTS[tier - 1] / 1000,
+        from: tier === 1 ? null : cuts[tier - 2] / 1000,
+        completeTo: cuts[tier - 1] / 1000,
         faintest: faintest / 1000,
         slotsPerCell: { least: perCell[0], median: perCell[CELLS / 2], most: perCell[CELLS - 1] },
         size: packed.length,
@@ -447,10 +504,12 @@ for (const tier of [1, 2, 3]) {
         skyLight: Array.from(sky, (x) => Number(x.toPrecision(6))),
     });
     console.log(
-        `Wrote tier ${tier}, ${count.toLocaleString()} stars to V ${(CUTS[tier - 1] / 1000).toFixed(1)}, ${blocks.toLocaleString()} blocks, ${sides.toLocaleString()} side records, ` +
+        `Wrote tier ${tier}, ${count.toLocaleString()} stars to V ${(cuts[tier - 1] / 1000).toFixed(1)}, ${blocks.toLocaleString()} blocks, ${sides.toLocaleString()} side records, ` +
             `faintest ${(faintest / 1000).toFixed(2)}, ${megabytes(unpacked.length)}, ${megabytes(packed.length)} packed, to ${path}`,
     );
 }
+
+if (tier4 || set4) process.exit(0);
 
 // The band's light against the integrated starlight the Milky Way's map is calibrated to.
 const calibration = JSON.parse(readFileSync(join(DATA, "milkyway.json"), "utf8"));

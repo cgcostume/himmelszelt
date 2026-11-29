@@ -2,7 +2,7 @@
     "id": "Q-55",
     "title": "The deep stars summed by tile",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "A compute path without global atomics keeps the picture and takes a third to a half off the deep stars' time at wide fields, nothing at 120° and 1080p, and loses at narrow fields. It needs 80 to 155 MB more GPU memory.",
     "recommend": "Not for 1.0. The memory is out of proportion to 0.18 ms at the hero's view. It stays archived.",
     "numbers": [
@@ -22,5 +22,6 @@
             "question": "Why 8 by 8 tiles?",
             "answer": "It was the better of the two sizes measured. A deep star's image covers at most 7 by 7 pixels, about one tile, so it lands in one to four lists, and a tile is exactly one workgroup of 64 threads, a thread a pixel. With 16 by 16 tiles each pixel sums over four times as many stars and more lists overflow: slower than today almost everywhere. Smaller than 8 by 8 was not measured; it would put each star into more lists and need four times the list memory."
         }
-    ]
+    ],
+    "answer": "As recommended: no sum by tile for now. It stays archived. Daniel, 2026-11-29."
 }

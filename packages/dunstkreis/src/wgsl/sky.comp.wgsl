@@ -24,6 +24,8 @@
 // The frame's camera, and the lights the meter wrote.
 @group(0) @binding(9) var<uniform> dkCamera: HzCamera;
 @group(0) @binding(10) var<uniform> dkLights: HzLights;
+// The aureole's tables, the Sun's in layer 0 and with DK_MOONLIGHT the Moon's in layer 1 (see skyview.comp.wgsl).
+@group(0) @binding(11) var dkAureoleLut: texture_2d_array<f32>;
 
 // Offsets within a texel, in [-0.5, 0.5), from Roberts' R2 sequence: evenly spread for any count, the first at the
 // center. The sun disc's, sun.wgsl.
@@ -252,40 +254,62 @@ fn dkFromApparent(view: vec3f, apparent: vec3f) -> f32 {
     return 2.0 * asin(min(length(view - apparent) * 0.5, 1.0)) * 57.29577951308232;
 }
 
-// The aureole along a view ray, in cd/m²: the narrow lobe's share of the aerosols' scattering, marched along the ray as
-// the sky is, dkRaymarchAerosol, times Henyey and Greenstein's lobe. The scattering angle is measured in the view's own
-// directions from where the sun shows: the sunlight reaching the aerosols near the observer is bent as the view rays
-// are, so the glow sits on the disc, and runs on unbroken across the horizon, where the bent direction a ray leaves the
-// atmosphere in gives way to the ground. Nothing from space, where the observer is above the aerosols. The Moon's too,
-// the same glow at its share of the Sun's light: what makes a halo-less Moon in haze glow.
+// The aureole along a view ray, in cd/m²: the narrow lobe's share of the aerosols' scattering times Henyey and
+// Greenstein's lobe, exact per pixel, over the column of sunlit aerosols along the ray, dkRaymarchAerosol, read from its
+// table in the sky-view layout. The scattering angle is measured in the view's own directions from where the sun shows:
+// the sunlight reaching the aerosols near the observer is bent as the view rays are, so the glow sits on the disc, and
+// runs on unbroken across the horizon, where the bent direction a ray leaves the atmosphere in gives way to the ground.
+// Nothing from space, where the observer is above the aerosols. The Moon's too, the same glow at its share of the Sun's
+// light: what makes a halo-less Moon in haze glow.
 fn dkSkyAureole(view: vec3f) -> vec3f {
     if (DK_AUREOLE_SHARE <= 0.0 || dkInSpace()) {
         return vec3f(0.0);
     }
-    var glow = dkAureoleOf(view, dkParams.sunDirection, dkParams.apparentSunDirection);
+    var glow = dkAureoleOf(view, dkParams.sunDirection, dkParams.apparentSunDirection, 0u);
     if (DK_MOONLIGHT && dkParams.moonlight > 0.0) {
         let eclipse = dkEclipse;
         dkEclipse.moonRadius = 0.0;
-        glow = glow + dkAureoleOf(view, dkParams.moonDirection, dkParams.apparentMoonDirection) * dkParams.moonlight;
+        glow = glow + dkAureoleOf(view, dkParams.moonDirection, dkParams.apparentMoonDirection, 1u);
         dkEclipse = eclipse;
     }
     return glow;
 }
 
-// The aureole of a light of the Sun's illuminance towards `light`, showing at `apparent`.
-fn dkAureoleOf(view: vec3f, light: vec3f, apparent: vec3f) -> vec3f {
+// Whether the Moon may cover some of the Sun's disc as seen from the air the aureole's column runs through: the discs
+// within a tenth of a degree of touching, the Moon's shift from air some 600 km off. The table holds no eclipse.
+fn dkAureoleEclipsed() -> bool {
+    if (dkEclipse.moonRadius <= 0.0) {
+        return false;
+    }
+    let moon = dkParams.eclipseMoonRadius / length(vec4f(dkParams.eclipseOffset, dkParams.eclipseAlong));
+    let apart = length(dkParams.sunDirection - dkParams.moonDirection);
+    return apart < dkParams.sunAngularRadius + moon + 0.1 / 57.29577951308232;
+}
+
+// The aureole of a light towards `light`, showing at `apparent`, from layer `layer` of the tables: the Sun's, or the
+// Moon's at its share of the Sun's light. Marched per pixel with DK_AUREOLE_MARCH, and in a solar eclipse.
+fn dkAureoleOf(view: vec3f, light: vec3f, apparent: vec3f, layer: u32) -> vec3f {
     let angle = dkFromApparent(view, apparent);
     let reach = dkAureoleReach();
     if (angle >= reach.y) {
         return vec3f(0.0);
     }
     let a = dkAtmosphere;
-    let h = max(dkParams.observerAltitude, 0.0);
-    let column = dkRaymarchAerosol(a, dkTransmittanceLut, dkLutSampler, h, view, light);
-    // Henyey and Greenstein's phase function, reisszeug's: the aureole's narrow forward lobe.
+    var column: vec4f;
+    if (DK_AUREOLE_MARCH || dkAureoleEclipsed()) {
+        let share = select(1.0, dkParams.moonlight, layer == 1u);
+        let h = max(dkParams.observerAltitude, 0.0);
+        column = dkRaymarchAerosol(a, dkTransmittanceLut, dkLutSampler, h, view, light) * (a.solarIlluminance * share);
+    } else {
+        let horizon = dkMetering.horizon.xyz;
+        let size = vec2f(textureDimensions(dkAureoleLut));
+        let uv = dkSkyViewUvToward(horizon, view, light, dkBelowHorizon(horizon, view.z), size);
+        let scale = select(dkParams.skyViewScale, dkParams.moonViewScale, layer == 1u);
+        column = textureSampleLevel(dkAureoleLut, dkLutSampler, uv, layer, 0.0) / scale;
+    }
     let phase = dkHenyeyGreenstein(dot(view, apparent), DK_AUREOLE_G);
     let fade = 1.0 - smoothstep(reach.x, reach.y, angle);
-    return dkToRgb(a, column * a.solarIlluminance) * (DK_AUREOLE_SHARE * phase * fade);
+    return dkToRgb(a, column) * (DK_AUREOLE_SHARE * phase * fade);
 }
 
 // The veil along a view ray, from glare.wgsl, by the illuminance the light meter wrote of the Sun and, with
