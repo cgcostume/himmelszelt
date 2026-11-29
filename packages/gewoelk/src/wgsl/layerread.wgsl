@@ -22,10 +22,16 @@ struct GwCloudLayer {
     bulge: f32,
     frontAt: f32,
     frontDepth: f32,
-    pad: f32,
+    // How wide a cloud's soft edge is, times its layer's own: the softness.
+    edgeScale: f32,
     // Where the layer's clouds have drifted to with their wind, in km, and a front's heading, east and north.
     drift: vec2f,
     heading: vec2f,
+}
+
+// How far into a cloud of a layer `depth` km deep its density takes to rise to full, in km.
+fn gwLayerEdge(depth: f32, edgeScale: f32) -> f32 {
+    return clamp(0.1 * depth, 0.15, 0.6) * edgeScale;
 }
 
 // The march's settings and what the layers share. Lengths in km.

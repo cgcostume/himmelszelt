@@ -63,7 +63,7 @@ fn gwDeepOutside(p: vec3f) -> f32 {
     let span = gwLayerSpan(l.depth, value);
     let h = (altitude - l.base) / l.depth;
     let inside = min(h - span.x, span.y - h) * l.depth * step(1e-3, value);
-    return 1.0 - clamp(inside / clamp(0.1 * l.depth, 0.15, 0.6), 0.0, 1.0);
+    return 1.0 - clamp(inside / gwLayerEdge(l.depth, l.edgeScale), 0.0, 1.0);
 }
 
 // How much of the cloudscape's coverage a front leaves over `p`, all of it without one: none under its closed cloud,

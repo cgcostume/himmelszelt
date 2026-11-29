@@ -64,9 +64,13 @@ interface CloudLayer {
   tileKm: number;
   /** Extinction per km at full density. */
   extinction: number;
-  /** How far the detail noise's billows heap the surface out, 0 to 1. */
+  /** How soft the clouds' edges are, 0 to 1: the crispest edge the march resolves to the softest that still reads as a
+   *  cloud, the same in both models, whose edges are about as wide at the same softness and distance. */
+  softness: number;
+  /** How far the detail noise's billows heap the surface out, 0 to 1: small structure, not the edge's width. */
   detail: number;
-  /** How hard the map's edges are, 0 to 1. */
+  /** How steeply the clouds rise from their outlines, 0 to 1: flat, spread clouds to steep walls, a shape, not the
+   *  edge's width. */
   sharpness: number;
   /** How deep the cells on top cut, 0 to 1: the turrets of a heap or a tower, the pillows of a deck. */
   lumps: number;
@@ -191,6 +195,7 @@ export declare const CLOUD_TYPES: {
       sizeKm: number;
       extinction: number;
       lumps: number;
+      softness: number;
     };
   };
   deep: {
@@ -212,6 +217,7 @@ export declare const CLOUD_TYPES: {
       extinction: number;
       anvil: number;
       rain: number;
+      softness: number;
     };
     /** Towering cumulus that has not reached its ceiling: no anvils yet. */
     congestus: {
@@ -243,6 +249,7 @@ export declare const CLOUD_TYPES: {
       frontKm: number;
       frontDepthKm: number;
       rain: number;
+      softness: number;
     };
     /** The same front overhead: its shield from horizon to horizon. */
     frontOverhead: {
@@ -254,6 +261,7 @@ export declare const CLOUD_TYPES: {
       frontKm: number;
       frontDepthKm: number;
       rain: number;
+      softness: number;
     };
   };
   middle: {
@@ -286,6 +294,7 @@ export declare const CLOUD_TYPES: {
       coverage: number;
       sizeKm: number;
       lumps: number;
+      softness: number;
     };
   };
   high: {
@@ -480,6 +489,11 @@ interface CloudscapeParams {
   baseKm: number;
   heightKm: number;
   coverage: number;
+  /** How soft the clouds' edges are, 0 to 1: the crispest edge the march resolves to the softest that still reads as a
+   *  cloud, the same in both models, whose edges are about as wide at the same softness and distance. */
+  softness: number;
+  /** How steeply the clouds rise from their outlines, 0 to 1: flat, spread clouds to steep walls, a shape, not the
+   *  edge's width. */
   sharpness: number;
   /** The share of the height the bottoms dip below the base level, 0 to 0.9: a quarter keeps them flat. */
   offset: number;
@@ -498,9 +512,7 @@ interface CloudscapeParams {
   albedo: number;
   /** One tile of the detail noise, in km. */
   noiseScaleKm: number;
-  /** How far inside a cloud the dimensional profile reaches 1, and how far outside the distance field reaches, at most
-   *  a quarter of the extent. */
-  profileDepthKm: number;
+  /** How far outside a cloud the distance field reaches, at most a quarter of the extent. */
   sdfRangeKm: number;
   /** The smallest step inside a cloud, in km, and the growth of steps with the square root of the distance. */
   stepMinKm: number;
@@ -511,7 +523,8 @@ interface CloudscapeParams {
   forwardG: number;
   backwardG: number;
   multiScatter: number;
-  /** How far the detail noise erodes the profile: 0 leaves the voxels' shape, 1 is Nubis3's full erosion. */
+  /** How far the detail noise erodes the profile: 0 leaves the voxels' shape, 1 is Nubis3's full erosion. Small
+   *  structure, not the edge's width. */
   detail: number;
   /** Where the clouds have cleared away, in km over the ground from the observer: a clear horizon, under which a low
    *  sun lights them. 0 lets them reach the horizon. Within `clearingFromKm` they are all there, half of
@@ -638,6 +651,7 @@ export declare const CLOUDSCAPE_TYPES: {
   humilis: {
     shape: {
       coverage: number;
+      softness: number;
       sharpness: number;
       towers: number;
       towerScale: number;
@@ -655,6 +669,7 @@ export declare const CLOUDSCAPE_TYPES: {
   mediocris: {
     shape: {
       coverage: number;
+      softness: number;
       sharpness: number;
       towers: number;
       towerScale: number;
@@ -672,6 +687,7 @@ export declare const CLOUDSCAPE_TYPES: {
   congestus: {
     shape: {
       coverage: number;
+      softness: number;
       sharpness: number;
       towers: number;
       towerScale: number;
@@ -689,6 +705,7 @@ export declare const CLOUDSCAPE_TYPES: {
   stratocumulus: {
     shape: {
       coverage: number;
+      softness: number;
       sharpness: number;
       towers: number;
       towerScale: number;
@@ -706,6 +723,7 @@ export declare const CLOUDSCAPE_TYPES: {
   stratus: {
     shape: {
       coverage: number;
+      softness: number;
       sharpness: number;
       towers: number;
       towerScale: number;
@@ -727,6 +745,7 @@ export declare const WEATHER: {
   clear: {
     cloudscape: {
       coverage: number;
+      softness: number;
       sharpness: number;
       towers: number;
       towerScale: number;
@@ -759,6 +778,7 @@ export declare const WEATHER: {
   fair: {
     cloudscape: {
       coverage: number;
+      softness: number;
       sharpness: number;
       towers: number;
       towerScale: number;
@@ -777,6 +797,7 @@ export declare const WEATHER: {
   scattered: {
     cloudscape: {
       coverage: number;
+      softness: number;
       sharpness: number;
       towers: number;
       towerScale: number;
@@ -795,6 +816,7 @@ export declare const WEATHER: {
   towering: {
     cloudscape: {
       coverage: number;
+      softness: number;
       sharpness: number;
       towers: number;
       towerScale: number;
@@ -814,6 +836,7 @@ export declare const WEATHER: {
   overcast: {
     cloudscape: {
       coverage: number;
+      softness: number;
       sharpness: number;
       towers: number;
       towerScale: number;
@@ -832,6 +855,7 @@ export declare const WEATHER: {
   mackerel: {
     cloudscape: {
       coverage: number;
+      softness: number;
       sharpness: number;
       towers: number;
       towerScale: number;
@@ -847,6 +871,7 @@ export declare const WEATHER: {
   cirrus: {
     cloudscape: {
       coverage: number;
+      softness: number;
       sharpness: number;
       towers: number;
       towerScale: number;
@@ -862,6 +887,7 @@ export declare const WEATHER: {
   altocumulus: {
     cloudscape: {
       coverage: number;
+      softness: number;
       sharpness: number;
       towers: number;
       towerScale: number;
@@ -878,6 +904,7 @@ export declare const WEATHER: {
   showers: {
     cloudscape: {
       coverage: number;
+      softness: number;
       sharpness: number;
       towers: number;
       towerScale: number;
@@ -894,6 +921,7 @@ export declare const WEATHER: {
   frontAhead: {
     cloudscape: {
       coverage: number;
+      softness: number;
       sharpness: number;
       towers: number;
       towerScale: number;
@@ -912,6 +940,7 @@ export declare const WEATHER: {
   underFront: {
     cloudscape: {
       coverage: number;
+      softness: number;
       sharpness: number;
       towers: number;
       towerScale: number;

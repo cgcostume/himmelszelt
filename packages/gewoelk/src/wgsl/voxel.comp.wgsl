@@ -168,12 +168,16 @@ fn gwModeling(@builtin(global_invocation_id) id: vec3u) {
     let cell = gwVolume.height / f32(size.z);
     var profile = 0.0;
     var outside = 0.0;
-    if (inside) {
-        // Half a voxel in at the surface, so the surface voxels are cloud too.
-        profile = clamp((distance + 0.5 * cell) / max(gwVolume.profileDepth, 1e-3), 0.0, 1.0);
+    // How far inside the surface, which lies half a voxel out from the surface voxels' centers so they are cloud too,
+    // and how far a soft edge reaches out beyond it.
+    let width = max(gwVolume.profileDepth, 1e-3);
+    let grow = gwSoftGrowth(gwVolume.edgeScale) * width;
+    let depth = select(0.5 * cell - distance, distance + 0.5 * cell, inside) + grow;
+    if (depth > 0.0) {
+        profile = pow(clamp(depth / width, 0.0, 1.0), gwSoftCurve(gwVolume.edgeScale));
     } else {
         // Rounded down to the 8-bit step below, so a march never steps past a surface.
-        outside = floor(clamp(distance / gwVolume.sdfRange, 0.0, 1.0) * 255.0) / 255.0;
+        outside = floor(clamp((distance - grow) / gwVolume.sdfRange, 0.0, 1.0) * 255.0) / 255.0;
     }
     let kind = column.g;
     // Thinner where the map is thin, as the thesis' wisps were.

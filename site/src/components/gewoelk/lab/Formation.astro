@@ -14,7 +14,7 @@ import {
     FORMATION_DEEP,
     FORMATION_FRONT,
     FORMATION_LIGHT,
-    FORMATION_LOW,
+    type FORMATION_LOW,
     FORMATION_MARCH,
     FORMATION_MIDDLE,
     FORMATION_TIME,
@@ -34,6 +34,8 @@ const {
     caption = "Three layers of cloud marched as one: a low layer from scattered heaps to a closed deck, deep towers or a front that is placed rather than tiled, and a middle layer. The view from above shows where each layer's map puts its clouds.",
 } = Astro.props;
 
+// Its own march has no softness: the library's dial is left out.
+const marched = (sliders: typeof FORMATION_LOW) => sliders.filter(([param]) => !param.endsWith(".soft"));
 const kinds = (i: number, options: string[][], checked: string) => ({
     name: `kind${i}`,
     label: "Kind",
@@ -102,18 +104,18 @@ const SPEED = choice(
             </OptionGroup>
             <OptionGroup name="low · 2.5D">
                 <button type="button" class="view-toggle" data-field="l0.enabled" aria-pressed="true" title="The low layer: scattered heaps at a low coverage, a closed deck at a high one">low</button>
-                <LabSliders sliders={FORMATION_LOW} />
+                <LabSliders sliders={marched(FORMATION_LOW)} />
             </OptionGroup>
             <OptionGroup name="deep · 2.5D">
                 <button type="button" class="view-toggle" data-field="l1.enabled" aria-pressed="true" title="The deep layer, from near the ground to the top of the weather">deep</button>
                 <Choice figure={id} {...kinds(1, [TOWERS, FRONTS], "2")} heading="kind" />
-                <LabSliders sliders={FORMATION_DEEP} />
+                <LabSliders sliders={marched(FORMATION_DEEP)} />
                 <LabSliders sliders={FORMATION_ANVIL} />
                 <LabSliders sliders={FORMATION_FRONT} />
             </OptionGroup>
             <OptionGroup name="middle · 2.5D">
                 <button type="button" class="view-toggle" data-field="l2.enabled" aria-pressed="true" title="The middle layer">middle</button>
-                <LabSliders sliders={FORMATION_MIDDLE} />
+                <LabSliders sliders={marched(FORMATION_MIDDLE)} />
             </OptionGroup>
             <OptionGroup name="time">
                 <button type="button" class="view-toggle" data-field="animate" aria-pressed="false" title="Runs the figure's clock: the layers drift, the front comes on and the maps change, baked again every frame">animate</button>

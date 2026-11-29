@@ -31,6 +31,7 @@ const LAYER: Record<keyof CloudLayer, string> = {
     sizeKm: "feature",
     tileKm: "tile",
     extinction: "extinction",
+    softness: "soft",
     detail: "detail",
     sharpness: "sharp",
     lumps: "lumps",
@@ -135,6 +136,7 @@ export function kindSource(sky: LayeredSky, place: Place): string {
 // The voxel cloudscape's numbers a designer sets, by their names in the library: the sliders are "v." and the name.
 const VOXEL = [
     "coverage",
+    "softness",
     "sharpness",
     "size",
     "extinction",

@@ -18,6 +18,7 @@ import {
     modelData,
     PARAMS_SIZE,
     paramsData,
+    type SizedCloudscape,
     SUNLIGHT_ENTRIES,
     SUNLIGHT_SIZE,
     type SunlightRow,
@@ -26,6 +27,7 @@ import {
     sunlightData,
     sunlightRows,
 } from "./params.js";
+import { checkSoftness } from "./softness.js";
 import * as wgsl from "./wgsl/internal.js";
 
 /** The cloudscape's voxel grid: `size` voxels east and north over its extent, `layers` over its height. */
@@ -783,10 +785,10 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         towers: number | undefined,
     ) =>
         `${model.coverage},${model.sharpness},${evolution},${model.seed},${model.octaves},${model.cells},${mapSize},${towers}`;
-    const cloudscapeKeys = (c: CloudscapeParams, p: CloudParams) => {
+    const cloudscapeKeys = (c: SizedCloudscape, p: CloudParams) => {
         const growth = cloudscapeGrowth(c);
         const map = mapKeyOf(mapModel(c), evolutionAt(c.evolution, p.timeS, c.evolutionOffset), growth.towers);
-        const volume = `${map},${c.offset},${c.extentKm},${c.heightKm},${c.profileDepthKm},${c.sdfRangeKm},${growth.billows},${growth.billowCells},${growth.towerScale}`;
+        const volume = `${map},${c.offset},${c.extentKm},${c.heightKm},${c.profileDepthKm},${c.edgeScale},${c.sdfRangeKm},${growth.billows},${growth.billowCells},${growth.towerScale}`;
         const deck = `${c.extinction},${c.forwardG}`;
         return {
             map,
@@ -978,6 +980,8 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 throw new RangeError(
                     `gewoelk: the cloudscape's extentKm is ${EXTENT_KM[0]} to ${EXTENT_KM[1]} km, not ${extentKm}`,
                 );
+            if (next.cloudscape) checkSoftness(next.cloudscape.softness, "cloudscape");
+            if (next.deep) checkSoftness(next.deep.softness, "deep layer");
             current = { ...current, ...next };
             // The rows go with their table: a new table without them is for the current rows.
             if ("sunlight" in next && !("sunlightRows" in next)) current.sunlightRows = null;

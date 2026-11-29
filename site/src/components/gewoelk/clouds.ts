@@ -413,6 +413,7 @@ export function cloudsFigure(root: HTMLElement) {
                 ...DEFAULT_CLOUDSCAPE,
                 enabled: pressed("cloudscape.enabled"),
                 coverage: slider("cloudscape.coverage"),
+                softness: slider("cloudscape.softness"),
                 sharpness: slider("cloudscape.sharpness"),
                 baseKm: slider("cloudscape.baseKm"),
                 heightKm: slider("cloudscape.heightKm"),
