@@ -33,7 +33,7 @@ export const CLOUDSCAPE_TYPES = {
     humilis: {
         shape: {
             coverage: 0.32,
-            softness: 0.4,
+            softness: 0.5,
             sharpness: 0.45,
             towers: 0.1,
             towerScale: 1.2,
@@ -48,7 +48,7 @@ export const CLOUDSCAPE_TYPES = {
     mediocris: {
         shape: {
             coverage: 0.42,
-            softness: 0.4,
+            softness: 0.5,
             sharpness: 0.35,
             towers: 0.3,
             towerScale: 1.5,
@@ -63,7 +63,7 @@ export const CLOUDSCAPE_TYPES = {
     congestus: {
         shape: {
             coverage: 0.4,
-            softness: 0.25,
+            softness: 0.35,
             sharpness: 0.3,
             towers: 0.8,
             towerScale: 2.5,
@@ -78,7 +78,7 @@ export const CLOUDSCAPE_TYPES = {
     stratocumulus: {
         shape: {
             coverage: 0.85,
-            softness: 0.5,
+            softness: 0.6,
             sharpness: 0.1,
             towers: 0,
             towerScale: 1,
@@ -93,7 +93,7 @@ export const CLOUDSCAPE_TYPES = {
     stratus: {
         shape: {
             coverage: 0.95,
-            softness: 0.6,
+            softness: 0.7,
             sharpness: 0.05,
             towers: 0,
             towerScale: 1,
@@ -114,7 +114,7 @@ export const WEATHER = {
     clear: {
         cloudscape: {
             coverage: 0,
-            softness: 0.4,
+            softness: 0.5,
             sharpness: 0.4,
             towers: 0,
             towerScale: 1,
@@ -148,7 +148,7 @@ export const WEATHER = {
     mackerel: {
         cloudscape: {
             coverage: 0.1,
-            softness: 0.4,
+            softness: 0.5,
             sharpness: 0.4,
             towers: 0,
             towerScale: 1,
@@ -161,7 +161,7 @@ export const WEATHER = {
     cirrus: {
         cloudscape: {
             coverage: 0.15,
-            softness: 0.4,
+            softness: 0.5,
             sharpness: 0.4,
             towers: 0,
             towerScale: 1,
@@ -174,7 +174,7 @@ export const WEATHER = {
     altocumulus: {
         cloudscape: {
             coverage: 0.12,
-            softness: 0.4,
+            softness: 0.5,
             sharpness: 0.4,
             towers: 0,
             towerScale: 1,
@@ -187,7 +187,7 @@ export const WEATHER = {
     showers: {
         cloudscape: {
             coverage: 0.35,
-            softness: 0.3,
+            softness: 0.4,
             sharpness: 0.3,
             towers: 0.7,
             towerScale: 2,
@@ -201,7 +201,7 @@ export const WEATHER = {
     frontAhead: {
         cloudscape: {
             coverage: 0.3,
-            softness: 0.4,
+            softness: 0.5,
             sharpness: 0.35,
             towers: 0.2,
             towerScale: 1.5,
@@ -215,7 +215,7 @@ export const WEATHER = {
     underFront: {
         cloudscape: {
             coverage: 0.9,
-            softness: 0.5,
+            softness: 0.6,
             sharpness: 0.1,
             towers: 0,
             towerScale: 1,

@@ -16,9 +16,11 @@ test("the dial widens either model's edge steadily from its crispest, and nothin
     for (const softness of [0, 0.5, 1]) expect(() => checkSoftness(softness, "low layer")).not.toThrow();
 });
 
-// Fair heaps from 150 m up, looking east 4° up under a vertical fov of 50°: what the dial was fitted on, at half the
-// size, its clouds alone. The edges are measured on the opacity, above 8° of elevation, where the clouds are near.
-const [WIDTH, HEIGHT, FOV, PITCH] = [1280, 720, 50, 4];
+// Fair heaps from 150 m up, looking east 4° up under a vertical fov of 50°, over an even sky at EV100 14.5: what the
+// dial was fitted on. The edges are measured on the luminance against clear sky, above 8° of elevation, where the
+// clouds are near.
+const [WIDTH, HEIGHT, FOV, PITCH] = [2560, 1440, 50, 4];
+const SKY_CDM2 = 4000;
 
 function view(): Float32Array {
     const p = PITCH * DEG;
@@ -36,17 +38,23 @@ const half = (h: number) => {
     return (e === 0 ? m * 2 ** -24 : (1 + m / 1024) * 2 ** (e - 15)) * (h & 0x8000 ? -1 : 1);
 };
 
-/** The median 10 to 90 % rise of the opacity across the strongest of its edges against clear sky, in degrees. */
+/** The median 10 to 90 % rise of the luminance across the strongest of the clouds' edges against clear sky, in degrees. */
 function edgeWidth(halfs: Uint16Array): number {
-    const opacity = new Float32Array(WIDTH * HEIGHT);
-    for (let i = 0; i < opacity.length; i++) opacity[i] = 1 - half(halfs[i * 4 + 3] as number);
-    const at = (x: number, y: number) =>
-        opacity[
-            Math.min(Math.max(Math.round(y), 0), HEIGHT - 1) * WIDTH + Math.min(Math.max(Math.round(x), 0), WIDTH - 1)
-        ] as number;
+    const exposure = 1 / (1.2 * 2 ** 14.5);
+    const luminance = new Float32Array(WIDTH * HEIGHT);
+    const clear = new Uint8Array(WIDTH * HEIGHT);
+    for (let i = 0; i < luminance.length; i++) {
+        const [r, g, b, through] = [0, 1, 2, 3].map((c) => half(halfs[i * 4 + c] as number)) as number[];
+        const cloud = 0.2126 * (r as number) + 0.7152 * (g as number) + 0.0722 * (b as number);
+        luminance[i] = Math.min((cloud + (through as number) * SKY_CDM2) * exposure, 1);
+        clear[i] = (through as number) > 0.98 ? 1 : 0;
+    }
+    const index = (x: number, y: number) =>
+        Math.min(Math.max(Math.round(y), 0), HEIGHT - 1) * WIDTH + Math.min(Math.max(Math.round(x), 0), WIDTH - 1);
+    const at = (x: number, y: number) => luminance[index(x, y)] as number;
     const near = (x: number, y: number, sky: boolean) => {
         for (let dy = -4; dy <= 4; dy++)
-            for (let dx = -4; dx <= 4; dx++) if (at(x + dx, y + dy) < 0.02 === sky) return true;
+            for (let dx = -4; dx <= 4; dx++) if ((clear[index(x + dx, y + dy)] === 1) === sky) return true;
         return false;
     };
     const rows = Math.round(HEIGHT * 0.42);
@@ -59,13 +67,16 @@ function edgeWidth(halfs: Uint16Array): number {
             if (g > 0 && near(x, y, true) && near(x, y, false)) edges.push({ x, y, g, nx: gx / g, ny: gy / g });
         }
     edges.sort((a, b) => b.g - a.g);
+    const sorted = Float32Array.from(luminance.subarray(0, rows * WIDTH)).sort();
+    const range =
+        (sorted[Math.floor(sorted.length * 0.99)] as number) - (sorted[Math.floor(sorted.length * 0.01)] as number);
     const widths: number[] = [];
-    for (const { x, y, nx, ny } of edges.slice(0, Math.max(1, Math.round(edges.length * 0.01)))) {
-        const t = Array.from({ length: 97 }, (_, i) => -12 + i * 0.25);
+    for (const { x, y, nx, ny } of edges.slice(0, Math.max(1, Math.round(edges.length * 0.005)))) {
+        const t = Array.from({ length: 193 }, (_, i) => -24 + i * 0.25);
         const p = t.map((s) => at(x + s * nx, y + s * ny));
         const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
         const [lo, hi] = [mean(p.slice(0, 8)), mean(p.slice(-8))];
-        if (hi - lo < 0.25) continue;
+        if (Math.abs(hi - lo) < 0.25 * range) continue;
         const a = p.findIndex((v) => (v - lo) / (hi - lo) >= 0.1);
         const b = p.findIndex((v) => (v - lo) / (hi - lo) >= 0.9);
         if (b > a) widths.push((t[b] as number) - (t[a] as number));
@@ -87,15 +98,16 @@ test("the same softness gives edges about as wide in both models, and a softer o
         format: "rgba16float",
         usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC,
     });
-    const frame = {
-        inverseViewProjection: view(),
-        projectionDistance: 0,
-        observerHeightM: 150,
-        sunDirection: [-0.53, -0.2, 0.82] as [number, number, number],
-        timeS: 3600,
-    };
-    const wind: [number, number] = [8, 2];
-    const drawn = async (model: "layered" | "voxel", softness: number) => {
+    // The wind from 250° at 12 m/s, and two moments of its drift: the widths are the mean of two skies of heaps.
+    const wind: [number, number] = [12 * Math.sin(70 * DEG), 12 * Math.cos(70 * DEG)];
+    const drawn = async (model: "layered" | "voxel", softness: number, timeS: number) => {
+        const frame = {
+            inverseViewProjection: view(),
+            projectionDistance: 0,
+            observerHeightM: 150,
+            sunDirection: [-0.539, -0.196, 0.819] as [number, number, number],
+            timeS,
+        };
         const encoder = device.createCommandEncoder();
         if (model === "layered") {
             const pass = await gw.createLayeredCloudPass(device, { ...linear, quality: q.layered });
@@ -120,7 +132,8 @@ test("the same softness gives edges about as wide in both models, and a softer o
     const widths: Record<string, number> = {};
     for (const softness of [0.25, 0.75])
         for (const model of ["layered", "voxel"] as const)
-            widths[`${model} ${softness}`] = await drawn(model, softness);
+            widths[`${model} ${softness}`] =
+                ((await drawn(model, softness, 0)) + (await drawn(model, softness, 7200))) / 2;
     target.destroy();
     for (const softness of [0.25, 0.75]) {
         const [l, v] = [widths[`layered ${softness}`] as number, widths[`voxel ${softness}`] as number];
@@ -128,7 +141,7 @@ test("the same softness gives edges about as wide in both models, and a softer o
     }
     for (const model of ["layered", "voxel"])
         expect(widths[`${model} 0.75`] as number, JSON.stringify(widths)).toBeGreaterThan(
-            1.2 * (widths[`${model} 0.25`] as number),
+            1.3 * (widths[`${model} 0.25`] as number),
         );
 });
 

@@ -67,9 +67,6 @@ const GW_LAYER_RAIN_WET_REACH: f32 = 12.0;
 const GW_LAYER_MIN_TRANSMITTANCE: f32 = 0.01;
 // A blind stride through clear air, in steps.
 const GW_LAYER_BLIND: f32 = 2.5;
-// The optical depth a step through thin cloud takes at least, stretched up to this many steps.
-const GW_LAYER_THIN: f32 = 0.5;
-const GW_LAYER_THIN_STRETCH: f32 = 3.0;
 // How far a flank's bulge moves a read of the map at most, as a share of `bulge` times the clouds' size.
 const GW_LAYER_BULGE: f32 = 0.3;
 const GW_LAYER_LUMA: vec3f = vec3f(0.2126, 0.7152, 0.0722);
@@ -358,7 +355,7 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
             if (t >= t1 || through < GW_LAYER_MIN_TRANSMITTANCE) {
                 break;
             }
-            var step = gwLayered.stepMin * (1.0 + t * gwLayered.stepGrowth);
+            let step = gwLayered.stepMin * (1.0 + t * gwLayered.stepGrowth);
             let p = o + v * t;
             let here = gwLayerDensity(p, true, GW_LAYER_COUNT);
             if (here.x <= 0.0) {
@@ -374,8 +371,6 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
                 continue;
             }
             clear = 0u;
-            // Through a soft edge's thin fringe the step stretches, so as many steps cross it as cross a crisp one.
-            step = min(max(step, GW_LAYER_THIN / here.x), GW_LAYER_THIN_STRETCH * step);
             // The cloud between here and the sun: six samples, each twice as far as the last, the first two detailed.
             var tau = 0.0;
             var reach = 0.06;

@@ -226,7 +226,7 @@ export const DEFAULT_CLOUDSCAPE: CloudscapeParams = {
     baseKm: 1.2,
     heightKm: 2.4,
     coverage: 0.42,
-    softness: 0.4,
+    softness: 0.5,
     sharpness: 0.35,
     offset: 0.25,
     wind: [8, 2],
