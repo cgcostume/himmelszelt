@@ -247,11 +247,13 @@ single texel of the sky view, and the sky pass reads just that one. Point at a t
 
 Every table's size and every sample count is a parameter, and the defaults were chosen by measuring each table against
 one with many more texels or samples, by the error it causes in the sky. The multiple scattering table at 128 by 64
-moves the sky by 1.2% on average with the Sun 12° down, where Hillaire's 32 by 32 is off by 14%, since twilight leans
-on that table's sun angles. The sky view is 128 by 256, taller than wide, because its rows, the angle from the horizon,
+moves the sky by 1.2% on average with the Sun 12° down, where Hillaire's 32 by 32 is off by 14%, since twilight leans on
+that table's sun angles. Each of its texels gathers its light from 120 directions, crowded at the planet's edge as that
+altitude sees it, where the light of twilight comes from: Hillaire's 64, spread evenly, leave the zenith 1.4 stops too
+dark with the Sun 9° down. The sky view is 128 by 256, taller than wide, because its rows, the angle from the horizon,
 need the texels and its columns, the azimuth from the Sun, hardly do. The sizes and sample counts are open to play with
-in the tables' settings, and the sky above follows; so does a switch for the bent air of the section before, one
-setting for every table, cube map and figure of the page.
+in the tables' settings, and the sky above follows; so does a switch for the bent air of the section before, one setting
+for every table, cube map and figure of the page.
 
 <Tables />
 
@@ -278,7 +280,7 @@ does. The choice is the whole art of using it: the same code renders a sky that 
 a clock, at a cost from nothing per frame to a few tenths of a millisecond.
 
 The two tables of the air, transmittance and multiple scattering, know only the atmosphere: the planet, the air's
-density and its dust, the ozone, the refraction. They run once per atmosphere, in 0.6 ms on a desktop GPU, and never
+density and its dust, the ozone, the refraction. They run once per atmosphere, in some 2 ms on a desktop GPU, and never
 again until the air itself changes. A renderer with one fixed atmosphere computes them at startup, or not at all: the
 [generator](#a-sky-to-take-home) exports them as files.
 
@@ -725,7 +727,7 @@ what lies behind. Of dunstkreis only the sky pass runs every frame, some 0.08 ms
 16.7 ms a frame at 60 Hz has, and three and a half times that for four times the pixels. The aureole adds next to
 nothing: its sharp lobe is worked out for every pixel, but the haze it lights is read from its table. The rest runs on
 [its own clock](#what-to-compute-when): the sky view in about a quarter of a millisecond whenever the Sun moves, the
-tables in about a millisecond, once. Both hold some two thirds of a megabyte on the GPU, a twenty-fifth of one full HD
+tables in about two milliseconds, once. Both hold some two thirds of a megabyte on the GPU, a twenty-fifth of one full HD
 target in half floats, until a cube map asks for 16 MiB. The package downloads some 120 KiB of code, gzipped, and no
 data (<Fig id="costs" />).
 
