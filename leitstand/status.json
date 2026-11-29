@@ -456,7 +456,7 @@
         "nachtgestirn": {
             "api": {
                 "state": "check",
-                "note": "Frozen 2026-11-29 (`reviews/2026-11-29-nachtgestirn-freeze.md`): the frame's camera, the air as dunstkreis' table, light per channel, scene and display output, `background` and `behind` as encode inputs, the disc's box, quality levels, one default umbra; `.` 56 to 74 names with the `hz` source, `./wgsl` 4 to 3, a surface snapshot. Q-89 and Q-90 answered (ng-049, ng-051); open with Daniel: the shimmer's look (Q-92)."
+                "note": "Frozen 2026-11-29 (`reviews/2026-11-29-nachtgestirn-freeze.md`): the frame's camera, the air as dunstkreis' table, light per channel, scene and display output, `background` and `behind` as encode inputs, the disc's box, quality levels, one default umbra; `.` 56 to 74 names with the `hz` source, `./wgsl` 4 to 3, a surface snapshot. Q-89 built (0.242). Open with Daniel: the shimmer's look (Q-92), the umbra's default again (Q-99)."
             },
             "quality": {
                 "state": "todo"

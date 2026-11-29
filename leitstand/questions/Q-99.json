@@ -1,0 +1,49 @@
+{
+    "id": "Q-99",
+    "title": "The eclipsed Moon: your Q-90 choice puts the photographs two stops off",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "I recommended two stops darker in Q-90 and you agreed; it is built and on main. Building it showed my recommendation was poorly founded. The chapter's own photographs of the 2008 eclipse fit the old clear-air default within a tenth of a stop, in brightness and in color. With the factor they sit two stops under the photographs (ng Fig. 13, middle column of the sheet). Which default do you want?",
+    "recommend": "Back to clear air, the left column, and the real fault as its own task. The fault is not the level but how the light falls off towards the shadow's middle: the shallow eclipse of 2008 comes out right, the two deep ones 1.3 to 2 stops brighter than a fit to observed eclipses. A flat factor cannot mend a falloff. The physical candidate, clouds along Earth's limb, mends the brightness (right column) but turns the copper yellow, so it needs a better model than one height.",
+    "options": [
+        "Clear air, as before Q-90: fits the photographs; deep eclipses up to 2 stops bright until the falloff is modelled (recommended)",
+        "Keep the factor 0.25, as decided in Q-90: deep eclipses right, the photographed one two stops dark",
+        "Clouds at 8.5 km: best brightness over all three eclipses (half a stop off), but a yellower copper than photographed"
+    ],
+    "look": [
+        "What the Q-90 card called observed was mostly not: the 2028 eclipse is still ahead, its numbers are one model and one fit to eleven observed eclipses; the 2022 eclipse was observed, a few months after a large volcanic eruption.",
+        "Mallama's clear-air model, which calls itself an upper limit, gives -2.5 for 2008, -1.5 for 2028 and -0.5 for 2022: two magnitudes of falloff where ours has about one.",
+        "The pass has a dial either way: `umbraLight` scales the umbra, and a table of your own replaces it.",
+        "Whatever you choose is one constant and two reference pictures.",
+        "The 8.5 km is a fitted height; I found no paper that gives one, only Mallama's remark that clouds on the limb block the lowest light."
+    ],
+    "numbers": [
+        {
+            "label": "Clear air (2 km, factor 1)",
+            "value": "2028: -3.21 · 2022: -2.71 · 2008 photographs: +0.04 early, +0.71 late · color matches"
+        },
+        {
+            "label": "Factor 0.25 (on main now)",
+            "value": "2028: -1.71 · 2022: -1.20 · 2008 photographs: -1.99 early, -1.40 late · color unchanged"
+        },
+        {
+            "label": "Clouds 8.5 km, factor 1",
+            "value": "2028: -2.43 · 2022: -1.01 · 2008 photographs: -0.60 early, +0.23 late · green over red 1.31 of the photograph's"
+        },
+        {
+            "label": "Targets",
+            "value": "2028: -1.5 (model) to -2.2 (fit) · 2022: -0.5 to -1.5 · 2008: the photographs, 0 stops"
+        }
+    ],
+    "pictures": [
+        {
+            "file": "Q-99/umbra-candidates.png",
+            "caption": "Clear air, the factor 0.25, clouds at 8.5 km: the eclipse row and ng Fig. 13 (photograph left of each line, the pass right)"
+        },
+        {
+            "file": "Q-99/earthshine-crescent.png",
+            "caption": "For Q-89, as built: earthshine at Earth's albedo 0.434 and 0.242"
+        }
+    ],
+    "report": "leitstand/reviews/2026-11-29-nachtgestirn-hardening.md"
+}
