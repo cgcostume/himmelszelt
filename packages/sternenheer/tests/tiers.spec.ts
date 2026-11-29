@@ -483,7 +483,8 @@ test.describe("the star tiers", () => {
         expect(Math.abs(sky(every.cells) - sky(without.cells) - left) / left).toBeLessThan(1e-4);
     });
 
-    test("the total starlight per tier against the integrated starlight the Milky Way's map is calibrated to", () => {
+    test("the tiers' light along declination 35° to 45° against the zenith's starlight under Masana's air", () => {
+        // 75 nW/m²/sr at the zenith of 40° N, through an air of aerosol optical depth 0.2: a yardstick, not the sky's.
         const { starlight } = manifest.band;
         expect(starlight).toBeCloseTo(5.7448e-5, 8);
         // The band from the decoded stars, as the build tallies it from its exact magnitudes.
@@ -503,8 +504,7 @@ test.describe("the star tiers", () => {
             expect(Math.abs(sum / listed - 1)).toBeLessThan(0.01);
             return listed / starlight;
         });
-        // Cumulative, each tier with its last blocks' surplus: 44.9 %, 68.8 %, to 11.5 94.8 %, under the anchor, which the
-        // map fills; with tier 4 101.5 %, over it.
+        // Cumulative, each tier with its last blocks' surplus: the stars to 11.5 alone are 94.8 % of it, before the map.
         expect(shares.map((s) => Math.round(s * 1000) / 10)).toEqual([44.9, 68.8, 94.8, 101.5]);
         // The design's table, to V 8.0 alone 48.6 %, from the stars' light per quarter magnitude.
         const to8 = manifest.tiers.reduce((s, t) => s + t.bandLight.slice(0, 40).reduce((a, b) => a + b, 0), 0);
@@ -531,31 +531,53 @@ test.describe("the star tiers", () => {
         expect(ratio[5]).toBeLessThan(0.9);
     });
 
-    test("the sky's whole starlight, stars to 11.5 and the Milky Way as the cells swap it, against Gaia's 105 S10", () => {
-        test.skip(true, "77 S10 until the Milky Way's calibration counts Tycho-2's stars to 11.5 (sh-086, Q-85)");
-        // Per cell of 40 square degrees: the stars drawn, then the map less what the drawn stars past 6.5 add over the
-        // ones the calibration counted there, never below black, as the pass' cell factors have it.
+    test("the ledger: no cell dark, each cell's light kept, the sky's starlight within a tenth of Gaia's 105 S10", async () => {
         const bytes = readFileSync(file("milkyway-cells.bin"));
-        const n = 32;
-        const map = new Float32Array(bytes.buffer, bytes.byteOffset + 16, n * n);
-        const counted = new Float32Array(bytes.buffer, bytes.byteOffset + 16 + n * n * 4, n * n);
-        const [all, past] = [new Float64Array(n * n), new Float64Array(n * n)];
+        const [n, levels] = [32, 60];
+        const map = new Float32Array(bytes.buffer, bytes.byteOffset + 20, n * n);
+        const lacked = new Float32Array(bytes.buffer, bytes.byteOffset + 20 + n * n * 4, n * n);
         const cellAngle = (4 * Math.PI) / (n * n);
-        for (const t of tiers.slice(0, 3))
-            for (let r = 0; r < t.slots; r++) {
-                if (t.empty(r)) continue;
+        const cellsOf = tiers.map((t) =>
+            Int16Array.from({ length: t.slots }, (_, r) => {
                 const [ra, de] = [(placesOf(t)[r * 2] ?? 0) * RAD, (placesOf(t)[r * 2 + 1] ?? 0) * RAD];
-                const c = equalAreaCell(n, Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de));
-                const v = (t.magnitude[r] ?? 0) * 0.0625 - 2;
-                const light = illuminanceFromMagnitude(v) / cellAngle;
-                all[c] = (all[c] ?? 0) + light;
-                if (v > 6.5) past[c] = (past[c] ?? 0) + light;
-            }
-        let sum = 0;
-        for (let c = 0; c < n * n; c++)
-            sum += (all[c] ?? 0) + Math.max(0, (map[c] ?? 0) + (counted[c] ?? 0) - (past[c] ?? 0));
-        const s10 = sum / (n * n) / S10_LUMINANCE;
-        expect(Math.abs(s10 / 105 - 1), `${s10.toFixed(1)} S10`).toBeLessThan(0.1);
+                return equalAreaCell(n, Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de));
+            }),
+        );
+        const read = (t: number) => readFileSync(tierFiles[t - 1] as URL).buffer as ArrayBuffer;
+        let stars: Stars = await loadStars({ from: read(1) });
+        const totals: number[] = [];
+        for (const held of [1, 2, 3, 4] as const) {
+            if (held > 1) stars = stars.with(await loadStars({ tier: held, from: read(held) }));
+            const depth = starSet(stars).depth as StarDepth;
+            // Every cell at every limit the pass may draw to, by the rule of its cell factors, never below black:
+            // the least factor, and how far map and what the stars took are from what the cell held.
+            let [least, off] = [Number.POSITIVE_INFINITY, 0];
+            for (let c = 0; c < n * n; c++)
+                for (let level = 0; level < levels; level++) {
+                    const [m, held0, taken] = [map[c] ?? 0, lacked[c] ?? 0, depth.cells[c * levels + level] ?? 0];
+                    const factor = Math.max(0, 1 + (held0 - taken) / m);
+                    least = Math.min(least, factor);
+                    off = Math.max(off, Math.abs((m * factor + taken) / (m + held0) - 1));
+                }
+            expect(off).toBeLessThan(1e-5);
+            // With tiers 1 to 3 the map gives up none of its own light. Tier 4's stars take the share of theirs the map
+            // holds, a fifth of the map where it is most.
+            expect(least).toBeGreaterThan(held < 4 ? 1 - 1e-5 : 0.75);
+            // The whole sky with every star held drawn in full: the stars, and the map as the table's last level has it.
+            const top = Math.round((depth.completeTo + 2) / 0.0625);
+            let sum = 0;
+            for (let c = 0; c < n * n; c++)
+                sum += (map[c] ?? 0) + (lacked[c] ?? 0) - (depth.cells[c * levels + levels - 1] ?? 0);
+            tiers.slice(0, held).forEach((t, k) => {
+                for (let r = 0; r < t.slots; r++)
+                    if (!t.empty(r) && (t.magnitude[r] ?? 0) <= top && (cellsOf[k]?.[r] ?? 0) >= 0)
+                        sum += illuminanceFromMagnitude((t.magnitude[r] ?? 0) * 0.0625 - 2) / cellAngle;
+            });
+            totals.push(sum / (n * n) / S10_LUMINANCE);
+        }
+        // 100 S10 with the tiers that end where the map begins; tier 4 adds 1.8 S10 of stars neither held.
+        for (const total of totals) expect(Math.abs(total / 105 - 1), `${total.toFixed(1)} S10`).toBeLessThan(0.1);
+        expect(totals.map((t) => Math.round(t))).toEqual([100, 100, 100, 102]);
     });
 });
 

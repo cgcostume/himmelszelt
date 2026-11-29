@@ -540,7 +540,7 @@
             },
             "correct": {
                 "state": "wip",
-                "note": "Hardened 2026-11-29 (`reviews/2026-11-29-sternenheer-hardening.md`): Yale's 27 variables at their usual light, the air's numbers recomputed, the tiers' counts within 3 to 4 % of Gaia's to V 11 (a pin). The Milky Way's ledger still wrong (sh-086, Q-85)."
+                "note": "Hardened 2026-11-29 (`reviews/2026-11-29-sternenheer-hardening.md`): Yale's 27 variables at their usual light, the air's numbers recomputed, the tiers' counts within 3 to 4 % of Gaia's to V 11 (a pin). The Milky Way's ledger corrected (`reviews/2026-11-29-milkyway-ledger.md`): the sky 100 S10 against 104 by Gaia's counts, no black cell. Open: the stars' drawing loses light at night exposures (sh-103)."
             },
             "compose": {
                 "state": "check",

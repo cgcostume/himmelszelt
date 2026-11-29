@@ -39,7 +39,16 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { createGunzip, gunzipSync, gzipSync } from "node:zlib";
-import { cellOf, DATA, download, MAGNITUDE_ZERO_LUX, megabytes, options, upToDate } from "./common.mjs";
+import {
+    cellOf,
+    DATA,
+    download,
+    MAGNITUDE_ZERO_LUX,
+    megabytes,
+    options,
+    upToDate,
+    ZENITH_STARLIGHT,
+} from "./common.mjs";
 import { sha256 } from "./mirror.mjs";
 
 const SOURCES = {
@@ -494,14 +503,13 @@ for (const tier of [1, 2, 3, 4]) {
     );
 }
 
-// The band's light against the integrated starlight the Milky Way's map is calibrated to.
-const calibration = JSON.parse(readFileSync(join(DATA, "milkyway.json"), "utf8"));
-const starlight = (MAGNITUDE_ZERO_LUX * 10 ** (-0.4 * calibration.magnitudesPerArcsecond)) / (RAD / 3600) ** 2;
+// The band's light against a yardstick, the zenith's starlight at 40° N under Masana's air.
+const starlight = (MAGNITUDE_ZERO_LUX * 10 ** (-0.4 * ZENITH_STARLIGHT)) / (RAD / 3600) ** 2;
 let sum = 0;
 for (const t of tiers) {
     sum += t.bandLight.reduce((a, b) => a + b, 0);
     console.log(
-        `tiers to ${t.tier}: ${((100 * sum) / starlight).toFixed(1)}% of the integrated starlight over declination ${BAND[0]}° to ${BAND[1]}°, ${starlight.toExponential(4)} cd/m²`,
+        `tiers to ${t.tier}: over declination ${BAND[0]}° to ${BAND[1]}° ${((100 * sum) / starlight).toFixed(1)}% of the zenith's starlight under Masana's air, ${starlight.toExponential(4)} cd/m²`,
     );
 }
 

@@ -1,0 +1,47 @@
+{
+    "id": "Q-98",
+    "title": "The Milky Way's ledger: fixed",
+    "kind": "look",
+    "state": "ready",
+    "ask": "The Milky Way's light is counted right now and on main, as you approved in Q-85. Each picture: before on the left, after on the right, with the frame's light and the share of black patches under it. Please look at sh Fig. 1 with the tiers on: does the band look right to you?",
+    "recommend": "It should. No patch of sky goes black any more (514 of 1,024 before with tiers 1 to 3, 709 with all four), and the whole sky sums to 100 units of starlight against 104 by Gaia's counts and 75 before. Cost unchanged, none of the 21 reference pictures moved.",
+    "options": ["Looks right", "Not yet: say what looks off"],
+    "look": [
+        "Checked again at the sources before building: NASA's own page says the map leaves out the Hipparcos and Tycho stars; measured on NASA's file with 49,600 Gaia stars, the cut is sharp at magnitude 11.5.",
+        "Tier 4's stars past 11.5 are partly in the map, so each takes only the share of light the map really holds for its brightness. With all four tiers the sky sums to 102.",
+        "Left as it is, on purpose: about 3 units between Tycho-2's and Gaia's limit are in no picture. Filling them from tier 4 would draw Hipparcos' scan pattern into the glow.",
+        "Left as it is, to decide after the references are remade: the map's own unit looks 4 % low by the counts. No pictures at a raised unit yet.",
+        "Found on the way, not part of this fix: a whole-sky frame shows only 13 of tier 1's 24 units of star light at a night exposure, so the stars' drawing loses light somewhere (sh-103)."
+    ],
+    "pictures": [
+        {
+            "file": "Q-98/sky-tiers123.png",
+            "caption": "The whole sky, tiers 1 to 3"
+        },
+        {
+            "file": "Q-98/sky-tier1.png",
+            "caption": "The whole sky, tier 1 alone"
+        },
+        {
+            "file": "Q-98/sky-tiers1234.png",
+            "caption": "The whole sky, all four tiers"
+        },
+        {
+            "file": "Q-98/swap-cygnus-85-ev-6.5-tiers123.png",
+            "caption": "Cygnus, 85°"
+        },
+        {
+            "file": "Q-98/swap-center-60-ev-9-tiers123.png",
+            "caption": "The galactic center, 60°"
+        },
+        {
+            "file": "Q-98/swap-winter-85-ev-9-tiers123.png",
+            "caption": "The winter Milky Way, 85°"
+        },
+        {
+            "file": "Q-98/swap-pole-85-ev-9-tier1.png",
+            "caption": "The pole, tier 1"
+        }
+    ],
+    "report": "leitstand/reviews/2026-11-29-milkyway-ledger.md"
+}

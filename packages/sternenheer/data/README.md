@@ -65,29 +65,40 @@ d3-celestial's license is in `LICENSE-d3-celestial.txt`.
 `milkyway-4k.webp` and `milkyway-2k.webp` are made by `pnpm data:milkyway` from NASA's Deep Star Maps 2020
 (https://svs.gsfc.nasa.gov/4851), credit "NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2:
 ESA/Gaia/DPAC." as the page asks: its Milky Way background layer, the
-light of the stars of Gaia DR2 fainter than the Hipparcos and Tycho stars, in J2000 equatorial coordinates, plate
-carrée with right ascension increasing to the left. Each channel holds its logarithm in 8 bits, 12 stops below 1, so
+light of the stars of Gaia DR2 from G 11.5 on, without the Hipparcos and Tycho stars, in J2000 equatorial coordinates,
+plate carrée with right ascension increasing to the left. Each channel holds its logarithm in 8 bits, 12 stops below 1, so
 the dark sky between the clouds keeps as many steps as the clouds. The texels that stood out as stars, 2.5 times the
 median of the 5 by 5 around them, are taken down to it and their light is spread over the sky around them.
-`milkyway.json` holds the calibration the script prints: what a texel of value 1 stands for in cd/m², found by
-matching the map, the catalog and the Hipparcos stars along the band of declination 35° to 45° to the integrated
-starlight Masana et al. (2021) give for the zenith of 40° N over a year. The Hipparcos stars are a quarter of the
-starlight there: a renderer that draws none shows a sky that much short.
+`milkyway.json` holds the map's unit: what a texel of value 1 stands for, 1.1554e-3 cd/m², `MILKY_WAY_LUMINANCE`. With
+it the map's mean over the sky is 37.5 S10, stars of magnitude 10 a square degree. It is known to about a tenth and
+more likely low than high: counts of Gaia's stars per magnitude (hnsky.org's table of Gaia EDR3 in Johnson V, 2023)
+give the stars the layer holds 39 S10, between 32 and 42 by how the counts run on past magnitude 17, and the layer
+shows 29,000 of its own stars of G 11.5 to 14, in two fields away from the Milky Way, at 0.84 of their light in V. The
+number was first found by matching map, catalog and Hipparcos stars to the zenith's starlight of Masana et al. (2021),
+which is their model's value under the air and no measure of the sky above it; the checks, not that match, are what it
+stands on now.
 
-`milkyway-cells.bin` (8,208 bytes) is made by `pnpm data:cells` from the 4K map, `brightstars.csv` and
-`hipparcos.csv`, and by `pnpm data:milkyway` after the maps: for each of 32 by 32 cells of pbrt's octahedral
-equal-area square over J2000 equatorial coordinates, 40 square degrees each, the map's mean luminance and the light of
-the catalog's and the Hipparcos stars fainter than V 6.5 there, both in cd/m², 32-bit floats after a header of
-"SHMW", version 1, the cells across and the magnitude 6.5. The stars pass gives up per cell the light of the stars it
-draws there and carries the rest of what those stars held. Cells of 2.5 square degrees showed streaks where the
-Hipparcos stars are few, a handful a cell, and of 10 a mottle; at 40 the counts are many, and the map's clouds and
-lanes stay the map's, since the pass multiplies the map by its cell's share.
+`milkyway-cells.bin` (8,212 bytes) is made by `pnpm data:cells` from the 4K map, `milkyway.json` and the star tiers
+`stars-1.bin.gz` to `stars-3.bin.gz`, and by `pnpm data:milkyway` after the maps; without the tiers the shipped file
+is kept. For each of 32 by 32 cells of pbrt's octahedral equal-area square over J2000 equatorial coordinates, 40
+square degrees each, it holds the map's mean luminance and the light of the stars the map lacks and a frame may leave
+out, all the tiers' stars from V 6.5 to 11.5, both in cd/m², 32-bit floats after a header of "SHMW", version 2, the
+cells across and the magnitudes 6.5 and 11.5. Over the sky the map is 37.5 S10 and those stars 39.4; the stars
+brighter than 6.5 add 23.2, so the sky's starlight is 100 S10 whatever tiers a frame draws. The stars pass gives up
+per cell the light of the stars it draws there and carries the rest of what those stars held; with tiers 1 to 3 no
+cell's map loses light of its own. Tier 4's stars, past 11.5, are in the map only in part, since NASA's layer begins
+at Gaia's G 11.5, a little past V 11.5 for most stars: 30 %, 59 %, 76 %, 86 % and 96 % of their light per quarter
+magnitude from 11.5, all of it from 12.75 on, as `pnpm data:cells --shares` measures it on the tiers' stars away from
+the Milky Way, and a star drawn takes that share from the map. What stays missing is the light of the stars between
+Tycho-2's 11.5 and Gaia's G 11.5: some 3 S10 with tiers 1 to 3, half of that with tier 4 drawn. Cells of 2.5 square
+degrees showed streaks where the counted stars were few, a handful a cell, and of 10 a mottle; at 40 the counts are
+many, and the map's clouds and lanes stay the map's, since the pass multiplies the map by its cell's share.
 
 `milkyway-8k.webp` (8192 by 4096, 18.5 MB) is made on request by `pnpm data:milkyway --size 8k` from NASA's own 8K file of
 the same layer, 137 MB, and is neither checked in nor in the npm package; `.gitignore` here leaves it out. NASA's
 texels hold the light that falls into them, so the mean of a map halves twice from one size to the next: the script
 scales each texel by its area against the 4K map's, and a texel of value 1 stands for the same luminance in both maps,
-1.1554e-3 and 1.1556e-3 cd/m² as the script calibrates the 4K and the 8K map. Its stars are found on the map averaged
+1.1554e-3 cd/m². Its stars are found on the map averaged
 down to 4096 by 2048, by the same rule as the 4K map's, each texel within a star's texel brought down to its median,
 and the light spread on that grid. NASA renders its stars a few texels wide at every size, sharper in angle the larger
 the map, so more of them stand out on the grid: 487,205 texels of the 4K map, 3.2% of its light, and 685,760 of the 8K,

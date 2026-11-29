@@ -1,6 +1,6 @@
 // What the Milky Way's map is multiplied by in each cell of the sky for the frame's limiting magnitude: the map's
-// light there, plus the light of the stars the calibration counted there, minus the light of the stars the frame
-// draws there, over the map's light, never below 0. The cells lie in pbrt's octahedral equal-area square; the texture
+// light there, plus the light of the stars the map lacks there, minus what the stars the frame draws there take of
+// both, over the map's light, never below 0. The cells lie in pbrt's octahedral equal-area square; the texture
 // has a border of one cell around it, copied across the square's folds, so the compose pass reads it filtered. Requires
 // `seeing.wgsl` (dunstkreis'), `params.wgsl`, `hz.wgsl` and `frame.wgsl`.
 
@@ -13,7 +13,7 @@ struct ShCellParams {
 }
 
 @group(0) @binding(0) var<uniform> shCell: ShCellParams;
-// Per cell and limiting magnitude: the calibration's stars less the drawn ones, over the map's light.
+// Per cell and limiting magnitude: the stars the map lacks less what the drawn ones take, over the map's light.
 @group(0) @binding(1) var<storage, read> shCellTable: array<f32>;
 @group(0) @binding(2) var shCellFactors: texture_storage_2d<rgba16float, write>;
 @group(0) @binding(3) var<uniform> shParams: ShParams;

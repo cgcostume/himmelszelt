@@ -38,6 +38,11 @@ The API frozen for 1.0: one stars pass under the family's frame contract. Breaki
 
 ### Fixed
 
+- The Milky Way's ledger. NASA's map holds Gaia's stars from G 11.5 on and none of Tycho-2's; the cells had counted
+  it as holding Tycho-2's from about 8 to 11.5, so the tiers took their light out of a map that never had it. The
+  sky's starlight is now 100 S10 with any tiers, was 75; no cell goes black, were half with tiers 1 to 3;
+  `milkyway-cells.bin` is version 2, and an older file is refused. `MILKY_WAY_LUMINANCE` keeps its value; its doc no
+  longer names Masana's zenith starlight, which is under the air, as what the map was matched to.
 - The Yale catalog's large-amplitude variables listed near a maximum (Mira at 3.04, T CrB at its outburst, 2.0): 13
   at Hipparcos' V, their usual brightness, 14 fainter than the catalog's faintest left out; 9,082 stars.
 - The Yale catalog's unaltered file ships as `files` meant: `data/.gitignore` had kept it out of the tarball.

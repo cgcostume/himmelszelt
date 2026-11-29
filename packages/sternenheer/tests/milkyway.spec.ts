@@ -12,6 +12,7 @@ import {
     type MilkyWay,
     type MilkyWayFiles,
     type MilkyWayImage,
+    S10_LUMINANCE,
     type StarDepth,
 } from "../dist-internal/internal.js";
 import { gpuDevice } from "./gpu.js";
@@ -170,34 +171,49 @@ function cellMiddle(i: number, j: number, at = 0.5): [number, number] {
 
 /** A file of cells as `scripts/cells.mjs` writes it, every cell's map `map` and stars `stars`, in cd/m². */
 function cellsFile(map: number, stars: number): ArrayBuffer {
-    const bytes = new ArrayBuffer(16 + CELLS * CELLS * 8);
-    new Uint32Array(bytes, 0, 3).set([0x574d4853, 1, CELLS]);
-    new Float32Array(bytes, 12, 1)[0] = 6.5;
-    new Float32Array(bytes, 16, CELLS * CELLS).fill(map);
-    new Float32Array(bytes, 16 + CELLS * CELLS * 4, CELLS * CELLS).fill(stars);
+    const bytes = new ArrayBuffer(20 + CELLS * CELLS * 8);
+    new Uint32Array(bytes, 0, 3).set([0x574d4853, 2, CELLS]);
+    new Float32Array(bytes, 12, 2).set([6.5, 11.5]);
+    new Float32Array(bytes, 20, CELLS * CELLS).fill(map);
+    new Float32Array(bytes, 20 + CELLS * CELLS * 4, CELLS * CELLS).fill(stars);
     return bytes;
 }
 
-test("the shipped cells: the map's mean over the calibration's band is what the stars leave of the starlight", async () => {
+test("the shipped cells: the map 37.5 S10 over the sky at the scripts' unit, the stars from V 6.5 to 11.5 39.4", async () => {
     const { readFileSync } = await import("node:fs");
-    const { MILKY_WAY_BAND } = await import("../dist-internal/internal.js");
+    const scripts: string = "../scripts/common.mjs";
+    expect(((await import(scripts)) as { MILKY_WAY_LUMINANCE: number }).MILKY_WAY_LUMINANCE).toBe(MILKY_WAY_LUMINANCE);
     const bytes = new Uint8Array(readFileSync(MILKY_WAY_MAPS["2k"].cells as URL)).buffer;
-    const head = new Uint32Array(bytes, 0, 3);
-    expect([head[0], head[1], head[2], new Float32Array(bytes, 12, 1)[0]]).toEqual([0x574d4853, 1, CELLS, 6.5]);
-    const map = new Float32Array(bytes, 16, CELLS * CELLS);
-    const stars = new Float32Array(bytes, 16 + CELLS * CELLS * 4, CELLS * CELLS);
-    expect(map.every((m) => m >= 0) && stars.every((s) => s >= 0)).toBe(true);
-    // Each cell weighed by its share of the band, from 16 by 16 places in it.
-    let [sum, n] = [0, 0];
-    for (let j = 0; j < CELLS; j++)
-        for (let i = 0; i < CELLS; i++)
-            for (let k = 0; k < 256; k++) {
-                const de = cellMiddle(i + (k % 16) / 16, j + Math.floor(k / 16) / 16, 1 / 32)[1];
-                if (de < 35 || de > 45) continue;
-                sum += map[j * CELLS + i] ?? 0;
-                n++;
-            }
-    expect(sum / n / (MILKY_WAY_BAND.starlight - MILKY_WAY_BAND.stars)).toBeCloseTo(1, 1);
+    expect(bytes.byteLength).toBe(20 + CELLS * CELLS * 8);
+    expect([...new Uint32Array(bytes, 0, 3), ...new Float32Array(bytes, 12, 2)]).toEqual([
+        0x574d4853,
+        2,
+        CELLS,
+        6.5,
+        11.5,
+    ]);
+    const map = new Float32Array(bytes, 20, CELLS * CELLS);
+    const stars = new Float32Array(bytes, 20 + CELLS * CELLS * 4, CELLS * CELLS);
+    // No cell without light of its own: the swap divides by the map's.
+    expect(map.every((m) => m > 0) && stars.every((s) => s > 0)).toBe(true);
+    const s10 = (cells: Float32Array) => cells.reduce((a, b) => a + b, 0) / cells.length / S10_LUMINANCE;
+    expect(s10(map)).toBeCloseTo(37.5, 1);
+    expect(s10(stars)).toBeCloseTo(39.4, 1);
+    // A file of the first version, or one counting the stars to another magnitude, is refused.
+    const device = await gpuDevice();
+    if (!device) return;
+    const old = bytes.slice(0);
+    new Uint32Array(old, 4, 1)[0] = 1;
+    const other = bytes.slice(0);
+    new Float32Array(other, 16, 1)[0] = 11;
+    for (const cells of [old, other])
+        expect(() =>
+            createMilkyWay(
+                device,
+                blankMap(8, 4, () => 255),
+                { cells },
+            ),
+        ).toThrow(/Milky Way's cells/);
 });
 
 test("the depth table: the light of the stars fainter than V 6.5 a frame draws to 13.875, faded, summed over the sky", async () => {

@@ -10,18 +10,19 @@ export interface MilkyWayFiles {
     stops?: number;
     /** For a map the package does not ship: the command that builds it, named when it is missing. */
     build?: string;
-    /** For the package's maps: where the map per cell of the sky lies, `milkyway-cells.bin`, with which a pass whose
-     *  stars have a `depth` keeps the light of map and stars together in each direction as calibrated. */
+    /** For the package's maps: where the map per cell of the sky lies, `milkyway-cells.bin`, with which a pass swaps
+     *  light between map and stars in each direction, so that none is counted twice and none is lost. */
     cells?: string | URL;
 }
 
-/** A texel of value 1 of the package's maps, in cd/m², as `scripts/milkyway.mjs` calibrated them against the
- *  integrated starlight; the same for the 8K map, which the script scales by its texels' area. A number of the maps
- *  shipped, which a recalibrated map changes with its file. */
+/**
+ * A texel of value 1 of the package's maps, in cd/m²; the same for the 8K map, which `scripts/milkyway.mjs` scales by
+ * its texels' area. With it the maps' mean over the sky is 37.5 S10, the light of the stars they hold, Gaia's from G
+ * 11.5 on. Known to about a tenth, and more likely low than high: counts of Gaia's stars per magnitude give those stars
+ * 39 S10, between 32 and 42 by how the counts run on past magnitude 17, and the map shows its own stars of G 11.5 to
+ * 14 at 0.84 of their light in V. A number of the maps shipped, which a recalibrated map changes with its file.
+ */
 export const MILKY_WAY_LUMINANCE = 1.1554e-3;
-/** That calibration over its band of declinations 35° to 45°, in cd/m²: the integrated starlight, 23.20 magnitudes a
- *  square arcsecond, and the share the shipped catalog and the Hipparcos stars give, 55.8 %, the map the rest. */
-export const MILKY_WAY_BAND = { starlight: 5.74479e-5, stars: 3.20395e-5 } as const;
 /** The stops below 1 the package's maps' 8 bits span: 255 steps of 3.3% each, so the dark sky between the clouds
  *  resolves as finely as the clouds. */
 export const MILKY_WAY_STOPS = 12;
@@ -40,6 +41,17 @@ export const CELLS = 32;
 export const CELL_FROM = 6.5;
 export const CELL_STEP = 0.125;
 export const CELL_LEVELS = 60;
+/** The magnitude the cells count the stars to, where Tycho-2 is complete and NASA's map begins: a star to it is none
+ *  of the map's, so the map carries its light until the pass draws it. */
+export const CELL_TO = 11.5;
+/** What the map holds of the light of a star past `CELL_TO`, per quarter magnitude of the tiers' V, all of it from
+ *  12.75 on: NASA's layer begins at Gaia's G 11.5, a little past V 11.5 for most stars, so a fainter star by Tycho-2
+ *  is in it or not by its color and the error of its magnitude. Measured on the tiers' stars away from the Milky Way
+ *  against the map at `MILKY_WAY_LUMINANCE`, `pnpm data:cells --shares`. Drawn, such a star takes this share of its
+ *  light from the map; the rest was in neither. */
+const MAP_SHARES = [0.3, 0.59, 0.76, 0.86, 0.96];
+export const mapShare = (magnitude: number): number =>
+    MAP_SHARES[Math.floor((Math.max(magnitude, CELL_TO) - CELL_TO) * 4)] ?? 1;
 
 /** The cell of a unit vector in J2000 equatorial coordinates: pbrt-v4's EqualAreaSphereToSquare, row by row. */
 export function equalAreaCell(n: number, x: number, y: number, z: number): number {
@@ -55,8 +67,8 @@ export function equalAreaCell(n: number, x: number, y: number, z: number): numbe
     return j * n + i;
 }
 
-/** The map per cell, as `scripts/cells.mjs` writes it: each cell's mean luminance and the light of the stars fainter
- *  than `from` the calibration counted, the catalog's and the Hipparcos stars', in cd/m². */
+/** The map per cell, as `scripts/cells.mjs` writes it: each cell's mean luminance, and the light of the stars the
+ *  map lacks and a frame may leave out, the tiers' from V `from` to `CELL_TO`, in cd/m². */
 export interface MilkyWayCells {
     readonly from: number;
     readonly map: Float32Array;
@@ -65,24 +77,25 @@ export interface MilkyWayCells {
 
 function cellsFromBuffer(buffer: ArrayBuffer): MilkyWayCells {
     const head = new Uint32Array(buffer, 0, 3);
-    if (buffer.byteLength !== 16 + CELLS * CELLS * 8 || head[0] !== 0x574d4853 || head[1] !== 1 || head[2] !== CELLS)
-        throw new Error(`sternenheer: not the Milky Way's cells, ${CELLS} by ${CELLS}`);
-    const from = new Float32Array(buffer, 12, 1)[0] ?? CELL_FROM;
+    if (buffer.byteLength !== 20 + CELLS * CELLS * 8 || head[0] !== 0x574d4853 || head[1] !== 2 || head[2] !== CELLS)
+        throw new Error(`sternenheer: not the Milky Way's cells, ${CELLS} by ${CELLS}, version 2`);
+    const [from = CELL_FROM, to] = new Float32Array(buffer, 12, 2);
+    if (to !== CELL_TO) throw new Error(`sternenheer: the Milky Way's cells count the stars to another magnitude`);
     return {
         from,
-        map: new Float32Array(buffer, 16, CELLS * CELLS),
-        stars: new Float32Array(buffer, 16 + CELLS * CELLS * 4, CELLS * CELLS),
+        map: new Float32Array(buffer, 20, CELLS * CELLS),
+        stars: new Float32Array(buffer, 20 + CELLS * CELLS * 4, CELLS * CELLS),
     };
 }
 
 /**
- * The package's maps, made by `pnpm data:milkyway` from NASA's Deep Star Maps 2020: the light of the stars fainter than the
- * Hipparcos and Tycho stars, from Gaia DR2, in J2000 equatorial coordinates, plate carrée with right ascension
- * increasing to the left, each channel's logarithm in 8 bits, the stars that stood out as points taken out and their
- * light spread around them. Shipped: "2k", 2048 texels around, 810 KB, a texel 10 arcminutes, enough for a view of
- * the whole sky; "4k", 4096, 4 MB, for zooming in. Built on request from NASA's 8K map, and absent until then: "8k",
- * 19 MB, 171 MB on the GPU, for views where a pixel spans less than the 4K map's texel of 5.3 arcminutes. Resolved next
- * to the package's own files, which bundlers that know `new URL(..., import.meta.url)` copy along.
+ * The package's maps, made by `pnpm data:milkyway` from NASA's Deep Star Maps 2020: the light of the stars past the
+ * Hipparcos and Tycho stars, Gaia DR2's from G 11.5 on, in J2000 equatorial coordinates, plate carrée with right
+ * ascension increasing to the left, each channel's logarithm in 8 bits, the stars that stood out as points taken out
+ * and their light spread around them. Shipped: "2k", 2048 texels around, 810 KB, a texel 10 arcminutes, enough for a
+ * view of the whole sky; "4k", 4096, 4 MB, for zooming in. Built on request from NASA's 8K map, and absent until then:
+ * "8k", 19 MB, 171 MB on the GPU, for views where a pixel spans less than the 4K map's texel of 5.3 arcminutes.
+ * Resolved next to the package's own files, which bundlers that know `new URL(..., import.meta.url)` copy along.
  */
 export const MILKY_WAY_MAPS = {
     "2k": { url: /* @__PURE__ */ new URL("../data/milkyway-2k.webp", import.meta.url), width: 2048, ...SHIPPED },

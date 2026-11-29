@@ -642,8 +642,8 @@ function fromHalf(bits: number): number {
     return sign * 2 ** (exponent - 15) * (1 + mantissa / 1024);
 }
 
-/** Per cell and limiting magnitude what the Milky Way's map gains, the calibration's stars less those the pass draws,
- *  over the map's light: 0 where a cell's map is black. */
+/** Per cell and limiting magnitude what the Milky Way's map gains, the stars it lacks less what those the pass draws
+ *  take, over the map's light: 0 where a cell's map is black. */
 function milkyWayTable(depth: StarDepth, cells: MilkyWayCells): Float32Array {
     if (cells.from !== CELL_FROM)
         throw new Error("sternenheer: the Milky Way's cells count the stars from another magnitude");

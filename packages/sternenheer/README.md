@@ -58,9 +58,11 @@ to a moment and a place.
 - **Points, not discs.** A star's core stops at the `knee`, display white, and the light beyond is spread around it:
   a brighter star grows a wider spread, never a fatter core. The spread moves light and adds none; its profile is a
   Moffat profile of β 3/2 (Moffat 1969), which falls with the cube of the distance as CIE's glare equation does.
-- **The Milky Way**, NASA's Deep Star Maps 2020, the light of Gaia's stars too faint for the catalogs, in cd/m². With
-  the package's maps it swaps light with the stars direction by direction: in each of 1,024 cells of the sky it gives
-  up the light of the stars a frame draws there and carries that of those left out, never below black.
+- **The Milky Way**, NASA's Deep Star Maps 2020, the light of Gaia's stars from G 11.5 on, in cd/m², a unit known to
+  about a tenth. With the package's maps it swaps light with the stars direction by direction: in each of 1,024 cells
+  of the sky the map carries the light of Tycho-2's stars from V 6.5 to 11.5, which it lacks, until a frame draws them.
+  The sky's starlight is 100 S10 whatever tiers are drawn, where counts of Gaia's stars give 105, and no cell goes
+  black. A star of tier 4, past 11.5, takes from the map the share of its light the map holds.
 - **The air**, `air`: dunstkreis' air table. Refraction lifts every star, some 37 arcminutes on the horizon;
   extinction dims and reddens it; where the bend squeezes the sky a point's light is spread thinner; below the lowest
   ray that reaches space nothing is drawn. With `seeing` the stars twinkle, each by the turbulence along its ray.
@@ -229,7 +231,10 @@ version 1.
 - Høg, E. et al. (2000). The Tycho-2 catalogue of the 2.5 million brightest stars. *A&A* 355, L27.
 - Hoffleit, D. and Warren, W. H. (1991). *The Bright Star Catalogue*, 5th revised edition.
 - Jensen, H. W. et al. (2001). A physically-based night sky model. *SIGGRAPH 2001*.
-- Masana, E. et al. (2021). A multiband map of the natural night sky brightness. *MNRAS* 501, 5443.
+- Kleijn, H. (2023). Counting stars: the number of stars down to a magnitude, Gaia EDR3 with Tycho-2.
+  hnsky.org/star_count.htm.
+- Masana, E. et al. (2021). A multiband map of the natural night sky brightness. *MNRAS* 501, 5443. Its zenith
+  starlight of 75 nW/m²/sr is under the air, aerosol optical depth 0.2: a check here, not the calibration.
 - Moffat, A. F. J. (1969). A theoretical investigation of focal stellar images in the photographic emulsion. *A&A*
   3, 455.
 - Vos, J. J. (1984). Disability glare, a state of the art report. *CIE Journal* 3, 39.
