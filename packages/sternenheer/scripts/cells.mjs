@@ -12,7 +12,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DATA, options, sharp, upToDate } from "./common.mjs";
+import { DATA, MAGNITUDE_ZERO_LUX, options, sharp, upToDate } from "./common.mjs";
 
 const { out, force, option } = options();
 const N = Number(option("--cells", "32"));
@@ -20,7 +20,6 @@ const N = Number(option("--cells", "32"));
 // catalogs list a few of them differently, a nova at maximum or a variable, which would light a cell.
 const FROM = 6.5;
 const STOPS = 12;
-const MAGNITUDE_ZERO_LUX = 128_000 * 10 ** (0.4 * -26.74);
 const RAD = Math.PI / 180;
 // The map where the maps were just written, else the package's.
 const maps = existsSync(join(out, "milkyway-4k.webp")) ? out : DATA;

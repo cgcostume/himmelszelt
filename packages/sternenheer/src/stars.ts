@@ -237,6 +237,9 @@ export interface StarsPass {
     setStars(stars: Stars | null): void;
     /** What the last frame prepared drew, from the CPU's side: how deep, how many stars. Null before a frame. */
     report(): StarsReport | null;
+    /** The GPU memory the pass holds now, in bytes: its buffers and textures, sized by the stars, the target and the
+     *  lines and spread light the last frames drew; not the caller's stars, maps, air table or target. 0 once destroyed. */
+    readonly memoryBytes: number;
     /** Frees what the pass made; idempotent. Every other call throws after it. */
     destroy(): void;
 }
@@ -1063,6 +1066,19 @@ export async function createStarsPassWith(
         pyramid?.steps.destroy();
         pyramid = null;
     }
+    /** Every buffer and texture the pass holds now, which `destroy` frees and `memoryBytes` sums. */
+    function owned(): { buffers: GPUBuffer[]; textures: GPUTexture[] } {
+        const buffers = [ring, catalogBuffer, faintBuffer, splats, faintColors, noSums, sums?.buffer];
+        buffers.push(tiles?.counts, tiles?.placed, tiles?.entries, deep?.stars, deep?.blocks, clock?.resolved);
+        buffers.push(lines?.data, lines?.pieces, lines?.counts, lines?.entries, pyramid?.sums, pyramid?.steps);
+        buffers.push(cellPass?.table, cellPass?.params);
+        const textures = [blank, noAir, noBackground, one, cellPass?.factors, ...(pyramid?.down.slice(1) ?? [])];
+        textures.push(...(pyramid?.up ?? []));
+        return {
+            buffers: buffers.filter((b): b is GPUBuffer => b != null),
+            textures: textures.filter((t): t is GPUTexture => t != null),
+        };
+    }
     function spreadFor(width: number, height: number): SpreadGrid {
         const key = `${width} ${height}`;
         if (pyramid?.key === key) return pyramid;
@@ -1527,6 +1543,10 @@ export async function createStarsPassWith(
                 throw new Error(
                     `sternenheer: a background of ${background.width} by ${background.height}; the target's ${width} by ${height}`,
                 );
+            if (deep && width * height * 12 > device.limits.maxStorageBufferBindingSize)
+                throw new Error(
+                    `sternenheer: a target of ${width} by ${height} with tier 2 and deeper needs a maxStorageBufferBindingSize of ${width * height * 12}, the device has ${device.limits.maxStorageBufferBindingSize}; see sternenheerRequirements`,
+                );
             const frame = prepare(width, height, background !== null);
             const { slot } = frame;
             const t = tilesFor(width, height);
@@ -1734,32 +1754,23 @@ export async function createStarsPassWith(
             if (clock && !stamps) encoder.resolveQuerySet(clock.queries, 0, PASS_NAMES.length * 2, clock.resolved, 0);
             if (debug) last = { width, height, ran, pyramid: h, lines: l, levels: frame.levels };
         },
+        get memoryBytes() {
+            if (destroyed) return 0;
+            const { buffers, textures } = owned();
+            const texel: Record<string, number> = { rgba8unorm: 4, rgba16float: 8, rgba32float: 16 };
+            return (
+                buffers.reduce((sum, b) => sum + b.size, 0) +
+                textures.reduce((sum, t) => sum + t.width * t.height * (texel[t.format] ?? 0), 0)
+            );
+        },
         destroy() {
             if (destroyed) return;
             destroyed = true;
-            ring.destroy();
-            catalogBuffer?.destroy();
-            faintBuffer?.destroy();
-            splats?.destroy();
-            tiles?.counts.destroy();
-            tiles?.placed.destroy();
-            tiles?.entries.destroy();
-            faintColors.destroy();
-            deep?.stars.destroy();
-            deep?.blocks.destroy();
-            sums?.buffer.destroy();
-            noSums.destroy();
-            freeLines();
-            freeSpread();
+            const { buffers, textures } = owned();
+            for (const resource of [...buffers, ...textures]) resource.destroy();
+            lines = null;
+            pyramid = null;
             clock?.queries.destroy();
-            clock?.resolved.destroy();
-            blank.destroy();
-            noAir.destroy();
-            noBackground.destroy();
-            one.destroy();
-            cellPass?.factors.destroy();
-            cellPass?.table.destroy();
-            cellPass?.params.destroy();
         },
     };
 }

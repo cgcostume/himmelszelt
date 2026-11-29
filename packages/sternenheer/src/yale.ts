@@ -97,6 +97,52 @@ export function typicalColorIndex(type: string): number {
 }
 
 /**
+ * The catalog's large-amplitude variables listed at or near a maximum ("The tabulated magnitude and colors refer to a
+ * time near maximum", its note on Mira; "V and B-V for 1946 maximum", on T CrB), by HR, at their usual brightness: the
+ * Hipparcos Catalogue's V (ESA 1997, field H5, as the star tiers take it), Tycho-2's for W Cet, which Hipparcos lacks.
+ * Those Hipparcos finds periodic with a range over a magnitude and fainter than this catalog by over half a one, and T
+ * CrB. A star whose usual V lies past 7.96, the faintest of the catalog's other stars, is left out.
+ */
+export const YALE_VARIABLES: ReadonlyMap<number, number> = /* @__PURE__ */ new Map([
+    [90, 10.71], // R And
+    [423, 6.57], // R Scl
+    [663, 8.6], // W And
+    [681, 6.47], // Mira
+    [758, 6.78], // R Tri
+    [868, 7.22], // R Hor
+    [1707, 9.96], // R Aur
+    [2063, 10.62], // U Ori
+    [3816, 7.43], // R Car
+    [3882, 10.35], // R Leo
+    [3999, 6.94], // S Car
+    [4800, 8.83], // T UMa
+    [4808, 7.77], // R Vir
+    [5080, 6.4], // R Hya
+    [5101, 10.61], // S Vir
+    [5147, 6.58], // T Cen
+    [5199, 9.02], // R CVn
+    [5326, 7.18], // R Cen
+    [5894, 9.7], // R Ser
+    [5958, 10.08], // T CrB
+    [6119, 8.31], // U Her
+    [7002, 7.41], // X Oph
+    [7243, 7.61], // R Aql
+    [7564, 7.91], // chi Cyg
+    [8992, 8.69], // R Aqr
+    [9066, 9.97], // R Cas
+    [9090, 10.75], // W Cet
+]);
+const YALE_FAINTEST = 7.96;
+
+/** The catalog's stars with its variables of `YALE_VARIABLES` at their usual brightness, those past 7.96 left out. */
+export function atUsualBrightness(stars: readonly YaleStar[]): YaleStar[] {
+    return stars.flatMap((star) => {
+        const magnitude = YALE_VARIABLES.get(star.hr) ?? star.magnitude;
+        return magnitude > YALE_FAINTEST ? [] : [{ ...star, magnitude }];
+    });
+}
+
+/**
  * The stars of the catalog's `catalog` file, as the CDS distributes it, in the catalog's order: the 9,096 records of
  * the 9,110 with a place, the 14 removed entries left out. Places and proper motions at J2000.0 as listed, the one in
  * right ascension on the sky (times cos δ) as the ReadMe says. 1-based byte columns of the ReadMe; trailing blanks may

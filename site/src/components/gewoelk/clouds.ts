@@ -1,5 +1,5 @@
 import type { AtmosphereLUTs, AtmosphereModel, SkyPass } from "@himmelszelt/dunstkreis";
-import { apparentDirection, createSkyPass, LENS_VEIL, refractionAngle } from "@himmelszelt/dunstkreis";
+import { apparentDirection, createSkyPass, refractionAngle } from "@himmelszelt/dunstkreis";
 import type {
     CloudParams,
     CloudPass,
@@ -13,17 +13,19 @@ import {
     CLOUD_TYPES,
     cloudQuality,
     createCloudPass,
+    DEFAULT_CORONA,
     DEFAULT_HIGH_SHEET,
     layeredSky,
     WEATHER,
 } from "@himmelszelt/gewoelk";
 import { shIrradiance } from "@himmelszelt/rundbild";
-import { fromJulianDay, julianEphemerisDay, sun } from "@himmelszelt/sternzeit";
+import { fromJulianDay, sun } from "@himmelszelt/sternzeit";
 import {
     continuedMotion,
     DEFAULT_CLOUDSCAPE,
     type LayerMotion,
     SUNLIGHT_ENTRIES,
+    sunlightRows,
 } from "../../../../packages/gewoelk/src/params.js";
 import { find } from "../dom";
 import {
@@ -33,6 +35,7 @@ import {
     display,
     displayOutput,
     gpuDevice,
+    HDR,
     needEnvironment,
     onDisplay,
     onEnvironment,
@@ -43,25 +46,32 @@ import {
     skyViewChanged,
     tables,
 } from "../dunstkreis/atmosphere";
-import { wholeSkyEV100 } from "../dunstkreis/exposureramp";
 import { flightIn } from "../dunstkreis/flight";
 import { clampObserverHeight } from "../dunstkreis/height";
 import { type Basis, cameraBasis, lookAround, project } from "../dunstkreis/skycamera";
 import { onDemand } from "../frame";
-import { groundGridPass } from "../groundgrid";
 import { paintRange } from "../range";
+import { createStarsRenderer, type FrameLight, skyAt } from "../sternenheer/renderer";
 import { COMPASS } from "../sternzeit/figure";
 import { momentAndPlace, momentStamp, onChange, state } from "../sternzeit/state";
 import { gpuMissing } from "../webgpu";
 import { skyWhite } from "../white";
 import { changeLab } from "./change";
+import { MOON_GONE, nightStops, SUN_GONE, SUNLIGHT, sunlightAt } from "./lab/weather";
 import { SHOW, texturePanel } from "./textures";
 
 const DEG = Math.PI / 180;
 // The sky pass writes cd/m² when its exposure is 1: EV100 of -log2(1.2).
 const UNIT_EV100 = -Math.log2(1.2);
-// A stop more than the clear sky's meter, as a photographer exposes for clouds: metered, a cloudy sky comes out gray.
+// A stop more than the meter, as a photographer exposes for clouds: metered, a cloudy sky comes out gray.
 const CLOUD_COMPENSATION = 1;
+// The frame as the stars' renderer exposed it, back in cd/m² for the clouds to compose over, as the air's volume is.
+const UNEXPOSE = `@group(0) @binding(0) var exposed: texture_2d<f32>;
+@group(0) @binding(1) var<uniform> gain: vec4f;
+@group(0) @binding(2) var out: texture_storage_2d<rgba32float, write>;
+@compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
+    if (all(id.xy < textureDimensions(out))) { textureStore(out, id.xy, textureLoad(exposed, id.xy, 0) * gain); }
+}`;
 // Seconds since J2000 drive the wind and the evolution: any epoch does, the same every frame.
 // How far the aerial perspective volume reaches, in km: past the horizon to the top of the clouds, `CLOUD_TOP_KM`, as seen
 // from `heightM` up, in steps of doubling from 400 km, so the sky pass is not made again for every meter climbed. Beyond
@@ -118,8 +128,8 @@ function horizonLuminance(sh: Float32Array, scale: number): [number, number, num
     return [l[0] ?? 0, l[1] ?? 0, l[2] ?? 0];
 }
 
-/** The clouds figure on `root`, a `figure[data-clouds]`: dunstkreis' sky in cd/m² into a float texture, gewoelk's
- *  clouds marched over it and composed into the canvas, both on the page's moment, place and tables. */
+/** The clouds figure on `root`, a `figure[data-clouds]`: the sky, the stars and the Moon by the stars' renderer, gewoelk's
+ *  clouds marched and composed over them before the display, all on the page's moment, place and tables. */
 const prefixed = (prefix: string, values: object) =>
     Object.fromEntries(Object.entries(values).map(([key, value]) => [`${prefix}.${key}`, value as number | undefined]));
 
@@ -173,9 +183,10 @@ export function cloudsFigure(root: HTMLElement) {
     let clouds: { pass: CloudPass; key: string } | null = null;
     let cloudsBuilding = "";
     let background: GPUTexture | null = null;
-    // What the sky pass measured last: the metered exposure and the sunlight, read back after each sky-view rebuild.
-    let ev100 = 14;
+    let layer: GPUTexture | null = null;
+    // What the sky pass measured last: the Sun's and the Moon's light, read back after each sky-view rebuild.
     let sunIlluminance: readonly [number, number, number] = [0, 0, 0];
+    let moonIlluminance: readonly [number, number, number] = [0, 0, 0];
     let skyViewFor = "";
     let skyIrradiance: [number, number, number] = [0, 0, 0];
     let groundIrradiance: [number, number, number] = [0, 0, 0];
@@ -183,6 +194,13 @@ export function cloudsFigure(root: HTMLElement) {
     // The sun's light aloft comes from gewoelk's own table, through dunstkreis' air; with the sun switched off, none.
     const noSunlight = Array.from({ length: 4 * SUNLIGHT_ENTRIES }, (): [number, number, number] => [0, 0, 0]);
     const requestRender = onDemand(render, root);
+    // The sky, the stars and the Moon as the hero and the designers draw them, the clouds over them.
+    const renderer = gpu && createStarsRenderer(gpu.device, requestRender);
+    const unexpose = gpu?.device.createComputePipeline({
+        layout: "auto",
+        compute: { module: gpu.device.createShaderModule({ code: UNEXPOSE }), entryPoint: "main" },
+    });
+    const gain = gpu?.device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     // The cloud pass reads the tables it was made with: a new set makes a new pass.
     const lutIds = new WeakMap<AtmosphereLUTs, number>();
     let lutCount = 0;
@@ -195,12 +213,12 @@ export function cloudsFigure(root: HTMLElement) {
         if (!gpu || (skyBuilding?.luts === luts && skyBuilding.reach === reach)) return;
         const building = { luts, reach };
         skyBuilding = building;
+        // Not drawn: the clouds' lights, the environment and the air's volume, by moonlight too.
         createSkyPass(gpu.device, {
             luts,
             output: "scene",
             format: "rgba32float",
-            // The lens' veil in the layer itself, until the frame's finish draws it.
-            veil: LENS_VEIL,
+            moonlight: true,
             groundLight: quality.groundLight,
             // The air in front of the clouds, out to the farthest cloud in sight.
             aerialPerspective: { maxDistanceKm: reach },
@@ -213,13 +231,7 @@ export function cloudsFigure(root: HTMLElement) {
             requestRender();
         });
     }
-    function buildClouds(
-        key: string,
-        sampling: ResolvedQuality["voxel"],
-        luts: AtmosphereLUTs,
-        keyframes = false,
-        output: { format: GPUTextureFormat; headroom: number } = { format: SDR, headroom: 1 },
-    ) {
+    function buildClouds(key: string, sampling: ResolvedQuality["voxel"], luts: AtmosphereLUTs, keyframes = false) {
         if (!gpu || cloudsBuilding === key) return;
         cloudsBuilding = key;
         const { atmosphereBuffer, transmittance, sampler, model } = luts;
@@ -229,14 +241,10 @@ export function cloudsFigure(root: HTMLElement) {
             sampler,
             apparentElevation: (altitudeKm: number, elevation: number) => lifted(model, altitudeKm, elevation),
         };
-        // On an HDR display into the page's headroom, dithered only in 8 bits.
-        const { format, headroom } = output;
-        const dither = format === SDR;
+        // Linear, exposed: the renderer's display pass finishes the frame.
         const options = {
-            format,
-            headroom,
-            toneMap: display.toneCurve,
-            dither,
+            format: HDR,
+            toneMap: false as const,
             ...sampling,
             atmosphere,
             keyframes,
@@ -267,6 +275,7 @@ export function cloudsFigure(root: HTMLElement) {
           }
         : null;
     let cloudsMs = Number.NaN;
+    let exposure = "";
     async function readTiming() {
         if (!timing || timing.busy) return;
         timing.busy = true;
@@ -285,7 +294,7 @@ export function cloudsFigure(root: HTMLElement) {
             return;
         }
         const cost = Number.isFinite(cloudsMs) ? `clouds ${cloudsMs.toFixed(2)} ms on the GPU` : "no GPU timestamps";
-        note.textContent = `${gpu.adapterName} · ${cost}`;
+        note.textContent = `${gpu.adapterName} · ${cost}${exposure}`;
     }
 
     // A change of weather: the sliders blended from where they stand to the preset's over a few seconds, the frames
@@ -383,7 +392,7 @@ export function cloudsFigure(root: HTMLElement) {
             ? changeLab(root, gpu.device, { requestRender, nextWeather, timed: () => textures?.refresh() })
             : null;
 
-    function cloudParams(): Partial<CloudParams> {
+    function cloudParams(byMoon: boolean): Partial<CloudParams> {
         const timeS = seconds() + (lab?.clock.seconds ?? 0);
         frontSince ??= timeS;
         const windOf = (speed: number, azimuth: number): [number, number] => [
@@ -393,12 +402,12 @@ export function cloudsFigure(root: HTMLElement) {
         const sunOn = pressed("light.sun");
         const ambientOn = pressed("light.ambient");
         return {
-            sunIlluminance: sunOn ? sunIlluminance : [0, 0, 0],
+            sunIlluminance: sunOn ? (byMoon ? moonIlluminance : sunIlluminance) : [0, 0, 0],
             sunlight: sunOn ? null : noSunlight,
             skyIrradiance: ambientOn ? skyIrradiance : [0, 0, 0],
             groundIrradiance: ambientOn ? groundIrradiance : [0, 0, 0],
             horizonLuminance: horizon,
-            ev100: ev100 - CLOUD_COMPENSATION,
+            corona: byMoon ? false : DEFAULT_CORONA,
             timeS,
             cloudscape: {
                 ...DEFAULT_CLOUDSCAPE,
@@ -455,9 +464,9 @@ export function cloudsFigure(root: HTMLElement) {
         const sampling = cloudQuality({ sampling: level }).voxel;
         if (lab) sampling.grid = { ...sampling.grid, size: lab.gridSize };
         const output = displayOutput();
-        const key = `${level},${lutsId(table.luts)},${lab?.keyframes},${lab?.gridSize},${output.format},${output.headroom},${display.toneCurve}`;
+        const key = `${level},${lutsId(table.luts)},${lab?.keyframes},${lab?.gridSize}`;
         if (clouds?.key !== key) {
-            buildClouds(key, sampling, table.luts, lab?.keyframes, output);
+            buildClouds(key, sampling, table.luts, lab?.keyframes);
             return;
         }
         if (output.format !== gpu.format) {
@@ -479,10 +488,9 @@ export function cloudsFigure(root: HTMLElement) {
             });
         }
 
-        const time = fromJulianDay(state.jd);
-        const position = sun.horizontalPosition(time, state);
-        const sunDirection = sun.direction(time, state);
-        const sunAngularDiameter = sun.angularDiameter(julianEphemerisDay(time));
+        const position = sun.horizontalPosition(fromJulianDay(state.jd), state);
+        const seen = skyAt(state.jd, { ...state, heightM: heightM() }, table.luts.model);
+        const { sunDirection, sunAngularDiameter, moonDirection } = seen;
         const observerHeightM = clampObserverHeight(heightM());
         const basis = cameraBasis(camera, width / height);
         const ivp = inverseViewProjection(basis);
@@ -493,7 +501,12 @@ export function cloudsFigure(root: HTMLElement) {
             originKm: [0, 0, heightM() / 1000],
             ev100: UNIT_EV100,
         } as const;
-        sky.pass.update({ sunDirection, sunAngularDiameter, camera: skyCamera, pixelRatio: dpr });
+        const moon = {
+            moonDirection,
+            moonIlluminance: seen.moonIlluminance,
+            moonAngularDiameter: seen.moonAngularDiameter,
+        };
+        sky.pass.update({ sunDirection, sunAngularDiameter, ...moon, camera: skyCamera, pixelRatio: dpr });
         const [x, y, z] = apparentDirection(table.luts.model, observerHeightM, sunDirection);
         const sunNote = maybe("sun");
         if (sunNote) {
@@ -501,8 +514,8 @@ export function cloudsFigure(root: HTMLElement) {
                 `Sun ${position.altitude.toFixed(2)}° high (${(Math.asin(z) / DEG).toFixed(2)}° apparent), ` +
                 `azimuth ${position.azimuth.toFixed(2)}°`;
         }
-        // Whenever the sky view may have been rebuilt: the meter's reading and the sunlight, read back, and the
-        // environment that gives the clouds their ambient light.
+        // Whenever the sky view may have been rebuilt: the sunlight and the moonlight, read back, and the environment that
+        // gives the clouds their ambient light.
         const skyViewKey = `${state.jd},${state.latitude},${state.longitude},${heightM()},${sky.luts === table.luts}`;
         if (skyViewKey !== skyViewFor) {
             skyViewFor = skyViewKey;
@@ -516,52 +529,112 @@ export function cloudsFigure(root: HTMLElement) {
             });
             pass.readLights().then((lights) => {
                 if (sky?.pass !== pass) return;
-                const [metered, illuminance] = [wholeSkyEV100(lights), lights.sunIlluminance];
-                const changed = Math.abs(metered - ev100) > 0.02 || illuminance.some((v, i) => v !== sunIlluminance[i]);
-                ev100 = metered;
-                sunIlluminance = illuminance;
+                const changed = [...lights.sunIlluminance, ...lights.moonIlluminance].some(
+                    (v, i) => v !== [...sunIlluminance, ...moonIlluminance][i],
+                );
+                sunIlluminance = lights.sunIlluminance;
+                moonIlluminance = lights.moonIlluminance;
                 if (changed) requestRender();
             });
         }
-        const params = {
-            sunDirection,
+        const byMoon = sunDirection[2] <= SUN_GONE && moonDirection[2] > MOON_GONE;
+        const params: Partial<CloudParams> = {
+            sunDirection: byMoon ? moonDirection : sunDirection,
             observerHeightM,
             inverseViewProjection: ivp,
             projectionDistance: basis.d,
             planetRadiusKm: table.luts.model.planet.groundRadiusKm,
-            ...cloudParams(),
-            // Once, by the pass that composes the clouds over the sky and finishes the frame.
-            whiteBalance: skyWhite(sunDirection),
+            ...cloudParams(byMoon),
         };
-        const encoder = gpu.device.createCommandEncoder({ label: "sternwarte:clouds" });
-        if (lab) lab.update(clouds.pass, params, encoder);
-        else clouds.pass.update(params);
-
+        // By the Moon once the Sun no longer lights the clouds, as the hero lights them: its light aloft the stand-in's.
+        if (byMoon && pressed("light.sun")) {
+            params.sunlight = sunlightRows(params as CloudParams).flatMap((row) =>
+                Array.from({ length: SUNLIGHT_ENTRIES }, (_, k) => {
+                    const elevation = row.fromRad + ((row.toRad - row.fromRad) * k) / (SUNLIGHT_ENTRIES - 1);
+                    return sunlightAt(row.altitudeKm, elevation, seen.moonIlluminance / SUNLIGHT);
+                }),
+            );
+        }
         placeCompass(basis, canvas.clientWidth, canvas.clientHeight);
-        sky.pass.encode(encoder, background);
-        // The ground's grid, drawn onto the sky's ground before the clouds are composed over it.
-        const ground = pressed("ground.grid") ? groundGridPass(gpu.device, "rgba32float", requestRender) : null;
-        let behind = background;
-        if (ground) {
-            ground.update({ camera: skyCamera, planetRadiusKm: table.luts.model.planet.groundRadiusKm, flown });
-            behind = ground.textureLike(background);
-            ground.encode(encoder, background, behind);
-        }
-        // The air in front of the clouds from dunstkreis' volume, or, chosen so, a blend into the sky behind them.
-        const aerialPerspective = choice("air") === "volume" ? sky.pass.aerialPerspective : null;
         const timestamps = timing && !timing.busy && !lab;
-        clouds.pass.encode(encoder, gpu.context.getCurrentTexture(), {
-            background: behind,
-            ...(aerialPerspective ? { aerialPerspective } : {}),
-            ...lab?.march(),
-            ...(timestamps
-                ? { timestampWrites: { querySet: timing.set, beginningOfPassWriteIndex: 0, endOfPassWriteIndex: 1 } }
-                : {}),
+        const pass = clouds.pass;
+        // The clouds over the frame the stars' renderer drew: exposed as it is, over it back in cd/m².
+        const over = (encoder: GPUCommandEncoder, exposed: GPUTexture, light: FrameLight) => {
+            if (!background || !unexpose || !gain) return { light: exposed, stops: 0 };
+            if (layer?.width !== width || layer.height !== height) {
+                layer?.destroy();
+                const usage = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING;
+                layer = gpu.device.createTexture({ size: [width, height], format: HDR, usage });
+            }
+            gpu.device.queue.writeBuffer(gain, 0, new Float32Array([...Array(3).fill(1.2 * 2 ** light.ev100), 1]));
+            const unexposing = encoder.beginComputePass({ label: "sternwarte:cloudsUnexpose" });
+            unexposing.setPipeline(unexpose);
+            const entries = [exposed.createView(), { buffer: gain }, background.createView()];
+            const group = {
+                layout: unexpose.getBindGroupLayout(0),
+                entries: entries.map((resource, binding) => ({ binding, resource })),
+            };
+            unexposing.setBindGroup(0, gpu.device.createBindGroup(group));
+            unexposing.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
+            unexposing.end();
+            const exposedParams = { ...params, ev100: light.ev100 };
+            if (lab) lab.update(pass, exposedParams, encoder);
+            else pass.update(exposedParams, encoder);
+            // The air in front of the clouds from dunstkreis' volume, or, chosen so, a blend into the sky behind them.
+            const aerialPerspective = choice("air") === "volume" ? sky?.pass.aerialPerspective : null;
+            pass.encode(encoder, layer, {
+                background,
+                ...(aerialPerspective ? { aerialPerspective } : {}),
+                ...lab?.march(),
+                ...(timestamps
+                    ? {
+                          timestampWrites: {
+                              querySet: timing.set,
+                              beginningOfPassWriteIndex: 0,
+                              endOfPassWriteIndex: 1,
+                          },
+                      }
+                    : {}),
+            });
+            if (timestamps) {
+                encoder.resolveQuerySet(timing.set, 0, 2, timing.resolve, 0);
+                encoder.copyBufferToBuffer(timing.resolve, 0, timing.read, 0, 16);
+            }
+            return { light: layer, stops: nightStops(light.skyLuminance) };
+        };
+        const drawn = renderer?.draw(gpu.context.getCurrentTexture(), {
+            sky: seen,
+            luts: table.luts,
+            format: output.format,
+            headroom: output.headroom,
+            toneMap: display.toneCurve,
+            width,
+            height,
+            inverseViewProjection: ivp,
+            projectionDistance: basis.d,
+            pixelRatio: dpr,
+            ev100: null,
+            exposureCompensation: CLOUD_COMPENSATION,
+            stars: true,
+            faintStars: true,
+            deepStars: false,
+            milkyWay: true,
+            maps: "auto",
+            air: true,
+            twinkle: false,
+            time: 0,
+            glare: true,
+            nightVision: false,
+            moon: true,
+            constellations: [],
+            ground: pressed("ground.grid") ? flown : null,
+            whiteBalance: skyWhite(sunDirection),
+            over,
         });
-        if (timestamps) {
-            encoder.resolveQuerySet(timing.set, 0, 2, timing.resolve, 0);
-            encoder.copyBufferToBuffer(timing.resolve, 0, timing.read, 0, 16);
-        }
+        if (!drawn) return;
+        exposure = `, exposed at EV100 ${drawn.ev100.toFixed(1)}`;
+        if (drawn.adapting) requestAnimationFrame(() => requestRender());
+        const encoder = gpu.device.createCommandEncoder({ label: "sternwarte:cloudsTextures" });
         lab?.finish(encoder);
         const { mapTexture, modelingTexture, lightTexture, ambientTexture, detailTexture } = clouds.pass;
         // In the lab, what each texture last took to compute.

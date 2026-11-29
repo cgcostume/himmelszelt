@@ -105,13 +105,21 @@ export function illuminatedFraction(jde: JulianEphemerisDay): number {
 }
 
 /**
- * Saturn's geocentric elongation in longitude, its apparent longitude less the Sun's, in degrees, 0 to 360, as
- * `moon.elongation` counts it: below 180 Saturn stands east of the Sun, in the evening sky, above it west, in the
- * morning sky. Not the almanacs' elongation, its separation from the Sun, 0 to 180: that is
- * `angularSeparation(apparentPosition(jde), sun.apparentPosition(jde))`.
+ * Saturn's geocentric elongation, its separation from the Sun on the sky, of the apparent places, in degrees, 0 to 180:
+ * the almanacs' elongation, as the Explanatory Supplement to the Astronomical Almanac defines it. Tells neither east
+ * from west nor evening from morning: that is {@link elongationInLongitude}.
  */
 export function elongation(jde: JulianEphemerisDay): number {
     return planet.elongation(SATURN, jde);
+}
+
+/**
+ * Saturn's geocentric elongation in longitude, its apparent longitude less the Sun's, in degrees, 0 to 360, as
+ * `moon.elongationInLongitude` counts it: below 180 Saturn stands east of the Sun, in the evening sky, above it west,
+ * in the morning sky. Not the almanacs' {@link elongation}, 0 to 180.
+ */
+export function elongationInLongitude(jde: JulianEphemerisDay): number {
+    return planet.elongationInLongitude(SATURN, jde);
 }
 
 /**

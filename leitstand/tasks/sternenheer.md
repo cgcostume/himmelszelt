@@ -175,15 +175,22 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       Second round 2026-11-29: the map is NASA's layer of the stars fainter than the catalogs, so it never held the catalog's light; its level is a fit to one band of sky. Prototypes of two per-direction rules with pictures, none in the package yet (Q-51).
 - [ ] **sh-081** [P2] Tier 3's arrival hitches the main thread for about 0.2 s (decoding 46 ms, `starsPassOptions` 157 ms): a worker, or in pieces
 - [ ] **sh-083** [P0] Publish the four tiers (Q-37): the six files to the assets repository under a new tag, `STAR_TIERS` on, the `unpublished-stars` plugin removed; where `milkyway-cells.bin` goes first (Q-75)
+      Q-75 and Q-86 answered 2026-11-29: the cells table and the map go to the mirror too; waits for Q-96 (the mirror's uncommitted changes)
+- [ ] **sh-100** [P0] NASA's Milky Way map and the cells table out of the npm package, fetched like the tiers (Q-86, Q-75): `files` in package.json, the default source of `createMilkyWay`, `pnpm assets`, CI's data set, README, LICENSE.md with NASA's credit line beside the files, the chapter; out of the box the package draws Yale's stars and no Milky Way
 - [x] **sh-084** [P1] A quality level caps the deepest tier fetched (low 1, medium 2, high 3, ultra 4, never by default): proposed in the swap report's section 11, the freeze decides the names
       Freeze, 2026-11-29: `quality` on the pass and on `starTierFor(view, { margin, quality })`: low 1, medium 2, high 3, ultra 4.
 - [ ] **sh-085** [P2] With all tiers the map is black in 54 % of the calibration band's cells at high and 75 % at ultra, the total 1.4 % and 6.4 % over: Tycho-2's stars past 11.5 are also in NASA's map. Stars only there; the anchor is slightly low
       Cause found by the check of 2026-11-29: not a low anchor. NASA's map holds only the stars past 11.5, the calibration counted it as holding Tycho-2's 8 to 11.5 too, so the swap subtracts light the map never had (Q-85, sh-086).
 - [ ] **sh-086** [P0] The Milky Way's ledger: the cells' calibration stars are all the tiers' stars from V 6.5 to 11.5, the map's own luminance unchanged; whole sky 100 S10 against 105 by Gaia's counts and 75 today; no black cell; Masana's 75 nW/m²/sr named as what it is, the zenith's starlight under his air (aerosol optical depth 0.2); `MILKY_WAY_BAND` a record of the check or gone; FACTS and three chapter paragraphs rewritten (Q-85)
-- [ ] **sh-087** [P1] Yale's catalog alone draws variable stars at their brightest: T CrB at V 2.0 (10.06 in the tiers), Mira 3.04 (6.47), chi Cyg 4.23 (7.94): three magnitudes set at load
-- [ ] **sh-088** [P0] Credits and what ships: NASA's line "Gaia DR2: ESA/Gaia/DPAC" for the map, the constellation lines' source named (the IAU's charts by way of d3-celestial), `brightstars.*` still in `package.json`'s `files` against Q-11; where the map ships (Q-86)
-- [ ] **sh-089** [P1] Numbers stale since the default air changed: the zenith's 0.83 and 0.72 (not 0.87 and 0.77), the horizon's lift 37.4' (not 34' or 35') in README, chapter and FACTS
-- [ ] **sh-090** [P1] The rest of the check's ranked list, 20 findings: `reviews/2026-11-29-sternenheer-sota.md`. Among them: one zero point exported, not `SUN_ILLUMINANCE` and `SUN_MAGNITUDE` typed out in four places; `psfPixels`' peak pixel swings from 1.0 to 0.60 with the star's place within a pixel; dither off with an 8-bit target; the deep sums pass WebGPU's default 128 MiB binding beyond 11.2 megapixels; two test pins from outside the package (the counts' table, the sky's total)
+      With it, 2026-11-29: unskip the pin "the sky's whole starlight" in `tiers.spec.ts` (77 S10 today, passes on the check's second cells file); delete `scripts/catalog.mjs` and `data catalog`, which ship without `brightstars.csv` and fail from npm; the chapter's paragraphs to rewrite are listed in `reviews/2026-11-29-sternenheer-hardening.md`, section 5.
+- [x] **sh-087** [P1] Yale's catalog alone draws variable stars at their brightest: T CrB at V 2.0 (10.06 in the tiers), Mira 3.04 (6.47), chi Cyg 4.23 (7.94): three magnitudes set at load
+      Done 2026-11-29 (`reviews/2026-11-29-sternenheer-hardening.md`): 27 such stars by the catalog's notes and Hipparcos, 13 at Hipparcos' V, 14 left out past 7.96; 9,082 stars. The old catalogs not touched (sh-094).
+- [x] **sh-088** [P0] Credits and what ships: NASA's line "Gaia DR2: ESA/Gaia/DPAC" for the map, the constellation lines' source named (the IAU's charts by way of d3-celestial), `brightstars.*` still in `package.json`'s `files` against Q-11; where the map ships (Q-86)
+      Done 2026-11-29: both credit lines in five places; the pack had no `data/yale/` (a nested `.gitignore`), now it has, and the CHANGELOG; where the map ships stays Q-86.
+- [x] **sh-089** [P1] Numbers stale since the default air changed: the zenith's 0.83 and 0.72 (not 0.87 and 0.77), the horizon's lift 37.4' (not 34' or 35') in README, chapter and FACTS
+      Done 2026-11-29: recomputed, 0.829 and 0.723, 37.35'; Canopus' caption too.
+- [x] **sh-090** [P1] The rest of the check's ranked list, 20 findings: `reviews/2026-11-29-sternenheer-sota.md`. Among them: one zero point exported, not `SUN_ILLUMINANCE` and `SUN_MAGNITUDE` typed out in four places; `psfPixels`' peak pixel swings from 1.0 to 0.60 with the star's place within a pixel; dither off with an 8-bit target; the deep sums pass WebGPU's default 128 MiB binding beyond 11.2 megapixels; two test pins from outside the package (the counts' table, the sky's total)
+      Done 2026-11-29: each of the 20 fixed, filed or waiting, section 4 of `reviews/2026-11-29-sternenheer-hardening.md`; the counts pinned, the sky's total prepared and skipped until sh-086.
 - [x] **sh-082** [P2] Under dev the catalog buttons "Hipparcos" and "Tycho-2" now do the same; one goes or both are renamed (with the UX batch)
       Done 2026-11-29: under dev the group offers Yale alone and the tiers, one pressed at a time.
 
@@ -226,6 +233,7 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 - [ ] **sh-037** [P2] Close the decoded `ImageBitmap` in `loadMilkyWay` after upload (10.P2.5)
       milkyway.ts:295-299.
 - [ ] **sh-038** [P2] Cache bind groups by resource identity instead of creating them per pass and halo level each frame (10.P2.6)
+      Check of 2026-11-29 (finding 17): `update` and `encode` take 0.20 to 0.29 ms of the CPU under Dawn, as long as the GPU's floor at 1080p.
       stars.ts:865, 1151, 1202, 1236, 1255.
 - [ ] **sh-039** [P2] Skip the deep pass after `setCatalog(null)` (10.P2.12)
       stars.ts:1207-1228; compose discards its sums.
@@ -370,6 +378,16 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
       with metering off, at -9 (pictures 11 to 18). Daniel to say which look is the bar. SDR only: the hero's
       HDR headroom is not in the set.
 - [ ] **sh-082** [P1] The reference pictures' `figure` and `manual` looks (01 to 07, 11 to 18) still carry the doubled blue: move them to night vision without white balance, shown before and after, with the freeze
-- [ ] **sh-091** [P0] After Q-84: the 18 display reference pictures remade once, together with the move to `hzCameraProject` and `hzCameraRay` and the one zero point in WGSL (today 2.6e-5 apart from the exported one), since each of the three moves every reference
+- [x] **sh-091** [P0] After Q-84: the 18 display reference pictures remade once, together with the move to `hzCameraProject` and `hzCameraRay` and the one zero point in WGSL (today 2.6e-5 apart from the exported one), since each of the three moves every reference
+      Done 2026-11-29: the passes call `hzCameraRay` and `hzCameraProject` (the struct by value costs nothing: 0.254/0.285/0.279 ms before and after), WGSL's zero point comes from the exported one, `DISPLAY_MOVED` gone, all 21 views remade; the largest display move 1.25 of 255, the light's totals within 5.5e-5
+- [ ] **sh-101** [P2] The Milky Way's mip level hangs on the f32 difference of two nearly equal rays: at a 10° field single pixels move by up to 8e-3 when the compiler merely rearranges the ray's arithmetic (mean 7e-6). Take the level from the camera's pixel angle instead
 - [ ] **sh-092** [P1] Left by the freeze: quality "low" without the split of tiles and sums, `memoryBytes`, the chapter's prose (still the old catalogs' story), the CHANGELOG, the raster and hero benches rerun on the new API
+      2026-11-29 (`reviews/2026-11-29-sternenheer-hardening.md`): `memoryBytes`, the CHANGELOG, the prose and both benches done; quality "low"'s split left.
+- [ ] **sh-093** [P1] GPU tests in CI on Mesa's llvmpipe (`mesa-vulkan-drivers`): 67 pass in 1.5 min here, 22 fail: the 21 references fail by float differences (1.1e-4), one exact zero in the swap rule's test reads 6.8e-7. M
+- [ ] **sh-094** [P2] The old catalogs (`brightstars.*`) still draw Yale's variables at maximum, on the published site and in 13 references (Mira in 01, 08, 09, 16): goes with sh-086, or with the remake of sh-091. S
+- [ ] **sh-095** [P2] The map read between texels in logarithms, a geometric mean up to 6 % dark between texels a factor 2 apart, magnified only: four fetches decoded before the blend, or leave (check's finding 15). S
+- [ ] **sh-096** [P2] The stars stage 1.135 times its pre-freeze rows in the raster bench (1.05 to 1.21), and the hero's compose pass 0.25 and 0.29 to 0.36 and 0.46 ms with the stage equal: an interleaved A/B of the two dists. S
+- [ ] **sh-097** [P1] Yale's files ship only where `data/yale/` exists when packing, and `pnpm assets` does not fetch them: onto the mirror with sh-083 and into `assets`, or a pack check that fails without them. S
+- [ ] **sh-098** [P2] `sternenheerRequirements` sizes the deep sums for a 16:9 target of `outputSize`; a square or tall one needs more: say so, or take width and height. S
+- [ ] **sh-099** [P2] The Sizes table, the colors' bars and the costs figure still measure the old catalogs: onto the tiers, with their text and FACTS rows. M
 

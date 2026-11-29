@@ -3,13 +3,16 @@ import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
 import {
+    atUsualBrightness,
     cellDirection,
     cutoffMagnitude,
     depthDrawn,
+    equalAreaCell,
     illuminanceFromMagnitude,
     loadStars,
     MAGNITUDE_ZERO_ILLUMINANCE,
     parseYale,
+    S10_LUMINANCE,
     type StarCatalog,
     type StarDepth,
     type Stars,
@@ -19,6 +22,7 @@ import {
     starsFromYale,
     starTierFor,
     typicalColorIndex,
+    YALE_VARIABLES,
 } from "../dist-internal/internal.js";
 
 const DATA = new URL("../data/", import.meta.url);
@@ -101,10 +105,22 @@ test.describe("the Yale catalog read from its original file", () => {
 
     test("loadStars reads it whole into the compact catalog, HR 1607's B-V of 5.74 held to 4.61", async () => {
         const stars = await loadStars({ catalog: "yale", from: readFileSync(yaleFile).buffer as ArrayBuffer });
-        expect([stars.source, stars.count, stars.completeTo]).toEqual(["yale", 9096, 7.96 + 0.5]);
+        expect([stars.source, stars.count, stars.completeTo]).toEqual(["yale", 9082, 7.96 + 0.5]);
         const { catalog, faint: faintStars, deep: deepStars } = starSet(stars);
-        expect([catalog.count, faintStars, deepStars]).toEqual([9096, null, null]);
-        const parsed = parseYale(text());
+        expect([catalog.count, faintStars, deepStars]).toEqual([9082, null, null]);
+        const parsed = atUsualBrightness(parseYale(text()));
+        // Mira and chi Cyg at their usual brightness, T CrB, 10.08 outside its outbursts, left out.
+        for (const [hr, v] of [
+            [681, 6.47],
+            [7564, 7.91],
+        ] as const)
+            expect(
+                starAt(
+                    catalog,
+                    parsed.findIndex((s) => s.hr === hr),
+                ).magnitude,
+            ).toBeCloseTo(v, 5);
+        expect(parsed.some(({ hr }) => hr === 5958)).toBe(false);
         const i = parsed.findIndex(({ hr }) => hr === 1607);
         expect(starAt(catalog, i).colorIndex).toBeCloseTo(4.61, 5);
         expect(
@@ -114,12 +130,35 @@ test.describe("the Yale catalog read from its original file", () => {
             ).magnitude,
         ).toBeCloseTo(-1.46, 5);
         expect(() => stars.with(stars)).toThrow();
-        expect((await starsFromYale(gunzipSync(readFileSync(yaleFile)))).count).toBe(9096);
-        // Its depth: all 9,096.
+        expect((await starsFromYale(gunzipSync(readFileSync(yaleFile)))).count).toBe(9082);
+        // Its depth: all 9,082.
         const depth = starSet(stars).depth as StarDepth;
         expect(depth.completeTo).toBe(7.96 + 0.5);
-        expect(depthDrawn(depth, 8.5).stars).toBe(9096);
+        expect(depthDrawn(depth, 8.5).stars).toBe(9082);
     });
+});
+
+test("the Yale catalog's variables listed near a maximum: their usual V, or left out past its faintest", () => {
+    const star = (hr: number, magnitude: number) =>
+        ({
+            hr,
+            magnitude,
+            rightAscension: 0,
+            declination: 0,
+            properMotionRightAscension: 0,
+            properMotionDeclination: 0,
+            color: [1, 1, 1],
+            colorIndex: 1,
+            measuredColor: true,
+        }) as const;
+    const read = atUsualBrightness([star(681, 3.04), star(5958, 2.0), star(7564, 4.23), star(2491, -1.46)]);
+    expect(read.map(({ hr, magnitude }) => [hr, magnitude])).toEqual([
+        [681, 6.47],
+        [7564, 7.91],
+        [2491, -1.46],
+    ]);
+    expect([...YALE_VARIABLES.values()].filter((v) => v <= 7.96).length).toBe(13);
+    expect(YALE_VARIABLES.size).toBe(27);
 });
 
 /** A tier file decoded on its own, from the layout `scripts/stars.mjs` documents. */
@@ -474,6 +513,49 @@ test.describe("the star tiers", () => {
         // Whole sky, in stars of magnitude 0: the design's 137.67 to V 8.0.
         const sky = manifest.tiers.reduce((s, t) => s + t.skyLight.slice(0, 40).reduce((a, b) => a + b, 0), 0);
         expect((sky * 4 * Math.PI) / MAGNITUDE_ZERO_ILLUMINANCE / 137.67).toBeCloseTo(1, 1);
+    });
+
+    test("stars per magnitude against Gaia EDR3 with Tycho-2 in Johnson V, a count from outside the package", () => {
+        // hnsky.org's star count (2023): all stars to V 7, 8, 9, 10, 11 and 12 by Gaia EDR3, Tycho-2 for the brightest.
+        const gaia: [number, number][] = [
+            [7, 16064],
+            [8, 47405],
+            [9, 136017],
+            [10, 373520],
+            [11, 973888],
+            [12, 2426684],
+        ];
+        const ratio = gaia.map(([to, all]) => (manifest.counts.find((row) => row.to === to)?.all ?? 0) / all);
+        // 3 to 4 % short to 11, as a few hundredths of a magnitude between the two V scales make; Tycho-2 thins past it.
+        for (const r of ratio.slice(0, 5)) expect(Math.abs(r - 0.985)).toBeLessThan(0.035);
+        expect(ratio[5]).toBeLessThan(0.9);
+    });
+
+    test("the sky's whole starlight, stars to 11.5 and the Milky Way as the cells swap it, against Gaia's 105 S10", () => {
+        test.skip(true, "77 S10 until the Milky Way's calibration counts Tycho-2's stars to 11.5 (sh-086, Q-85)");
+        // Per cell of 40 square degrees: the stars drawn, then the map less what the drawn stars past 6.5 add over the
+        // ones the calibration counted there, never below black, as the pass' cell factors have it.
+        const bytes = readFileSync(file("milkyway-cells.bin"));
+        const n = 32;
+        const map = new Float32Array(bytes.buffer, bytes.byteOffset + 16, n * n);
+        const counted = new Float32Array(bytes.buffer, bytes.byteOffset + 16 + n * n * 4, n * n);
+        const [all, past] = [new Float64Array(n * n), new Float64Array(n * n)];
+        const cellAngle = (4 * Math.PI) / (n * n);
+        for (const t of tiers.slice(0, 3))
+            for (let r = 0; r < t.slots; r++) {
+                if (t.empty(r)) continue;
+                const [ra, de] = [(placesOf(t)[r * 2] ?? 0) * RAD, (placesOf(t)[r * 2 + 1] ?? 0) * RAD];
+                const c = equalAreaCell(n, Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de));
+                const v = (t.magnitude[r] ?? 0) * 0.0625 - 2;
+                const light = illuminanceFromMagnitude(v) / cellAngle;
+                all[c] = (all[c] ?? 0) + light;
+                if (v > 6.5) past[c] = (past[c] ?? 0) + light;
+            }
+        let sum = 0;
+        for (let c = 0; c < n * n; c++)
+            sum += (all[c] ?? 0) + Math.max(0, (map[c] ?? 0) + (counted[c] ?? 0) - (past[c] ?? 0));
+        const s10 = sum / (n * n) / S10_LUMINANCE;
+        expect(Math.abs(s10 / 105 - 1), `${s10.toFixed(1)} S10`).toBeLessThan(0.1);
     });
 });
 

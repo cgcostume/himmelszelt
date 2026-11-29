@@ -9,7 +9,8 @@ export type { Rgb };
 /**
  * A star's effective temperature in kelvin from its color index B-V, by Ballesteros' formula (2012), which treats the
  * star as a black body seen through the two filters: 10,100 K for Vega's 0.0, 5,800 K for the Sun's 0.65, 3,300 K for
- * Betelgeuse's 1.85. Good to a few percent from 2,500 K to 30,000 K.
+ * Betelgeuse's 1.85. Close to measured temperatures from some 3,500 K to 10,000 K; hotter stars come out too cool,
+ * Spica's -0.23 at 14,400 K for its 22,000 to 25,000, where the color changes little with the temperature.
  */
 export function temperatureFromColorIndex(bv: number): number {
     return 4600 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62));

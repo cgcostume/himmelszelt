@@ -2,7 +2,7 @@
     "id": "Q-73",
     "title": "Clouds against your seven references",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "Each sheet shows your reference, our preset untouched, and the closest we get in each model with the dials named under it. Your reading was: larger, softer, lower resolution. Measured, only softer holds. Should softness become one dial over both models?",
     "recommend": "Yes: one softness, 0 to 1, in both models, and the presets about twice as soft as today. The references' cloud edges are two to three times softer than ours. Their heaps are not larger (0.4 to 2.2 km against our 2.2 km): they look large because the view is narrow, the clouds few, and no busy high sheet lies behind. A lower resolution is not needed for the look; it saves a third of the cost.",
     "options": [
@@ -16,14 +16,38 @@
         "The repetition you reported shows in sheet 1's untouched preset too; that study runs separately (Q-77)."
     ],
     "pictures": [
-        { "file": "Q-73/sheet-1-fair-day.png", "caption": "1, fair day" },
-        { "file": "Q-73/sheet-2-sunset-backlit.png", "caption": "2, backlit sunset" },
-        { "file": "Q-73/sheet-3-storm-lightning.png", "caption": "3, storm" },
-        { "file": "Q-73/sheet-4-rain-overcast.png", "caption": "4, rain under overcast" },
-        { "file": "Q-73/sheet-5-low-cloud-city.png", "caption": "5, low cloud over a city" },
-        { "file": "Q-73/sheet-6-rain-shaft-dusk.png", "caption": "6, a rain shaft at dusk" },
-        { "file": "Q-73/sheet-7-night-ambient.png", "caption": "7, night" },
-        { "file": "Q-73/sheet-resolution.png", "caption": "Your reading tested at the references' own resolution" }
+        {
+            "file": "Q-73/sheet-1-fair-day.png",
+            "caption": "1, fair day"
+        },
+        {
+            "file": "Q-73/sheet-2-sunset-backlit.png",
+            "caption": "2, backlit sunset"
+        },
+        {
+            "file": "Q-73/sheet-3-storm-lightning.png",
+            "caption": "3, storm"
+        },
+        {
+            "file": "Q-73/sheet-4-rain-overcast.png",
+            "caption": "4, rain under overcast"
+        },
+        {
+            "file": "Q-73/sheet-5-low-cloud-city.png",
+            "caption": "5, low cloud over a city"
+        },
+        {
+            "file": "Q-73/sheet-6-rain-shaft-dusk.png",
+            "caption": "6, a rain shaft at dusk"
+        },
+        {
+            "file": "Q-73/sheet-7-night-ambient.png",
+            "caption": "7, night"
+        },
+        {
+            "file": "Q-73/sheet-resolution.png",
+            "caption": "Your reading tested at the references' own resolution"
+        }
     ],
     "numbers": [
         ["Cloud edge", "Width"],
@@ -32,5 +56,6 @@
         ["Our presets by day", "0.05° to 0.08°"],
         ["Our presets at night", "0.22° to 0.26°"]
     ],
-    "report": "leitstand/reviews/2026-11-29-clouds-against-references.md"
+    "report": "leitstand/reviews/2026-11-29-clouds-against-references.md",
+    "answer": "Yes: one softness dial over both models, the presets softer (2026-11-29)."
 }

@@ -212,3 +212,32 @@ test("with the stars' depth a frame draws to the limit, the last half magnitude 
     target.destroy();
     pass.destroy();
 });
+
+test("past WebGPU's default binding of 128 MiB the deep stars' sums throw, naming the limit, at 3840 by 2160 not", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    expect(device.limits.maxStorageBufferBindingSize).toBe(134217728);
+    const catalog = { count: 1, data: new Float32Array([20, 180, 0, 0, 0, 1, 1, 1]), compact: false };
+    const pass = await createStarsPassWith(
+        device,
+        { output: "scene", format: "rgba16float" },
+        { set: { catalog, faint: null, deep: stars as DeepStars, depth: null } },
+    );
+    const encodeAt = (width: number, height: number) => {
+        const target = device.createTexture({
+            size: [width, height],
+            format: "rgba16float",
+            usage: GPUTextureUsage.STORAGE_BINDING,
+        });
+        try {
+            pass.update({ camera: { ...east.camera, size: [width, height] }, displayEV100: -6 });
+            pass.encode(device.createCommandEncoder(), target);
+        } finally {
+            target.destroy();
+        }
+    };
+    expect(() => encodeAt(5120, 2880)).toThrow(/maxStorageBufferBindingSize of 176947200/);
+    expect(() => encodeAt(3840, 2160)).not.toThrow();
+    pass.destroy();
+});

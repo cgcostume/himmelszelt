@@ -15,7 +15,7 @@ npx @himmelszelt/sternenheer data stars    # the stars: ESA's data, non-commerci
 ESM only, with its types. Nothing else to install: what it takes of `@himmelszelt/dunstkreis` and
 `@himmelszelt/helldunkel` is bundled into `dist` at build time. The package ships the Milky Way's maps and the
 constellations' lines; the stars come by a command, since their terms are not the package's MIT license. For a
-commercial product there is the Yale catalog, `npx @himmelszelt/sternenheer data yale`.
+commercial product there is the Yale catalog, shipped as its unaltered file: `loadStars({ catalog: "yale" })`.
 
 ## Quick start
 
@@ -61,7 +61,7 @@ to a moment and a place.
 - **The Milky Way**, NASA's Deep Star Maps 2020, the light of Gaia's stars too faint for the catalogs, in cd/m². With
   the package's maps it swaps light with the stars direction by direction: in each of 1,024 cells of the sky it gives
   up the light of the stars a frame draws there and carries that of those left out, never below black.
-- **The air**, `air`: dunstkreis' air table. Refraction lifts every star, some 34 arcminutes on the horizon;
+- **The air**, `air`: dunstkreis' air table. Refraction lifts every star, some 37 arcminutes on the horizon;
   extinction dims and reddens it; where the bend squeezes the sky a point's light is spread thinner; below the lowest
   ray that reaches space nothing is drawn. With `seeing` the stars twinkle, each by the turbulence along its ray.
 - **Points of the frame's own**, `points`: planets, satellites, drawn as the stars are.
@@ -135,7 +135,8 @@ for files an application serves itself, which is the usual way: `STAR_FILES` res
 pass' format with `STORAGE_BINDING` usage, or `{ view, width, height }` for a cube map's face. With a `background`,
 the frame's layer behind the stars as a sky pass in scene output writes it, the pass writes the stars over it. Several
 encodes before one submit each keep their own parameters, 64 different ones at most. `update` returns false always:
-the stars keep no table. `pass.destroy()` is idempotent, and every later call throws.
+the stars keep no table. `pass.memoryBytes` is what it holds on the GPU now, its buffers and textures, 0 once
+destroyed. `pass.destroy()` is idempotent, and every later call throws.
 
 ### A frame of several passes
 
@@ -194,7 +195,10 @@ tiles, the spread grid of some 25 MiB at that size, and with deep stars 12 bytes
 
 `sternenheerRequirements({ format, outputSize, milkyWayWidth })` gives the features and limits to request a device
 with. Every limit is within WebGPU's defaults; only `"bgra8unorm"` output needs a feature, "bgra8unorm-storage". A
-target past 3840 by 2160 with deep stars needs a larger `maxStorageBufferBindingSize`, which the function then names.
+target past 3840 by 2160 with deep stars, 11.2 megapixels at 12 bytes each, needs a larger
+`maxStorageBufferBindingSize`, which the function then names and `encode` throws without. The deep stars in one view
+are dispatched as blocks of 64 along one dimension, 65,535 blocks or 4.2 million stars at most; tiers 2 to 4 hold
+39,724 blocks over the whole sky.
 
 ## Data
 
@@ -204,12 +208,16 @@ target past 3840 by 2160 with deep stars needs a larger `maxStorageBufferBinding
   catalogue, ESA's, CC BY-NC 3.0 IGO, credit "ESA", for non-commercial use only. Not shipped:
   `npx @himmelszelt/sternenheer data stars [--tier 1|2|3|all] [--out <dir>]` fetches them, printing the terms.
 - **The Yale Bright Star Catalogue**, 5th revised edition (Hoffleit and Warren 1991), for who may not use ESA's data:
-  its unaltered `catalog.gz`, by `npx @himmelszelt/sternenheer data yale`, parsed at load, 9,096 stars.
+  its unaltered `catalog.gz` and `ReadMe`, shipped (`npx @himmelszelt/sternenheer data yale` fetches them anew),
+  parsed at load, 9,082 stars. The catalog lists some large-amplitude variables near a maximum, Mira at V 3.04 and
+  T CrB at its outburst of 1946, V 2.0: the loader sets 13 to Hipparcos' V, their usual brightness, and leaves out 14
+  whose usual V lies past 7.96, its faintest.
 - **The Milky Way**, shipped at 2048 and 4096 texels around, `MILKY_WAY_MAPS["2k"]` and `["4k"]`, with
   `milkyway-cells.bin`, the map per cell of the sky; 8192 by `npx @himmelszelt/sternenheer data milkyway --size 8k`.
   NASA/Goddard Space Flight Center Scientific Visualization Studio, Deep Star Maps 2020; Gaia DR2: ESA/Gaia/DPAC.
 - **The constellations' lines**, shipped: 743 lines by the places of their stars, from d3-celestial (Olaf Frohn, BSD
-  3-Clause).
+  3-Clause), whose figures follow the IAU's constellation charts by Sky & Telescope (Alan MacRobert, Roger Sinnott and
+  Rick Fienberg; CC BY 4.0), "with some line modifications".
 
 A refreshed catalog or map is a minor release. The tier files' layout is versioned in their header; the loader reads
 version 1.

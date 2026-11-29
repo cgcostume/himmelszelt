@@ -6,6 +6,10 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { fetchSource } from "./mirror.mjs";
 
+/** A star of magnitude 0 above the air, in lux, by the formula of `MAGNITUDE_ZERO_ILLUMINANCE` in src/light.ts, which a
+ *  test holds it to: the scripts run before the package is built, and from npm without its sources. */
+export const MAGNITUDE_ZERO_LUX = 128_000 * 10 ** (0.4 * -26.74);
+
 /** The package's own data directory, next to the scripts, wherever the package is installed. */
 export const DATA = fileURLToPath(new URL("../data/", import.meta.url));
 
@@ -78,14 +82,14 @@ export const LICENSES = {
     },
     constellations: {
         name: "d3-celestial's constellation lines (Olaf Frohn)",
-        terms: "BSD 3-Clause, data/LICENSE-d3-celestial.txt",
-        credit: "d3-celestial, Olaf Frohn",
+        terms: "BSD 3-Clause, data/LICENSE-d3-celestial.txt; the figures after the IAU's charts, CC BY 4.0",
+        credit: "d3-celestial, Olaf Frohn; figures after the IAU's constellation charts by Sky & Telescope (Alan MacRobert, Roger Sinnott, Rick Fienberg)",
         url: "https://github.com/ofrohn/d3-celestial",
     },
     milkyway: {
         name: "NASA's Deep Star Maps 2020 (SVS 4851)",
-        terms: "NASA media, free to use with credit",
-        credit: "NASA's Scientific Visualization Studio",
+        terms: "NASA media, free to use with credit; its stars are Gaia DR2's",
+        credit: "NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC.",
         url: "https://svs.gsfc.nasa.gov/4851",
     },
 };

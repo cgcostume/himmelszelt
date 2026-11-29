@@ -401,11 +401,16 @@ function universal(jde: JulianEphemerisDay): JulianDay {
     return jde - deltaT(jd) / 86_400;
 }
 
-/** The moment near `guess` (TT) at which `elongation` reaches `target` degrees, by Newton's method on the mean rate. */
-function phaseNear(elongation: (jde: JulianEphemerisDay) => number, guess: JulianEphemerisDay, target: number) {
+/** The moment near `guess` (TT) at which the elongation in longitude reaches `target` degrees, by Newton's method. */
+function phaseNear(
+    elongationInLongitude: (jde: JulianEphemerisDay) => number,
+    guess: JulianEphemerisDay,
+    target: number,
+) {
     let jde = guess;
     for (let i = 0; i < 30; i++) {
-        const step = ((normalizeDegrees(elongation(jde) - target + 180) - 180) / 360) * moon.MEAN_SYNODIC_MONTH;
+        const step =
+            ((normalizeDegrees(elongationInLongitude(jde) - target + 180) - 180) / 360) * moon.MEAN_SYNODIC_MONTH;
         jde -= step;
         if (Math.abs(step) < 1e-8) break;
     }
@@ -413,15 +418,17 @@ function phaseNear(elongation: (jde: JulianEphemerisDay) => number, guess: Julia
 }
 
 /** Phase `q` (0 new to 3 last quarter) of lunation `k` counted from `moon.MEAN_NEW_MOON`, in UT. */
-function phaseOf(elongation: (jde: JulianEphemerisDay) => number, k: number, q: number): JulianDay {
-    return universal(phaseNear(elongation, moon.MEAN_NEW_MOON + (k + q / 4) * moon.MEAN_SYNODIC_MONTH, q * 90));
+function phaseOf(elongationInLongitude: (jde: JulianEphemerisDay) => number, k: number, q: number): JulianDay {
+    return universal(
+        phaseNear(elongationInLongitude, moon.MEAN_NEW_MOON + (k + q / 4) * moon.MEAN_SYNODIC_MONTH, q * 90),
+    );
 }
 
 /** The lunation whose mean new moon is the last before `jd` (UT). */
 const lunationBefore = (jd: JulianDay) => Math.floor((jd - moon.MEAN_NEW_MOON) / moon.MEAN_SYNODIC_MONTH);
 
 function nextPhaseOf(
-    elongation: (jde: JulianEphemerisDay) => number,
+    elongationInLongitude: (jde: JulianEphemerisDay) => number,
     after: AstronomicalTime | Date,
     phase?: MoonPhase,
 ): { phase: MoonPhase; time: Date } {
@@ -431,7 +438,7 @@ function nextPhaseOf(
     const k0 = lunationBefore(julianDay(start)) - 1;
     for (let k = k0; k < k0 + 3; k++) {
         for (const q of quarters) {
-            const date = dateAfter(phaseOf(elongation, k, q), start);
+            const date = dateAfter(phaseOf(elongationInLongitude, k, q), start);
             if (date) return { phase: PHASES[q] as MoonPhase, time: date };
         }
     }
@@ -440,18 +447,18 @@ function nextPhaseOf(
 
 /**
  * The Moon's next principal phase after `after`, or the next of `phase`, as a `Date` with its name: the moments the
- * Moon's geocentric apparent longitude runs 0°, 90°, 180° and 270° ahead of the Sun's (`moon.elongation`), as Meeus
- * ch. 49 and the almanacs define new moon, first quarter, full moon and last quarter. Found on the library's own
- * elongation, to a second: within 40 s of Meeus ch. 49's series from 1900 to 2100, and within 50 s of NASA's tables of
- * 2001 to 2030, which give the minute.
+ * Moon's geocentric apparent longitude runs 0°, 90°, 180° and 270° ahead of the Sun's (`moon.elongationInLongitude`),
+ * as Meeus ch. 49 and the almanacs define new moon, first quarter, full moon and last quarter. Found on the library's
+ * own elongation in longitude, to a second: within 40 s of Meeus ch. 49's series from 1900 to 2100, and within 50 s of
+ * NASA's tables of 2001 to 2030, which give the minute.
  */
 export function nextPhase(after: AstronomicalTime | Date, phase?: MoonPhase): { phase: MoonPhase; time: Date } {
-    return nextPhaseOf(moon.elongation, after, phase);
+    return nextPhaseOf(moon.elongationInLongitude, after, phase);
 }
 
 /** Approximation of {@link nextPhase}, from the approximate chain: within 10 minutes from 1900 to 2100. */
 export function nextPhaseApprox(after: AstronomicalTime | Date, phase?: MoonPhase): { phase: MoonPhase; time: Date } {
-    return nextPhaseOf(moon.elongationApprox, after, phase);
+    return nextPhaseOf(moon.elongationInLongitudeApprox, after, phase);
 }
 
 /** The principal phases of one lunation, new moon to new moon, as `Date`s. */
@@ -463,11 +470,14 @@ export interface Lunation {
     nextNewMoon: Date;
 }
 
-function lunationOf(elongation: (jde: JulianEphemerisDay) => number, time: AstronomicalTime | Date): Lunation {
+function lunationOf(
+    elongationInLongitude: (jde: JulianEphemerisDay) => number,
+    time: AstronomicalTime | Date,
+): Lunation {
     const jd = julianDay(asDate(time));
     let k = lunationBefore(jd) + 1;
-    while (phaseOf(elongation, k, 0) > jd) k--;
-    const date = (kk: number, q: number) => dateFromJulianDay(phaseOf(elongation, kk, q));
+    while (phaseOf(elongationInLongitude, k, 0) > jd) k--;
+    const date = (kk: number, q: number) => dateFromJulianDay(phaseOf(elongationInLongitude, kk, q));
     return {
         newMoon: date(k, 0),
         firstQuarter: date(k, 1),
@@ -480,12 +490,12 @@ function lunationOf(elongation: (jde: JulianEphemerisDay) => number, time: Astro
 /** The lunation `time` falls in: its new moon at or before `time`, its quarters and full moon, and the next new moon, as
  *  {@link nextPhase} defines them. */
 export function lunation(time: AstronomicalTime | Date): Lunation {
-    return lunationOf(moon.elongation, time);
+    return lunationOf(moon.elongationInLongitude, time);
 }
 
 /** Approximation of {@link lunation}, from the approximate chain. */
 export function lunationApprox(time: AstronomicalTime | Date): Lunation {
-    return lunationOf(moon.elongationApprox, time);
+    return lunationOf(moon.elongationInLongitudeApprox, time);
 }
 
 // Eclipses.
@@ -554,12 +564,12 @@ type LunarState = (jde: JulianEphemerisDay) => eclipse.LunarEclipseState;
 /** The lunar eclipse of lunation `k`'s full moon, if any, in UT. */
 function lunarEclipseOf(
     lunar: LunarState,
-    elongation: (jde: JulianEphemerisDay) => number,
+    elongationInLongitude: (jde: JulianEphemerisDay) => number,
     k: number,
 ): LunarEclipse | null {
     const mean = moon.MEAN_NEW_MOON + (k + 0.5) * moon.MEAN_SYNODIC_MONTH;
     if (Math.abs(Math.sin((moon.meanArgumentOfLatitude(mean) * Math.PI) / 180)) > ECLIPSE_LIMIT) return null;
-    const full = phaseNear(elongation, mean, 180);
+    const full = phaseNear(elongationInLongitude, mean, 180);
     const greatestTT = minimum((t) => lunar(t).axisOffsetKm, full - 0.25, full + 0.25);
     const state = lunar(greatestTT);
     if (state.penumbralMagnitude <= 0) return null;
@@ -593,7 +603,7 @@ function lunarEclipseOf(
 function searchLunar(
     fn: string,
     lunar: LunarState,
-    elongation: (jde: JulianEphemerisDay) => number,
+    elongationInLongitude: (jde: JulianEphemerisDay) => number,
     from: AstronomicalTime | Date,
     { least = "partial", withinYears = 100 }: EclipseSearchOptions,
     backwards: boolean,
@@ -605,7 +615,7 @@ function searchLunar(
     const lunations = Math.ceil((withinYears * 365.25) / moon.MEAN_SYNODIC_MONTH) + 2;
     for (let i = 0; i <= lunations; i++) {
         const k = backwards ? k0 + 1 - i : k0 - 1 + i;
-        const found = lunarEclipseOf(lunar, elongation, k);
+        const found = lunarEclipseOf(lunar, elongationInLongitude, k);
         if (!found || LUNAR_KINDS.indexOf(found.kind) < LUNAR_KINDS.indexOf(least)) continue;
         const t = found.greatest.getTime() - start.getTime();
         if (Math.abs(t) > withinYears * 365.25 * 86_400_000) return null;
@@ -621,7 +631,14 @@ function searchLunar(
  * Whether it is seen from a place is whether the Moon is up then.
  */
 export function nextLunar(after: AstronomicalTime | Date, options: EclipseSearchOptions = {}): LunarEclipse | null {
-    return searchLunar("eclipse.nextLunar", eclipse.lunarEclipseState, moon.elongation, after, options, false);
+    return searchLunar(
+        "eclipse.nextLunar",
+        eclipse.lunarEclipseState,
+        moon.elongationInLongitude,
+        after,
+        options,
+        false,
+    );
 }
 
 /** Approximation of {@link nextLunar}, from the approximate chain: greatest eclipse within some 6 minutes, and a
@@ -633,7 +650,7 @@ export function nextLunarApprox(
     return searchLunar(
         "eclipse.nextLunar",
         eclipse.lunarEclipseStateApprox,
-        moon.elongationApprox,
+        moon.elongationInLongitudeApprox,
         after,
         options,
         false,
@@ -645,7 +662,14 @@ export function previousLunar(
     before: AstronomicalTime | Date,
     options: EclipseSearchOptions = {},
 ): LunarEclipse | null {
-    return searchLunar("eclipse.previousLunar", eclipse.lunarEclipseState, moon.elongation, before, options, true);
+    return searchLunar(
+        "eclipse.previousLunar",
+        eclipse.lunarEclipseState,
+        moon.elongationInLongitude,
+        before,
+        options,
+        true,
+    );
 }
 
 /** Approximation of {@link previousLunar}, from the approximate chain. */
@@ -656,7 +680,7 @@ export function previousLunarApprox(
     return searchLunar(
         "eclipse.previousLunar",
         eclipse.lunarEclipseStateApprox,
-        moon.elongationApprox,
+        moon.elongationInLongitudeApprox,
         before,
         options,
         true,
@@ -684,7 +708,7 @@ export interface SolarEclipse {
 interface SolarChain {
     state: typeof eclipse.solarEclipseState;
     sun: Body;
-    elongation: (jde: JulianEphemerisDay) => number;
+    elongationInLongitude: (jde: JulianEphemerisDay) => number;
     sunRadius: (jde: JulianEphemerisDay) => number;
     moonRadius: (time: AstronomicalTime | Date, observer: Observer) => number;
 }
@@ -692,7 +716,7 @@ interface SolarChain {
 const solarChain = (): SolarChain => ({
     state: eclipse.solarEclipseState,
     sun: sunBody(),
-    elongation: moon.elongation,
+    elongationInLongitude: moon.elongationInLongitude,
     sunRadius: (jde) => sun.angularDiameter(jde) / 2,
     moonRadius: (t, o) => moon.topocentricAngularDiameter(t, o) / 2,
 });
@@ -700,7 +724,7 @@ const solarChain = (): SolarChain => ({
 const solarChainApprox = (): SolarChain => ({
     state: eclipse.solarEclipseStateApprox,
     sun: sunBodyApprox(),
-    elongation: moon.elongationApprox,
+    elongationInLongitude: moon.elongationInLongitudeApprox,
     sunRadius: (jde) => sun.angularDiameterApprox(jde) / 2,
     moonRadius: (t, o) => moon.topocentricAngularDiameterApprox(t, o) / 2,
 });
@@ -709,7 +733,7 @@ const solarChainApprox = (): SolarChain => ({
 function solarEclipseOf(chain: SolarChain, k: number, observer: Observer): SolarEclipse | null {
     const mean = moon.MEAN_NEW_MOON + k * moon.MEAN_SYNODIC_MONTH;
     if (Math.abs(Math.sin((moon.meanArgumentOfLatitude(mean) * Math.PI) / 180)) > ECLIPSE_LIMIT) return null;
-    const conjunction = universal(phaseNear(chain.elongation, mean, 0));
+    const conjunction = universal(phaseNear(chain.elongationInLongitude, mean, 0));
     const radii = (jd: JulianDay) => {
         const time = at(jd);
         return { s: chain.sunRadius(julianEphemerisDay(jd)), m: chain.moonRadius(time, observer), time };

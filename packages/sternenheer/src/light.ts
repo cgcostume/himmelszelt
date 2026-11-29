@@ -5,7 +5,7 @@
 const SUN_ILLUMINANCE = 128_000;
 const SUN_MAGNITUDE = -26.74;
 
-/** The illuminance of a star of apparent magnitude 0, in lux: some 2.5 millionths of a lux, as Vega gives. The one
+/** The illuminance of a star of apparent magnitude 0, in lux: 2.58 millionths of a lux, as Vega gives. The one
  *  zero point between magnitudes and lux, from the Sun's 128,000 lux at magnitude -26.74. */
 export const MAGNITUDE_ZERO_ILLUMINANCE = SUN_ILLUMINANCE * 10 ** (0.4 * SUN_MAGNITUDE);
 
@@ -49,7 +49,7 @@ export function cutoffMagnitude(view: StarView): number {
 }
 
 /** A tenth-magnitude star per square degree, the S10 unit diffuse sky brightness is tallied in, as a luminance in
- *  cd/m²: some 0.83 millionths of a candela per square meter. */
+ *  cd/m²: some 0.85 millionths of a candela per square meter. */
 export const S10_LUMINANCE = illuminanceFromMagnitude(10) / (Math.PI / 180) ** 2;
 
 /** A surface brightness in magnitudes per square arcsecond, the astronomer's unit for the night sky, as a luminance

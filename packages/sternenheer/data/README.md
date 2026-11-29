@@ -55,14 +55,16 @@ the stars NASA's Milky Way map leaves out, 1.37 million in 11.0 MB: the map hold
 `constellations.csv` (743 lines: `constellation,fromRightAscension,fromDeclination,toRightAscension,toDeclination`)
 holds the constellations' lines: the IAU abbreviation and the places of the two stars a line joins, J2000 right
 ascension and declination in degrees, as d3-celestial has them (https://github.com/ofrohn/d3-celestial, Olaf Frohn,
-BSD 3-Clause, its `constellations.lines.json`). The pass moves each end onto the star it holds there; every end lies
+BSD 3-Clause, its `constellations.lines.json`), which took them from the IAU's constellation charts, drawn with Sky &
+Telescope by Alan MacRobert, Roger Sinnott and Rick Fienberg (CC BY 4.0), "with some line modifications". The pass moves each end onto the star it holds there; every end lies
 within half an arcminute of a star of the Yale catalog and of tier 1. `constellations.bin` is made from it by `pnpm
 data:constellations`: a tag, a version and the count, the constellations' indices among the sorted abbreviations, a
 byte each, then four Float32 a line.
 d3-celestial's license is in `LICENSE-d3-celestial.txt`.
 
 `milkyway-4k.webp` and `milkyway-2k.webp` are made by `pnpm data:milkyway` from NASA's Deep Star Maps 2020
-(https://svs.gsfc.nasa.gov/4851), credit NASA's Scientific Visualization Studio: its Milky Way background layer, the
+(https://svs.gsfc.nasa.gov/4851), credit "NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2:
+ESA/Gaia/DPAC." as the page asks: its Milky Way background layer, the
 light of the stars of Gaia DR2 fainter than the Hipparcos and Tycho stars, in J2000 equatorial coordinates, plate
 carrée with right ascension increasing to the left. Each channel holds its logarithm in 8 bits, 12 stops below 1, so
 the dark sky between the clouds keeps as many steps as the clouds. The texels that stood out as stars, 2.5 times the

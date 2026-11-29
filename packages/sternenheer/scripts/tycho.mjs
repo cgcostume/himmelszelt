@@ -19,6 +19,7 @@ import {
     CELLS,
     DATA,
     download,
+    MAGNITUDE_ZERO_LUX,
     megabytes,
     notice,
     options,
@@ -34,9 +35,8 @@ const HEASARC = "https://heasarc.gsfc.nasa.gov/FTP/heasarc/dbase/tdat_files/heas
 const SAME_STAR = 5 / 3600;
 // The color index of a star measured in one band only, the typical star's, as for the Hipparcos stars.
 const TYPICAL_BV = 0.65;
-// As `scripts/milkyway.mjs`: the band the Milky Way's map is calibrated over, and a star of magnitude 0 in lux.
+// As `scripts/milkyway.mjs`: the band the Milky Way's map is calibrated over.
 const BAND = [35, 45];
-const MAGNITUDE_ZERO_LUX = 128_000 * 10 ** (0.4 * -26.74);
 const RAD = Math.PI / 180;
 
 const { out: outDir, cache, force, option } = options();

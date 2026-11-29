@@ -107,8 +107,7 @@ const SH_FLAG_BACKGROUND: u32 = 32u;
 const SH_PI: f32 = 3.141592653589793;
 // Rec. 709's luminance of linear sRGB.
 const SH_LUMINANCE: vec3f = vec3f(0.2126, 0.7152, 0.0722);
-// A star of magnitude 0 above the air, in lux: the Sun's 128,000 lux at magnitude -26.74.
-const SH_MAGNITUDE_ZERO_LUX: f32 = 2.5775e-6;
+// SH_MAGNITUDE_ZERO_LUX, a star of magnitude 0 above the air in lux, is prepended from light.ts: one zero point.
 // Floats per star in the catalog: magnitude, right ascension and declination in degrees, the proper motions in
 // arcseconds a year, red, green and blue at unit luminance.
 const SH_STAR_FIELDS: u32 = 8u;

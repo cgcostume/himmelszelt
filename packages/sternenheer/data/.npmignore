@@ -1,0 +1,1 @@
+# Stands in for .gitignore when packing, which kept the Yale catalog out: package.json's `files` picks what ships.

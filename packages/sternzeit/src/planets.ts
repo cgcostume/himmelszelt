@@ -25,7 +25,14 @@ import {
     riseOrSet,
     transitOf,
 } from "./events.js";
-import { ASTRONOMICAL_UNIT_KM, DEG_TO_RAD, normalizeDegrees, polynomial, RAD_TO_DEG } from "./math.js";
+import {
+    ASTRONOMICAL_UNIT_KM,
+    angularSeparation,
+    DEG_TO_RAD,
+    normalizeDegrees,
+    polynomial,
+    RAD_TO_DEG,
+} from "./math.js";
 import * as moon from "./moon.js";
 import { apparentSiderealTime, apparentSiderealTimeApprox } from "./siderealTime.js";
 import * as sun from "./sun.js";
@@ -96,7 +103,7 @@ interface Chain {
     trueObliquity(jde: JulianEphemerisDay): number;
     longitudeNutation(jde: JulianEphemerisDay): number;
     sunTrueLongitude(jde: JulianEphemerisDay): number;
-    sunApparentLongitude(jde: JulianEphemerisDay): number;
+    sunApparentPosition(jde: JulianEphemerisDay): EclipticalCoords;
     eccentricity(jde: JulianEphemerisDay): number;
     /** Whether the positions are of VSOP87's dynamical frame and want Meeus 32.3's correction to FK5. */
     fk5: boolean;
@@ -107,7 +114,7 @@ const PRECISE: Chain = {
     trueObliquity: earth.trueObliquity,
     longitudeNutation: earth.longitudeNutation,
     sunTrueLongitude: sun.trueLongitude,
-    sunApparentLongitude: sun.apparentLongitude,
+    sunApparentPosition: sun.apparentEclipticalPosition,
     eccentricity: earth.orbitEccentricity,
     fk5: true,
 };
@@ -117,7 +124,7 @@ const APPROX: Chain = {
     trueObliquity: earth.trueObliquityApprox,
     longitudeNutation: earth.longitudeNutationApprox,
     sunTrueLongitude: sun.trueLongitudeApprox,
-    sunApparentLongitude: sun.apparentLongitudeApprox,
+    sunApparentPosition: sun.apparentEclipticalPositionApprox,
     eccentricity: earth.orbitEccentricityApprox,
     fk5: false,
 };
@@ -365,9 +372,14 @@ export function illuminatedFraction(planet: Planet, jde: JulianEphemerisDay): nu
     return (1 + Math.cos(phaseAngle(planet, jde) * DEG_TO_RAD)) / 2;
 }
 
-/** The apparent longitude less the Sun's, in degrees, 0 to 360: east of the Sun below 180. */
+/** The geocentric separation from the Sun on the sky, of the apparent places, in degrees, 0 to 180. */
 export function elongation(planet: Planet, jde: JulianEphemerisDay): number {
-    return normalizeDegrees(planet.geometry(jde).apparent.longitude - planet.chain.sunApparentLongitude(jde));
+    return angularSeparation(planet.geometry(jde).apparent, planet.chain.sunApparentPosition(jde));
+}
+
+/** The apparent longitude less the Sun's, in degrees, 0 to 360: east of the Sun below 180. */
+export function elongationInLongitude(planet: Planet, jde: JulianEphemerisDay): number {
+    return normalizeDegrees(planet.geometry(jde).apparent.longitude - planet.chain.sunApparentPosition(jde).longitude);
 }
 
 /** Apparent visual magnitude (V) seen from Earth's center, by the planet's law of Mallama and Hilton 2018. */

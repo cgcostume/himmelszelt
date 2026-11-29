@@ -147,7 +147,7 @@
             "id": "sternenheer",
             "prefix": "sh",
             "freeze": "todo",
-            "harden": "todo"
+            "harden": "wip"
         },
         {
             "id": "gewoelk",
@@ -529,7 +529,7 @@
         "sternenheer": {
             "api": {
                 "state": "check",
-                "note": "Frozen 2026-11-29 (`reviews/2026-11-29-sternenheer-freeze.md`): one `stars` option, the frame's camera, scene and display output, points for planets, quality levels, lines by place; `.` 88 to 73 names, `./wgsl` 3 to 1, a surface snapshot. Open with Daniel: Q-84."
+                "note": "Frozen 2026-11-29 (`reviews/2026-11-29-sternenheer-freeze.md`): one `stars` option, the frame's camera, scene and display output, points for planets, quality levels, lines by place; `.` 88 to 73 names, `./wgsl` 3 to 1, a surface snapshot. Q-84 answered: the display references remade (sh-091). Hardened 2026-11-29: `memoryBytes` added, no export changed."
             },
             "quality": {
                 "state": "todo"
@@ -540,7 +540,7 @@
             },
             "correct": {
                 "state": "wip",
-                "note": "Checked 2026-11-29: zero point, counts, colors and extinction hold; the Milky Way's ledger is wrong (sh-086, Q-85)."
+                "note": "Hardened 2026-11-29 (`reviews/2026-11-29-sternenheer-hardening.md`): Yale's 27 variables at their usual light, the air's numbers recomputed, the tiers' counts within 3 to 4 % of Gaia's to V 11 (a pin). The Milky Way's ledger still wrong (sh-086, Q-85)."
             },
             "compose": {
                 "state": "check",
@@ -552,23 +552,23 @@
             },
             "tests": {
                 "state": "wip",
-                "note": "88 tests, 84 run with the GPU; contract tests and the surface lock new. The 21 references' light holds to 1e-10; the display pictures of 18 moved and wait for a remake (Q-84). GPU tests run nowhere in CI."
+                "note": "94 tests with the GPU, 89 pass, 5 skip; memoryBytes against allocations, the deep sums' limit at default limits, a count pin from outside; the sky's total prepared, skipped until sh-086. On llvmpipe 67 pass, the references fail (sh-093); CI runs none yet."
             },
             "sources": {
                 "state": "wip",
-                "note": "Checked 2026-11-29: Masana 2021 misread, two credits missing (sh-088)."
+                "note": "Credits as asked: \"Gaia DR2: ESA/Gaia/DPAC\" for the map, the IAU's charts for the lines (`reviews/2026-11-29-sternenheer-hardening.md`). Masana's reading waits for sh-086."
             },
             "docs": {
                 "state": "wip",
-                "note": "README rewritten in the family's order with Install, Quick start and measured costs (freeze). The chapter still tells the old catalogs' story; no API reference."
+                "note": "README and chapter on the tiers, the frozen API and today's air; the calibration's three paragraphs wait for sh-086, the Sizes, colors and costs figures still show the old catalogs (sh-099). No API reference."
             },
             "license": {
                 "state": "wip",
                 "note": "Terms checked (`reviews/2026-11-28-star-catalog-terms.md`); notices and the assets' license texts in work (as-018, as-019)."
             },
             "npm": {
-                "state": "todo",
-                "note": "No changelog, no publishConfig, d.ts and tree-shaking gaps."
+                "state": "wip",
+                "note": "CHANGELOG in the tarball; the pack ships Yale's original (a nested .gitignore had kept it out), 33 files, 5.5 MB; Yale not fetched by assets (sh-097)."
             },
             "figures": {
                 "state": "wip",
@@ -576,7 +576,7 @@
             },
             "bench": {
                 "state": "wip",
-                "note": "Freeze, 2026-11-29, 2560x1440, EV100 -6.5: tier 1 0.25 ms at 85°, tiers 1 to 3 0.74, before and after alike; the four levels 0.16, 0.43, 0.74, 1.01 ms (`tests/bench.mjs`)."
+                "note": "Freeze: tier 1 0.25 ms at 85°, tiers 1 to 3 0.74 (2560x1440). Hardening: memoryBytes 40.9, 86.5, 94.2 MiB at high for tiers 1, 1-2, 1-3; raster bench's stars stage 1.135 times its pre-freeze rows, to settle by an A/B (sh-096)."
             },
             "text": {
                 "state": "wip",

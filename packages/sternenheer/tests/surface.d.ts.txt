@@ -305,6 +305,7 @@ interface StarsPass {
   encode(encoder: GPUCommandEncoder, target: StarsTexture, options?: StarsEncodeOptions): void;
   setStars(stars: Stars | null): void;
   report(): StarsReport | null;
+  readonly memoryBytes: number;
   destroy(): void;
 }
 export declare function createStarsPass(device: GPUDevice, options?: StarsPassOptions): Promise<StarsPass>;

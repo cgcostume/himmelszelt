@@ -731,7 +731,7 @@ export const references: Record<string, Reference> = {
         venue: "NASA Goddard Space Flight Center, SVS 4851",
         year: 2020,
         url: "https://svs.gsfc.nasa.gov/4851",
-        note: "The Milky Way's map: the light of Gaia's stars fainter than the Hipparcos and Tycho stars, in J2000 equatorial coordinates.",
+        note: "The Milky Way's map: the light of Gaia's stars fainter than the Hipparcos and Tycho stars, in J2000 equatorial coordinates. Credit: NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC.",
     },
     masana2021: {
         authors: "Eduard Masana, Josep Manel Carrasco, Salvador Bará, Salvador J. Ribas",
@@ -789,6 +789,14 @@ export const references: Record<string, Reference> = {
         year: 2026,
         url: "https://www.iau.org/IAU/IAU/Astronomy-FAQs/Constellations.aspx",
         note: "The 88 constellations as areas of the sky with boundaries, and no figures defined for them.",
+    },
+    d3celestial: {
+        authors: "Olaf Frohn",
+        title: "d3-celestial",
+        venue: "github.com/ofrohn/d3-celestial, BSD 3-Clause",
+        year: 2015,
+        url: "https://github.com/ofrohn/d3-celestial",
+        note: "The constellations' lines sternenheer ships, from the IAU's charts drawn with Sky & Telescope by Alan MacRobert, Roger Sinnott and Rick Fienberg, some lines changed.",
     },
     cox2000: {
         authors: "Arthur N. Cox (editor)",

@@ -135,51 +135,9 @@ fn shIlluminance(magnitude: f32) -> f32 {
     return SH_MAGNITUDE_ZERO_LUX * pow(10.0, -0.4 * magnitude);
 }
 
-
-// The ray through a point of the target, in pixels from its top left corner, on the frame's camera.
-fn shPixelRay(position: vec2f) -> vec3f {
-    let uv = position / shCamera.size;
-    let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
-    return hzProjectRay(shCamera.inverseViewProjection, ndc, clamp(shCamera.projectionDistance, 0.0, 1.0));
-}
-
-// A point of the image plane, by clip-space coordinates, from the eye: the plane halfway into the depth range.
-fn shPlanePoint(ndc: vec2f) -> vec3f {
-    let p = shCamera.inverseViewProjection;
-    let eye = p[2].xyz / p[2].w;
-    let point = p * vec4f(ndc, 0.5, 1.0);
-    return point.xyz / point.w - eye;
-}
-
-// Where a direction shows on the target, in pixels, and whether it shows at all: behind what the projection reaches
-// for a third value of 0 or less, past 90° from the axis only for a rectilinear view, further the more it bends. The
-// inverse of `hzProjectRay`: the angle from the axis to the image plane's radius.
-fn shProject(direction: vec3f) -> vec3f {
-    let center = shPlanePoint(vec2f(0.0));
-    let right = shPlanePoint(vec2f(1.0, 0.0)) - center;
-    let up = shPlanePoint(vec2f(0.0, 1.0)) - center;
-    let forward = normalize(center);
-    let along = dot(direction, forward);
-    let d = clamp(shCamera.projectionDistance, 0.0, 1.0);
-    // Behind the camera: past 90° from the axis for a rectilinear view, past where the bent projection runs out.
-    if (d + along <= 1e-6) {
-        return vec3f(0.0, 0.0, -1.0);
-    }
-    let offset = direction - forward * along;
-    let sinTheta = length(offset);
-    let rho = (d + 1.0) * sinTheta / (d + along);
-    var point = center;
-    if (sinTheta > 1e-9) {
-        point = center + offset / sinTheta * (rho * length(center));
-    }
-    let a = dot(point - center, right) / dot(right, right);
-    let b = dot(point - center, up) / dot(up, up);
-    return vec3f((a + 1.0) * 0.5 * shCamera.size.x, (1.0 - b) * 0.5 * shCamera.size.y, d + along);
-}
-
 // How many pixels a radian of sky spans at a direction: the image of a direction turned a little.
 fn shPixelsPerRadian(direction: vec3f, pixel: vec2f) -> f32 {
-    let center = normalize(shPlanePoint(vec2f(0.0)));
+    let center = hzUnproject(shCamera.inverseViewProjection, vec2f(0.0));
     var across = cross(direction, center);
     if (length(across) < 1e-4) {
         across = cross(direction, vec3f(0.0, 0.0, 1.0));
@@ -188,7 +146,7 @@ fn shPixelsPerRadian(direction: vec3f, pixel: vec2f) -> f32 {
         across = cross(direction, vec3f(1.0, 0.0, 0.0));
     }
     let turned = normalize(direction + normalize(across) * 1e-3);
-    return length(shProject(turned).xy - pixel) / 1e-3;
+    return length(hzCameraProject(shCamera, turned).xy - pixel) / 1e-3;
 }
 
 // The size of the spread grid in texels: the target and its margin, at the grid's scale.
