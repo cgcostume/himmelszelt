@@ -20,7 +20,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-76** What "elongation" means, for the Moon and the planets: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-76)
 - [ ] **Q-87** The cloud tile as built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-87)
 - [ ] **Q-88** The Moon's disc is a fifth too dark: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-88)
-- [ ] **Q-90** How dark is the eclipsed Moon by default: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-90)
 - [ ] **Q-91** sternenheer's freeze: two defaults: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-91)
 - [ ] **Q-93** Clouds at night in gw Fig. 1 and gw Fig. 11: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-93)
 - [ ] **Q-95** Your idea: the landing page as a sky compositor: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-95)
@@ -68,6 +67,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-85** The Milky Way is too faint: its light was counted wrong. As recommended, go (2026-11-29).
 - [x] **Q-86** NASA's Milky Way map in the MIT package. Move it to the assets repository: a meaningful night sky needs the fetched stars anyway, so the Milky Way's map can come the same way (2026-11-29).
 - [x] **Q-89** Earthshine: Earth's albedo again (Q-28). 0.24, by the measurement, and the story documented: where 0.434 came from and why it is wrong (2026-11-29).
+- [x] **Q-90** How dark is the eclipsed Moon by default. Two stops darker, as recommended, and one default in place of two (2026-11-29).
 <!-- /questions -->
 
 

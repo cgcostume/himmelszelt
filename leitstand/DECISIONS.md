@@ -77,6 +77,8 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 - **Q-89**: Earth's geometric albedo is 0.24, not the fact sheet's 0.434 of Q-28: that number is one spacecraft's view at
   58° carried to full phase by a model with an azimuth flipped by 180° (Robinson). The Moon's night side is 0.85 stops
   dimmer. To be documented where the constant lives and in both chapters (ng-049).
+- **Q-90**: the totally eclipsed Moon is two stops darker by default, magnitude -1.7 and -1.2 for the two eclipses checked,
+  inside what is observed; one default umbra in place of two (ng-051).
 
 ## 2026-11-28
 
