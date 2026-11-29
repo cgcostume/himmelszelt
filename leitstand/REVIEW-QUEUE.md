@@ -21,12 +21,14 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-76** What "elongation" means, for the Moon and the planets: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-76)
 - [ ] **Q-82** Clouds showing through clouds: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-82)
 - [ ] **Q-83** Far clouds popping with the camera's tilt: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-83)
+- [ ] **Q-84** sternenheer is frozen: the stars under night vision: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-84)
 - [ ] **Q-85** The Milky Way is too faint: its light was counted wrong: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-85)
 - [ ] **Q-86** NASA's Milky Way map in the MIT package: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-86)
 - [ ] **Q-87** The cloud tile as built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-87)
 - [ ] **Q-88** The Moon's disc is a fifth too dark: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-88)
 - [ ] **Q-89** Earthshine: Earth's albedo again (Q-28): to look at, ready. [Card](http://localhost:4321/leitstand/#Q-89)
 - [ ] **Q-90** How dark is the eclipsed Moon by default: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-90)
+- [ ] **Q-91** sternenheer's freeze: two defaults: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-91)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.

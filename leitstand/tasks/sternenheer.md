@@ -370,3 +370,6 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
       with metering off, at -9 (pictures 11 to 18). Daniel to say which look is the bar. SDR only: the hero's
       HDR headroom is not in the set.
 - [ ] **sh-082** [P1] The reference pictures' `figure` and `manual` looks (01 to 07, 11 to 18) still carry the doubled blue: move them to night vision without white balance, shown before and after, with the freeze
+- [ ] **sh-091** [P0] After Q-84: the 18 display reference pictures remade once, together with the move to `hzCameraProject` and `hzCameraRay` and the one zero point in WGSL (today 2.6e-5 apart from the exported one), since each of the three moves every reference
+- [ ] **sh-092** [P1] Left by the freeze: quality "low" without the split of tiles and sums, `memoryBytes`, the chapter's prose (still the old catalogs' story), the CHANGELOG, the raster and hero benches rerun on the new API
+
