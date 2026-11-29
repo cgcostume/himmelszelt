@@ -15,7 +15,7 @@ import {
     julianEphemerisDay,
     modifiedJulianDay,
     toDate,
-    toUT,
+    toUTC,
 } from "../src/time.js";
 
 function utc(year: number, month: number, day: number, hour = 0, minute = 0, second = 0): AstronomicalTime {
@@ -97,11 +97,11 @@ test("fromJulianDay keeps fractional seconds, to the millisecond", () => {
     expect(fromJulianDay(J2000 - 0.0000001)).toEqual(utc(2000, 1, 1, 11, 59, 59.991));
 });
 
-test("toUT moves the clock back by the offset and leaves UT alone", () => {
+test("toUTC moves the clock back by the offset and leaves UTC alone", () => {
     const berlin = { ...utc(2000, 1, 1, 1, 30), utcOffsetSeconds: 7200 };
-    expect(toUT(berlin)).toEqual(utc(1999, 12, 31, 23, 30));
+    expect(toUTC(berlin)).toEqual(utc(1999, 12, 31, 23, 30));
     const greenwich = utc(2000, 1, 1, 1, 30);
-    expect(toUT(greenwich)).toBe(greenwich);
+    expect(toUTC(greenwich)).toBe(greenwich);
 });
 
 // Meeus ch. 12 takes JD0 at 0h UT of the date, whichever clock the moment was given on.
@@ -154,7 +154,7 @@ test("fromDate and toDate keep the instant across the calendar reform and in loc
 test("julianDay applies the time zone offset", () => {
     const berlin = { ...utc(2026, 9, 21, 20), utcOffsetSeconds: 7200 };
     expect(julianDay(berlin)).toBeCloseTo(2461305.25, 8);
-    expect(julianDay(berlin)).toBe(julianDay(toUT(berlin)));
+    expect(julianDay(berlin)).toBe(julianDay(toUTC(berlin)));
 });
 
 test("the approximate sidereal times stay within 0.12 s of the precise ones from 1900 to 2100", () => {

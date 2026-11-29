@@ -241,8 +241,8 @@ export function toDate(time: AstronomicalTime): Date {
     return dateOf(clockJulianDay(time));
 }
 
-/** `time` at utcOffsetSeconds = 0: in UT before 20 May 2027, in UTC from then on. */
-export function toUT(time: AstronomicalTime): AstronomicalTime {
+/** `time` at utcOffsetSeconds = 0, the clock in UTC. Before 20 May 2027 the package reads that clock as UT. */
+export function toUTC(time: AstronomicalTime): AstronomicalTime {
     if (time.utcOffsetSeconds === 0) return time;
     return calendarOf(clockJulianDay(time), 0);
 }

@@ -48,7 +48,7 @@ export {
     deltaT,
     modifiedJulianDay,
     toDate,
-    toUT,
+    toUTC,
 } from "./time.js";
 
 // Sidereal time.
