@@ -10,9 +10,8 @@ struct HdDisplayParams {
     curve: u32,
     headroom: f32,
     dither: u32,
-    darkAdapted: u32,
+    nightVision: HdNightVision,
     frame: u32,
-    reserved: vec2u,
 }
 
 @group(0) @binding(0) var<uniform> hdDisplayParams: HdDisplayParams;
@@ -27,9 +26,10 @@ fn hdDisplay(@builtin(global_invocation_id) id: vec3u) {
     let stored = textureLoad(hdDisplaySource, id.xy, 0).rgb;
     var light: vec3f;
     // The rods see the light as it is, the cones as adapted to its color: both in one step, on cd/m².
-    if (hdDisplayParams.darkAdapted != 0u) {
+    let vision = hdDisplayParams.nightVision;
+    if (vision.model != HD_NIGHT_VISION_OFF) {
         let exposure = max(hdDisplayParams.exposure, 1e-30);
-        light = hdDarkAdaptedEyeBalanced(stored / exposure, hdDisplayParams.whiteBalance) * exposure;
+        light = hdNightVisionBalanced(stored / exposure, hdDisplayParams.whiteBalance, exposure, vision) * exposure;
     } else {
         light = hdApplyWhiteBalance(stored, hdDisplayParams.whiteBalance);
     }

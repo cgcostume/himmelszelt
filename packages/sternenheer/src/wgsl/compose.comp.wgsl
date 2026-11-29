@@ -32,8 +32,12 @@ override SH_HEADROOM: f32 = 1.0;
 override SH_DITHER: bool = true;
 // Whether a background is bound; without one the stars' light alone is written, to add.
 override SH_BACKGROUND: bool = true;
-// The composed light as the eye sees it at night, with a background: the rods' blue shift, `hdDarkAdaptedEye`.
-override SH_DARK_ADAPTED: bool = false;
+// The composed light as the eye sees it at night, with a background, by `hdNightVision`: the model's id, 0 off, its
+// strength and range, as helldunkel's `nightVisionParams` fills `HdNightVision`.
+override SH_NIGHT_VISION: u32 = 0u;
+override SH_NIGHT_STRENGTH: f32 = 1.0;
+override SH_NIGHT_LOW_LOG10: f32 = -1.0;
+override SH_NIGHT_DECADES: f32 = 2.0;
 
 // The light of the stars binned into the pixel's tile that reaches the pixel, in cd/m²: each star's core, a Gaussian
 // whose exposed peak stops at the knee, and the eye's veil around it, CIE's glare equation of a point source.
@@ -147,8 +151,9 @@ fn shFinish(pixel: vec2u, light: vec3f) {
     if (SH_BACKGROUND) {
         color = color + textureLoad(shBackground, vec2i(pixel), 0).rgb;
         alpha = 1.0;
-        if (SH_DARK_ADAPTED) {
-            color = hdDarkAdaptedEye(color);
+        if (SH_NIGHT_VISION != HD_NIGHT_VISION_OFF) {
+            let vision = HdNightVision(SH_NIGHT_VISION, SH_NIGHT_STRENGTH, SH_NIGHT_LOW_LOG10, SH_NIGHT_DECADES);
+            color = hdNightVision(color, shParams.exposure, vision);
         }
     }
     color = hdApplyWhiteBalance(color, shParams.whiteBalance) * shParams.exposure;

@@ -1,6 +1,8 @@
 import {
     blueNoiseTexture,
+    type NightVisionOption,
     NO_WHITE_BALANCE,
+    nightVisionParams,
     TONE_CURVE_IDS,
     type ToneCurve,
     type WhiteBalance,
@@ -58,8 +60,9 @@ export interface StarsPassOptions {
      *  alone, with alpha 0, for a renderer that adds it. */
     background?: boolean;
     /** The stars and the sky behind them as the eye sees them at night rather than a camera, by helldunkel's
-     *  `hdDarkAdaptedEye`, on the composed light before the exposure. With a background only; off by default. */
-    darkAdapted?: boolean;
+     *  `hdNightVision`, on the composed light before the exposure: off by default, `true` for its default model, a model
+     *  by name, or one with its dials. With a background only. */
+    nightVision?: NightVisionOption;
     /** The tiles the stars are binned into, 16 pixels by default, and how many stars a tile holds, 64: a full tile
      *  keeps its brightest, the same ones every frame, and drops the faintest. */
     tileSize?: number;
@@ -579,11 +582,13 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         toneMap = "neutral",
         headroom = 1,
         background = true,
-        darkAdapted = false,
+        nightVision = false,
         tileSize = 16,
         capacity = 64,
         debug = false,
     } = options;
+    if (nightVision !== false && !background)
+        throw new Error("sternenheer: night vision without a background; it works on the composed light");
     let catalog = options.catalog ?? null;
     const dither = options.dither ?? false;
     // Bound whatever `dither` says: the binding stays in the layout.
@@ -629,12 +634,16 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         SH_COMPACT_FAINT: compactFaint ? 1 : 0,
         SH_COMPACT_DEEP: deepStars?.compact !== false ? 1 : 0,
     };
+    const vision = nightVisionParams(nightVision);
     const composeConstants = {
         SH_TONE_MAP: toneMap === false ? 0 : TONE_CURVE_IDS[toneMap],
         SH_HEADROOM: headroom,
         SH_DITHER: dither ? 1 : 0,
         SH_BACKGROUND: background ? 1 : 0,
-        SH_DARK_ADAPTED: darkAdapted ? 1 : 0,
+        SH_NIGHT_VISION: vision.model,
+        SH_NIGHT_STRENGTH: vision.strength,
+        SH_NIGHT_LOW_LOG10: vision.lowLog10,
+        SH_NIGHT_DECADES: vision.decades,
     };
     const [binPipeline, preparePipeline, placePipeline, deepPipeline, spreadDown, spreadUp, composePipeline] =
         await Promise.all([

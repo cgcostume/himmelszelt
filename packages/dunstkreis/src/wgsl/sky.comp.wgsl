@@ -581,8 +581,9 @@ fn dkSky(@builtin(global_invocation_id) id: vec3u) {
         return;
     }
 
-    if (DK_DARK_ADAPTED) {
-        luminance = hdDarkAdaptedEye(luminance);
+    if (DK_NIGHT_VISION != HD_NIGHT_VISION_OFF) {
+        let vision = HdNightVision(DK_NIGHT_VISION, DK_NIGHT_STRENGTH, DK_NIGHT_LOW_LOG10, DK_NIGHT_DECADES);
+        luminance = hdNightVision(luminance, exposure, vision);
     }
     // In cd/m², white balanced and exposed. Tone mapped, sky and disc apart and mixed after, since the disc is far
     // beyond white: mixed before, a pixel it barely touches would turn white, and its edge would step.

@@ -1,4 +1,4 @@
-import { TONE_CURVE_IDS, type ToneCurve } from "@himmelszelt/helldunkel";
+import { type NightVisionOption, nightVisionParams, TONE_CURVE_IDS, type ToneCurve } from "@himmelszelt/helldunkel";
 import type { AtmosphereModel, PrecomputedTextureConfig, QualityLevel } from "./model.js";
 
 /**
@@ -60,8 +60,8 @@ export interface Features {
     moonlight: boolean;
     /** Build the Moon's sky-view table rather than the Sun's. */
     moonView: boolean;
-    /** The sky as the eye sees it at night, by helldunkel's `hdDarkAdaptedEye`, before the exposure. */
-    darkAdapted: boolean;
+    /** The sky as the eye sees it at night, by helldunkel's `hdNightVision`, before the exposure: off, or a model. */
+    nightVision: NightVisionOption;
 }
 
 /** The veil of a camera's lens as a share of the eye's own, CIE's: a two-hundredth. */
@@ -86,7 +86,7 @@ export const DEFAULT_FEATURES: Features = {
     skyViewRows: 0,
     moonlight: false,
     moonView: false,
-    darkAdapted: false,
+    nightVision: false,
 };
 
 /** The `constants` record for `features.wgsl`; a test pins its keys to the overrides declared there. */
@@ -111,7 +111,17 @@ export function featureConstants(features: Partial<Features> = {}): Record<strin
         DK_SKY_VIEW_ROWS: f.skyViewRows,
         DK_MOONLIGHT: Number(f.moonlight),
         DK_MOON_VIEW: Number(f.moonView),
-        DK_DARK_ADAPTED: Number(f.darkAdapted),
+        ...nightVisionConstants(f.nightVision),
+    };
+}
+
+function nightVisionConstants(option: NightVisionOption) {
+    const { model, strength, lowLog10, decades } = nightVisionParams(option);
+    return {
+        DK_NIGHT_VISION: model,
+        DK_NIGHT_STRENGTH: strength,
+        DK_NIGHT_LOW_LOG10: lowLog10,
+        DK_NIGHT_DECADES: decades,
     };
 }
 

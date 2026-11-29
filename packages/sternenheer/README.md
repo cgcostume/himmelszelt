@@ -74,8 +74,8 @@ package bundles at build time.
   its two stars; `constellationOpacity`, `constellationColor`, `constellationWidth` and `constellationGap` set its look.
   Off, as by default, they cost nothing: their buffers and pipelines are made when a frame first draws them, and the
   compose pass is compiled without them.
-- **Night vision**: `darkAdapted` on the pass turns the composed light into what the eye sees, helldunkel's blue
-  shift for the rods.
+- **Night vision**: `nightVision` on the pass turns the composed light into what the eye sees, by one of helldunkel's
+  models: `true` for its default, Wanat and Mantiuk's, or "kirk-obrien", "jensen" by name. With a background only.
 - **Tiles**: the first pass bins every star's image into the tiles of the target it reaches, the last sums the
   stars of each pixel's tile and the Milky Way behind, so a pixel costs the stars near it rather than the catalog. A
   tile holds `capacity` stars; a full one keeps its brightest, the same ones every frame.

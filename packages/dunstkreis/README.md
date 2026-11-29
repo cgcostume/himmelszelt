@@ -70,7 +70,7 @@ It grew out of [osgHimmel](https://github.com/cgcostume/osghimmel)'s atmosphere,
 
 - `output: "display"`, the default, writes a finished image: white balanced, tone mapped, sRGB encoded and dithered
   by the `display` group, helldunkel's display options (`toneMap`, "neutral" by default, after Khronos PBR Neutral,
-  "agx", "filmic" or "clip"; `headroom`; `dither`, on for an 8-bit target; `whiteBalance`; `darkAdapted`), with the
+  "agx", "filmic" or "clip"; `headroom`; `dither`, on for an 8-bit target; `whiteBalance`; `nightVision`), with the
   lens' veil, into "rgba8unorm", "bgra8unorm" or, for an HDR canvas, "rgba16float". Nothing composes over it.
 - `output: "scene"` writes the frame's layer: light in cd/m² times the camera's exposure, linear and nothing else, in
   "rgba16float", with what of each pixel is sky in alpha, 0 where the ground hides what lies behind. Stars, a Moon
@@ -213,8 +213,9 @@ out blue at around EV100 −3, as a camera sees it. The disc itself is not drawn
 meter writes the Moon's light at the observer, the lights' `moonIlluminance`, for lighting a scene by it, and reads
 the moonlit sky into the view's `meteredEV100`; the whole sky's `meteredLuminance` and the ground's light from the sky
 stay the Sun's, and the aerial perspective volume takes the Moon's light too. A
-camera sees the moonlit sky as the day's, only dimmer; the eye does not, its rods take over and see it blue.
-`display: { darkAdapted: true }` draws it so, by helldunkel's `hdDarkAdaptedEye`, bundled.
+camera sees the moonlit sky as the day's, only dimmer; the eye does not, its rods join the cones and its colors fade.
+`display: { nightVision: true }` draws it so, by helldunkel's `hdNightVision`, bundled: Wanat and Mantiuk's model by
+default, the sky nearly gray, or "kirk-obrien", "jensen" for a bluer night.
 
 ### The ground, its grid and the sky grid
 
