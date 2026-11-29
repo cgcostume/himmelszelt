@@ -18,13 +18,14 @@ test("a star of magnitude 0 gives some 2.5 millionths of a lux, the Sun 128,000"
     expect(illuminanceFromMagnitude(1) / illuminanceFromMagnitude(6)).toBeCloseTo(100, 6);
 });
 
-test("one zero point: the data scripts' to the last bit, the shaders' typed out 2.6e-5 apart until the references move", async () => {
+test("one zero point: the data scripts' to the last bit, the shaders' written from it at build", async () => {
     const scripts: string = "../scripts/common.mjs";
     const { MAGNITUDE_ZERO_LUX } = (await import(scripts)) as { MAGNITUDE_ZERO_LUX: number };
     expect(MAGNITUDE_ZERO_LUX).toBe(MAGNITUDE_ZERO_ILLUMINANCE);
     const wgsl = readFileSync(new URL("../src/wgsl/params.wgsl", import.meta.url), "utf8");
-    const typed = Number(/SH_MAGNITUDE_ZERO_LUX: f32 = ([\d.e-]+);/.exec(wgsl)?.[1]);
-    expect(Math.abs(typed / MAGNITUDE_ZERO_ILLUMINANCE - 1)).toBeLessThan(3e-5);
+    expect(wgsl).not.toMatch(/SH_MAGNITUDE_ZERO_LUX\s*:\s*f32\s*=/);
+    const internal = readFileSync(new URL("../src/wgsl/internal.ts", import.meta.url), "utf8");
+    expect(internal).toContain("SH_MAGNITUDE_ZERO_LUX: f32 = ${MAGNITUDE_ZERO_ILLUMINANCE.toExponential()}");
 });
 
 test("surface brightness: a dark sky of 21.5 mag/arcsec² is some 0.28 thousandths of a cd/m², an S10 some 0.8 millionths", () => {
