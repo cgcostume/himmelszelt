@@ -2,7 +2,7 @@
     "id": "Q-72",
     "title": "Three star tiers or four",
     "kind": "look",
-    "state": "preparing",
+    "state": "answered",
     "ask": "Two sets to compare in sh Fig. 1 under dev (the \"4 tiers\" switch, and a switch per tier). Today's three: to magnitude 8, 10, 11.5. The set of four, as low, medium, high, ultra: to 7, 9.5, 11.5, and everything Tycho-2 holds. Which set ships?",
     "recommend": "Wait for the pictures: the first ones were made with the old Milky Way rule, which lets the glow vanish at high and ultra. They are being remade under the swap (Q-74). By the numbers so far: four tiers, with ultra opt-in. Low is cheaper at first paint (254 KB against 405 KB) and still holds every star of the 88 constellations' lines; high is today's picture; past 11.5 the catalog is incomplete (70 %, 30 %, under 10 % per half magnitude), so ultra adds a fine dust only when zoomed in.",
     "options": [
@@ -17,5 +17,6 @@
         ["high, to 11.5", "7.63 MB", "11.9 MiB", "0.50 ms"],
         ["ultra, all", "12.83 MB", "18.0 MiB", "0.75 ms"]
     ],
-    "report": "leitstand/reviews/2026-11-29-tier-4.md"
+    "report": "leitstand/reviews/2026-11-29-tier-4.md",
+    "answer": "Four tiers: \"I like the 4 tier version\", low with every star of the constellations' lines, and the planets with it later. Low to 7, medium to 9.5, high to 11.5, ultra everything. Daniel, 2026-11-29."
 }
