@@ -152,3 +152,5 @@ Sources: reviews/2026-11-28-site-inventory.md (site, part B), PLAN.md, himmelsze
       `sternenheer/budget-bench.ts`, `gewoelk/lab/lab.ts`, `gewoelk/change.ts`) fold into the one of fam-018.
 - [ ] **site-036** [P2] The site's browser tests are flaky under load: with six workers one of rundbild's lighting tests or sternenheer's meter test fails now and then, and passes alone
       Seen 2026-11-29, three runs of 19: one failure each in two of them, none when the file runs by itself.
+- [ ] **site-037** [P1] The rail mutes a setting the current figure does not read, and leaves it usable: dimmed, not out of reach
+      Daniel, 2026-11-29. Today the rail mutes whole groups by page and puts their controls out of reach. Needs each figure to say what it reads, and the rail to follow the figure in view. With the UX batch (M6).
