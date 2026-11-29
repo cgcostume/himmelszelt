@@ -70,6 +70,15 @@ matching the map, the catalog and the Hipparcos stars along the band of declinat
 starlight Masana et al. (2021) give for the zenith of 40° N over a year. The Hipparcos stars are a quarter of the
 starlight there: a renderer that draws none shows a sky that much short.
 
+`milkyway-cells.bin` (8,208 bytes) is made by `pnpm data:cells` from the 4K map, `brightstars.csv` and
+`hipparcos.csv`, and by `pnpm data:milkyway` after the maps: for each of 32 by 32 cells of pbrt's octahedral
+equal-area square over J2000 equatorial coordinates, 40 square degrees each, the map's mean luminance and the light of
+the catalog's and the Hipparcos stars fainter than V 6.5 there, both in cd/m², 32-bit floats after a header of
+"SHMW", version 1, the cells across and the magnitude 6.5. The stars pass gives up per cell the light of the stars it
+draws there and carries the rest of what those stars held. Cells of 2.5 square degrees showed streaks where the
+Hipparcos stars are few, a handful a cell, and of 10 a mottle; at 40 the counts are many, and the map's clouds and
+lanes stay the map's, since the pass multiplies the map by its cell's share.
+
 `milkyway-8k.webp` (8192 by 4096, 18.5 MB) is made on request by `pnpm data:milkyway --size 8k` from NASA's own 8K file of
 the same layer, 137 MB, and is neither checked in nor in the npm package; `.gitignore` here leaves it out. NASA's
 texels hold the light that falls into them, so the mean of a map halves twice from one size to the next: the script

@@ -111,7 +111,7 @@ export function eclipsePhotosFigure(root: HTMLElement) {
                 earthshine: true,
                 eclipse: true,
                 law: "hapke2012",
-                darkAdapted: false,
+                nightVision: false,
                 // As the photographs, taken without a white balance of the Moon's: a camera's daylight.
                 white: "sun",
                 // Everything at its finest, as in the photo figure: the relief displaced, the maps read along the footprint.
@@ -156,7 +156,7 @@ export function eclipsePhotosFigure(root: HTMLElement) {
             earthshine: true,
             eclipse: true,
             law: "hapke2012",
-            darkAdapted: false,
+            nightVision: false,
             white: "sun",
         }));
         markStrip(stripColumns, stripRows);

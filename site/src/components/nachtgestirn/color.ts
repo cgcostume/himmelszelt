@@ -40,7 +40,7 @@ export function colorFigure(root: HTMLElement) {
             eclipse: false,
             law: "hapke2012",
             mapColor: MODES[i] ?? "tinted",
-            darkAdapted: false,
+            nightVision: false,
             // Balanced on the Sun: what is left is the Moon's own color, the figure's subject.
             white: "sun",
         }));

@@ -305,13 +305,16 @@ test("a full Moon is flat and as bright as its albedo says, a new Moon dark but 
     pass.destroy();
 });
 
-test("the pass compiles with night vision", async () => {
+test("the pass compiles with each model of night vision, and refuses one without a background", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
     const { createMoonPass } = await import("../dist/index.js");
-    device.pushErrorScope("validation");
-    const pass = await createMoonPass(device, { background: true, toneMap: "neutral", darkAdapted: true });
-    expect(await device.popErrorScope()).toBeNull();
-    pass.destroy();
+    for (const nightVision of [true, "kirk-obrien", "jensen", { model: "jensen", strength: 0.5 }] as const) {
+        device.pushErrorScope("validation");
+        const pass = await createMoonPass(device, { background: true, toneMap: "neutral", nightVision });
+        expect(await device.popErrorScope()).toBeNull();
+        pass.destroy();
+    }
+    await expect(createMoonPass(device, { nightVision: true })).rejects.toThrow(/without a background/);
 });

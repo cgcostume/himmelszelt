@@ -9,7 +9,8 @@
 // of declination 35° to 45°, and the Hipparcos stars the package ships besides, to the integrated starlight Masana et
 // al. (2021) give for the zenith at 40° N over a year, 75 nW/m²/sr in Johnson V, 23.2 magnitudes per square arcsecond.
 //
-// `--size 4k`, the default, writes the shipped maps, 4096 and 2048 texels around, and milkyway.json. `--size 8k` writes
+// `--size 4k`, the default, writes the shipped maps, 4096 and 2048 texels around, milkyway.json and, by
+// `cells.mjs`, milkyway-cells.bin. `--size 8k` writes
 // the larger map from NASA's own 8K file, 8192 around, which the package does not ship. NASA's texels hold the light
 // that falls into them, so a texel of the finer map holds a quarter of the light: it is scaled by the texels' area, and
 // a texel of value 1 stands for the same luminance in every map. Its stars are found on the map averaged down to 4096
@@ -19,6 +20,7 @@
 // maps are newer than the catalogs and the script. Needs sharp, for the WebP; the 4k maps also data/hipparcos.csv,
 // which the repository holds, the 8k map only checks its calibration with it. Downloads 35 MB or 137 MB once into the
 // cache, the asset mirror first, and decodes it in memory, 12 bytes a texel.
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,7 +29,11 @@ import { readExr } from "./exr.mjs";
 
 const SVS = "https://svs.gsfc.nasa.gov/vis/a000000/a004800/a004851";
 const SIZES = {
-    "4k": { scale: 1, megabytes: 35, outputs: ["milkyway-4k.webp", "milkyway-2k.webp", "milkyway.json"] },
+    "4k": {
+        scale: 1,
+        megabytes: 35,
+        outputs: ["milkyway-4k.webp", "milkyway-2k.webp", "milkyway.json", "milkyway-cells.bin"],
+    },
     "8k": { scale: 2, megabytes: 137, outputs: ["milkyway-8k.webp"] },
 };
 // The grid the stars are found on and their light is spread over, whatever the map's size.
@@ -259,6 +265,10 @@ if (small) {
         join(out, "milkyway.json"),
         `${JSON.stringify({ source: `${SVS}/${name}`, luminance, stops: STOPS, magnitudesPerArcsecond, bandDeclination: BAND }, null, 4)}\n`,
     );
+    // The map per cell of the sky, from the map just written.
+    execFileSync(process.execPath, [fileURLToPath(new URL("cells.mjs", import.meta.url)), "--out", out, "--force"], {
+        stdio: "inherit",
+    });
 } else {
     await encode(map, WIDTH, HEIGHT, size.outputs[0]);
     console.log(

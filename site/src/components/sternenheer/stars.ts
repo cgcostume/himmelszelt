@@ -16,6 +16,7 @@ import {
 import { flightIn } from "../dunstkreis/flight";
 import { type Basis, cameraBasis, lookAround, project } from "../dunstkreis/skycamera";
 import { onDemand } from "../frame";
+import { nightVisionOf } from "../nightvision";
 import { paintRange } from "../range";
 import { exposureCompensation, onSetting, settings } from "../settings";
 import { COMPASS } from "../sternzeit/figure";
@@ -50,6 +51,11 @@ export function starsFigure(root: HTMLElement) {
         const chosen = maybe<HTMLSelectElement>("constellations")?.value ?? "all";
         return chosen === "all" ? null : chosen === "zodiac" ? ZODIAC : [chosen];
     };
+    const source = () => (picked(root, "catalog") === "yale" ? "yale" : "tycho2");
+    const tiersOn = () =>
+        maybe("tier1")
+            ? ([pressed("tier1"), pressed("tier2"), pressed("tier3"), pressed("tier4")] as const)
+            : undefined;
     const choice = (name: string) =>
         root.querySelector<HTMLInputElement>(`input[name="${root.id}-${name}"]:checked`)?.value ?? "";
 
@@ -159,10 +165,10 @@ export function starsFigure(root: HTMLElement) {
             ev100: pressed("auto") ? null : evOfSlider(),
             exposureCompensation: exposureCompensation(),
             stars: offsetOf(root, "stars").light > 0,
-            starSource: picked(root, "catalog") === "yale" ? "yale" : "tycho2",
+            starSource: source(),
             faintStars: picked(root, "catalog") !== "yale",
             deepStars: picked(root, "catalog") === "tycho",
-            starTiers: maybe("tier1") ? [pressed("tier1"), pressed("tier2"), pressed("tier3")] : undefined,
+            starTiers: tiersOn(),
             milkyWay: offsetOf(root, "milkyWay").light > 0,
             maps: (choice("maps") || "auto") as MapSize | "auto",
             air: pressed("air"),
@@ -173,7 +179,7 @@ export function starsFigure(root: HTMLElement) {
             spread: Number(maybe<HTMLInputElement>("spread")?.value ?? 1),
             starCompensation: offsetOf(root, "stars").stops,
             milkyWayCompensation: offsetOf(root, "milkyWay").stops,
-            darkAdapted: pressed("eye"),
+            nightVision: nightVisionOf(choice("night")),
             moon: pressed("moon"),
             constellations: pressed("lines") ? chosenConstellations() : [],
             grid: marks() === 2,
@@ -198,7 +204,7 @@ export function starsFigure(root: HTMLElement) {
             const deep = renderer.deepStars();
             const depth = renderer.depth();
             const deepText = depth
-                ? ` · ${starsReadout(picked(root, "catalog") === "yale" ? "yale" : "tycho2", depth, renderer.drawnStars())}`
+                ? ` · ${starsReadout(source(), depth, renderer.drawnStars(), tiersOn())}`
                 : picked(root, "catalog") !== "tycho"
                   ? ""
                   : deep.state === "loaded"
@@ -255,7 +261,7 @@ export function starsFigure(root: HTMLElement) {
         });
         showSpread();
         bindStarGroups(root, requestRender, true, STAR_TIERS);
-        for (const name of ["maps"])
+        for (const name of ["maps", "night"])
             for (const input of root.querySelectorAll<HTMLInputElement>(`input[name="${root.id}-${name}"]`))
                 input.addEventListener("change", requestRender);
         maybe("constellations")?.addEventListener("change", requestRender);
@@ -265,13 +271,13 @@ export function starsFigure(root: HTMLElement) {
             "air",
             "glare",
             "veil",
-            "eye",
             "moon",
             "twinkle",
             "lines",
             "tier1",
             "tier2",
             "tier3",
+            "tier4",
         ]) {
             maybe(name)?.addEventListener("click", () => {
                 field(name).setAttribute("aria-pressed", String(!pressed(name)));

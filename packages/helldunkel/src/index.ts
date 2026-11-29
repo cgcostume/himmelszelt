@@ -71,8 +71,9 @@ export {
 // The veil of a bright point source, the eye's own glare.
 export { meanVeilingGlare, veilingGlare } from "./glare.js";
 
-// The eye at night: the rods' blue shift, before the exposure.
-export { coneShare, darkAdaptedEye } from "./vision.js";
+// The eye at night, three models of the rods joining the cones, before the exposure.
+export type { NightVision, NightVisionModel, NightVisionOption, NightVisionParams } from "./vision.js";
+export { NIGHT_VISION_RANGES, nightVision, nightVisionParams } from "./vision.js";
 
 // Blue noise for the dither, as a texture on a device.
 export { BLUE_NOISE_SIZE, blueNoiseData, blueNoiseTexture } from "./bluenoise.js";

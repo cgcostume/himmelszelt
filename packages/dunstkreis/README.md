@@ -70,7 +70,7 @@ It grew out of [osgHimmel](https://github.com/cgcostume/osghimmel)'s atmosphere,
 
 - `output: "display"`, the default, writes a finished image: white balanced, tone mapped, sRGB encoded and dithered
   by the `display` group, helldunkel's display options (`toneMap`, "neutral" by default, after Khronos PBR Neutral,
-  "agx", "filmic" or "clip"; `headroom`; `dither`, on for an 8-bit target; `whiteBalance`; `darkAdapted`), with the
+  "agx", "filmic" or "clip"; `headroom`; `dither`, on for an 8-bit target; `whiteBalance`; `nightVision`), with the
   lens' veil, into "rgba8unorm", "bgra8unorm" or, for an HDR canvas, "rgba16float". Nothing composes over it.
 - `output: "scene"` writes the frame's layer: light in cd/m² times the camera's exposure, linear and nothing else, in
   "rgba16float", with what of each pixel is sky in alpha, 0 where the ground hides what lies behind. Stars, a Moon
@@ -116,6 +116,31 @@ The whole sky is read in 4096 directions spread evenly above the horizon and as 
 counts more than 10 stops below the brightest of its half. Above the atmosphere the meter raymarches its directions
 and so reads the lit planet. Compensation, limits, low light and adaptation over time are an exposure policy's,
 helldunkel's `createExposurePass`, which writes the camera's exposure on the GPU.
+
+### The air and its haze
+
+`DEFAULT_ATMOSPHERE_MODEL` is Earth's air on a clear day over land: Bruneton's molecules and ozone, and aerosols of an
+optical depth of 0.05 at 550 nm with an Ångström exponent of 1.3 in a layer of 1.2 km, a visual range of 71 km on the
+ground. The haze changes far more from place to place and day to day than the air does, so `aerosolLayer(wavelengths,
+aerosols)` makes the model's `mie` block from what a measurement gives: the column's optical depth at 550 nm, the
+Ångström exponent, and optionally the scale height, the single scattering albedo and the Cornette-Shanks `g`, each left
+out the default's. `AEROSOL_TYPES` holds five named airs from the cleanest to the dirtiest: `polar`, polar air in
+summer, 0.03 (Tomasi et al. 2007); `clear`, the default; and OPAC's `continentalAverage` 0.151, `continentalPolluted`
+0.327 and `urban` 0.643, with OPAC's exponents, albedos and asymmetries (Hess, Koepke and Schult 1998).
+`visualRangeKm(model, observerHeightM)` reads a model back as Koschmieder's visual range, 3.912 over the extinction at
+550 nm. A new model means new tables:
+
+```js
+import { AEROSOL_TYPES, aerosolLayer, DEFAULT_ATMOSPHERE_MODEL, precomputeAtmosphere, visualRangeKm } from "@himmelszelt/dunstkreis";
+
+const { wavelengths } = DEFAULT_ATMOSPHERE_MODEL;
+const model = { ...DEFAULT_ATMOSPHERE_MODEL, mie: aerosolLayer(wavelengths, AEROSOL_TYPES.urban) };
+visualRangeKm(model);                                     // 10.6 km
+const luts = await precomputeAtmosphere(device, { model });
+```
+
+The nearly clean air the package had by default before, after Hillaire's coefficients, is `aerosolLayer(wavelengths,
+{ opticalDepth: 0.004, angstromExponent: 0 })`, a visual range of 232 km.
 
 ### Observer altitude and refraction
 
@@ -187,7 +212,7 @@ The Sun is drawn per pixel over the sky, never stored in a table, and in parts a
   table's layout, 32 by 512 half floats, 128 KiB, built with it in some 0.04 ms; marched per pixel instead, it was
   two thirds of the sky pass and seven times its cost in a 10° view. Against that march, the tests' reference, the
   table stays within one 8-bit step and 1 % of any pixel's light, the Sun from 90° to 6° down, fields from 120° to
-  2°, heights to 408 km and twenty times the aerosols. In a solar eclipse, which the table leaves out, the pass
+  2°, heights to 408 km and a city's haze, OPAC's urban. In a solar eclipse, which the table leaves out, the pass
   marches again. The Moon's aureole has a table too, and the cube map reads them. `false` for Bruneton's one lobe
   alone.
 - The veil, `veil`, the glow an eye or a lens lays around the Sun: CIE's equation (CIE 146:2002) from the Sun's
@@ -219,8 +244,9 @@ out blue at around EV100 −3, as a camera sees it. The disc itself is not drawn
 meter writes the Moon's light at the observer, the lights' `moonIlluminance`, for lighting a scene by it, and reads
 the moonlit sky into the view's `meteredEV100`; the whole sky's `meteredLuminance` and the ground's light from the sky
 stay the Sun's, and the aerial perspective volume takes the Moon's light too. A
-camera sees the moonlit sky as the day's, only dimmer; the eye does not, its rods take over and see it blue.
-`display: { darkAdapted: true }` draws it so, by helldunkel's `hdDarkAdaptedEye`, bundled.
+camera sees the moonlit sky as the day's, only dimmer; the eye does not, its rods join the cones and its colors fade.
+`display: { nightVision: true }` draws it so, by helldunkel's `hdNightVision`, bundled: Wanat and Mantiuk's model by
+default, the sky nearly gray, or "kirk-obrien", "jensen" for a bluer night.
 
 ### The ground, its grid and the sky grid
 
@@ -563,6 +589,17 @@ Echtzeit"](https://daniellimberger.de/resources/2012%20%E2%80%93%20Mueller%20%28
 - L. G. Henyey, J. L. Greenstein, "Diffuse radiation in the Galaxy" (Astrophysical Journal, 1941): the aureole's lobe.
 - W. M. Cornette, J. G. Shanks, "Physically reasonable analytic expression for the single-scattering phase function"
   (Applied Optics, 1992): the aerosols' lobe.
+- A. Ångström, "On the Atmospheric Transmission of Sun Radiation and on Dust in the Air" (Geografiska Annaler, 1929):
+  the haze's optical depth over the wavelength, `aerosolLayer`'s exponent.
+- M. Hess, P. Koepke, I. Schult, "Optical Properties of Aerosols and Clouds: The Software Package OPAC" (Bulletin of
+  the American Meteorological Society, 1998): the named airs `continentalAverage`, `continentalPolluted` and `urban`,
+  and the default's particles.
+- C. Tomasi et al., "Aerosols in polar regions: A historical overview based on optical depth and in situ
+  observations" (Journal of Geophysical Research, 2007): the named air `polar`.
+- O. Dubovik et al., "Variability of Absorption and Optical Properties of Key Aerosol Types Observed in Worldwide
+  Locations" (Journal of the Atmospheric Sciences, 2002): AERONET's haze over cities, to check the named airs against.
+- H. Koschmieder, "Theorie der horizontalen Sichtweite" (Beiträge zur Physik der freien Atmosphäre, 1924): the
+  visual range, `visualRangeKm`.
 - C. Wyman, P.-P. Sloan, P. Shirley, "Simple Analytic Approximations to the CIE XYZ Color Matching Functions" (JCGT,
   2013): the eye's response the four wavelengths are fitted to.
 - E. Bruneton, ["Precomputed Atmospheric Scattering: a New Implementation"](https://ebruneton.github.io/precomputed_atmospheric_scattering/)

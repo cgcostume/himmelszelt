@@ -58,7 +58,7 @@ export const SURFACE = {
         "stars",
         "sun",
         "toDate",
-        "toUT",
+        "toUTC",
         "vectorToEquatorial",
     ],
     earth: [

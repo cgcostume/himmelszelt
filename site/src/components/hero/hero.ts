@@ -588,7 +588,7 @@ export async function heroFigure(root: HTMLElement) {
             twinkle: false,
             time: 0,
             glare: true,
-            darkAdapted: true,
+            nightVision: "wanat-mantiuk",
             moon: true,
             moonMaps: "auto",
             moonSamples: lab.pressed("smooth.on") ? 4 : 1,

@@ -1,0 +1,18 @@
+{
+    "id": "Q-80",
+    "title": "The site's ramp over the day: off by default?",
+    "kind": "choice",
+    "state": "answered",
+    "ask": "The library has no ramp: its exposure is the meter's reading, and `exposureCompensation` is 0. But the site still applies its own photographer's ramp by default (night 2 stops darker, sunrise and sunset about 0.8 darker, the golden hour a little brighter): in dk Fig. 1 behind the \"ramp\" switch, which starts on, and without a switch in the glows figure, the wavelengths figure and the cloud figures. You hoped it was gone by default. Switch it off everywhere?",
+    "recommend": "Off by default everywhere, so every figure shows what the library gives out of the box. The ramp stays as the switch in dk Fig. 1 and as the \"photo\" preset of the grading figure, where it is the subject. The chapter's sentences that say the site's skies take the ramp are reworded with it.",
+    "options": [
+        "Off by default everywhere; kept as a switch in dk Fig. 1 and as the grading figure's preset (recommended)",
+        "Off by default in dk Fig. 1 only",
+        "Keep it on, as the site's look"
+    ],
+    "look": [
+        "To judge: in dk Fig. 1 press \"ramp\" off and move the Sun through sunset and into the night.",
+        "The twilight fix (Q-69) does not involve the ramp: its stops were measured as light against a reference calculation, before any exposure. Only the second sheet of Q-69 was drawn with the ramp, and says so."
+    ],
+    "answer": "Yes, as suggested: off by default everywhere, kept as the switch in dk Fig. 1 and the grading figure's preset. Daniel, 2026-11-29."
+}

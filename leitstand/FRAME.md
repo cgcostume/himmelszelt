@@ -187,8 +187,9 @@ Task: co-018, co-019, gw-052, gw-067, sh-032, ng-024, dk-031, dk-033.
 
 1. A frame is finished exactly once, by helldunkel's display pass: pre-exposed scene-linear in, the canvas out.
 2. Its steps in order: the veil of Sun and Moon (`hdVeil` of R8's illuminances, times what stands in front of them,
-   times exposure); white balance and, if asked, night vision on cd/m², in one step: the cones' share is balanced, the
-   rods' is not, since a balance after night vision would balance the rods' blue too; tone curve with sRGB encoding
+   times exposure); white balance and, if asked, night vision on cd/m² (`nightVision`, one of three models, Q-53), in
+   one step: the cones' share is balanced, the rods' is not, since a balance after night vision would balance the
+   rods' blue too; tone curve with sRGB encoding
    and `headroom`; blue-noise dither; store. Both are options of the pass and off by default; this is the order of
    the default finish, and a renderer that wants another one calls the exported snippets itself.
 3. Output: `rgba8unorm`; `bgra8unorm` with "bgra8unorm-storage", else through a render pass; `rgba16float` configured
@@ -382,13 +383,13 @@ The study's section 4.2 has the Milky Way in the fast pass, its tier table does 
 - **dunstkreis**: `toneMap`, `headroom`, `dither`, `whiteBalance` give way to `output` and one `display` group.
 - `toneMap: false` with `ev100: -log2(1.2)` is gone: scene output is pre-exposed `rgba16float`.
 - `inverseViewProjection`, `projectionDistance`, `observerHeightM`, `ev100` move into `camera`.
-- Scene output has no veil, `moonVeil`, `darkAdapted` or `discAlpha`; its alpha is 0 on the ground.
+- Scene output has no veil, `moonVeil`, `nightVision` or `discAlpha`; its alpha is 0 on the ground.
 - `lightBuffer` becomes `lights` in R8's layout; the four readbacks become one `readLights()`.
 - The aerial apply pass takes `clearDepth` and `metersPerUnit` from the camera and applies no white balance.
 - `sunDiscCeiling` changes unit, from cd/m² to display white. **[open 15]**
 - **sternenheer**: `ev100` (default -6) and `displayEV100` go; cutoff, knee and spread derive from the frame's exposure.
 - Alpha without a background is 1, not 0; `background` is an `encode` input, not a creation flag.
-- The display options and the camera fields as in dunstkreis; `darkAdapted` leaves scene output.
+- The display options and the camera fields as in dunstkreis; `nightVision` leaves scene output.
 - `occluder.direction` is the true direction; `encode()` writes no buffer.
 - **nachtgestirn**: alpha is 1 minus coverage; `format`, `toneMap`, `background` take the family's defaults.
 - The pass no longer finishes a whole frame (`ngFinish` over every pixel goes); it covers the disc's bounding box.

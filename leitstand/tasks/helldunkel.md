@@ -50,8 +50,9 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
       Off is right for a camera, wrong for the "night stays dark" goal the README sells. Needs decision D5.
 - [x] **hd-015** [P2] Give `MeterReading.adapt` defaults for `toBrighter` and `toDarker` (`meter.ts:115`) (sec. 5)
       Done 2026-11-29 in the hardening pass (f237629).
-- [ ] **hd-049** [P0] Night vision before 1.0: model-neutral public names, and the rod model against Jensen's blend on the night pictures (Q-53)
+- [x] **hd-049** [P0] Night vision before 1.0: model-neutral public names, and the rod model against Jensen's blend on the night pictures (Q-53)
       State of the art check 2026-11-29, finding 1. The fade of color is defensible; the single blue and the names tied to it are not.
+      Done 2026-11-29 (Q-53): `nightVision` with "wanat-mantiuk" (default), "kirk-obrien" (gated to CIE's mesopic range), "jensen"; through dk, sh, ng and the site. Report: `reviews/2026-11-29-night-vision-built.md`.
 - [x] **hd-050** [P1] The tone curve `"aces"` renamed, if Q-54 says so; "after Khronos" for the neutral curve with its two deviations (finding 2)
       Done 2026-11-29 (Q-54): `"filmic"`, no alias; Neutral "after Khronos PBR Neutral" with its two departures.
 - [x] **hd-051** [P1] Dither: black stays black (12.5 % of black pixels land on code 1 today), after Gjoel 2016; the README's and docstrings' overstated claims corrected (findings 3 to 5)

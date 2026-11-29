@@ -1,0 +1,18 @@
+{
+    "id": "Q-79",
+    "title": "A `Date` as UTC: three follow-ups",
+    "kind": "claude",
+    "state": "answered",
+    "ask": "Q-65 (a) is built: from 2027-05-20 a `Date` is UTC (CGPM Resolution 5 of 2026, read at bipm.org: continuous UTC from that day, at most an hour from UT1). The sky steps by 0.72\" on that day. Three follow-ups I decide unless you object.",
+    "recommend": "1. Remaking ΔT's table becomes a release duty, every January and before each release: without it the forecast drifts and the change gains nothing. 2. The years 1972 to 2027 stay as they are, read as UT1: making them exact from the leap second table would move reference values by up to 0.9 s for nothing visible. 3. The ΔT script appends the last observed day, so the forecast starts from now.",
+    "options": ["As recommended", "Object: say which"],
+    "numbers": [
+        ["Year", "UT1 less UTC by the package"],
+        ["2027, the switch", "+0.05 s (IERS forecast: -0.28 s)"],
+        ["2035", "-0.6 s"],
+        ["2050", "-4.8 s"],
+        ["2100", "-98 s"]
+    ],
+    "report": "leitstand/reviews/2026-11-29-sternzeit-utc.md",
+    "answer": "Taken as approved (\"isn't Q-79 already approved?\"). Daniel, 2026-11-29."
+}

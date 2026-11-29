@@ -10,7 +10,7 @@ import {
     liftedDirection,
     seeingUniformData,
 } from "@himmelszelt/dunstkreis";
-import type { WhiteBalance } from "@himmelszelt/helldunkel";
+import type { NightVisionModel, WhiteBalance } from "@himmelszelt/helldunkel";
 import {
     adaptEV100,
     ev100FromLuminance,
@@ -65,7 +65,7 @@ import { quality } from "../dunstkreis/atmosphere";
 import { clampObserverHeight } from "../dunstkreis/height";
 import { groundGridPass } from "../groundgrid";
 import { createGridPass } from "./grid";
-import { noStars, type PassStars, STAR_TIERS, type StarSource, starsOf, wantTierFor } from "./tiers";
+import { drawnOptions, type PassStars, STAR_TIERS, type StarSource, starsOf, wantTierFor } from "./tiers";
 
 /** The level a moonless night meters at, EV100, so the Milky Way shows as it does to an eye adapted to the dark: a
  *  natural dark sky, some 2e-4 cd/m², metered and lowered by Krawczyk et al.'s key gives -6.7. */
@@ -240,8 +240,9 @@ export interface StarsFrame {
     /** The stars as `loadStars` gives them where the site serves them (tiers.ts): Tycho-2's tiers, each fetched as the
      *  view's limit nears it, or Yale's catalog whole; `faintStars` and `deepStars` then count for nothing. */
     starSource?: StarSource;
-    /** Which of the tiers held are drawn, for looking at each alone: all by default. Tier 1 off leaves one faint star. */
-    starTiers?: readonly [boolean, boolean, boolean];
+    /** Which of the tiers held are drawn, for looking at each alone: all by default. Tier 1 off leaves one faint star.
+     *  Tier 4, an experiment, is fetched and drawn only where asked for. */
+    starTiers?: readonly [boolean, boolean, boolean, boolean];
     /** The Hipparcos stars besides the bright star catalog's. */
     faintStars: boolean;
     /** The deep stars, Tycho-2's, fetched once asked for. */
@@ -262,7 +263,8 @@ export interface StarsFrame {
     /** Artistic offsets in stops on the stars' and the Milky Way's light, 0 by default, physical. */
     starCompensation?: number;
     milkyWayCompensation?: number;
-    darkAdapted: boolean;
+    /** The eye at night, by one of helldunkel's models, in the Moon pass; `false` as a camera sees. */
+    nightVision: NightVisionModel | false;
     moon: boolean;
     /** The Moon's maps: "512" by default, as the disc stays small in a view of the whole sky, or "auto" for the size the
      *  disc's pixels need, fetched once the view has zoomed that far in. */
@@ -276,7 +278,7 @@ export interface StarsFrame {
     /** A grid on the ground under the air: how far the view has flown, in km east and north. */
     ground?: { eastKm: number; northKm: number } | null;
     /** The white balance of the whole frame, sky, stars and Moon alike, applied once by the display pass, which finishes
-     *  it: none by default, and none with `darkAdapted`, where the tint is the eye's shift alone. */
+     *  it: none by default, and none with `nightVision`, where the tint is the eye's shift alone. */
     whiteBalance?: WhiteBalance;
     /**
      * Something to put over the sky, the stars and the Moon before the display: clouds. It gets the frame exposed but
@@ -430,10 +432,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
         starsBuilding = key;
         const stars = from
             ? {
-                  ...from.options,
-                  ...(tiers[0] ? {} : { catalog: noStars().catalog }),
-                  ...(tiers[1] ? {} : { faintStars: null }),
-                  ...(tiers[2] ? {} : { deepStars: null }),
+                  ...drawnOptions(from, tiers),
                   constellations: tiers[0] ? from.lines : null,
               }
             : { catalog, constellations, faintStars, deepStars, depth: null };
@@ -456,7 +455,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
     }
     // The Moon pass judges night vision by the disc's own light, not as it is drawn darker: it keeps its colors.
     function buildMoon(key: string, target: string, frame: StarsFrame) {
-        const { darkAdapted } = frame;
+        const { nightVision } = frame;
         if (moonBuilding === key) return;
         moonBuilding = key;
         createMoonPass(device, {
@@ -464,7 +463,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             toneMap: false,
             background: true,
             maps: moonMaps,
-            darkAdapted,
+            nightVision,
             samples: frame.moonSamples ?? 4,
         }).then((pass) => {
             if (moonBuilding !== key) return pass.destroy();
@@ -528,7 +527,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             const source = frame.starSource && STAR_TIERS ? starsOf(frame.starSource, requestRender) : "missing";
             // Until the first of them are there, nothing; where they are missing, today's catalogs.
             if (source === null) return null;
-            const held = source === "missing" ? null : source;
+            const held = source === "missing" ? null : frame.starTiers?.[3] ? source : (source.before ?? source);
             if (!held) loadToday();
             if (!held && frame.deepStars) loadDeep();
             const tiers = frame.starTiers ?? [true, true, true];
@@ -542,7 +541,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             const discPixels = (s.moonAngularDiameter * DEG) / pixelAngle(frame.inverseViewProjection, height);
             loadMoon(frame.moonMaps === "auto" ? moonMapsForDisc(discPixels) : (frame.moonMaps ?? "512"));
             // What the pass writes, and by what: other maps or samples are drawn by the pass before until theirs is made.
-            const moonTarget = `${frame.darkAdapted}`;
+            const moonTarget = `${frame.nightVision}`;
             const moonKey = `${moonTarget} ${moonSize} ${frame.moonSamples ?? 4}`;
             if (!moonPass || moonPass.key !== moonKey) {
                 buildMoon(moonKey, moonTarget, frame);
@@ -712,7 +711,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             const skyLuminance = lights?.meteredLuminance ?? 0;
             const finished = frame.over?.(encoder, exposed, { ev100, skyLuminance }) ?? { light: exposed, stops: 0 };
             // A frame drawn darker than exposed by a gain in the balance's matrix, which the display applies first.
-            const balance = frame.darkAdapted ? NO_WHITE_BALANCE : (frame.whiteBalance ?? NO_WHITE_BALANCE);
+            const balance = frame.nightVision ? NO_WHITE_BALANCE : (frame.whiteBalance ?? NO_WHITE_BALANCE);
             const gain = 2 ** -finished.stops;
             timer?.mark(encoder, "display");
             display.encode(encoder, finished.light, target, {
@@ -723,7 +722,8 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             device.queue.submit([encoder.finish()]);
             const passesMs = performance.now() - started;
             const depth = passStars && frame.starSource ? starsPass.pass.depth() : null;
-            if (depth && frame.starSource) wantTierFor(frame.starSource, depth.camera, passStars);
+            if (depth && frame.starSource)
+                wantTierFor(frame.starSource, depth.camera, passStars, frame.starTiers?.[3] ? 4 : 3);
             // The lights, read back whenever the sky or the view changed: the meter's reading for the next frames.
             const lightsKey = `${s.jd},${s.heightM},${frame.moon},${frame.projectionDistance},${frame.inverseViewProjection}`;
             if (frame.air && lightsKey !== lightsFor) {

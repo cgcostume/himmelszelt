@@ -162,62 +162,74 @@
         {
             "name": "stars-1.bin.gz",
             "kind": "built",
-            "tag": "sternenheer-stars-2026-11-29",
-            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-stars-2026-11-29/stars-1.bin.gz",
+            "tag": "sternenheer-stars-2026-11-29b",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-stars-2026-11-29b/stars-1.bin.gz",
             "original": null,
             "made": "pnpm data:stars",
             "license": "CC BY-NC 3.0 IGO",
             "credit": "ESA; Høg, E. et al. 2000, A&A 355, L27",
-            "size": 405249,
-            "sha256": "7013ca280c5af36ed290510602ffd097e8711b2835b56613968e15e8ca56eea1"
+            "size": 254483,
+            "sha256": "a1e3374c7882bfa2dbf66cdfe3e72a08bda0a3222ec61edf54ab62dd9026f754"
         },
         {
             "name": "stars-2.bin.gz",
             "kind": "built",
-            "tag": "sternenheer-stars-2026-11-29",
-            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-stars-2026-11-29/stars-2.bin.gz",
+            "tag": "sternenheer-stars-2026-11-29b",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-stars-2026-11-29b/stars-2.bin.gz",
             "original": null,
             "made": "pnpm data:stars",
             "license": "CC BY-NC 3.0 IGO",
             "credit": "ESA; Høg, E. et al. 2000, A&A 355, L27",
-            "size": 1558860,
-            "sha256": "6c4afa53dd72c46dcc97de32b5cf24a15d52268b02d38816b526a3fe922b1419"
+            "size": 1019765,
+            "sha256": "ef3d2e7122078885cffc2f1760fe8bbb90c7c2988a798e5e9fe77e3c3c23248a"
         },
         {
             "name": "stars-3.bin.gz",
             "kind": "built",
-            "tag": "sternenheer-stars-2026-11-29",
-            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-stars-2026-11-29/stars-3.bin.gz",
+            "tag": "sternenheer-stars-2026-11-29b",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-stars-2026-11-29b/stars-3.bin.gz",
             "original": null,
             "made": "pnpm data:stars",
             "license": "CC BY-NC 3.0 IGO",
             "credit": "ESA; Høg, E. et al. 2000, A&A 355, L27",
-            "size": 5618688,
-            "sha256": "aa8d4f06a5245751efadb3c8365cb00114132b60f291efd7477521c39e582e0b"
+            "size": 6350869,
+            "sha256": "cccfae4e003327da2be4ba4602b4f2b1dac4a6423a1238fc9c8b44da22c3b320"
+        },
+        {
+            "name": "stars-4.bin.gz",
+            "kind": "built",
+            "tag": "sternenheer-stars-2026-11-29b",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-stars-2026-11-29b/stars-4.bin.gz",
+            "original": null,
+            "made": "pnpm data:stars",
+            "license": "CC BY-NC 3.0 IGO",
+            "credit": "ESA; Høg, E. et al. 2000, A&A 355, L27",
+            "size": 5205891,
+            "sha256": "543af6d946f7857df93ef411f7793d082a51837c0f2706e27e4297edcab51355"
         },
         {
             "name": "stars.json",
             "kind": "built",
-            "tag": "sternenheer-stars-2026-11-29",
-            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-stars-2026-11-29/stars.json",
+            "tag": "sternenheer-stars-2026-11-29b",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-stars-2026-11-29b/stars.json",
             "original": null,
             "made": "pnpm data:stars",
             "license": "CC BY-NC 3.0 IGO",
             "credit": "ESA; Høg, E. et al. 2000, A&A 355, L27",
-            "size": 11418,
-            "sha256": "630498cb881638a1d332186fb9ad843a4c38613a2b9f6d5fe864345340366ae1"
+            "size": 13101,
+            "sha256": "173f7149e493b7ea57794552420e88f1c09a4fd0ca8a24f5c5ccf47ead01e530"
         },
         {
             "name": "stars-LICENSE.txt",
             "kind": "built",
-            "tag": "sternenheer-stars-2026-11-29",
-            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-stars-2026-11-29/stars-LICENSE.txt",
+            "tag": "sternenheer-stars-2026-11-29b",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-stars-2026-11-29b/stars-LICENSE.txt",
             "original": null,
             "made": "pnpm data:stars",
             "license": "CC BY-NC 3.0 IGO",
             "credit": "ESA; Høg, E. et al. 2000, A&A 355, L27",
-            "size": 1310,
-            "sha256": "20ee0e81a4f2ea5d4a01f6e5a811f74708f482d2a6f80409c11b72fcd241446c"
+            "size": 1303,
+            "sha256": "ab57bf931dc6975422233ebf31f79242c201148655d3a7e0205f5fb693ef77c3"
         }
     ]
 }

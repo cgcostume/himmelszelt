@@ -1,0 +1,52 @@
+{
+    "id": "Q-77",
+    "title": "Clouds that repeat: what to build",
+    "kind": "look",
+    "state": "answered",
+    "ask": "The voxel cloudscape is one tile of 16 km that repeats; it holds only 10 to 22 clouds, and the largest is what the eye finds again. Five ideas were prototyped and measured. Each sheet shows today's picture and the ideas, labelled in the picture. Which way do we go?",
+    "recommend": "Two steps. First the tile at 32 km with voxels of 125 m as the default: it costs nothing, halves the repeats, and makes near clouds softer, which is where your references point (Q-73). Then \"read twice\" as an option from quality \"high\" on: the same volume read at two unequal sizes and summed. It is the only idea whose march and light stay exact, it needs no memory, also works for decks, and costs about 0.5 ms. Together they are the last panel, the best picture of the study. Dropping clouds per copy is left: it fails above half coverage and its ground shadows are wrong. The old `variation` goes once this is in; its marching errors are reproduced and explained in the report.",
+    "options": [
+        "32 km tile by default, then \"read twice\" as an option from \"high\" (recommended)",
+        "32 km tile only",
+        "\"Read twice\" on at every quality, 16 km tile kept",
+        "64 km tile at 125 m voxels: no repeats at all, four times the memory (about 450 MiB)"
+    ],
+    "look": [
+        "above.png, from 10 km up, is the most telling: \"today\" shows the rows; compare \"d. wide: 32 km\" and \"d + b\".",
+        "horizon.png, from the ground: do the 125 m voxels of \"32 km\" hold up near, against \"today\"? And does the mixed sky of two cloud sizes in \"b\" read as natural?",
+        "deck.png: high coverage, where dropping clouds does nothing. sunset.png: long shadows with the light's error per idea. variation.png: the old variation's error.",
+        "Not covered yet: the layered model (its repeats were only read from the code), wind and change over time."
+    ],
+    "pictures": [
+        {
+            "file": "Q-77/above.png",
+            "caption": "From 10 km up"
+        },
+        {
+            "file": "Q-77/horizon.png",
+            "caption": "From the ground towards the horizon"
+        },
+        {
+            "file": "Q-77/deck.png",
+            "caption": "A deck, high coverage"
+        },
+        {
+            "file": "Q-77/sunset.png",
+            "caption": "Sunset, with the light's error"
+        },
+        {
+            "file": "Q-77/variation.png",
+            "caption": "The old variation's marching error, reproduced"
+        }
+    ],
+    "numbers": [
+        ["Idea", "Frame cost", "Memory", "March and light"],
+        ["today, 16 km", "1.03 to 1.25 ms", "114 MiB", "exact"],
+        ["a. clouds dropped per copy", "x 1.01 to 1.38", "+0.25 MiB", "march safe, light and ground shadows wrong"],
+        ["b. read twice", "x 1.40 to 1.61", "0", "exact"],
+        ["d. 32 km at 125 m", "as today", "as today", "exact"],
+        ["d + b, 32 km read twice", "x 1.27 to 1.42", "+6 MiB", "exact"]
+    ],
+    "report": "leitstand/reviews/2026-11-29-cloud-repetition.md",
+    "answer": "32 km by default, the tile size configurable (16 km for more detail, up to about 40 km or more for one weather seen from afar); \"read twice\" from \"high\" on; dropping clouds is not built. A figure that sets tile size against resolution is wanted (gw-115). Daniel, 2026-11-29."
+}

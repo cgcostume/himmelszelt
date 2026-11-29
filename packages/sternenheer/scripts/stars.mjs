@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Makes the star tiers, data/stars-1.bin.gz, stars-2.bin.gz and stars-3.bin.gz, their manifest data/stars.json and
+// Makes the star tiers, data/stars-1.bin.gz to stars-4.bin.gz, their manifest data/stars.json and
 // their notice data/stars-LICENSE.txt, from the unaltered catalogues: the Tycho-2 Catalogue (Høg et al. 2000) as NASA's
 // HEASARC serves it, its supplement 1 from the CDS (I/259, the stars brighter than VT 1.9 and some others), and the
 // Hipparcos Catalogue (ESA 1997) as HEASARC serves it, for the photometry and the motions Tycho-2 lacks.
@@ -13,12 +13,12 @@
 // Places at equinox and epoch J2000.0: Tycho-2's mean place where it has one; for a photocentre of a pair (flag P) and
 // for an entry without a mean place (flag X) the observed place moved to 2000 by the motion, for X entries with a
 // Hipparcos number Hipparcos' motion; the supplement's places, of 1991.25, moved by theirs. The Hipparcos entries in
-// neither file are added from Hipparcos. Stars to V 11.5 only: fainter ones are in NASA's Milky Way map.
+// neither file are added from Hipparcos. Every star: past 11.5 Tycho-2 thins out, and NASA's Milky Way map holds Gaia's.
 //
 // One order for all tiers: by cell, the six faces of a cube cut 8 by 8 (`cellOf` in common.mjs), brightest first by V
 // in thousandths, ties by the TYC identifier, in blocks of 64. A tier is a run of whole blocks per cell: tier 1 to the
-// block that holds the cell's last star of V 8.0, tier 2 of 10.0, tier 3 of 11.5, only a cell's last block filled up
-// with empty stars, so the files concatenate. The leading blocks of tier 1, level 0, those to the cell's last star of
+// block that holds the cell's last star of V 7.0, tier 2 of 9.5, tier 3 of 11.5, tier 4 the rest, only a cell's last
+// block filled up with empty stars, so the files concatenate. The magnitude code clips the few past 13.875. The leading blocks of tier 1, level 0, those to the cell's last star of
 // V 6.5, carry a side record per star: proper motions, V and B-V as Int16 in milliarcseconds a year and hundredths.
 //
 // A file, gzip around: a header of 16 little-endian words (the tag "SHST", version 1, the tier, the grid, the block's
@@ -32,6 +32,7 @@
 // `npx @himmelszelt/sternenheer data stars --build`, else fetched from the asset mirror. Deterministic: integer codes
 // before sorting, a total order, no dates; stars.json holds the SHA-256 of the files and of their unpacked bytes.
 // Rerunnable: `pnpm data:stars [--out <dir>] [--cache <dir>] [--force]`. Downloads 216 MB once into the cache.
+// Tier 1 must hold every star a constellation's line ends on, among those with side records: the script fails if not.
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -46,9 +47,10 @@ const SOURCES = {
     supplement: "https://vizier.cfa.harvard.edu/ftp/cats/1/259/suppl_1.dat.gz",
     hipparcos: "https://heasarc.gsfc.nasa.gov/FTP/heasarc/dbase/tdat_files/heasarc_hipparcos.tdat.gz",
 };
-/** The cuts: the level with side records, then the three tiers, in thousandths of a magnitude. */
+/** The cuts: the level with side records, then the four tiers, the last where the magnitude code ends, in thousandths
+ *  of a magnitude. */
 const LEVEL0 = 6500;
-const CUTS = [8000, 10000, 11500];
+const CUTS = [7000, 9500, 11500, 13875];
 const BLOCK = 64;
 const CELLS = 384;
 const MAGIC = 0x54534853;
@@ -59,13 +61,13 @@ const BAND = [35, 45];
 /** The band light is tallied per quarter magnitude from -2, as the deep stars' depths. */
 const STEPS = 64;
 
-export const STARS_NOTICE = `The star tiers stars-1.bin.gz, stars-2.bin.gz, stars-3.bin.gz and stars.json are an adaptation of
+export const STARS_NOTICE = `The star tiers stars-1.bin.gz, stars-2.bin.gz, stars-3.bin.gz, stars-4.bin.gz and stars.json are an adaptation of
 - the Tycho-2 Catalogue (Høg, E. et al. 2000, A&A 355, L27) with its supplement 1 (CDS I/259), and
 - the Hipparcos Catalogue (ESA 1997, The Hipparcos and Tycho Catalogues, ESA SP-1200).
 Credit: ESA.
 License: CC BY-NC 3.0 IGO, https://creativecommons.org/licenses/by-nc/3.0/igo/ : non-commercial use only. For any
 commercial use ask ESA first, data.licences@esa.int, as https://www.cosmos.esa.int/web/esdc/terms-and-conditions says.
-Changes: a selection of stars to V 11.5 and of columns; Johnson V and B-V derived from Tycho's BT and VT by
+Changes: a selection of columns; Johnson V and B-V derived from Tycho's BT and VT by
 V = VT - 0.090 (BT - VT), B-V = 0.850 (BT - VT) (ESA SP-1200, vol. 1, sect. 1.3), or taken from Hipparcos where its
 number is unique to the entry or Tycho lacks a band; places moved to epoch J2000.0 by their proper motions, Hipparcos'
 for Tycho-2 entries without a mean place; the Hipparcos entries in neither Tycho file added; places rounded to 0.8
@@ -75,13 +77,15 @@ The scripts that make the files from the unaltered catalogues are MIT: packages/
 `;
 
 const { out, cache, force } = options();
-const names = [1, 2, 3].map((t) => join(out, `stars-${t}.bin.gz`));
+const cuts = CUTS;
+const names = [1, 2, 3, 4].map((t) => join(out, `stars-${t}.bin.gz`));
 const manifestPath = join(out, "stars.json");
 const noticePath = join(out, "stars-LICENSE.txt");
 const script = fileURLToPath(import.meta.url);
 console.log(STARS_NOTICE);
-if ([...names, manifestPath].every((p) => upToDate(p, [script], force))) {
-    console.log(`${names.join(", ")} and ${manifestPath} are up to date`);
+const outputs = [...names, manifestPath];
+if (outputs.every((p) => upToDate(p, [script], force))) {
+    console.log(`${outputs.join(", ")} are up to date`);
     process.exit(0);
 }
 const files = {
@@ -329,12 +333,11 @@ const pairs = [];
     console.log(`${pairs.length} near-equal pairs of main and supplement within 1" and 0.5 magnitudes`);
 }
 
-// Cells and order; the stars to V 11.5 only.
+// Cells and order.
 const cell = new Uint16Array(total);
 const place = new Uint32Array(total);
 const kept = [];
 for (let i = 0; i < total; i++) {
-    if (stars.v[i] > CUTS[2]) continue;
     const [ra, de] = [stars.ra[i] * RAD, stars.de[i] * RAD];
     const { cell: c, local } = cellOf([Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de)]);
     cell[i] = c;
@@ -348,10 +351,50 @@ for (const i of kept) byCell[cell[i]].push(i);
 const blocksUpTo = (list, to) => Math.ceil(list.filter((i) => stars.v[i] <= to).length / BLOCK);
 const bounds = byCell.map((list) => {
     const level = blocksUpTo(list, LEVEL0);
-    const b1 = Math.max(level, blocksUpTo(list, CUTS[0]));
-    const b2 = Math.max(b1, blocksUpTo(list, CUTS[1]));
-    return { level, ends: [0, b1, b2, Math.ceil(list.length / BLOCK)] };
+    const b1 = Math.max(level, blocksUpTo(list, cuts[0]));
+    const b2 = Math.max(b1, blocksUpTo(list, cuts[1]));
+    const b3 = Math.max(b2, blocksUpTo(list, cuts[2]));
+    return { level, ends: [0, b1, b2, b3, Math.max(b3, Math.ceil(list.length / BLOCK))] };
 });
+
+// Every star a constellation's line ends on, from data/brightstars.csv, within an arcminute of one of tier 1's stars
+// with side records: what matchConstellations moves the lines onto (Mira, a variable, is three magnitudes off).
+{
+    const bright = readFileSync(join(DATA, "brightstars.csv"), "utf8").trim().split("\n").slice(1);
+    const lines = readFileSync(join(DATA, "constellations.csv"), "utf8").trim().split("\n").slice(1);
+    const used = new Set(lines.flatMap((row) => row.split(",").slice(1).map(Number)));
+    const grid = new Map();
+    const key = (ra, de) => `${Math.floor(de * 60)} ${(Math.floor(ra * 60) + 21600) % 21600}`;
+    byCell.forEach((list, c) => {
+        for (let k = 0; k < bounds[c].level * BLOCK && k < list.length; k++)
+            grid.set(key(stars.ra[list[k]], stars.de[list[k]]), [
+                ...(grid.get(key(stars.ra[list[k]], stars.de[list[k]])) ?? []),
+                list[k],
+            ]);
+    });
+    let faintest = [Number.NEGATIVE_INFINITY, 0];
+    let off = [-1, 0];
+    for (const row of used) {
+        const [v, raHours, de] = bright[row].split(",").map(Number);
+        const ra = raHours * 15;
+        const cos = Math.max(Math.cos(de * RAD), 1e-3);
+        let found = -1;
+        for (let d = -1; d <= 1; d++)
+            for (let c = -Math.ceil(1 / cos); c <= Math.ceil(1 / cos); c++)
+                for (const i of grid.get(key(ra + c / 60, de + d / 60)) ?? []) {
+                    const apart = Math.hypot((((stars.ra[i] - ra + 540) % 360) - 180) * cos, stars.de[i] - de);
+                    if (apart <= 1 / 60 && (found < 0 || stars.v[i] < stars.v[found])) found = i;
+                }
+        if (found < 0)
+            throw new Error(`tier 1 lacks star ${row} of brightstars.csv, V ${v}, on a constellation's line`);
+        if (v > faintest[0]) faintest = [v, stars.v[found] / 1000];
+        if (Math.abs(stars.v[found] / 1000 - v) > Math.abs(off[1])) off = [row, stars.v[found] / 1000 - v];
+    }
+    const named = new Set(lines.map((row) => row.split(",")[0])).size;
+    console.log(
+        `tier 1 holds all ${used.size} stars of the lines of ${named} constellations; the faintest V ${faintest[0]} (Yale), ${faintest[1]} here; most off: star ${off[0]}, ${off[1].toFixed(2)}`,
+    );
+}
 
 const clamp = (x, top) => Math.min(Math.max(x, 0), top);
 const magnitudeCode = (mmag) => clamp(Math.round((mmag + 2000) / 62.5), 254);
@@ -370,7 +413,7 @@ const lux = (mmag) => MAGNITUDE_ZERO_LUX * 10 ** (-0.4 * (mmag / 1000));
 const bandSolidAngle = 2 * Math.PI * (Math.sin(BAND[1] * RAD) - Math.sin(BAND[0] * RAD));
 const step = (mmag) => clamp(Math.floor((mmag + 2000) / 250), STEPS - 1);
 const tiers = [];
-for (const tier of [1, 2, 3]) {
+for (const tier of [1, 2, 3, 4]) {
     const cellBlocks = bounds.map(({ ends }) => ends[tier] - ends[tier - 1]);
     const sideBlocks = bounds.map(({ level }) => (tier === 1 ? level : 0));
     const blocks = cellBlocks.reduce((a, b) => a + b, 0);
@@ -384,7 +427,8 @@ for (const tier of [1, 2, 3]) {
     let [slot, sideSlot, count, faintest] = [0, 0, 0, Number.NEGATIVE_INFINITY];
     byCell.forEach((list, c) => {
         const { ends, level } = bounds[c];
-        for (let k = ends[tier - 1] * BLOCK; k < ends[tier] * BLOCK; k++, slot++) {
+        const first = ends[tier - 1] * BLOCK;
+        for (let k = first; k < first + (ends[tier] - ends[tier - 1]) * BLOCK; k++, slot++) {
             const i = list[k];
             if (tier === 1 && k < level * BLOCK) sideSlot++;
             if (i === undefined) continue;
@@ -408,8 +452,8 @@ for (const tier of [1, 2, 3]) {
     const header = new DataView(new ArrayBuffer(64));
     for (const [k, word] of [MAGIC, 1, tier, 8, BLOCK, CELLS, count, blocks].entries())
         header.setUint32(k * 4, word, true);
-    header.setFloat32(32, tier === 1 ? -99 : CUTS[tier - 2] / 1000, true);
-    header.setFloat32(36, CUTS[tier - 1] / 1000, true);
+    header.setFloat32(32, tier === 1 ? -99 : cuts[tier - 2] / 1000, true);
+    header.setFloat32(36, cuts[tier - 1] / 1000, true);
     header.setFloat32(40, 2000, true);
     header.setUint32(44, sides, true);
     header.setFloat32(48, LEVEL0 / 1000, true);
@@ -435,8 +479,8 @@ for (const tier of [1, 2, 3]) {
         stars: count,
         blocks,
         sideRecords: sides,
-        from: tier === 1 ? null : CUTS[tier - 2] / 1000,
-        completeTo: CUTS[tier - 1] / 1000,
+        from: tier === 1 ? null : cuts[tier - 2] / 1000,
+        completeTo: cuts[tier - 1] / 1000,
         faintest: faintest / 1000,
         slotsPerCell: { least: perCell[0], median: perCell[CELLS / 2], most: perCell[CELLS - 1] },
         size: packed.length,
@@ -447,7 +491,7 @@ for (const tier of [1, 2, 3]) {
         skyLight: Array.from(sky, (x) => Number(x.toPrecision(6))),
     });
     console.log(
-        `Wrote tier ${tier}, ${count.toLocaleString()} stars to V ${(CUTS[tier - 1] / 1000).toFixed(1)}, ${blocks.toLocaleString()} blocks, ${sides.toLocaleString()} side records, ` +
+        `Wrote tier ${tier}, ${count.toLocaleString()} stars to V ${(cuts[tier - 1] / 1000).toFixed(1)}, ${blocks.toLocaleString()} blocks, ${sides.toLocaleString()} side records, ` +
             `faintest ${(faintest / 1000).toFixed(2)}, ${megabytes(unpacked.length)}, ${megabytes(packed.length)} packed, to ${path}`,
     );
 }

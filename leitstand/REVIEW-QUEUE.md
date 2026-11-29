@@ -13,15 +13,13 @@ pictures or the figure and steps to see it; Daniel answers here or in the chat, 
 Every question is a card: one file in `questions/`, shown at the top of `/leitstand` with its pictures. This list is written from the cards by `node leitstand/queue.mjs`; open ones first.
 
 <!-- questions -->
-- [ ] **Q-37** Publish the star tiers: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-37)
 - [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-61)
-- [ ] **Q-62** gewoelk: delete the two research figures: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-62)
 - [ ] **Q-63** gewoelk's freeze: sixteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-63)
-- [ ] **Q-69** Deep twilight is too dark: the fix: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-69)
 - [ ] **Q-71** rb Fig. 2: how to show the spherical harmonics: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-71)
-- [ ] **Q-74** The Milky Way's swap as built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-74)
+- [ ] **Q-73** Clouds against your seven references: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-73)
 - [ ] **Q-75** The swap's table: in the npm package or beside the tiers: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-75)
 - [ ] **Q-76** What "elongation" means, for the Moon and the planets: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-76)
+- [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
 - [x] **Q-42** No name reserved for Bruneton's table. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
@@ -42,12 +40,21 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-58** Constellation names in 1.0. Planets in 1.0. The constellations are already listed by the IAU's standard, its 88 three-letter abbreviations with their Latin names (`CONSTELLATIONS`); that is the id and the name. Drawing the names as labels on the sky comes after 1.0 unless you say otherwise. Daniel, 2026-11-29.
 - [x] **Q-59** sternenheer's freeze: eleven API choices. All good. Daniel, 2026-11-29.
 - [x] **Q-60** gewoelk: the default cloud model. No default: both models as equals, the application must choose. Daniel, 2026-11-29.
+- [x] **Q-62** gewoelk: delete the two research figures. Keep them: "we need these for cloud design and preset creation". Refine them in M6 and keep them as designers for others, perhaps as one figure with a choice of cloud type. Daniel, 2026-11-29.
 - [x] **Q-64** nachtgestirn's freeze: eighteen API choices. All ok. Daniel, 2026-11-29.
 - [x] **Q-65** sternzeit: what a Date means once leap seconds end. (a), as recommended: from the end of leap seconds on a Date is UTC, and UT1 follows from ΔT inside. Daniel, 2026-11-29.
 - [x] **Q-66** sternzeit throws on impossible input. Decided by Claude on 2026-11-29 as stated and built (sz-062). Object and it reopens.
 - [x] **Q-67** The Moon's disc under night vision. As recommended: the disc keeps its color. And it must not overbrighten the scene; it stays yellowish, more so the lower it stands, through the air. Daniel, 2026-11-29.
 - [x] **Q-68** A lone sky pass: metered by the whole sky or by the view. The whole sky for now, as built. Daniel, 2026-11-29.
+- [x] **Q-69** Deep twilight is too dark: the fix. As recommended: 8 by 16 directions with the rings bunched at the horizon. And: make sure the old custom ramp over the day is not applied by accident; it should be gone by default. Daniel, 2026-11-29.
 - [x] **Q-70** The default air: how hazy is a clear day. Ok: 0.05 as the default, the haze set up as a parameter a user can reach, and a small figure in the dunstkreis chapter to play with it (a slider; places such as a dirty city, a typical European city and clean northern air as marks, with their sources). Daniel, 2026-11-29.
+- [x] **Q-72** Three star tiers or four. Four tiers: "I like the 4 tier version", low with every star of the constellations' lines, and the planets with it later. Low to 7, medium to 9.5, high to 11.5, ultra everything. Daniel, 2026-11-29.
+- [x] **Q-74** The Milky Way's swap as built. Land it: "looks good, the right column, much better than the current state". Daniel, 2026-11-29.
+- [x] **Q-77** Clouds that repeat: what to build. 32 km by default, the tile size configurable (16 km for more detail, up to about 40 km or more for one weather seen from afar); "read twice" from "high" on; dropping clouds is not built. A figure that sets tile size against resolution is wanted (gw-115). Daniel, 2026-11-29.
+- [x] **Q-78** `toUT` after leap seconds end. Go: `toUT` becomes `toUTC`. Daniel, 2026-11-29.
+- [x] **Q-79** A `Date` as UTC: three follow-ups. Taken as approved ("isn't Q-79 already approved?"). Daniel, 2026-11-29.
+- [x] **Q-80** The site's ramp over the day: off by default?. Yes, as suggested: off by default everywhere, kept as the switch in dk Fig. 1 and the grading figure's preset. Daniel, 2026-11-29.
+- [x] **Q-81** The clear day's haze: which particles. The right column, as recommended: g 0.65, albedo 0.97. Daniel, 2026-11-29.
 <!-- /questions -->
 
 
