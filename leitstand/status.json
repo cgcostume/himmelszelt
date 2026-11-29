@@ -529,7 +529,7 @@
         "sternenheer": {
             "api": {
                 "state": "check",
-                "note": "Frozen 2026-11-29 (`reviews/2026-11-29-sternenheer-freeze.md`): one `stars` option, the frame's camera, scene and display output, points for planets, quality levels, lines by place; `.` 88 to 73 names, `./wgsl` 3 to 1, a surface snapshot. Open with Daniel: Q-84. Hardened 2026-11-29: `memoryBytes` added, no export changed."
+                "note": "Frozen 2026-11-29 (`reviews/2026-11-29-sternenheer-freeze.md`): one `stars` option, the frame's camera, scene and display output, points for planets, quality levels, lines by place; `.` 88 to 73 names, `./wgsl` 3 to 1, a surface snapshot. Q-84 answered: the display references remade (sh-091). Hardened 2026-11-29: `memoryBytes` added, no export changed."
             },
             "quality": {
                 "state": "todo"
