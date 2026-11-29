@@ -2,11 +2,56 @@
     "id": "Q-40",
     "title": "The Sun's aureole: a table or the exact march",
     "kind": "look",
-    "state": "preparing",
-    "ask": "The glow around the Sun is marched for every pixel today, two thirds of the sky pass: 0.18 to 0.57 ms from a 90° to a 45° field at 1440p, 1.28 ms at 4K. A table would be far cheaper. A prototype with side-by-side pictures is in work.",
-    "recommend": "A table by default and the march for \"ultra\", if you cannot tell them apart.",
+    "state": "ready",
+    "ask": "Can the Sun's aureole come from a table instead of a march per pixel? In each sheet the columns are: today's march, the table, and their difference, amplified. In 59 of 61 cases they are within one display step everywhere. The one visible gap: on a very hazy day with the Sun on the horizon, the single pixel row at the horizon is up to 4 steps off (sheet C, rows \"Sun 0°\").",
+    "recommend": "The table always, not as a quality level. The march stays inside for solar eclipses, which the table does not model yet, and as the tests' reference.",
     "look": [
-        "Today's march: [dunstkreis](/dunstkreis/), dk Fig. 1, the `aureole` switch, and dk Fig. 13, the Sun's parts apart."
+        "Today's march live: [dunstkreis](/dunstkreis/), dk Fig. 1, the `aureole` switch, and dk Fig. 13. The table exists as a prototype only, so these sheets are the way to compare."
     ],
-    "report": "reviews/2026-11-29-aureole-table.md"
+    "report": "reviews/2026-11-29-aureole-table.md",
+    "options": [
+        "The table always; the march for eclipses and tests only.",
+        "The table by default, the march as an \"ultra\" level, as the freeze plan had it.",
+        "Keep the march."
+    ],
+    "pictures": [
+        {
+            "file": "Q-40/sheet-A.png",
+            "caption": "A clear day: the Sun at 60°, 20°, 5°, 0° and -2°, fields of 90°, 45° and 10°."
+        },
+        {
+            "file": "Q-40/sheet-C.png",
+            "caption": "A very hazy day, 20 times the default aerosols: the one case with a visible row, at \"Sun 0°\"."
+        },
+        {
+            "file": "Q-40/sheet-F.png",
+            "caption": "A sunset in 13 frames, the Sun from 4° to -2°: no steps from frame to frame."
+        },
+        {
+            "file": "Q-40/sheet-D.png",
+            "caption": "From 10 km and from 408 km."
+        },
+        {
+            "file": "Q-40/sheet-B.png",
+            "caption": "The Sun at the frame's edge."
+        },
+        {
+            "file": "Q-40/sheet-E.png",
+            "caption": "Without the Sun's disc."
+        }
+    ],
+    "numbers": [
+        ["sky pass, Sun at 1° in view", "march", "table", "no aureole"],
+        ["2560x1440, 90° field", "0.31 ms", "0.18 ms", "0.20 ms"],
+        ["2560x1440, 45°", "0.63 ms", "0.18 ms", "0.18 ms"],
+        ["2560x1440, 10°", "1.56 ms", "0.23 ms", "0.20 ms"],
+        ["3840x2160, 10°", "3.27 ms", "0.36 ms", "0.31 ms"],
+        ["the table itself", "", "128 KiB, 0.04 ms a rebuild", ""]
+    ],
+    "asked": [
+        {
+            "question": "What is not covered by the pictures?",
+            "answer": "The Moon's aureole, the sky's cube map and solar eclipses were not tested with the table; one GPU; pictures at 1280 by 720."
+        }
+    ]
 }
