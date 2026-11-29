@@ -10,14 +10,15 @@ const textures = new WeakMap<GPUDevice, GPUTexture>();
  * The blue noise helldunkel dithers by: 64x64 bytes, row by row, each texel's rank among all 4096 by Ulichney's
  * void-and-cluster method, scaled to 0..255. Shared, so not to be written to.
  */
-export function blueNoiseData(): Uint8Array {
+export function blueNoiseData(): Readonly<Uint8Array> {
     bytes ??= Uint8Array.from(atob(BLUE_NOISE_BASE64), (c) => c.charCodeAt(0));
     return bytes;
 }
 
 /**
  * The blue noise as an r8unorm texture on `device`, for `hdDitherBlue` and `hdBlueNoise` in `wgsl.tonemap`: made on the
- * first call, the same texture after. Shared by every caller on the device, so never destroyed by one.
+ * first call, the same texture after. Shared by every caller on the device, so never destroyed by one. A package that
+ * bundles helldunkel keeps a cache of its own, so each copy holds its own 4 KB texture on the device.
  */
 export function blueNoiseTexture(device: GPUDevice): GPUTexture {
     let texture = textures.get(device);

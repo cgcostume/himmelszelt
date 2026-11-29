@@ -1,13 +1,14 @@
 /**
- * A tone curve for a display: "neutral", Khronos PBR Neutral, which keeps colors as they are up to 0.76 and compresses
- * only above; "agx", Sobotka's, whose bright colors fade towards white as film does, flatter and grayer by day; or
- * "aces", Narkowicz's fit of the ACES filmic curve, saturated, shifting bright hues towards yellow; or "clip", none at
- * all, cut off at SDR white, to see what the curves make of the light.
+ * A tone curve for a display: "neutral", after Khronos PBR Neutral, which keeps colors as they are up to 0.76 and
+ * compresses only above, its offset in the blacks a scale by the brightest channel and with an HDR variant, both
+ * helldunkel's own; "agx", Sobotka's, whose bright colors fade towards white as film does, flatter and grayer by day;
+ * or "aces", Narkowicz's fit of the ACES filmic curve, saturated, shifting bright hues towards yellow; or "clip", none
+ * at all, cut off at SDR white, to see what the curves make of the light.
  *
- * One middle gray for all four: each multiplies the exposed light, where 1 saturates and a metered average lands at
- * 1 / 9.6, by 1.728 first, so the scene's middle gray enters at 0.18 as each curve's reference expects it (ACES then by
- * Narkowicz's 0.6, as his fit of pre-exposed light asks). Middle gray shows at 0.14 of SDR white through Neutral and
- * ACES, 0.18 through clip and 0.21 through AgX, linear.
+ * One middle gray for all four: each multiplies the exposed light, where 1 saturates the sensor and a metered average
+ * lands at 1 / 9.6, by 1.728 first, so the scene's middle gray enters at 0.18 as each curve's reference expects it
+ * (ACES then by Narkowicz's 0.6, as his fit of pre-exposed light asks). Middle gray shows at 0.14 of SDR white through
+ * Neutral and ACES, 0.18 through clip and 0.21 through AgX, linear.
  *
  * Every curve is the curve and the sRGB encoding in one function: its values are encoded, AgX by the construction of
  * its fit, whose reference decodes with a power of 2.2, so about sRGB. A renderer writes them to a plain `*unorm` or

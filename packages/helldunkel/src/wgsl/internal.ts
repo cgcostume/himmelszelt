@@ -7,6 +7,12 @@ export { default as meter } from "./meter.comp.wgsl";
  * thinned reading, by the share of the sphere or of the image it covers. Each invocation counts `reach` by `reach`
  * cells, 16 apart, so few workgroups merge their histograms. After `exposure`, `meterResult` and `meter`.
  */
+const plane = `@group(0) @binding(0) var hdMeterSource: texture_2d<f32>;
+@group(0) @binding(3) var hdMeterMask: texture_2d<f32>;
+fn hdMeterMasked(texel: vec2u) -> f32 {
+    return textureLoad(hdMeterMask, texel * textureDimensions(hdMeterMask) / textureDimensions(hdMeterSource), 0).r;
+}`;
+
 export const meterSource = (kind: "cube" | "2d" | "equirectangular") => {
     const declarations =
         kind === "cube"
@@ -54,11 +60,7 @@ fn hdMeterCell(cell: vec2u, face: u32) {
     hdMeterCount(textureLoad(hdMeterSource, texel, face, 0).rgb, solid * hdMeterFocus(direction));
 }`
             : kind === "equirectangular"
-              ? `@group(0) @binding(0) var hdMeterSource: texture_2d<f32>;
-@group(0) @binding(3) var hdMeterMask: texture_2d<f32>;
-fn hdMeterMasked(texel: vec2u) -> f32 {
-    return textureLoad(hdMeterMask, texel * textureDimensions(hdMeterMask) / textureDimensions(hdMeterSource), 0).r;
-}
+              ? `${plane}
 fn hdMeterCell(cell: vec2u, face: u32) {
     let texel = hdMeterTexel(cell, face);
     let size = textureDimensions(hdMeterSource);
@@ -71,11 +73,7 @@ fn hdMeterCell(cell: vec2u, face: u32) {
     let direction = vec3f(sin(polar) * sin(azimuth), sin(polar) * cos(azimuth), cos(polar));
     hdMeterCount(textureLoad(hdMeterSource, texel, 0).rgb, sin(polar) * hdMeterFocus(direction) * hdMeterMasked(texel));
 }`
-              : `@group(0) @binding(0) var hdMeterSource: texture_2d<f32>;
-@group(0) @binding(3) var hdMeterMask: texture_2d<f32>;
-fn hdMeterMasked(texel: vec2u) -> f32 {
-    return textureLoad(hdMeterMask, texel * textureDimensions(hdMeterMask) / textureDimensions(hdMeterSource), 0).r;
-}
+              : `${plane}
 fn hdMeterCell(cell: vec2u, face: u32) {
     let texel = hdMeterTexel(cell, face);
     if (any(texel >= textureDimensions(hdMeterSource))) {

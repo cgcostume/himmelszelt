@@ -12,6 +12,7 @@ export const METER_LOWEST_STOP = -32;
 const SLOTS = 64;
 /** The bytes of one slot of the parameters, `HdMeterParams`. */
 const PARAMS_BYTES = 80;
+const DEGREES = Math.PI / 180;
 
 /** What share of the source lies in each bin, each histogram summing to 1. Bin i is centered on stop `lowest + i / perStop`. */
 export interface MeterHistogram {
@@ -150,6 +151,21 @@ export interface MeterFocusRadians {
     outerAngle: number;
 }
 
+/**
+ * A camera's metering for a view along `direction`, ENU, of a vertical field of view of `fov` degrees: "center", fully
+ * within half of the frame's half height and fading out by its corner, twice the half height away, or "spot", the
+ * middle 26 % of the half height and a tenth beyond. Radii by the view's projection, so they hold at any `fov`.
+ */
+export function meterFocusFromFov(
+    direction: readonly [number, number, number],
+    fov: number,
+    metering: "center" | "spot",
+): Extract<MeterFocus, { innerRadius: number }> {
+    const reach = (share: number) => Math.atan(share * Math.tan((fov / 2) * DEGREES)) / DEGREES;
+    const innerRadius = reach(metering === "spot" ? 0.26 : 0.5);
+    return { direction, innerRadius, outerRadius: metering === "spot" ? innerRadius * 1.1 : reach(2) };
+}
+
 /** What one reading weighs and how it averages and adapts. */
 export interface MeterReading extends MeterAverage {
     /** Where it looks on a sphere: not for "2d". The whole source by default. */
@@ -160,6 +176,8 @@ export interface MeterReading extends MeterAverage {
      * Counts at most about this many texels across, one in each cell of the rest, anywhere in the cell, so a small
      * bright place still counts by the area it covers, on average. Every texel by default. 256 for auto exposure each
      * frame: a frame of any size then costs some 0.01 ms, and its reading moves by a few hundredths of a stop with `frame`.
+     * The counts are integers, a share of 1 worth 2^31 over the texels counted: above some 16K by 8K texels, a `focus`
+     * or `mask` weight under 1/32 rounds to nothing, above 8K by 4K one under 1/128. Thin such a source.
      */
     maxSize?: number;
     /** Moves the texel each cell of a thinned reading counts: the frame's number, so no place is missed for long. 0. */
@@ -171,7 +189,10 @@ export interface MeterReading extends MeterAverage {
     exposure?: number | GpuFloat;
     /** Lowers a dim scene's EV100 by `lowLightCompensation`, in `result` and `readEV100`, so night stays dark. Off by default. */
     lowLight?: boolean;
-    /** Follows the last reading over this many seconds, in `result`'s `adapted`. Without it, `adapted` takes this reading. */
+    /**
+     * Follows the last reading over `seconds`, in `result`'s `adapted`, by `toBrighter` and `toDarker`, each
+     * `DEFAULT_ADAPTATION`'s by default. Without it, `adapted` takes this reading.
+     */
     adapt?: Partial<MeterAdaptation> & { seconds: number };
     /** Timestamps of the reading's compute pass, which counts and resolves. */
     timestampWrites?: GPUComputePassTimestampWrites;
@@ -196,8 +217,7 @@ export interface MeterPass<H extends MeterHistograms = "luminance"> {
      * float format, read by `textureLoad`. A "cube" is bound as a `2d-array` view, which compatibility mode does not
      * allow. Several readings in one encoder or before one submit each keep their own options, up to 64: the
      * sixty-fifth overwrites the first one's. Each writes `result` and `counts` in turn: copy them in the encoder
-     * between two readings to keep the first. Above some 8K by 4K texels, a focus or mask weight under 1/32 rounds to
-     * nothing: thin such a source with `maxSize`.
+     * between two readings to keep the first. A very large source is best thinned, see `maxSize`.
      */
     encode(encoder: GPUCommandEncoder, source: GPUTexture, reading?: MeterReading): void;
     /** The reading on the GPU, for a storage binding: 16 bytes, `HdMeterResult` of `wgsl.meterResult`. */
@@ -221,8 +241,6 @@ export interface MeterPass<H extends MeterHistograms = "luminance"> {
     /** Frees the meter's buffers; idempotent, and any later call throws. */
     destroy(): void;
 }
-
-const DEGREES = Math.PI / 180;
 
 /** Creates the meter, its pipelines compiled without blocking. */
 export async function createMeterPass<H extends MeterHistograms = "luminance">(
@@ -380,15 +398,24 @@ export async function createMeterPass<H extends MeterHistograms = "luminance">(
         idle.push(staging);
         return histogram;
     };
-    const readFloat = async ({ buffer, offset = 0 }: GpuFloat) => {
-        const staging = device.createBuffer({ size: 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
-        const encoder = device.createCommandEncoder({ label: "helldunkel:meterReadback" });
-        encoder.copyBufferToBuffer(buffer, offset, staging, 0, 4);
-        device.queue.submit([encoder.finish()]);
-        await staging.mapAsync(GPUMapMode.READ);
-        const [value = 1] = new Float32Array(staging.getMappedRange().slice(0));
-        staging.destroy();
-        return value;
+    const readFloat = async (exposure: GpuFloat) => {
+        checkGpuFloat(exposure, "the meter's exposure", GPUBufferUsage.COPY_SRC);
+        const { buffer, offset = 0 } = exposure;
+        const staging = device.createBuffer({
+            label: "helldunkel:meterExposureReadback",
+            size: 4,
+            usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
+        });
+        try {
+            const encoder = device.createCommandEncoder({ label: "helldunkel:meterReadback" });
+            encoder.copyBufferToBuffer(buffer, offset, staging, 0, 4);
+            device.queue.submit([encoder.finish()]);
+            await staging.mapAsync(GPUMapMode.READ);
+            const [value = 1] = new Float32Array(staging.getMappedRange().slice(0));
+            return value;
+        } finally {
+            staging.destroy();
+        }
     };
     const readLuminance = async ({ exposure = 1, ...average }: MeterReadOptions = {}) => {
         const [histogram, scale] = await Promise.all([

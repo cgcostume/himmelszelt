@@ -241,3 +241,94 @@ test("auto exposure follows the meter on the GPU into the camera's float, compen
     pass.destroy();
     expect(() => pass.apply(device.createCommandEncoder(), { buffer: camera })).toThrow(/destroyed/);
 });
+
+test("two encodes in one encoder each keep their options, and an exposure as a number reads as the camera's float", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const exposure = exposureFromEV100(-2);
+    const night: Rgb[] = [
+        [0.003, 0.003, 0.002],
+        [0.4, 0.3, 0.2],
+        [3, 2.4, 1.8],
+    ];
+    const light = source(
+        device,
+        night.map((c) => c.map((v) => v * exposure) as Rgb),
+    );
+    const camera = device.createBuffer({ size: 128, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC });
+    device.queue.writeBuffer(camera, 96, new Float32Array([exposure]));
+    const pass = await createDisplayPass(device);
+    const [first, second, third] = [0, 1, 2].map(() => target(device, "rgba8unorm")) as [
+        GPUTexture,
+        GPUTexture,
+        GPUTexture,
+    ];
+    const encoder = device.createCommandEncoder();
+    pass.encode(encoder, light, first, { toneMap: "aces", dither: false });
+    pass.encode(encoder, light, second, { darkAdapted: true, exposure, dither: false });
+    pass.encode(encoder, light, third, { darkAdapted: true, exposure: { buffer: camera, offset: 96 }, dither: false });
+    device.queue.submit([encoder.finish()]);
+    const [aces, byNumber, byFloat] = [
+        await shown(device, first),
+        await shown(device, second),
+        await shown(device, third),
+    ];
+    aces.forEach((pixel, i) => {
+        const expected = curves.aces(night[i % night.length]?.map((v) => v * exposure) as Rgb);
+        for (let c = 0; c < 3; c++)
+            expect(Math.abs((pixel[c] ?? 0) - (expected[c] ?? 0))).toBeLessThanOrEqual(0.6 / 255);
+    });
+    byNumber.forEach((pixel, i) => {
+        const seen = darkAdaptedEye(night[i % night.length] as Rgb).map((v) => v * exposure) as Rgb;
+        const expected = curves.neutral(seen);
+        for (let c = 0; c < 3; c++)
+            expect(Math.abs((pixel[c] ?? 0) - (expected[c] ?? 0))).toBeLessThanOrEqual(0.6 / 255);
+    });
+    expect(byFloat).toEqual(byNumber);
+    for (const made of [light, camera, first, second, third]) made.destroy();
+    pass.destroy();
+});
+
+test("auto exposure keeps its target for a reading that is no number, and takes time constants of its own", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const pass = await createExposurePass(device, { ev100: 10 });
+    const step = async (source: number, options: Parameters<typeof pass.encode>[2] = {}) => {
+        const encoder = device.createCommandEncoder();
+        pass.encode(encoder, source, options);
+        device.queue.submit([encoder.finish()]);
+        return pass.readExposure();
+    };
+    expect(await step(Number.NaN)).toMatchObject({ ev100: 10, target: 10 });
+    expect(await step(Number.POSITIVE_INFINITY)).toMatchObject({ ev100: 10, target: 10 });
+    // Towards 12 for 1 s with 0.5 s towards brighter: 1 - e^-2 of the way; then a NaN holds 12 and keeps adapting.
+    const towards = await step(12, { seconds: 1, adapt: { toBrighter: 0.5 } });
+    expect(towards.ev100).toBeCloseTo(12 - 2 * Math.exp(-2), 4);
+    expect(towards.exposure / exposureFromEV100(towards.ev100)).toBeCloseTo(1, 5);
+    const held = await step(Number.NaN, { seconds: 1, adapt: { toBrighter: 0.5 } });
+    expect(held.target).toBe(12);
+    expect(held.ev100).toBeCloseTo(12 - 2 * Math.exp(-4), 4);
+    // Towards darker the default, 1.5 s.
+    const darker = await step(0, { seconds: 1.5 });
+    expect(darker.ev100).toBeCloseTo(held.ev100 * Math.exp(-1), 4);
+    pass.destroy();
+});
+
+test("a black frame stays black through the dither, frame after frame", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const black = source(device, [[0, 0, 0]]);
+    const pass = await createDisplayPass(device);
+    const out = target(device, "rgba8unorm");
+    for (let frame = 0; frame < 16; ++frame) {
+        const encoder = device.createCommandEncoder();
+        pass.encode(encoder, black, out, { frame, toneMap: "clip" });
+        device.queue.submit([encoder.finish()]);
+        for (const pixel of await shown(device, out)) expect(pixel.slice(0, 3)).toEqual([0, 0, 0]);
+    }
+    for (const made of [black, out]) made.destroy();
+    pass.destroy();
+});

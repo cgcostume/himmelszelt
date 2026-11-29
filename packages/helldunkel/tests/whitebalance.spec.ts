@@ -9,6 +9,7 @@ import {
     NO_WHITE_BALANCE,
     planckianWhite,
     SUN_WHITE,
+    WHITE_POINTS,
     whiteBalance,
     whiteFromChromaticity,
 } from "../src/white.js";
@@ -158,4 +159,33 @@ test("whitebalance.wgsl compiles and agrees with its TypeScript twin", async () 
     });
     buffer.destroy();
     staging.destroy();
+});
+
+test("the white points are CIE 15's, and the daylight locus meets D50, D55, D65 and D75 at their temperatures", () => {
+    // CIE 15:2004 Table T.3, the 2° observer, to five places.
+    const cie = {
+        A: [0.44757, 0.40745],
+        D50: [0.34567, 0.3585],
+        D55: [0.33242, 0.34743],
+        D65: [0.31271, 0.32902],
+        D75: [0.29902, 0.31485],
+    };
+    for (const [name, [x = 0, y = 0]] of Object.entries(cie)) {
+        const point = WHITE_POINTS[name as keyof typeof cie];
+        expect(Math.abs(point[0] - x)).toBeLessThan(6e-5);
+        expect(Math.abs(point[1] - y)).toBeLessThan(6e-5);
+    }
+    expect(WHITE_POINTS.E).toEqual([1 / 3, 1 / 3]);
+    for (const c of whiteFromChromaticity(WHITE_POINTS.D65)) expect(c).toBeCloseTo(1, 3);
+    // The D illuminants by their correlated color temperatures, 5003, 5503, 6504 and 7504 K, on the locus.
+    for (const [name, kelvin] of [
+        ["D50", 5003],
+        ["D55", 5503],
+        ["D65", 6504],
+        ["D75", 7504],
+    ] as const) {
+        const expected = whiteFromChromaticity(WHITE_POINTS[name]);
+        for (const [i, c] of daylightWhite(kelvin).entries())
+            expect(Math.abs(c - (expected[i] ?? 0))).toBeLessThan(3e-3);
+    }
 });

@@ -58,3 +58,17 @@ export function agx(rgb: Rgb): Rgb {
     });
     return times(OUTSET, curve).map((c) => clamp(c, 0, 1)) as Rgb;
 }
+
+/** Khronos PBR Neutral as its reference code has it (`PBR_Neutral/pbrNeutral.glsl`): linear, offset by the darkest. */
+export function khronosNeutral(rgb: Rgb): Rgb {
+    const startCompression = 0.8 - 0.04;
+    const x = Math.min(...rgb);
+    const offset = x < 0.08 ? x - 6.25 * x * x : 0.04;
+    const color = rgb.map((c) => c - offset);
+    const peak = Math.max(...color);
+    if (peak < startCompression) return color as Rgb;
+    const d = 1 - startCompression;
+    const newPeak = 1 - (d * d) / (peak + d - startCompression);
+    const g = 1 - 1 / (0.15 * (peak - newPeak) + 1);
+    return color.map((c) => c * (newPeak / peak) * (1 - g) + newPeak * g) as Rgb;
+}

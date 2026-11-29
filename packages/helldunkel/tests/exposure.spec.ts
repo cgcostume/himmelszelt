@@ -65,3 +65,26 @@ fn each(v: vec4f) -> vec4f {
     const out = await eachOnGpu(device, code, [[0], [1e-20], [2 ** -32]]);
     for (const [value = 0] of out) expect(value).toBeCloseTo(-29, 5);
 });
+
+test("hdLowLightCompensation agrees with its TypeScript, which is Krawczyk et al.'s key over middle gray", async () => {
+    // Their key, 1.03 - 2 / (2 + log10(L + 1)), in stops over 0.18, never above 0.
+    for (const l of [0, 1e-3, 0.05, 0.5, 1.2, 10, 1e4])
+        expect(lowLightCompensation(l)).toBeCloseTo(
+            Math.min(Math.log2((1.03 - 2 / (2 + Math.log10(l + 1))) / 0.18), 0),
+            12,
+        );
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const code = `${readFileSync(new URL("../src/wgsl/exposure.wgsl", import.meta.url), "utf8")}
+fn each(v: vec4f) -> vec4f {
+    return vec4f(hdLowLightCompensation(v.x), 0.0, 0.0, 0.0);
+}`;
+    const levels = [0, 1e-4, 0.01, 0.1, 0.5, 1, 1.25, 4096];
+    const out = await eachOnGpu(
+        device,
+        code,
+        levels.map((l) => [l]),
+    );
+    for (const [i, l] of levels.entries()) expect(out[i]?.[0] ?? 1).toBeCloseTo(lowLightCompensation(l), 4);
+});

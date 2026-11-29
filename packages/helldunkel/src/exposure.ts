@@ -1,9 +1,13 @@
 /**
  * Exposure in EV100, the photographic convention cameras, Unreal and Frostbite share (Lagarde & de Rousiers 2014):
- * with light in cd/m², a scene exposed at the same EV100 looks the same in any of them.
+ * with light in cd/m², a scene exposed at the same EV100 is stored the same in any of them. Shown, helldunkel's curves
+ * multiply by `MIDDLE_GRAY_GAIN` first, so it is 0.79 stops brighter than through an engine's curve fed as it is.
  */
 
-/** The multiplier an EV100 exposes luminance in cd/m² with: 1 / (1.2 · 2^EV100), the luminance that just saturates. */
+/**
+ * The multiplier an EV100 exposes luminance in cd/m² with: 1 / (1.2 · 2^EV100), the luminance that just saturates a
+ * camera's sensor by ISO 12232's saturation-based speed; the display's white lies lower, see `MIDDLE_GRAY_GAIN`.
+ */
 export function exposureFromEV100(ev100: number): number {
     return 1 / (1.2 * 2 ** ev100);
 }
@@ -19,9 +23,9 @@ export function ev100FromLuminance(averageLuminance: number): number {
 
 /**
  * The stops a dim scene's exposure is lowered by, so it looks as dim as the eye finds it, rather than metered up to the
- * brightness of day: Krawczyk et al.'s (2005) key of a scene's average luminance in cd/m²,
- * 1.03 - 2 / (2 + log10(L + 1)), over middle gray. Zero from about 1.25 cd/m² up, the end of the mesopic range, falling to -2.6 at night. Subtract it from
- * a metered EV100.
+ * brightness of day: Krawczyk et al.'s (2005) key of a scene's average luminance L in cd/m²,
+ * 1.03 - 2 / (2 + log10(L + 1)), over middle gray. Zero from about 1.25 cd/m² up, the end of the mesopic range, falling
+ * to -2.6 at night. Subtract it from a metered EV100.
  */
 export function lowLightCompensation(averageLuminance: number): number {
     const key = 1.03 - 2 / (2 + Math.log10(Math.max(averageLuminance, 0) + 1));

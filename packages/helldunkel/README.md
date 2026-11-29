@@ -44,14 +44,15 @@ fn show(luminance: vec3f, exposure: f32) -> vec3f {
 ## What it does
 
 - **Exposure** in EV100, the convention of cameras, Frostbite and Unreal (Lagarde & de Rousiers 2014):
-  `exposureFromEV100(ev100)`, what luminance in cd/m² is multiplied by, 1 / (1.2 · 2^EV100), so 1 is the luminance
-  that just saturates; about 15 for a sunny day, 0 in twilight. `ev100FromLuminance(luminance)`, what a light meter
-  reads for an average luminance, log2(L · 100 / 12.5), held at -29 from 2^-32 cd/m² down. `hdExposureFromEV100` and
-  `hdEV100FromLuminance` in `wgsl.exposure` are the same two on the GPU. `lowLightCompensation(luminance)`: the stops a
-  dim scene is exposed darker than metered, so night stays dark rather than lifted to day, Krawczyk et al.'s (2005)
-  key over middle gray, 0 from about 1.25 cd/m² up, -2.6 at night; `hdLowLightCompensation` on the GPU.
-  `localAdaptation(sceneEV100, objectEV100, strength)`: the stops an object far brighter than its scene is drawn
-  darker, as the eye adapts to what it looks at, the Moon's disc in a night sky.
+  `exposureFromEV100(ev100)`, what luminance in cd/m² is multiplied by, 1 / (1.2 · 2^EV100), so 1 is the luminance that
+  just saturates a camera's sensor by ISO 12232's saturation-based speed, not the display: SDR white lies at 1 / 1.728
+  of it through clip, see below. About 15 for a sunny day, 0 in twilight. `ev100FromLuminance(luminance)`, what a light
+  meter reads for an average luminance, log2(L · 100 / 12.5), held at -29 from 2^-32 cd/m² down. `hdExposureFromEV100`
+  and `hdEV100FromLuminance` in `wgsl.exposure` are the same two on the GPU. `lowLightCompensation(luminance)`: the
+  stops a dim scene is exposed darker than metered, so night stays dark rather than lifted to day, Krawczyk et al.'s
+  (2005) key over middle gray, 0 from about 1.25 cd/m² up, -2.6 at night; `hdLowLightCompensation` on the GPU.
+  `localAdaptation(sceneEV100, objectEV100, strength)`: the stops an object far brighter than its scene is drawn darker,
+  as the eye adapts to what it looks at, the Moon's disc in a night sky.
 - **A light meter**, `createMeterPass`: every texel counted on the GPU by the solid angle or the area it covers into a
   histogram of luminance and averaged, for a loaded HDRI, or thinned to 256 texels across for auto exposure each frame.
 - **Auto exposure on the GPU**, `createExposurePass`: from a metered EV100 to the camera's exposure float, compensated,
@@ -61,7 +62,8 @@ fn show(luminance: vec3f, exposure: f32) -> vec3f {
   or partly as an eye, by CIECAM02's degree of adaptation.
 - **Night vision**, Jensen et al.'s blue shift (Night Rendering, 2000) on Larson et al.'s scotopic luminance (1997):
   below 4 cd/m² the rods take over, colors fade, and the moonlit night turns blue.
-- **Tone curves** into a display's range with their sRGB encoding, SDR and HDR: Khronos PBR Neutral, AgX, ACES and none.
+- **Tone curves** into a display's range with their sRGB encoding, SDR and HDR: after Khronos PBR Neutral, AgX, an
+  ACES fit and none.
 - **The display pass**, `createDisplayPass`: the one finish of a frame, white balance, night vision, tone curve,
   headroom and dither, pre-exposed light in, the canvas out.
 - **The eye's veil** around a bright point source, CIE's disability glare equation (CIE 146:2002).
@@ -72,18 +74,28 @@ fn show(luminance: vec3f, exposure: f32) -> vec3f {
 ### Tone curves
 
 `wgsl.tonemap`, from `@himmelszelt/helldunkel/wgsl`: exposed, scene-linear Rec. 709 to sRGB-encoded values, by
-`hdToneMapNeutral` (Khronos PBR Neutral), `hdToneMapAgx` (Sobotka's AgX in Wrensch's minimal fit), `hdToneMapAces`
-(Narkowicz's ACES fit) or `hdToneMapClip`, none. `hdToneMapNeutralHdr` and `hdToneMapClipHdr` compress into a
-display's headroom, for a float canvas with extended tone mapping; AgX and ACES are SDR only and ignore a headroom.
-`hdToneMap(exposed, curve, headroom)` takes a curve by its id, `HD_TONE_NEUTRAL`, `HD_TONE_AGX`, `HD_TONE_ACES` or
-`HD_TONE_CLIP`, numbered as `TONE_CURVE_IDS` numbers the `ToneCurve` names in TypeScript, for a uniform.
+`hdToneMapNeutral` (after Khronos PBR Neutral, see below), `hdToneMapAgx` (Sobotka's AgX in Wrensch's minimal fit),
+`hdToneMapAces` (Narkowicz's ACES fit) or `hdToneMapClip`, none. `hdToneMapNeutralHdr` and `hdToneMapClipHdr` compress
+into a display's headroom, for a float canvas with extended tone mapping; AgX and ACES are SDR only and ignore a
+headroom. `hdToneMap(exposed, curve, headroom)` takes a curve by its id, `HD_TONE_NEUTRAL`, `HD_TONE_AGX`,
+`HD_TONE_ACES` or `HD_TONE_CLIP`, numbered as `TONE_CURVE_IDS` numbers the `ToneCurve` names in TypeScript, for a
+uniform.
 
 **One middle gray for every curve.** Exposed by its own EV100, a metered average lands at 1 / 9.6 of saturation, the
-meter's calibration K = 12.5 over ISO 100 times 1.2. Each curve's reference expects the scene's middle gray at 0.18,
-so every curve multiplies by `MIDDLE_GRAY_GAIN`, 1.728, first, and ACES then by Narkowicz's 0.6, which his fit of
-pre-exposed light asks for ACES' own middle gray. A metered average shows at 105 of 255 through Neutral and ACES, 127
-through AgX, and 118 through clip, 18 % in linear light, as ISO 12232's standard output sensitivity has a camera
-render it. Clip cuts off at SDR white, 1 / 1.728 of saturation, 0.79 stops below it.
+meter's calibration K = 12.5 over ISO 100 times 1.2. Each curve's reference expects the scene's middle gray at 0.18, so
+every curve multiplies by `MIDDLE_GRAY_GAIN`, 1.728 (`HD_MIDDLE_GRAY_GAIN` in WGSL), first, and ACES then by Narkowicz's
+0.6, which his fit of pre-exposed light asks for ACES' own middle gray. A metered average shows at 105 of 255 through
+Neutral and ACES, 127 through AgX, and 118 through clip, 18 % in linear light. That is helldunkel's choice of gain, not
+a standard's: ISO 12232's standard output sensitivity puts 118 of 255 at an exposure of 10 / S, while a meter of K =
+12.5 exposes at some 8.1 / S, so a camera by those two standards would show the average at 14.6 %, 107 of 255, 0.3 stops
+darker, within the standard's own tolerance of a third of a stop. Clip cuts off at SDR white, 1 / 1.728 of saturation,
+0.79 stops below it. So a scene exposed at the same EV100 is stored the same as in Frostbite, Filament or Unreal, but
+shown through the same curve it is 0.79 stops brighter than in an engine that feeds exposed light to its curve as it is.
+
+**Neutral is after Khronos PBR Neutral**, with two changes, both for a sky: the offset in the blacks is taken by the
+brightest channel and applied as a scale, not subtracted by the darkest, so adding light to one channel never dims
+another, and `hdToneMapNeutralHdr` moves the curve's asymptote to a display's headroom, where Khronos specifies SDR
+only. Grays show exactly as through Khronos' reference code.
 
 **Every curve is the curve and the sRGB encoding in one function**, AgX by the construction of its fit, whose reference
 decodes with a power of 2.2, so about sRGB. Write their values to a plain `*unorm` or float target: a canvas or a view of
@@ -96,7 +108,10 @@ pixel, levels, noise)` adds a step of blue noise before an 8-bit target rounds, 
 on the device per copy. `hdBlueNoise(noise, pixel, frame)` reads it, moved along by the golden ratio each frame;
 `hdDither(color, pixel, levels)` adds interleaved gradient noise instead, no texture and cheaper, but its diagonal order
 shows in dark, flat areas; `hdDitherBy(color, noise, levels)` takes noise of your own, and `hdBayer(pixel)` gives
-Bayer's 8x8 thresholds.
+Bayer's 8x8 thresholds. The three dithers shape their noise to a triangular distribution two steps wide, and within half
+a step of black or white fades it to uniform noise one step wide, as Gjoel (2016) does: clamped there, the triangle's
+tail would lift black to code 1 in an eighth of the pixels, where now black stays black and the mean stays within 0.03
+of a step of the signal.
 
 ### The display pass
 
@@ -131,7 +146,8 @@ red. The veil of the Sun and the Moon is not drawn yet.
 `cubified` for a cube map laid out by rundbild's `rbSphereFromCube`, as dunstkreis' and rundbild's `cubify` write it.
 `encode(encoder, source, reading)` takes:
 
-- `focus`: where it looks, center-weighted or spot, `{ direction, innerRadius, outerRadius }` in degrees;
+- `focus`: where it looks, center-weighted or spot, `{ direction, innerRadius, outerRadius }` in degrees, or
+  `meterFocusFromFov(direction, fov, "center" | "spot")` for a view of `fov` degrees, as a camera meters;
 - `mask`: what counts how much, the red channel of a texture stretched over a "2d" or "equirectangular" source;
 - `rangeStops` (10) or `percentiles`: how it averages, a floor below the brightest percent or a filter;
 - `maxSize`: about how many texels across it counts, one in each cell anywhere in the cell, and `frame`, which moves
@@ -181,20 +197,26 @@ day and about two thirds for the Moon in a night sky.
 
 `darkAdaptedEye(rgb, balance?)` and `hdDarkAdaptedEye`, `hdDarkAdaptedEyeBalanced` in `wgsl.vision`: linear sRGB in
 cd/m² as the eye sees it at night; below 0.01 cd/m² the rods see alone, above 4 the cones, `coneShare` between, and the
-rods' light takes the chromaticity (0.25, 0.25). A camera, which has no rods, sees none of it.
+rods' light takes the chromaticity (0.25, 0.25); `hdConeShare` is `coneShare` on the GPU. A camera, which has no rods,
+sees none of it.
 
-`veilingGlare(angle, age, pigment)` and `hdVeil` in `wgsl.glare`: the eye's veil around a bright point source, in cd/m²
-per lux at the eye, to add before the exposure, at an angle in degrees. At a two-hundredth of its strength it is a
-camera lens's. `meanVeilingGlare(radius, sourceRadius, age, pigment)`: that veil on average over a field around the
-source, for metering a frame with the Sun or the Moon in it.
+`veilingGlare(angle, age, pigment)` and its twin `hdVeilingGlare` in `wgsl.glare`: the eye's veil around a bright point
+source, in cd/m² per lux at the eye, to add before the exposure, at an angle in degrees; `hdVeil(direction,
+sourceDirection, illuminance, age, pigment)` takes the source by its direction. The equation is measured on eyes; a
+camera lens veils by a flare of its own that no one equation fits, and the eye's veil scaled down, as dunstkreis'
+`LENS_VEIL` takes a two-hundredth of it, only stands in for it, at a strength no measurement here gives.
+`meanVeilingGlare(radius, sourceRadius, age, pigment)`: that veil on average over a field around the source, for
+metering a frame with the Sun or the Moon in it.
 
 ## Units and conventions
 
-Luminance in cd/m², illuminance in lux, exposure in EV100 with K = 12.5, angles in degrees, linear sRGB (Rec. 709
-primaries, D65), directions ENU. "Exposed" light is cd/m² times `exposureFromEV100`, 1 where it saturates; a pass that
-reads pre-exposed light takes the exposure it was drawn with as `exposure`. One float on the GPU is a `GpuFloat`,
-`{ buffer, offset }`, copied rather than bound, so the buffer needs `COPY_SRC` to be read and `COPY_DST` to be written.
-Every WGSL identifier is prefixed `hd`/`Hd`/`HD_`; `./wgsl` holds binding-free snippets only.
+Luminance in cd/m², illuminance in lux, exposure in EV100 with K = 12.5, linear sRGB (Rec. 709 primaries, D65),
+directions ENU. Angles are in degrees, in TypeScript and in WGSL alike: the meter's focus, `meterFocusFromFov`'s field
+of view, the veil's angle in `veilingGlare` and `hdVeilingGlare`; the radians of `MeterFocusRadians`, under the names
+`innerAngle` and `outerAngle`, are deprecated. "Exposed" light is cd/m² times `exposureFromEV100`, 1 where it
+saturates; a pass that reads pre-exposed light takes the exposure it was drawn with as `exposure`. One float on the
+GPU is a `GpuFloat`, `{ buffer, offset }`, copied rather than bound, so the buffer needs `COPY_SRC` to be read and
+`COPY_DST` to be written. Every WGSL identifier is prefixed `hd`/`Hd`/`HD_`; `./wgsl` holds binding-free snippets only.
 
 ## Quality and cost
 
@@ -212,8 +234,9 @@ Measured under Dawn on an RX 7900 XT, GPU timestamps, medians of 41 runs, quanti
 A thinned reading at `maxSize` 256, moved by `frame`, lands within 0.001 stops of counting every texel on average over
 frames and spreads by 0.006 stops from frame to frame, on a frame with 1.4 % of small lamps 14 stops over the sky.
 `histograms: "all"` counts five histograms in global atomics instead of one in each workgroup's memory, for `counts`
-and readbacks of 40 KB instead of 8. Above some 8K by 4K texels, a focus or mask weight under 1/32 rounds to nothing:
-thin such a source with `maxSize`.
+and readbacks of 40 KB instead of 8. The counts are integers, a share of 1 worth 2^31 over the texels counted: above
+some 16K by 8K texels, a focus or mask weight under 1/32 rounds to nothing, above 8K by 4K one under 1/128. Thin such a
+source with `maxSize`.
 
 ## Device requirements
 
@@ -227,14 +250,16 @@ WebGPU's default limits. The meter binds a cube as a `2d-array` view, which comp
   118 of 255. ISO 2720: the reflected light meter's calibration K.
 - Krawczyk, Myszkowski, Seidel 2005, Perceptual effects in real-time tone mapping: the low-light key.
 - Khronos PBR Neutral, 2024, reference code under the Apache License 2.0.
-- Sobotka, AgX; Wrensch 2023, Minimal AgX implementation, MIT License.
+- Sobotka, AgX; Wrensch 2023, Minimal AgX implementation, its code under the MIT License (2024). Both notices are in
+  `LICENSE`.
 - Narkowicz 2016, ACES filmic tone mapping curve.
 - Lam 1985; ICC.1:2022 Annex E: the linear Bradford transform. CIE 159:2004, CIECAM02. Kang et al. 2002: the
   Planckian locus. CIE 15:2018: the daylight locus and the white points. IEC 61966-2-1: sRGB.
 - Jensen et al. 2000, Night Rendering, section 3.1: the blue shift; Larson, Rushmeier, Piatko 1997: scotopic
   luminance. Thejll et al. 2014: the Moon's color.
 - CIE 146:2002, after Vos and van den Berg: disability glare.
-- Ulichney 1993: void and cluster; Jimenez 2014: interleaved gradient noise; Bayer 1973.
+- Ulichney 1993, The void-and-cluster method for dither array generation; Jimenez 2014: interleaved gradient noise;
+  Bayer 1973; Gjoel 2016, Banding in Games: triangular dither, uniform at black and white.
 
 ## License
 

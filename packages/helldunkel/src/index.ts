@@ -65,6 +65,7 @@ export {
     METER_BINS_PER_STOP,
     METER_LOWEST_STOP,
     meteredLuminance,
+    meterFocusFromFov,
 } from "./meter.js";
 
 // The veil of a bright point source, the eye's own glare.

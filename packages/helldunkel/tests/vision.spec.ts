@@ -133,3 +133,24 @@ fn each(v: vec4f) -> vec4f {
         }
     });
 });
+
+test("hdConeShare is coneShare on the GPU, over the decades from the rods to the cones", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const levels = [0, 1e-4, 0.01, 0.02, 0.05, 0.1, 0.3, 1, 2, 3.98, 4, 100];
+    const code = `${wgsl("vision")}
+fn each(v: vec4f) -> vec4f {
+    return vec4f(hdConeShare(v.x));
+}`;
+    const out = await eachOnGpu(
+        device,
+        code,
+        levels.map((l) => [l]),
+    );
+    for (const [i, l] of levels.entries()) expect(out[i]?.[0] ?? -1).toBeCloseTo(coneShare(l), 5);
+    // The ends as stated: rods alone below 0.01 cd/m², cones alone from 10^0.6, some 4 cd/m², smooth between.
+    expect(coneShare(0.01)).toBe(0);
+    expect(coneShare(10 ** 0.6)).toBe(1);
+    expect(coneShare(10 ** -0.7)).toBeCloseTo(0.5, 10);
+});

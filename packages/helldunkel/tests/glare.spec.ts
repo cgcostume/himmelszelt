@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { meanVeilingGlare, veilingGlare } from "../src/glare.js";
-import { gpuDevice } from "./gpu.js";
+import { eachOnGpu, gpuDevice } from "./gpu.js";
 
 const wgsl = (name: string) => readFileSync(new URL(`../src/wgsl/${name}.wgsl`, import.meta.url), "utf8");
 
@@ -50,4 +50,33 @@ test("glare.wgsl compiles on its own and with the tone curves", async () => {
         const info = await device.createShaderModule({ code }).getCompilationInfo();
         expect(info.messages.filter((m) => m.type === "error")).toEqual([]);
     }
+});
+
+test("hdVeil of a source by its direction is veilingGlare at the angle between them, and hdVeilingGlare its twin", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const code = `${wgsl("glare")}
+fn each(v: vec4f) -> vec4f {
+    let source = normalize(vec3f(0.3, 0.8, 0.52));
+    // A pixel \`v.x\` degrees from the source, turned about an axis normal to it.
+    let normal = normalize(cross(source, vec3f(0.0, 0.0, 1.0)));
+    let angle = radians(v.x);
+    let direction = source * cos(angle) + normal * sin(angle);
+    let veil = hdVeil(direction, source, vec3f(1.0, 2.0, 0.5), v.y, v.z);
+    return vec4f(veil.r, veil.g / 2.0, veil.b / 0.5, hdVeilingGlare(v.x, v.y, v.z));
+}`;
+    const cases = [0, 0.03, 0.08, 0.1, 0.25, 0.5, 1, 3, 10, 30, 60, 100, 150].flatMap((angle) => [
+        [angle, 30, 1],
+        [angle, 70, 0],
+        [angle, 0, 1.2],
+    ]);
+    const out = await eachOnGpu(device, code, cases);
+    cases.forEach(([angle = 0, age = 0, pigment = 0], i) => {
+        const expected = veilingGlare(angle, age, pigment);
+        const [r = 0, g = 0, b = 0, direct = 0] = out[i] ?? [];
+        expect(direct / expected).toBeCloseTo(1, 4);
+        // Through the directions, to float rounding of the angle: some 1e-3 near the source, where the veil is steep.
+        for (const v of [r, g, b]) expect(Math.abs(v / expected - 1)).toBeLessThan(angle < 1 ? 2e-3 : 2e-4);
+    });
 });

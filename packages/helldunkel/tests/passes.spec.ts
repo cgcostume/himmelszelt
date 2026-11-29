@@ -9,6 +9,7 @@ import {
     METER_BINS_PER_STOP,
     METER_LOWEST_STOP,
     meteredLuminance,
+    meterFocusFromFov,
 } from "../dist/index.js";
 import { gpuDevice } from "./gpu.js";
 
@@ -453,27 +454,7 @@ test("a cubified cube map counts by its own solid angles, laid out as rundbild's
             ?.split("{")[1];
     const internal = readFileSync(new URL("../src/wgsl/internal.ts", import.meta.url), "utf8");
     expect(body(internal, "hdMeterSphereFromCube")).toBe(body(rundbild, "rbSphereFromCube"));
-    // 8 above 60° of altitude, a quarter of the sphere, 2 below, in either layout.
-    const size = 48;
-    const cube = (cubified: boolean) => {
-        const texture = device.createTexture({
-            size: [size, size, 6],
-            format: "rgba32float",
-            usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
-        });
-        const data = new Float32Array(size * size * 6 * 4);
-        FACES.forEach((face, f) => {
-            for (let y = 0; y < size; ++y)
-                for (let x = 0; x < size; ++x) {
-                    const p = face(((x + 0.5) / size) * 2 - 1, ((y + 0.5) / size) * 2 - 1);
-                    const d = cubified ? sphereFromCube(p) : p;
-                    const z = (d[2] ?? 0) / Math.hypot(...d);
-                    data.fill(z > 0.5 ? 8 : 2, ((f * size + y) * size + x) * 4, ((f * size + y) * size + x) * 4 + 4);
-                }
-        });
-        device.queue.writeTexture({ texture }, data, { bytesPerRow: size * 16, rowsPerImage: size }, [size, size, 6]);
-        return texture;
-    };
+    // 8 within 60° of the zenith, a quarter of the sphere, 2 beyond, in either layout.
     const share = async (texture: GPUTexture, cubified: boolean) => {
         const meter = await createMeterPass(device, { source: "cube", cubified });
         const encoder = device.createCommandEncoder();
@@ -483,7 +464,7 @@ test("a cubified cube map counts by its own solid angles, laid out as rundbild's
         meter.destroy();
         return histogram.luminance[(3 - METER_LOWEST_STOP) * METER_BINS_PER_STOP] ?? 0;
     };
-    const [plain, cubified] = [cube(false), cube(true)];
+    const [plain, cubified] = [cap(device, false), cap(device, true)];
     expect(await share(plain, false)).toBeCloseTo(0.25, 2);
     expect(await share(cubified, true)).toBeCloseTo(0.25, 2);
     // Read as a plain one, a cubified map counts the cap as a plain cube's texels would cover it: wrong.
@@ -586,4 +567,186 @@ test("a reading thinned to 256 across, moved each frame, misses no small bright 
     expect(new Set(frames).size).toBeGreaterThan(16);
     texture.destroy();
     meter.destroy();
+});
+
+/** A cube map, plain or cubified, of 8 cd/m² within 60° of the zenith and 2 beyond, `size` a face. */
+function cap(device: GPUDevice, cubified: boolean, size = 48) {
+    const texture = device.createTexture({
+        size: [size, size, 6],
+        format: "rgba32float",
+        usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
+    });
+    const data = new Float32Array(size * size * 6 * 4);
+    FACES.forEach((face, f) => {
+        for (let y = 0; y < size; ++y)
+            for (let x = 0; x < size; ++x) {
+                const p = face(((x + 0.5) / size) * 2 - 1, ((y + 0.5) / size) * 2 - 1);
+                const d = cubified ? sphereFromCube(p) : p;
+                const at = ((f * size + y) * size + x) * 4;
+                data.fill((d[2] ?? 0) / Math.hypot(...d) > 0.5 ? 8 : 2, at, at + 4);
+            }
+    });
+    device.queue.writeTexture({ texture }, data, { bytesPerRow: size * 16, rowsPerImage: size }, [size, size, 6]);
+    return texture;
+}
+
+test("a focus on a cube map looks where it is pointed, in either layout, and weighs smoothly between its radii", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    for (const cubified of [false, true]) {
+        const texture = cap(device, cubified);
+        const meter = await createMeterPass(device, { source: "cube", cubified });
+        const read = async (focus: MeterFocus) => {
+            const encoder = device.createCommandEncoder();
+            meter.encode(encoder, texture, { focus });
+            device.queue.submit([encoder.finish()]);
+            return meter.readLuminance();
+        };
+        const spot = (direction: readonly [number, number, number]) => ({
+            direction,
+            innerRadius: 20,
+            outerRadius: 25,
+        });
+        // Within the cap at the zenith and 30° from it, outside at the nadir and on the horizon to the north and east.
+        expect(await read(spot([0, 0, 1]))).toBeCloseTo(8, 3);
+        expect(await read(spot([0, 0, 7]))).toBeCloseTo(8, 3);
+        expect(await read(spot([0, Math.sin(Math.PI / 6), Math.cos(Math.PI / 6)]))).toBeCloseTo(8, 3);
+        expect(await read(spot([0, 0, -1]))).toBeCloseTo(2, 3);
+        expect(await read(spot([0, 1, 0]))).toBeCloseTo(2, 3);
+        expect(await read(spot([1, 0, 0]))).toBeCloseTo(2, 3);
+        // Center-weighted over the upper hemisphere, smoothstep(0, 1, cos θ), integrated over u = cos θ by hand: the
+        // cap holds (1 - 0.5) - (0.5³ - 0.5⁴ / 2) = 0.40625 of the weight 0.5, so the mean is 2^(3 · 0.8125 + 0.1875).
+        const weighted = await read({ direction: [0, 0, 1], innerRadius: 0, outerRadius: 90 });
+        expect(Math.log2(weighted)).toBeCloseTo(3 * 0.8125 + 0.1875, 1);
+        expect(Math.abs(Math.log2(weighted) - 2.625)).toBeLessThan(0.03);
+        texture.destroy();
+        meter.destroy();
+    }
+});
+
+test("a 2d reading averages its percentiles on the GPU as the CPU does", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    // An image of half 8 and half 2 cd/m², by area: the darker half, the brighter half, and the middle of both.
+    const halves = image(device, (_, y) => (y < SIZE / 2 ? 8 : 2));
+    const meter = await createMeterPass(device, { source: "2d" });
+    const staging = device.createBuffer({ size: 12, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    for (const [percentiles, expected] of [
+        [[0.6, 0.9], 8],
+        [[0.1, 0.4], 2],
+        [[0.25, 0.75], 4],
+        [[0, 1], 4],
+    ] as const) {
+        const encoder = device.createCommandEncoder();
+        meter.encode(encoder, halves, { percentiles });
+        encoder.copyBufferToBuffer(meter.result, 0, staging, 0, 12);
+        device.queue.submit([encoder.finish()]);
+        await staging.mapAsync(GPUMapMode.READ);
+        const [luminance = 0, ev100 = 0] = new Float32Array(staging.getMappedRange().slice(0));
+        staging.unmap();
+        expect(luminance).toBeCloseTo(expected, 3);
+        expect(ev100).toBeCloseTo(Math.log2((expected * 100) / 12.5), 3);
+        expect(await meter.readLuminance({ percentiles })).toBeCloseTo(expected, 3);
+    }
+    for (const made of [halves, staging]) made.destroy();
+    meter.destroy();
+});
+
+test("a reading adapts on the GPU by DEFAULT_ADAPTATION when only the seconds are given", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const [dim, bright] = [image(device, () => 2), image(device, () => 32)];
+    const meter = await createMeterPass(device, { source: "2d" });
+    const staging = device.createBuffer({ size: 12, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    const read = async (source: GPUTexture, reading: MeterReading) => {
+        const encoder = device.createCommandEncoder();
+        meter.encode(encoder, source, reading);
+        encoder.copyBufferToBuffer(meter.result, 0, staging, 0, 12);
+        device.queue.submit([encoder.finish()]);
+        await staging.mapAsync(GPUMapMode.READ);
+        const [, ev100 = 0, adapted = 0] = new Float32Array(staging.getMappedRange().slice(0));
+        staging.unmap();
+        return { ev100, adapted };
+    };
+    // EV100 4, taken at once; then towards 8 for 0.4 s, one time constant towards brighter, 63 % of the way.
+    expect((await read(dim, {})).adapted).toBeCloseTo(4, 3);
+    const brighter = await read(bright, { adapt: { seconds: 0.4 } });
+    expect(brighter.ev100).toBeCloseTo(8, 3);
+    expect(brighter.adapted).toBeCloseTo(8 - 4 * Math.exp(-1), 3);
+    // Back towards 4 for 1.5 s, one time constant towards darker; a constant given overrides its default alone.
+    const darker = await read(dim, { adapt: { seconds: 1.5 } });
+    expect(darker.adapted).toBeCloseTo(4 + (brighter.adapted - 4) * Math.exp(-1), 3);
+    const quick = await read(bright, { adapt: { seconds: 0.4, toBrighter: 0.2 } });
+    expect(quick.adapted).toBeCloseTo(8 + (darker.adapted - 8) * Math.exp(-2), 3);
+    expect(adaptEV100(4, 8, 0.4)).toBeCloseTo(8 - 4 * Math.exp(-1), 10);
+    for (const made of [dim, bright, staging]) made.destroy();
+    meter.destroy();
+});
+
+test("wgsl.meterResult declares the 16 bytes of MeterPass.result, for a shader that binds it", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const { meterResult } = await import("../dist/wgsl.js");
+    const sky = image(device, () => 4);
+    const meter = await createMeterPass(device, { source: "2d" });
+    const module = device.createShaderModule({
+        code: `${meterResult}
+@group(0) @binding(0) var<storage, read> reading: HdMeterResult;
+@group(0) @binding(1) var<storage, read_write> copied: vec4f;
+@compute @workgroup_size(1) fn main() {
+    copied = vec4f(reading.luminance, reading.ev100, reading.adapted, reading.reserved);
+}`,
+    });
+    const pipeline = device.createComputePipeline({ layout: "auto", compute: { module, entryPoint: "main" } });
+    const copied = device.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const staging = device.createBuffer({ size: 32, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    const encoder = device.createCommandEncoder();
+    meter.encode(encoder, sky, { adapt: { seconds: 0 } });
+    const pass = encoder.beginComputePass();
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(
+        0,
+        device.createBindGroup({
+            layout: pipeline.getBindGroupLayout(0),
+            entries: [
+                { binding: 0, resource: { buffer: meter.result } },
+                { binding: 1, resource: { buffer: copied } },
+            ],
+        }),
+    );
+    pass.dispatchWorkgroups(1);
+    pass.end();
+    encoder.copyBufferToBuffer(copied, 0, staging, 0, 16);
+    encoder.copyBufferToBuffer(meter.result, 0, staging, 16, 16);
+    device.queue.submit([encoder.finish()]);
+    await staging.mapAsync(GPUMapMode.READ);
+    const out = Array.from(new Float32Array(staging.getMappedRange().slice(0)));
+    staging.unmap();
+    expect(out.slice(0, 4)).toEqual(out.slice(4, 8));
+    expect(out[0]).toBeCloseTo(4, 3);
+    expect(out[1]).toBeCloseTo(5, 3);
+    expect(out[2]).toBeCloseTo(5, 3);
+    for (const made of [sky, copied, staging]) made.destroy();
+    meter.destroy();
+});
+
+test("meterFocusFromFov meters as a camera frames: radii by the view's projection, in degrees", () => {
+    // A point at a share s of the half height lies atan(s · tan(fov / 2)) from the view's axis.
+    const angle = (share: number, fov: number) => (Math.atan(share * Math.tan((fov * Math.PI) / 360)) * 180) / Math.PI;
+    const center = meterFocusFromFov([0, 1, 0], 90, "center");
+    expect(center.direction).toEqual([0, 1, 0]);
+    expect(center.innerRadius).toBeCloseTo(26.56505, 4);
+    expect(center.outerRadius).toBeCloseTo(63.43495, 4);
+    const spot = meterFocusFromFov([0, 1, 0], 90, "spot");
+    expect(spot.innerRadius).toBeCloseTo(angle(0.26, 90), 10);
+    expect(spot.outerRadius).toBeCloseTo(1.1 * angle(0.26, 90), 10);
+    // A long lens: the radii shrink with the view, nearly in proportion.
+    const tele = meterFocusFromFov([0, 0, 1], 10, "center");
+    expect(tele.innerRadius).toBeCloseTo(angle(0.5, 10), 10);
+    expect(tele.innerRadius / 2.5).toBeCloseTo(1, 2);
+    expect(tele.outerRadius).toBeCloseTo(angle(2, 10), 10);
 });

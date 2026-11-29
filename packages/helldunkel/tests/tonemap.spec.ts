@@ -159,3 +159,106 @@ fn each(v: vec4f) -> vec4f {
     expect(shown).toEqual([105, 127, 105, 118]);
     for (const value of shown) expect(Math.abs(Math.log2(curves.decode(value / 255) / 0.18))).toBeLessThan(0.6);
 });
+
+test("the sRGB encodings meet IEC 61966-2-1 at its published points, and continue beyond 1 into a headroom", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const code = `${wgsl("tonemap")}
+fn each(v: vec4f) -> vec4f {
+    return vec4f(hdEncodeSrgb(v.xyz), hdEncodeSrgbExtended(vec3f(v.w), 4.0).x);
+}`;
+    // The knee at 0.0031308 to 0.04045 by its two segments, 0.5 to 0.7353570, 0.18 to 0.4613561; held within [0, 1].
+    const out = await eachOnGpu(device, code, [
+        [0.0031308, 0.5, 0.18, 2],
+        [-1, 0.001, 2, 4],
+        [1, 0, 0, 8],
+    ]);
+    const [a, b, c] = out as [number[], number[], number[]];
+    expect(a[0]).toBeCloseTo(0.04045, 5);
+    expect(a[1]).toBeCloseTo(0.735357, 5);
+    expect(a[2]).toBeCloseTo(0.4613561, 5);
+    expect([b[0], b[1], b[2]]).toEqual([0, expect.closeTo(0.01292, 6), expect.closeTo(1, 6)]);
+    expect(c[0]).toBeCloseTo(1, 6);
+    // Extended: the same curve past 1, 1.055 · 2^(1 / 2.4) - 0.055 at 2, and cut at the headroom of 4.
+    expect(a[3]).toBeCloseTo(1.055 * 2 ** (1 / 2.4) - 0.055, 5);
+    expect(b[3]).toBeCloseTo(1.055 * 4 ** (1 / 2.4) - 0.055, 5);
+    expect(c[3]).toBeCloseTo(b[3] ?? 0, 6);
+});
+
+test("Neutral shows every gray as Khronos' reference code does, through the compression", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const code = `${wgsl("tonemap")}
+fn each(v: vec4f) -> vec4f {
+    return vec4f(hdToneMapNeutral(v.rgb), 0.0);
+}`;
+    // For a gray the darkest and the brightest channel are one, so the scale by the brightest is Khronos' subtraction.
+    const grays = [0.0005, 0.01, 0.04, 0.1, 0.3, 0.44, 0.6, 1, 3, 10, 100];
+    const out = await eachOnGpu(
+        device,
+        code,
+        grays.map((g) => [g, g, g]),
+    );
+    grays.forEach((g, i) => {
+        const x = g * MIDDLE_GRAY_GAIN;
+        const expected = curves.encode(Math.min(curves.khronosNeutral([x, x, x])[0], 1));
+        for (let c = 0; c < 3; c++) expect(out[i]?.[c] ?? 0).toBeCloseTo(expected, 4);
+    });
+    // Towards 1, never past it.
+    expect(out[out.length - 1]?.[0] ?? 2).toBeLessThanOrEqual(1);
+});
+
+test("AgX spans Sobotka's 16.5 stops, black 10 below middle gray and white 6.5 above, rising in between", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const code = `${wgsl("tonemap")}
+fn each(v: vec4f) -> vec4f {
+    return vec4f(hdToneMapAgx(v.rgb), 0.0);
+}`;
+    // Middle gray, 0.18 after the gain, at 1 / 9.6 exposed; the fit's window is log2(0.18) - 10 to log2(0.18) + 6.5.
+    expect(Math.log2(0.18) - 10).toBeCloseTo(-12.47393, 5);
+    expect(Math.log2(0.18) + 6.5).toBeCloseTo(4.026069, 5);
+    const stops = Array.from({ length: 37 }, (_, i) => -11 + i * 0.5);
+    const out = await eachOnGpu(
+        device,
+        code,
+        stops.map((s) => [(1 / 9.6) * 2 ** s, (1 / 9.6) * 2 ** s, (1 / 9.6) * 2 ** s]),
+    );
+    const at = (s: number) => out[stops.indexOf(s)]?.[1] ?? Number.NaN;
+    expect(at(-11)).toBe(0);
+    expect(at(-10.5)).toBe(0);
+    // White as the fit has it: Wrensch's polynomial ends at 0.99858, short of 1; his outset keeps a gray nearly gray.
+    const top = 15.5 - 40.14 + 31.96 - 6.868 + 0.4298 + 0.1191 - 0.00232;
+    expect(at(6.5)).toBeCloseTo(top, 2);
+    expect(at(7)).toBeCloseTo(top, 3);
+    for (let i = stops.indexOf(-9); i < stops.indexOf(6); ++i)
+        expect(out[i + 1]?.[1] ?? 0).toBeGreaterThan(out[i]?.[1] ?? 1);
+    // A gray stays a gray, to the fit's matrices.
+    for (const v of out) expect(Math.abs((v[0] ?? 0) - (v[2] ?? 0))).toBeLessThan(2e-3);
+});
+
+test("ACES reaches white where Narkowicz' fit crosses 1, and never shows more", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    // His fit x (2.51 x + 0.03) / (x (2.43 x + 0.59) + 0.14) equals 1 at the root of 0.08 x² - 0.56 x - 0.14.
+    const white = (0.56 + Math.sqrt(0.56 ** 2 + 4 * 0.08 * 0.14)) / (2 * 0.08) / (MIDDLE_GRAY_GAIN * 0.6);
+    const code = `${wgsl("tonemap")}
+fn each(v: vec4f) -> vec4f {
+    return vec4f(hdToneMapAces(v.xyz), 0.0);
+}`;
+    const out = await eachOnGpu(device, code, [
+        [0, white * 0.97, white * 1.01],
+        [1e6, 1e6, 1e6],
+    ]);
+    expect(out[0]?.[0]).toBe(0);
+    expect(out[0]?.[1] ?? 1).toBeLessThan(1);
+    expect(out[0]?.[1] ?? 0).toBeGreaterThan(0.999);
+    // At white the encoding's own rounding in floats, a part in 2^24 below 1.
+    expect(out[0]?.[2]).toBeCloseTo(1, 6);
+    for (const c of out[1]?.slice(0, 3) ?? []) expect(c).toBeCloseTo(1, 6);
+    for (const v of out) for (const c of v) expect(c).toBeLessThanOrEqual(1);
+});

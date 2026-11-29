@@ -11,12 +11,12 @@
 // One middle gray for every curve. Exposed by EV100, a light meter's reading lands at 1 / 9.6 of saturation: its
 // calibration K = 12.5 over ISO 100 times Lagarde and de Rousiers' 1.2. Each curve's reference expects the scene's middle
 // gray at 0.18 instead, so every curve multiplies by this gain, 0.18 * 9.6, first. Clip then shows middle gray at 18 %,
-// 118 of 255, as ISO 12232's standard output sensitivity has a camera do.
+// 118 of 255: helldunkel's choice, 0.3 stops above where ISO 12232's standard output sensitivity and a K = 12.5 meter
+// would put it.
 const HD_MIDDLE_GRAY_GAIN: f32 = 1.728;
 
 fn hdEncodeSrgb(linear: vec3f) -> vec3f {
-    let x = clamp(linear, vec3f(0.0), vec3f(1.0));
-    return select(1.055 * pow(x, vec3f(1.0 / 2.4)) - 0.055, x * 12.92, x <= vec3f(0.0031308));
+    return hdEncodeSrgbExtended(linear, 1.0);
 }
 
 // The sRGB curve continued beyond 1, for a float target: extended sRGB, cut off at `headroom` times SDR white.
@@ -36,9 +36,9 @@ fn hdToneMapClipHdr(exposed: vec3f, headroom: f32) -> vec3f {
     return hdEncodeSrgbExtended(exposed * HD_MIDDLE_GRAY_GAIN, headroom);
 }
 
-// Khronos PBR Neutral (2024): linear up to 0.76 apart from a small offset in the blacks, so colors stay as they are,
-// then compressed towards white and desaturated only as much as that takes. Hues never shift. The offset is applied as
-// a scale by the brightest channel, see `hdToneMapNeutralHdr`.
+// After Khronos PBR Neutral (2024): linear up to 0.76 apart from a small offset in the blacks, so colors stay as they
+// are, then compressed towards white and desaturated only as much as that takes. Hues never shift. The offset is
+// applied as a scale by the brightest channel, see `hdToneMapNeutralHdr`.
 fn hdToneMapNeutral(exposed: vec3f) -> vec3f {
     return hdToneMapNeutralHdr(exposed, 1.0);
 }
@@ -120,8 +120,8 @@ fn hdToneMap(exposed: vec3f, curve: u32, headroom: f32) -> vec3f {
 
 // A step of noise, added before a color is quantized to `levels` steps per channel, 255 for 8 bits: it trades a smooth
 // gradient's bands for grain too fine to see. Ulichney's blue noise, from `noise`, the texture `blueNoiseTexture`
-// makes, tiled; remapped to a triangular distribution, whose error does not depend on the signal. For encoded values,
-// the last thing before writing. What the passes dither by.
+// makes, tiled; remapped to a triangular distribution, whose error does not depend on the signal, but at black and
+// white, see `hdDitherBy`. For encoded values, the last thing before writing. What the passes dither by.
 fn hdDitherBlue(color: vec3f, pixel: vec2u, levels: f32, noise: texture_2d<f32>) -> vec3f {
     return hdDitherBy(color, hdBlueNoise(noise, pixel, 0u), levels);
 }
@@ -152,8 +152,13 @@ fn hdBayer(pixel: vec2u) -> f32 {
     return (f32(rank) + 0.5) / 64.0;
 }
 
-// The same with noise of your own, in [0, 1).
+// The same with noise of your own, in [0, 1). Within half a step of black or of white, where the clamp would cut the
+// triangle's tail and lift black by an eighth of a step on average, it fades to uniform noise a step wide, as Gjoel
+// (Banding in Games, 2016) does: black stays black, and the mean stays within 0.03 steps of the signal there.
 fn hdDitherBy(color: vec3f, uniform: f32, levels: f32) -> vec3f {
     let noise = uniform * 2.0 - 1.0;
-    return color + sign(noise) * (1.0 - sqrt(1.0 - abs(noise))) / levels;
+    let triangular = sign(noise) * (1.0 - sqrt(1.0 - abs(noise)));
+    let code = color * levels;
+    let inside = clamp(2.0 * min(code, vec3f(levels) - code), vec3f(0.0), vec3f(1.0));
+    return color + mix(vec3f(uniform - 0.5), vec3f(triangular), inside) / levels;
 }
