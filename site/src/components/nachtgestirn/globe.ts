@@ -119,7 +119,7 @@ export function globeFigure(root: HTMLElement) {
             earthshine: true,
             eclipse: false,
             law: "hapke2012" as const,
-            darkAdapted: false,
+            nightVision: false,
         };
         tiles?.draw({ count: 1, width, height, degreesAcross: across()[0] * radius }, () => ({
             offset: [view.x * radius, view.y * radius] as const,

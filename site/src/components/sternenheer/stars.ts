@@ -16,6 +16,7 @@ import {
 import { flightIn } from "../dunstkreis/flight";
 import { type Basis, cameraBasis, lookAround, project } from "../dunstkreis/skycamera";
 import { onDemand } from "../frame";
+import { nightVisionOf } from "../nightvision";
 import { paintRange } from "../range";
 import { exposureCompensation, onSetting, settings } from "../settings";
 import { COMPASS } from "../sternzeit/figure";
@@ -178,7 +179,7 @@ export function starsFigure(root: HTMLElement) {
             spread: Number(maybe<HTMLInputElement>("spread")?.value ?? 1),
             starCompensation: offsetOf(root, "stars").stops,
             milkyWayCompensation: offsetOf(root, "milkyWay").stops,
-            darkAdapted: pressed("eye"),
+            nightVision: nightVisionOf(choice("night")),
             moon: pressed("moon"),
             constellations: pressed("lines") ? chosenConstellations() : [],
             grid: marks() === 2,
@@ -260,7 +261,7 @@ export function starsFigure(root: HTMLElement) {
         });
         showSpread();
         bindStarGroups(root, requestRender, true, STAR_TIERS);
-        for (const name of ["maps"])
+        for (const name of ["maps", "night"])
             for (const input of root.querySelectorAll<HTMLInputElement>(`input[name="${root.id}-${name}"]`))
                 input.addEventListener("change", requestRender);
         maybe("constellations")?.addEventListener("change", requestRender);
@@ -270,7 +271,6 @@ export function starsFigure(root: HTMLElement) {
             "air",
             "glare",
             "veil",
-            "eye",
             "moon",
             "twinkle",
             "lines",

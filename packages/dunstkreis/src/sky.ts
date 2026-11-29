@@ -67,8 +67,8 @@ export interface SkyPassOptions {
     /**
      * How display output is shown, helldunkel's display options: the tone curve, "neutral" by default; the display's
      * `headroom`, 1, above it only into "rgba16float"; `dither` against banding, on by default for an 8-bit target;
-     * the `whiteBalance`, which `update` may change per frame; and `darkAdapted`, the sky as the eye sees it at night
-     * rather than a camera, the rods' blue shift, off by default. Scene output takes none.
+     * the `whiteBalance`, which `update` may change per frame; and `nightVision`, the sky as the eye sees it at night
+     * rather than a camera, off by default, `true` for helldunkel's default model. Scene output takes none.
      */
     display?: DisplayOptions;
     /** The blue noise to dither by, helldunkel's `blueNoiseTexture(device)` by default: one for a frame's passes. */
@@ -322,7 +322,7 @@ export async function createSkyPassWith(
         toneMap = "neutral",
         headroom = 1,
         dither = format !== "rgba16float",
-        darkAdapted = false,
+        nightVision = false,
         whiteBalance = NO_WHITE_BALANCE,
     } = options.display ?? {};
     if (!(toneMap in TONE_CURVE_IDS)) throw new Error(`dunstkreis: tone curve "${toneMap}"; a ToneCurve`);
@@ -550,7 +550,7 @@ export async function createSkyPassWith(
                     solarCorona,
                     limbDarkening,
                     supersample,
-                    darkAdapted,
+                    nightVision,
                 }),
             },
         }),

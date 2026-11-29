@@ -6,6 +6,7 @@ import Lens from "../dunstkreis/Lens.astro";
 import OptionGroup from "../dunstkreis/OptionGroup.astro";
 import SkyFrame from "../dunstkreis/SkyFrame.astro";
 import Icon from "../Icon.astro";
+import { NIGHT_VISION } from "../nightvision";
 import Try from "../Try.astro";
 import Rays from "./Rays.astro";
 
@@ -66,7 +67,7 @@ const WHITE = {
                 <button type="button" class="view-toggle" data-field="eclipse" aria-pressed="true" title="Earth's shadow on the Moon during a lunar eclipse: the penumbra's dimming, the umbra's copper, and the turquoise rim ozone leaves">eclipse</button>
                 <button type="button" class="view-toggle" data-field="airDisc" aria-pressed="true" title="The air in front of the Moon: it dims and reddens the disc, more the lower it stands, and bends its rays, so a rising Moon shows squeezed; off, the Moon as it is above the air, the sky behind it unchanged">air</button>
                 <button type="button" class="view-toggle" data-field="shimmer" aria-pressed="true" title="The air's shimmer: turbulence moves the image about, half an arcsecond at the zenith, growing with the air the light crosses from where you stand, some 3 arcseconds on the horizon and none above the air, and the air spreads the colors, blue lifted more than red, near the horizon some tens of arcseconds. It moves, so the figure draws on while it is on">shimmer</button>
-                <button type="button" class="view-toggle" data-field="night" aria-pressed="false" title="As the eye sees it at night rather than a camera: below some 4 cd/m² the rods take over, colors fade and shift towards blue; the disc, far brighter, keeps its color">night vision</button>
+                <Choice figure={id} {...NIGHT_VISION} title={`${NIGHT_VISION.title}; the disc, far brighter, keeps its color`} checked="off" combo />
             </OptionGroup>
             <Lens />
             <OptionGroup name="HDR (× SDR white)">

@@ -311,7 +311,7 @@ export function configuratorFigure(root: HTMLElement) {
             earthshine: true,
             eclipse: false,
             law: "hapke2012",
-            darkAdapted: false,
+            nightVision: false,
             samples: config.on.rays ? 4 : 1,
             terminatorSamples: 4,
             shadowsFrom: config.on.shadows ? 0 : Number.POSITIVE_INFINITY,

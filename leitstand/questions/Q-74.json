@@ -2,7 +2,7 @@
     "id": "Q-74",
     "title": "The Milky Way's swap as built",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "The swap rule (Q-51) is built on a branch. Each picture, from left: the reference, the package before, the build with all three tiers. Does the build hold the reference's look, so it can land?",
     "recommend": "Land it. Core and lanes match the reference in every view, and the total light in the calibration band is now exact up to magnitude 11 and 1.4 % high at 11.5. The 19 % of the prototype was a bug (the map read half a turn off).",
     "options": ["Land it (recommended)", "Not yet: say what looks off"],
@@ -43,5 +43,6 @@
         "Core and lanes of the galactic center against the reference, at 60° and at 10°.",
         "The sky far from the Milky Way: with all tiers drawn the map goes fully black in about 13 % of the calibration band's cells, because the stars there already carry more light than map and reference together. Stars only, no glow. I take that as the physical result."
     ],
-    "report": "leitstand/reviews/2026-11-29-milkyway-swap.md"
+    "report": "leitstand/reviews/2026-11-29-milkyway-swap.md",
+    "answer": "Land it: \"looks good, the right column, much better than the current state\". Daniel, 2026-11-29."
 }

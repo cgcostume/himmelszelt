@@ -9,6 +9,8 @@ references:
     - cox2000
     - meeus1998
     - jensen2001
+    - wanat2014
+    - kirk2011
     - ballesteros2012
     - kang2002
     - cie2018
@@ -337,15 +339,18 @@ rods' sensitivity that helldunkel uses <Cite id="larson1997" />. The second is a
 yet a night does not look gray to us, it looks bluish, and painters have always given it blue. Jensen and colleagues put
 that into their night sky as a blue shift <Cite id="jensen2001" />: whatever the rods see is given one pale blue.
 
-helldunkel's `darkAdaptedEye` does both, and the pass applies it with `darkAdapted`, the figure with its `night vision`
-switch. What the pass does is simpler than the eye, though, and worth knowing. It runs over the composed picture, stars,
+helldunkel's `nightVision` has three models of it, and the pass applies one with `nightVision`, the figure with its
+`night vision` choice. Jensen's does both of the above. Wanat and Mantiuk's, the default, adds the rods' signal to the
+cones' by gains measured on observers and lets the colors fade almost to gray <Cite id="wanat2014" />: the measured night
+is grayer than the painted one. Kirk and O'Brien's, as the Filament engine ships it, keeps a deep
+blue that follows the exposure <Cite id="kirk2011" />. What the pass does is simpler than the eye, though, and worth knowing. It runs over the composed picture, stars,
 Milky Way and sky together, pixel by pixel, before the exposure, and decides by that pixel's luminance how much of it
 the rods see. For the sky and the Milky Way that is right: they are surfaces, and their luminance is what the eye meets.
 
 For a star it is a stand-in. A star's pixel holds its lux over the solid angle of its spot, and that depends on the zoom
 and on the width of its image, not on the star alone. In the view of the whole sky from the last section, every star
-fainter than magnitude 2.5 falls below a hundredth of a cd/m² and turns wholly the rods' blue, and Sirius keeps two
-thirds of its color. Zoom in ten times, and stars down to magnitude 7.5 keep some of theirs.
+fainter than magnitude 2.5 falls below a hundredth of a cd/m² and, in Jensen's model, turns wholly the rods' blue, and
+Sirius keeps two thirds of its color. Zoom in ten times, and stars down to magnitude 7.5 keep some of theirs.
 
 The eye does not work that way. Whether a star shows its color depends on whether its light at the eye is enough for the
 cones, a matter of its lux, however a picture of it is zoomed. A fade by each star's illuminance would be closer to
@@ -355,18 +360,20 @@ temperatures, as a camera records them. Switch it on and zoom in on a bright sta
 brighten.
 
 ```ts
-import { darkAdaptedEye } from "@himmelszelt/helldunkel";
+import { nightVision } from "@himmelszelt/helldunkel";
 
-// Linear sRGB in cd/m², as the eye sees it at that level: a patch of the
-// Milky Way at 0.0003 cd/m² comes out blue, whatever its color was.
-const seen = darkAdaptedEye([0.0003, 0.0003, 0.00025]);
+// Linear sRGB in cd/m², as the eye sees it at that level: by Jensen's
+// model a patch of the Milky Way at 0.0003 cd/m² comes out pale blue,
+// whatever its color was; by the default, Wanat and Mantiuk's, gray.
+const blue = nightVision([0.0003, 0.0003, 0.00025], "jensen");
+const gray = nightVision([0.0003, 0.0003, 0.00025]);
 // In the pass: the composed picture, before the exposure.
 const pass = await createStarsPass(device, {
-    format, catalog, darkAdapted: true,
+    format, catalog, nightVision: true,
 });
 ```
 
-Followed from daylight down to starlight, the blue shift takes the colors in turn (<Fig id="night-blue" />). Above
+Followed from daylight down to starlight, Jensen's blue shift takes the colors in turn (<Fig id="night-blue" />). Above
 4 cd/m² the eye sees as a camera records; by a hundredth of one the cones are gone, the orange stars a stop darker
 than the blue-white ones, and every color the same pale blue. The full Moon's sky lies below that already, at some
 0.004 cd/m² <Cite id="puschnig2014" />, so in Jensen's model the blue of a moonlit night is the eye's, not the
@@ -687,7 +694,7 @@ The last pass runs once per pixel. It finds the pixel's ray and asks whether it 
 not behind the Moon, whose disc the pass takes as `occluder`. Then it adds up, in cd/m²: the stars of its tile, each a
 Gaussian around its center, capped at the knee; the spread light, one lookup into the pyramid's sum; the Milky Way,
 looked up along the ray as it ran before the air bent it, and dimmed by the air; the lines; and the background,
-dunstkreis' sky. With `darkAdapted` the sum passes through [the eye at night](#the-eye-at-night). Last comes the
+dunstkreis' sky. With `nightVision` the sum passes through [the eye at night](#the-eye-at-night). Last comes the
 exposure, one multiplication by what the <Term of="EV100">EV100</Term> says, as in dunstkreis, then one of helldunkel's
 tone curves, and for an 8-bit target a dither if you ask for it. One write per pixel, no blending, and no texture
 besides yours and the spread light's pyramid.
