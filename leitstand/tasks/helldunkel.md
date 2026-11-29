@@ -217,4 +217,4 @@ there. Off by default: an application with its own exposure writes the float its
 - [ ] **hd-047** [P1] One floor for `ev100FromLuminance` in every package: 2^-32 cd/m² here, 1e-6 in nachtgestirn
 - [x] **hd-048** [P1] `FRAME.md` R7.2 reworded: white balance with night vision as one step before the curve; R3.6: a strided reading is jittered per frame
       Done 2026-11-29 (Q-34): R7.2 says the order of the default finish and that both steps are options; R3.6 names the moving texel.
-
+- [ ] **hd-056** [P2] The veil with faint radial streaks, the eye's ciliary corona: the veil's light modulated by a fixed fine pattern over the angle around the source, barely discernible, off by default or very low; pictures at three strengths first (Daniel, 2026-11-29, with hd-041)
