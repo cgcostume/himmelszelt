@@ -2,7 +2,7 @@
     "id": "Q-85",
     "title": "The Milky Way is too faint: its light was counted wrong",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "The check of sternenheer found the reason why the map goes black in half the sky under the tiers. NASA's map holds only the stars fainter than 11.5. Our calibration treated it as if it also held Tycho-2's stars from about 8 to 11.5, so the swap takes their light out of a map that never had it. Each picture: today on the left, the corrected count on the right. Fix it?",
     "recommend": "Yes. Three independent lines agree within a tenth: star counts from Gaia give 105 units of starlight over the sky, the fix gives 100, today's package 75. The source we cite (Masana 2021) was also read wrongly: its number is measured under a hazy air, not above it. With the fix the Milky Way is about a third brighter with the tiers, twice as bright with tier 1 alone, and no patch of sky goes black. No API changes; the 21 reference pictures do not move, because they draw the old catalogs.",
     "options": [
@@ -20,9 +20,18 @@
             "file": "Q-85/swap-winter-85-ev-9-tiers123.png",
             "caption": "The winter Milky Way, 85°, EV100 -9, tiers 1 to 3: today, fixed"
         },
-        { "file": "Q-85/swap-cygnus-85-ev-6.5-tiers123.png", "caption": "Cygnus, 85°, EV100 -6.5" },
-        { "file": "Q-85/swap-center-60-ev-9-tiers123.png", "caption": "The galactic center, 60°, EV100 -9" },
-        { "file": "Q-85/swap-pole-85-ev-9-tier1.png", "caption": "The galactic pole with tier 1 alone" }
+        {
+            "file": "Q-85/swap-cygnus-85-ev-6.5-tiers123.png",
+            "caption": "Cygnus, 85°, EV100 -6.5"
+        },
+        {
+            "file": "Q-85/swap-center-60-ev-9-tiers123.png",
+            "caption": "The galactic center, 60°, EV100 -9"
+        },
+        {
+            "file": "Q-85/swap-pole-85-ev-9-tier1.png",
+            "caption": "The galactic pole with tier 1 alone"
+        }
     ],
     "numbers": [
         ["Starlight over the whole sky", "Units (S10)"],
@@ -30,5 +39,6 @@
         ["Package today", "75"],
         ["Package with the fix", "100"]
     ],
-    "report": "leitstand/reviews/2026-11-29-sternenheer-sota.md"
+    "report": "leitstand/reviews/2026-11-29-sternenheer-sota.md",
+    "answer": "As recommended, go (2026-11-29)."
 }

@@ -2,7 +2,7 @@
     "id": "Q-84",
     "title": "sternenheer is frozen: the stars under night vision",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "sternenheer's API is frozen and on main (88 names down to 73, cost unchanged, the light of all 21 references equal to ten digits). One wanted change shows in the pictures, as you decided in sh-066 and sh-067: the blue is the eye's shift alone, once, and each star is judged by its own light, so bright stars keep their color. Each picture: the reference on the left, after the freeze on the right. Is the right side right?",
     "recommend": "Yes. The doubled blue is gone, the Milky Way keeps its form, bright stars show white and orange where they were all blue. sh Fig. 1 on the site did not change by a bit, since it already ran this way. If you agree, the 18 display references are remade once (sh-091).",
     "options": ["Right: remake the references", "Not yet: say what looks off"],
@@ -12,14 +12,38 @@
         "Built with it: planets as a per-frame input (up to 64 points, drawn through the stars' path, no twinkling yet); a quality level that caps the tiers fetched, low 1 to ultra 4."
     ],
     "pictures": [
-        { "file": "Q-84/12-manual-gc60-summer.jpg", "caption": "12, the galactic center at 60°" },
-        { "file": "Q-84/11-manual-gc100-summer.jpg", "caption": "11, the galactic center at 100°" },
-        { "file": "Q-84/15-manual-gc10-summer-tycho.jpg", "caption": "15, the galactic center at 10°" },
-        { "file": "Q-84/08-hero-85.jpg", "caption": "08, the hero at 85°" },
-        { "file": "Q-84/10-hero-30.jpg", "caption": "10, the hero at 30°" },
-        { "file": "Q-84/05-figure-orion10.jpg", "caption": "05, Orion at 10°" },
-        { "file": "Q-84/07-figure-horizon60.jpg", "caption": "07, the horizon at 60°" },
-        { "file": "Q-84/01-figure-default120.jpg", "caption": "01, sh Fig. 1's default at 120°" }
+        {
+            "file": "Q-84/12-manual-gc60-summer.jpg",
+            "caption": "12, the galactic center at 60°"
+        },
+        {
+            "file": "Q-84/11-manual-gc100-summer.jpg",
+            "caption": "11, the galactic center at 100°"
+        },
+        {
+            "file": "Q-84/15-manual-gc10-summer-tycho.jpg",
+            "caption": "15, the galactic center at 10°"
+        },
+        {
+            "file": "Q-84/08-hero-85.jpg",
+            "caption": "08, the hero at 85°"
+        },
+        {
+            "file": "Q-84/10-hero-30.jpg",
+            "caption": "10, the hero at 30°"
+        },
+        {
+            "file": "Q-84/05-figure-orion10.jpg",
+            "caption": "05, Orion at 10°"
+        },
+        {
+            "file": "Q-84/07-figure-horizon60.jpg",
+            "caption": "07, the horizon at 60°"
+        },
+        {
+            "file": "Q-84/01-figure-default120.jpg",
+            "caption": "01, sh Fig. 1's default at 120°"
+        }
     ],
     "numbers": [
         ["Stars pass at 2560 by 1440", "Before", "After"],
@@ -27,5 +51,6 @@
         ["tiers 1 to 3, 85°", "0.734 ms", "0.736 ms"],
         ["quality low / medium / high / ultra", "", "0.16 / 0.43 / 0.74 / 1.01 ms"]
     ],
-    "report": "leitstand/reviews/2026-11-29-sternenheer-freeze.md"
+    "report": "leitstand/reviews/2026-11-29-sternenheer-freeze.md",
+    "answer": "Go: the right side is right, remake the 18 display references once (sh-091) (2026-11-29)."
 }
