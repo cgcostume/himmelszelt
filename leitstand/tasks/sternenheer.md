@@ -175,6 +175,8 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       Second round 2026-11-29: the map is NASA's layer of the stars fainter than the catalogs, so it never held the catalog's light; its level is a fit to one band of sky. Prototypes of two per-direction rules with pictures, none in the package yet (Q-51).
 - [ ] **sh-081** [P2] Tier 3's arrival hitches the main thread for about 0.2 s (decoding 46 ms, `starsPassOptions` 157 ms): a worker, or in pieces
 - [ ] **sh-083** [P0] Publish the four tiers (Q-37): the six files to the assets repository under a new tag, `STAR_TIERS` on, the `unpublished-stars` plugin removed; where `milkyway-cells.bin` goes first (Q-75)
+      Q-75 and Q-86 answered 2026-11-29: the cells table and the map go to the mirror too; waits for Q-96 (the mirror's uncommitted changes)
+- [ ] **sh-093** [P0] NASA's Milky Way map and the cells table out of the npm package, fetched like the tiers (Q-86, Q-75): `files` in package.json, the default source of `createMilkyWay`, `pnpm assets`, CI's data set, README, LICENSE.md with NASA's credit line beside the files, the chapter; out of the box the package draws Yale's stars and no Milky Way
 - [x] **sh-084** [P1] A quality level caps the deepest tier fetched (low 1, medium 2, high 3, ultra 4, never by default): proposed in the swap report's section 11, the freeze decides the names
       Freeze, 2026-11-29: `quality` on the pass and on `starTierFor(view, { margin, quality })`: low 1, medium 2, high 3, ultra 4.
 - [ ] **sh-085** [P2] With all tiers the map is black in 54 % of the calibration band's cells at high and 75 % at ultra, the total 1.4 % and 6.4 % over: Tycho-2's stars past 11.5 are also in NASA's map. Stars only there; the anchor is slightly low

@@ -256,3 +256,4 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
   landing page is redesigned later and moep removed.
 - **The libraries scale both ways**: a sparse tier (air, one cloud layer plus cirrus, stars, a small Moon) hoped for
   under a millisecond at 1440p, and a full simulation from the same packages.
+- 2026-11-29, Q-86 and Q-75: NASA's Milky Way map leaves the npm package for the assets repository, and the swap's cells table goes with it, beside the star tiers. Daniel: a meaningful night sky needs the fetched stars anyway. Nothing derived from ESA's data ships in the MIT package; out of the box it draws Yale's stars (sh-093).
