@@ -17,7 +17,7 @@ import {
 import type { MoonMaps, MoonPass } from "@himmelszelt/nachtgestirn";
 import { loadMoonMaps, MOON_MAPS_WHOLE } from "@himmelszelt/nachtgestirn";
 import type { ConstellationLines, MilkyWay, StarsPass } from "@himmelszelt/sternenheer";
-import { loadConstellations, loadMilkyWay, MILKY_WAY_MAPS } from "@himmelszelt/sternenheer";
+import { loadConstellations, loadMilkyWay } from "@himmelszelt/sternenheer";
 // The Moon's pass over layers in cd/m²: behind the package's entry.
 import { createMoonPassWith, horizonZ } from "../../../../packages/nachtgestirn/src/internal.js";
 import type { StarsDebug, StarsInspection } from "../../../../packages/sternenheer/src/internal.js";
@@ -112,14 +112,13 @@ export function passesFigure(root: HTMLElement) {
         GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
     );
     const air = (() => {
-        let made: { key: string; texture: GPUTexture; horizon: number; table: ReturnType<typeof airTable> } | null =
-            null;
+        let made: { key: string; texture: GPUTexture; table: ReturnType<typeof airTable> } | null = null;
         return (heightM: number, model: AtmosphereModel) => {
             const key = `${heightM} ${model.refractivity} ${model.planet.groundRadiusKm} ${model.planet.thicknessKm}`;
             if (made?.key === key) return made;
             made?.texture.destroy();
             const table = airTable(model, heightM);
-            made = { key, texture: createAirTexture(device, table), horizon: table.horizon, table };
+            made = { key, texture: createAirTexture(device, table), table };
             return made;
         };
     })();
@@ -129,16 +128,13 @@ export function passesFigure(root: HTMLElement) {
         lines: ConstellationLines;
         milkyWay: MilkyWay;
     } | null = null;
-    Promise.all([
-        loadCatalog(),
-        loadFaintStars().catch(() => null),
-        loadConstellations(),
-        loadMilkyWay(device, MILKY_WAY_MAPS["2k"]),
-    ]).then(([catalog, faint, lines, milkyWay]) => {
-        data = { catalog, faint, lines, milkyWay };
-        shown.milkyWay = `${milkyWay.texture.width} by ${milkyWay.texture.height} texels`;
-        request();
-    });
+    Promise.all([loadCatalog(), loadFaintStars().catch(() => null), loadConstellations(), loadMilkyWay(device)]).then(
+        ([catalog, faint, lines, milkyWay]) => {
+            data = { catalog, faint, lines, milkyWay };
+            shown.milkyWay = `${milkyWay.texture.width} by ${milkyWay.texture.height} texels`;
+            request();
+        },
+    );
     let meter: MeterPass | null = null;
     createMeterPass(device, { source: "2d" }).then((made) => {
         meter = made;
@@ -281,7 +277,7 @@ export function passesFigure(root: HTMLElement) {
                 years: s.years,
                 displayEV100: moonOn ? ev100 : null,
                 horizonZ: ground,
-                air: theAir && { texture: theAir.texture, horizon: theAir.horizon },
+                air: theAir && { texture: theAir.texture, table: theAir.table },
                 constellations: { names: null, opacity: 0.3 },
             });
             moonPass?.update({

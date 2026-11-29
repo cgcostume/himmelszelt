@@ -343,7 +343,7 @@ if (!args.only) {
             },
             skyRotation: SKY_ROTATION,
             years: 26.9,
-            air: { texture: air.texture, horizon: air.table.horizon },
+            air: { texture: air.texture, table: air.table },
         });
         const encoder = device.createCommandEncoder();
         debug.encode(encoder, target);

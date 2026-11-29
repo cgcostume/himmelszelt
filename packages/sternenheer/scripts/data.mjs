@@ -14,7 +14,7 @@ const SCRIPTS = {
     catalog: "the Yale Bright Star Catalogue, brightstars-compact.bin.gz and brightstars.bin.gz, shipped",
     constellations: "the constellations' lines, constellations.bin, shipped",
     milkyway:
-        "the Milky Way's maps, 2K and 4K, shipped, needs sharp, 35 MB download, and its cells, remade where the star tiers to 3 are; --size 8k, 19 MB, from the mirror or made with sharp from a 137 MB download",
+        "the Milky Way's maps, 2K and 4K (4.8 MB), milkyway.json, its cells and milkyway-LICENSE.txt, NASA, credit Gaia DR2: ESA/Gaia/DPAC, the cells ESA's, CC BY-NC 3.0 IGO; from the mirror, or made with sharp from a 35 MB download and the star tiers to 3; --size 8k, 19 MB, from the mirror or made with sharp from a 137 MB download",
     hipparcos:
         "the Hipparcos stars, hipparcos-compact.bin.gz and hipparcos.bin.gz, ESA, CC BY-NC 3.0 IGO; 15 MB download outside the repository",
     tycho: "the Tycho-2 stars, tycho-compact.bin.gz and tycho.bin.gz, ESA, CC BY-NC 3.0 IGO, after hipparcos; 200 MB download",
@@ -23,15 +23,16 @@ const SCRIPTS = {
 };
 // The Yale catalog's files, as the CDS mirror at the Harvard-Smithsonian CfA serves them.
 const YALE = ["catalog.gz", "ReadMe"].map((name) => [name, `https://vizier.cfa.harvard.edu/ftp/cats/5/50/${name}`]);
-// What `assets` makes: the files the package does not ship, the site's 8K map among them, and with --all the shipped
-// ones too.
+// What `assets` makes: the files neither the package ships nor the repository holds, the site's 8K map among them, and
+// with --all the others too.
 // Yale's original joins them once the mirror holds it: until then `assets` would hang on its source's server.
 const UNSHIPPED = [["hipparcos"], ["tycho"], ["stars", ["--tier", "all"]], ["milkyway", ["--size", "8k"]]];
 // The files a name makes, with its options, that the mirror holds built.
 const BUILT = {
     hipparcos: ["hipparcos.bin.gz", "hipparcos-compact.bin.gz"],
     tycho: ["tycho.bin.gz", "tycho-compact.bin.gz"],
-    "milkyway --size 8k": ["milkyway-8k.webp"],
+    milkyway: ["milkyway-2k.webp", "milkyway-4k.webp", "milkyway.json", "milkyway-cells.bin", "milkyway-LICENSE.txt"],
+    "milkyway --size 8k": ["milkyway-8k.webp", "milkyway-LICENSE.txt"],
 };
 
 const [command, ...rest] = process.argv.slice(2);
@@ -49,6 +50,8 @@ function fetched(file) {
         console.log(`${file} differs from the mirror's and is kept; delete it to fetch it, --build remakes it`);
     return state !== "missing";
 }
+
+const sizeOf = (args) => (args.includes("--size") ? args[args.indexOf("--size") + 1] : "4k");
 
 /** The star tiers up to `tier` ("1", "2", "3" or "all"), with their manifest and notice. */
 const tiersUpTo = (tier) => [
@@ -75,7 +78,7 @@ function run(name, extra = []) {
             ? tiersUpTo(
                   extra.includes("--tier") ? extra[extra.indexOf("--tier") + 1] : tierAt >= 0 ? rest[tierAt + 1] : "1",
               )
-            : (BUILT[[name, ...extra].join(" ")] ?? []);
+            : (BUILT[name === "milkyway" && sizeOf([...extra, ...rest]) === "8k" ? "milkyway --size 8k" : name] ?? []);
     if (!rest.includes("--build") && built.length > 0 && built.every(fetched)) {
         notice(name);
         return;

@@ -418,7 +418,7 @@ function drawTiles() {
                 whiteBalance: tinted(skyWhite(sunDirection), autoExposureTint(keyed, sunDirection, dip)),
                 knee: headroom,
                 horizonZ: horizon,
-                air: air && { texture: air.texture, horizon: air.table.horizon },
+                air: air && { texture: air.texture, table: air.table },
             });
             const encoder = device.createCommandEncoder({ label: "sternwarte:grading" });
             sky.encode(encoder, background);

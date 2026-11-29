@@ -91,7 +91,7 @@ export function starredFigure(root: HTMLElement) {
     const skyRotation = stars.horizontalMatrix(time, PLACE);
     const years = (julianEphemerisDay(time) - 2451545) / 365.25;
     const table = airTable(DEFAULT_ATMOSPHERE_MODEL, 0);
-    const air = { texture: createAirTexture(device, table), horizon: table.horizon };
+    const air = { texture: createAirTexture(device, table), table };
     const { rightAscension, declination } = STARMAP.center;
     const deneb = stars.applyMatrix3(skyRotation, equatorialToVector({ rightAscension, declination })) as Vec3;
     const forward = normalize(liftedDirection(table, deneb) as Vec3);
@@ -101,7 +101,7 @@ export function starredFigure(root: HTMLElement) {
     type Pair = { drawn: StarsPass | null; backdrop: StarsPass | null; made: string; making: string };
     const passes: Pair[] = panels.map(() => ({ drawn: null, backdrop: null, made: "", making: "" }));
     // NASA's two maps, each loaded when first picked: the starred layer holds the background at half the Milky Way
-    // layer's value, twice the light a texel; the starless one as published, at the shipped map's.
+    // layer's value, twice the light a texel; the starless one as published, at the package's map's.
     const backdropMaps = new Map<string, MilkyWay>();
     const backdropAsked = new Set<string>();
     function backdropOnce(name: string) {
@@ -109,8 +109,7 @@ export function starredFigure(root: HTMLElement) {
         backdropAsked.add(name);
         const starred = name === "starred";
         loadMilkyWay(device, {
-            url: `${root.dataset.base}stars/${starred ? "starmap" : "starless"}-cygnus.webp`,
-            width: STARMAP.width,
+            from: `${root.dataset.base}stars/${starred ? "starmap" : "starless"}-cygnus.webp`,
             stops: STARMAP.stops,
             luminance: starred ? MILKY_WAY_LUMINANCE / STARMAP.background : MILKY_WAY_LUMINANCE,
         }).then((map) => {

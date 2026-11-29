@@ -9,9 +9,10 @@
 // prints the map's mean over the sky in S10, stars of magnitude 10 a square degree, which counts of Gaia's stars per
 // magnitude put at 39 for the stars the layer holds.
 //
-// `--size 4k`, the default, writes the shipped maps, 4096 and 2048 texels around, milkyway.json and, by
-// `cells.mjs`, milkyway-cells.bin, for which it needs the star tiers of `pnpm data:stars`. `--size 8k` writes
-// the larger map from NASA's own 8K file, 8192 around, which the package does not ship. NASA's texels hold the light
+// `--size 4k`, the default, writes the maps, 4096 and 2048 texels around, milkyway.json and, by `cells.mjs`,
+// milkyway-cells.bin, for which it needs the star tiers of `pnpm data:stars`. `--size 8k` writes the larger map from
+// NASA's own 8K file, 8192 around. Each writes milkyway-LICENSE.txt beside them. None is in the npm package, as
+// Gaia's and ESA's: the asset mirror holds them built, and `npx @himmelszelt/sternenheer data milkyway` fetches them. NASA's texels hold the light
 // that falls into them, so a texel of the finer map holds a quarter of the light: it is scaled by the texels' area, and
 // a texel of value 1 stands for the same luminance in every map. Its stars are found on the map averaged down to 4096
 // around, by the same rule, so the same stars are taken out at both sizes.
@@ -53,6 +54,24 @@ const STOPS = 12;
 // light beyond the median is spread by a Gaussian this many texels of the grid wide.
 const STAR_RATIO = 2.5;
 const SPREAD_TEXELS = 6;
+
+export const MILKY_WAY_NOTICE = `The Milky Way's maps milkyway-2k.webp, milkyway-4k.webp, milkyway-8k.webp and milkyway.json are made from
+NASA's Deep Star Maps 2020 (https://svs.gsfc.nasa.gov/4851), its Milky Way background layer, milkyway_2020_4k.exr and
+milkyway_2020_8k.exr, which holds the light of the stars of Gaia DR2 from G 11.5 on.
+Credit: NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC.
+Terms: the page states no license and links NASA's media usage guidelines, free to use with the credit it asks for.
+Changes: the stars that stand out as points taken down to the sky around them and their light spread over it; each
+channel's logarithm in 8 bits, 12 stops below 1; the 2K map averaged down from the 4K one in light; the 8K map scaled by
+its texels' area; a unit, the luminance a texel of value 1 stands for, in milkyway.json.
+milkyway-cells.bin holds per cell of 40 square degrees the 4K map's mean and the summed light of the star tiers from
+V 6.5 to 11.5, numbers derived from the Tycho-2 Catalogue (Høg, E. et al. 2000, A&A 355, L27) and the Hipparcos
+Catalogue (ESA 1997, ESA SP-1200), as stars-LICENSE.txt describes them.
+Credit: ESA.
+License: CC BY-NC 3.0 IGO, https://creativecommons.org/licenses/by-nc/3.0/igo/ : non-commercial use only. For any
+commercial use ask ESA first, data.licences@esa.int, as https://www.cosmos.esa.int/web/esdc/terms-and-conditions says.
+The changes were made by the himmelszelt project (https://github.com/cgcostume/himmelszelt); neither NASA nor ESA
+endorses any of it. The scripts that make the files are MIT: packages/sternenheer/scripts/milkyway.mjs and cells.mjs.
+`;
 
 const { out, cache, force, option } = options();
 const sizeName = option("--size", "4k");
@@ -236,12 +255,14 @@ if (small) {
         join(out, "milkyway.json"),
         `${JSON.stringify({ source: `${SVS}/${name}`, luminance: MILKY_WAY_LUMINANCE, stops: STOPS }, null, 4)}\n`,
     );
+    writeFileSync(join(out, "milkyway-LICENSE.txt"), MILKY_WAY_NOTICE);
     // The map per cell of the sky, from the map just written.
     execFileSync(process.execPath, [fileURLToPath(new URL("cells.mjs", import.meta.url)), "--out", out, "--force"], {
         stdio: "inherit",
     });
 } else {
     await encode(map, WIDTH, HEIGHT, size.outputs[0]);
+    writeFileSync(join(out, "milkyway-LICENSE.txt"), MILKY_WAY_NOTICE);
     console.log(
         `${megabytes(readFileSync(outputs[0]).length)}; on the GPU ${Math.round((WIDTH * HEIGHT * 4 * 4) / 3 / 2 ** 20)} MB with its mipmaps`,
     );

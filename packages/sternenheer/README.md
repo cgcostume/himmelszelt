@@ -9,13 +9,14 @@ and the Milky Way behind them, drawn by compute passes in physical light, lifted
 
 ```sh
 npm install @himmelszelt/sternenheer
-npx @himmelszelt/sternenheer data stars    # the stars: ESA's data, non-commercial, see Data
+npx @himmelszelt/sternenheer data stars milkyway    # the stars and the Milky Way: ESA's data, non-commercial, see Data
 ```
 
 ESM only, with its types. Nothing else to install: what it takes of `@himmelszelt/dunstkreis` and
-`@himmelszelt/helldunkel` is bundled into `dist` at build time. The package ships the Milky Way's maps and the
-constellations' lines; the stars come by a command, since their terms are not the package's MIT license. For a
-commercial product there is the Yale catalog, shipped as its unaltered file: `loadStars({ catalog: "yale" })`.
+`@himmelszelt/helldunkel` is bundled into `dist` at build time. The package ships the constellations' lines; the
+stars and the Milky Way come by a command, since their terms are not the package's MIT license. For a commercial
+product there is the Yale catalog, shipped as its unaltered file, `loadStars({ catalog: "yale" })`, which draws without
+a Milky Way.
 
 ## Quick start
 
@@ -28,7 +29,7 @@ const usage = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.RENDER_ATTACHMEN
 context.configure({ device, format: "rgba8unorm", usage });
 
 const stars = await loadStars();                 // tier 1, to V 7: what the eye sees
-const milkyWay = await loadMilkyWay(device);     // the shipped 2K map
+const milkyWay = await loadMilkyWay(device);     // the 2K map and its cells
 const pass = await createStarsPass(device, { stars, milkyWay });
 
 // Each frame: the camera at a night's exposure. Looking south, 40 degrees up, 70 degrees high.
@@ -105,7 +106,7 @@ for files an application serves itself, which is the usual way: `STAR_FILES` res
 | `camera` | none | the frame's camera on the GPU, 128 bytes of `HzCamera`, shared by a frame's passes |
 | `stars` | `null` | `loadStars`, `starsFromList`, `starsFromYale` |
 | `constellations` | `null` | `loadConstellations()` |
-| `milkyWay` | `null` | `loadMilkyWay(device)`, `createMilkyWay(device, image)` |
+| `milkyWay` | `null` | `loadMilkyWay(device, { size, from })`, `createMilkyWay(device, image)` |
 | `quality` | `"medium"` | `STARS_QUALITY`: `"low"`, `"medium"`, `"high"`, `"ultra"` |
 | `tileSize`, `capacity`, `threshold` | the level's | advanced: the tiles in pixels, the stars a tile holds, the cut-off in display white |
 
@@ -119,7 +120,7 @@ for files an application serves itself, which is the usual way: `STAR_FILES` res
 | `displayEV100` | `null` | for an `"rgba32float"` frame in cd/m², whose camera's exposure is 1: the EV100 it is shown at |
 | `whiteBalance` | the display's | display output only |
 | `horizonZ` | -1 | the z below which a ray hits the ground |
-| `air` | `null` | `{ texture, horizon }`: dunstkreis' `createAirTexture(device, table)` and `table.horizon` in degrees |
+| `air` | `null` | `{ texture, table }`: dunstkreis' `airTable` and `createAirTexture(device, table)`, the object nachtgestirn takes |
 | `seeing` | `null` | dunstkreis' `Seeing`, `{}` for a fair night and the eye; with `air` only |
 | `scintillation`, `timeS` | 1, 0 | the twinkling's strength and its clock in seconds |
 | `psfPixels` | 0.7 | the core's standard deviation in device pixels, 0.6 at least |
@@ -214,9 +215,12 @@ are dispatched as blocks of 64 along one dimension, 65,535 blocks or 4.2 million
   parsed at load, 9,082 stars. The catalog lists some large-amplitude variables near a maximum, Mira at V 3.04 and
   T CrB at its outburst of 1946, V 2.0: the loader sets 13 to Hipparcos' V, their usual brightness, and leaves out 14
   whose usual V lies past 7.96, its faintest.
-- **The Milky Way**, shipped at 2048 and 4096 texels around, `MILKY_WAY_MAPS["2k"]` and `["4k"]`, with
-  `milkyway-cells.bin`, the map per cell of the sky; 8192 by `npx @himmelszelt/sternenheer data milkyway --size 8k`.
-  NASA/Goddard Space Flight Center Scientific Visualization Studio, Deep Star Maps 2020; Gaia DR2: ESA/Gaia/DPAC.
+- **The Milky Way**, NASA's Deep Star Maps 2020 at 2048 and 4096 texels around, `MILKY_WAY_MAPS["2k"]` and `["4k"]`,
+  with `milkyway-cells.bin`, the map per cell of the sky, which holds sums of the tiers' stars, ESA's, CC BY-NC 3.0
+  IGO; credit "NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC.". Not
+  shipped: `npx @himmelszelt/sternenheer data milkyway [--size 8k] [--out <dir>]` fetches them with
+  `milkyway-LICENSE.txt`, their terms, printing them; `--size 8k` the 8192 map. Served from elsewhere, the map is
+  `loadMilkyWay(device, { from, cells })`.
 - **The constellations' lines**, shipped: 743 lines by the places of their stars, from d3-celestial (Olaf Frohn, BSD
   3-Clause), whose figures follow the IAU's constellation charts by Sky & Telescope (Alan MacRobert, Roger Sinnott and
   Rick Fienberg; CC BY 4.0), "with some line modifications".

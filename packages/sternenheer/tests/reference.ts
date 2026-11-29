@@ -25,6 +25,7 @@ import {
     loadDeepStars,
     loadFaintStars,
     loadStars,
+    MILKY_WAY_CELLS,
     MILKY_WAY_MAPS,
     type MilkyWay,
     type PackedStars,
@@ -198,7 +199,7 @@ function projection(fov: number) {
 /** The Milky Way map the site's renderer picks for a view (mapForPixel): by the angle the middle pixel spans. */
 export function mapFor(picture: Picture): "4k" | "8k" {
     const pixel = 2 * Math.atan(projection(picture.fov).ty / FIXED.height);
-    return pixel < (2 * Math.PI) / MILKY_WAY_MAPS["4k"].width ? "8k" : "4k";
+    return pixel < (2 * Math.PI) / 4096 ? "8k" : "4k";
 }
 
 // The loaders fetch; here the package's files come off the disk.
@@ -213,7 +214,7 @@ export function missingFiles(picture: Picture): string[] {
             : [STAR_FILES[1], STAR_FILES[2], STAR_FILES[3]]
         : [...(picture.sets.includes("H") ? [HIPPARCOS.compact] : [])];
     if (!TIERS && picture.sets.includes("T")) needed.push(TYCHO.compact);
-    needed.push(MILKY_WAY_MAPS[mapFor(picture)].url as URL);
+    needed.push(MILKY_WAY_MAPS[mapFor(picture)], MILKY_WAY_CELLS);
     return needed.filter((url) => !existsSync(url)).map((url) => fileURLToPath(url));
 }
 
@@ -244,13 +245,13 @@ async function loaded(device: GPUDevice, picture: Picture): Promise<Data> {
     }
     const size = mapFor(picture);
     if (!data.maps.has(size)) {
-        const path = fileURLToPath(MILKY_WAY_MAPS[size].url as URL);
+        const path = fileURLToPath(MILKY_WAY_MAPS[size]);
         const { data: bytes, info } = await sharp(path, { limitInputPixels: false })
             .ensureAlpha()
             .raw()
             .toBuffer({ resolveWithObject: true });
         const image = { width: info.width, height: info.height, data: new Uint8Array(bytes.buffer, bytes.byteOffset) };
-        const cells = readFileSync(MILKY_WAY_MAPS[size].cells as URL);
+        const cells = readFileSync(MILKY_WAY_CELLS);
         data.maps.set(size, createMilkyWay(device, image, { cells: new Uint8Array(cells).buffer }));
     }
     return data;
@@ -359,7 +360,7 @@ export async function renderPicture(device: GPUDevice, picture: Picture, map?: M
         skyRotation: view.skyRotation,
         years: view.years,
         horizonZ: table ? -Math.sqrt(Math.max(1 - ratio * ratio, 0)) : -1,
-        air: table && airTexture ? { texture: airTexture, horizon: table.horizon } : null,
+        air: table && airTexture ? { texture: airTexture, table } : null,
         magnitudeLimit: LIMIT,
     };
     const target = device.createTexture({

@@ -1,36 +1,22 @@
-// The Milky Way's map on the GPU, the ones the package ships and the larger one its data command builds.
+// The Milky Way's map on the GPU: NASA's maps, which the package's data command fetches or makes, or one's own.
+import { bytesOf } from "./fetched.js";
 import downsample from "./wgsl/milkyway.comp.wgsl";
-
-/** Where a map lies, with its width in texels, the luminance in cd/m² a texel of value 1 stands for, and the stops
- *  below 1 its 8 bits span, each channel's logarithm; 0 or none for an sRGB-encoded map. */
-export interface MilkyWayFiles {
-    url: string | URL;
-    width: number;
-    luminance: number;
-    stops?: number;
-    /** For a map the package does not ship: the command that builds it, named when it is missing. */
-    build?: string;
-    /** For the package's maps: where the map per cell of the sky lies, `milkyway-cells.bin`, with which a pass swaps
-     *  light between map and stars in each direction, so that none is counted twice and none is lost. */
-    cells?: string | URL;
-}
 
 /**
  * A texel of value 1 of the package's maps, in cd/m²; the same for the 8K map, which `scripts/milkyway.mjs` scales by
  * its texels' area. With it the maps' mean over the sky is 37.5 S10, the light of the stars they hold, Gaia's from G
  * 11.5 on. Known to about a tenth, and more likely low than high: counts of Gaia's stars per magnitude give those stars
  * 39 S10, between 32 and 42 by how the counts run on past magnitude 17, and the map shows its own stars of G 11.5 to
- * 14 at 0.84 of their light in V. A number of the maps shipped, which a recalibrated map changes with its file.
+ * 14 at 0.84 of their light in V. A number of the package's maps, which a recalibrated map changes with its file.
  */
 export const MILKY_WAY_LUMINANCE = 1.1554e-3;
 /** The stops below 1 the package's maps' 8 bits span: 255 steps of 3.3% each, so the dark sky between the clouds
  *  resolves as finely as the clouds. */
 export const MILKY_WAY_STOPS = 12;
 
-/** Where the package's maps' cells lie, `milkyway-cells.bin`, 8 KB: the one place that says where they are fetched
- *  from. */
+/** Where the package's maps' cells lie, `milkyway-cells.bin`, 8 KB, as `MILKY_WAY_MAPS` say: not shipped, the sums of
+ *  ESA's stars, fetched with the maps. */
 export const MILKY_WAY_CELLS: URL = /* @__PURE__ */ new URL("../data/milkyway-cells.bin", import.meta.url);
-const SHIPPED = { luminance: MILKY_WAY_LUMINANCE, stops: MILKY_WAY_STOPS, cells: MILKY_WAY_CELLS };
 
 /** The cells `milkyway-cells.bin` and a pass' depth table are laid out in: pbrt's octahedral equal-area square, this
  *  many across, 40 square degrees a cell: fine enough for the Milky Way's clouds, coarse enough that the stars
@@ -89,26 +75,23 @@ function cellsFromBuffer(buffer: ArrayBuffer): MilkyWayCells {
 }
 
 /**
- * The package's maps, made by `pnpm data:milkyway` from NASA's Deep Star Maps 2020: the light of the stars past the
- * Hipparcos and Tycho stars, Gaia DR2's from G 11.5 on, in J2000 equatorial coordinates, plate carrée with right
- * ascension increasing to the left, each channel's logarithm in 8 bits, the stars that stood out as points taken out
- * and their light spread around them. Shipped: "2k", 2048 texels around, 810 KB, a texel 10 arcminutes, enough for a
- * view of the whole sky; "4k", 4096, 4 MB, for zooming in. Built on request from NASA's 8K map, and absent until then:
- * "8k", 19 MB, 171 MB on the GPU, for views where a pixel spans less than the 4K map's texel of 5.3 arcminutes.
- * Resolved next to the package's own files, which bundlers that know `new URL(..., import.meta.url)` copy along.
+ * The maps `loadMilkyWay` fetches by default, resolved next to the package's own files, made by `pnpm data:milkyway`
+ * from NASA's Deep Star Maps 2020: the light of the stars past the Hipparcos and Tycho stars, Gaia DR2's from G 11.5
+ * on, in J2000 equatorial coordinates, plate carrée with right ascension increasing to the left, each channel's
+ * logarithm in 8 bits, the stars that stood out as points taken out and their light spread around them. "2k", 2048
+ * texels around, 810 KB, a texel 10 arcminutes, enough for a view of the whole sky; "4k", 4096, 4 MB, for zooming in;
+ * "8k", 19 MB, 171 MB on the GPU, for views where a pixel spans less than the 4K map's texel of 5.3 arcminutes. Not
+ * shipped, as Gaia's and ESA's: fetched with `milkyway-cells.bin` and `milkyway-LICENSE.txt`, NASA's credit and the
+ * terms, by `npx @himmelszelt/sternenheer data milkyway`, the 8K map by `... data milkyway --size 8k`. An application
+ * serves them from where it likes and passes `from`.
  */
-export const MILKY_WAY_MAPS = {
-    "2k": { url: /* @__PURE__ */ new URL("../data/milkyway-2k.webp", import.meta.url), width: 2048, ...SHIPPED },
-    "4k": { url: /* @__PURE__ */ new URL("../data/milkyway-4k.webp", import.meta.url), width: 4096, ...SHIPPED },
-    "8k": {
-        url: /* @__PURE__ */ new URL("../data/milkyway-8k.webp", import.meta.url),
-        width: 8192,
-        ...SHIPPED,
-        build: "npx @himmelszelt/sternenheer data milkyway --size 8k, or pnpm data:milkyway --size 8k in the repository",
-    },
-} as const satisfies Readonly<Record<string, MilkyWayFiles>>;
+export const MILKY_WAY_MAPS: { readonly "2k": URL; readonly "4k": URL; readonly "8k": URL } = {
+    "2k": /* @__PURE__ */ new URL("../data/milkyway-2k.webp", import.meta.url),
+    "4k": /* @__PURE__ */ new URL("../data/milkyway-4k.webp", import.meta.url),
+    "8k": /* @__PURE__ */ new URL("../data/milkyway-8k.webp", import.meta.url),
+};
 
-/** A map uploaded: its texture, the sampler, its luminance and its stops, as `MilkyWayFiles` has them. */
+/** A map uploaded: its texture, the sampler, its luminance and its stops, as `MilkyWayOptions` has them. */
 export interface MilkyWay {
     readonly texture: GPUTexture;
     readonly sampler: GPUSampler;
@@ -209,25 +192,22 @@ export function createMilkyWay(device: GPUDevice, image: MilkyWayImage, options:
     };
 }
 
-/** Fetches, decodes and uploads a map, the shipped "2k" by default, with its cells where `files` names them. A map
- *  not built yet throws, naming the command that builds it. */
-export async function loadMilkyWay(device: GPUDevice, files: MilkyWayFiles = MILKY_WAY_MAPS["2k"]): Promise<MilkyWay> {
-    const response = await fetch(files.url).catch(() => null);
-    // A static server's fallback page is no map either.
-    if (!response?.ok || response.headers.get("content-type")?.startsWith("text/html"))
-        throw new Error(
-            `sternenheer: no Milky Way map at ${files.url}${files.build ? `; build it with ${files.build}` : ""}`,
-        );
-    const image = await createImageBitmap(await response.blob(), {
-        colorSpaceConversion: "none",
-        premultiplyAlpha: "none",
-    });
-    let cells: ArrayBuffer | null = null;
-    if (files.cells) {
-        const fetched = await fetch(files.cells).catch(() => null);
-        if (!fetched?.ok || fetched.headers.get("content-type")?.startsWith("text/html"))
-            throw new Error(`sternenheer: no Milky Way cells at ${files.cells}`);
-        cells = await fetched.arrayBuffer();
-    }
-    return createMilkyWay(device, image, { luminance: files.luminance, stops: files.stops ?? 0, cells });
+/** Fetches, decodes and uploads a map: the package's map of `size`, "2k" by default, with its cells, or a map in place
+ *  of it, `from`, read as `luminance` and `stops` say, the package's encoding by default, with cells only where `cells`
+ *  names them. Throws where a file is missing, as `loadStars` does. */
+export async function loadMilkyWay(
+    device: GPUDevice,
+    options: Omit<MilkyWayOptions, "cells"> & {
+        size?: "2k" | "4k" | "8k";
+        from?: string | URL | ArrayBuffer | Response;
+        cells?: string | URL | ArrayBuffer | Response | null;
+    } = {},
+): Promise<MilkyWay> {
+    const { size = "2k", from, cells = from === undefined ? MILKY_WAY_CELLS : null, ...encoding } = options;
+    const [map, table] = await Promise.all([
+        bytesOf(from ?? MILKY_WAY_MAPS[size], "the Milky Way's map"),
+        cells === null ? null : bytesOf(cells, "the Milky Way's cells"),
+    ]);
+    const image = await createImageBitmap(new Blob([map]), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+    return createMilkyWay(device, image, { ...encoding, cells: table });
 }

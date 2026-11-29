@@ -29,7 +29,7 @@ import {
     sunlight,
 } from "@himmelszelt/nachtgestirn";
 import type { ConstellationLines, MilkyWay, StarsPass } from "@himmelszelt/sternenheer";
-import { loadConstellations, loadMilkyWay, MILKY_WAY_MAPS } from "@himmelszelt/sternenheer";
+import { loadConstellations, loadMilkyWay } from "@himmelszelt/sternenheer";
 import {
     apparentSiderealTime,
     equatorialToVector,
@@ -193,13 +193,14 @@ export function deepStarsOnce() {
     sharedDeepStars ??= loadDeepStars().catch(() => null);
     return sharedDeepStars;
 }
-/** The Milky Way's maps by the names the figures' switches use. */
-const MAPS = { small: MILKY_WAY_MAPS["2k"], large: MILKY_WAY_MAPS["4k"], "8k": MILKY_WAY_MAPS["8k"] } as const;
+/** The Milky Way's maps by the names the figures' switches use, and their widths. */
+const MAPS = { small: "2k", large: "4k", "8k": "8k" } as const;
+const WIDTHS = { small: 2048, large: 4096 } as const;
 const loadedMaps = new Map<MapSize, Promise<MilkyWay | null>>();
 /** A map of the Milky Way, fetched once a page for every figure that asks; null where it is missing, as the 8K map is
  *  until `pnpm assets` makes it. */
 export function milkyWayOnce(device: GPUDevice, size: MapSize) {
-    const map = loadedMaps.get(size) ?? loadMilkyWay(device, MAPS[size]).catch(() => null);
+    const map = loadedMaps.get(size) ?? loadMilkyWay(device, { size: MAPS[size] }).catch(() => null);
     loadedMaps.set(size, map);
     return map;
 }
@@ -210,7 +211,7 @@ export const texelAngle = (width: number) => (2 * Math.PI) / width;
 /** The map a view needs whose pixel at its center spans `pixel` radians: the 8K map, 18.5 MB, only once a pixel spans
  *  less than a texel of the 4K map, 5.3 arcminutes; the 4K map below the 2K map's 10.5. */
 export function mapForPixel(pixel: number): MapSize {
-    return pixel < texelAngle(MAPS.large.width) ? "8k" : pixel < texelAngle(MAPS.small.width) ? "large" : "small";
+    return pixel < texelAngle(WIDTHS.large) ? "8k" : pixel < texelAngle(WIDTHS.small) ? "large" : "small";
 }
 
 /** One frame: the sky, the view and the switches. */
@@ -625,7 +626,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                 // A star's core as bright as the display shows, so on an HDR display the points outshine SDR white.
                 knee: frame.headroom,
                 horizonZ: ground,
-                air: theAir && { texture: theAir.texture, horizon: theAir.table.horizon },
+                air: theAir && { texture: theAir.texture, table: theAir.table },
                 seeing: frame.twinkle && theAir ? theAir.seeing : null,
                 timeS: frame.time,
                 spread: frame.glare ? (frame.spread ?? 1) : 0,

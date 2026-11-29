@@ -20,7 +20,7 @@ export {
     skyCamera,
 } from "../../../reisszeug/hz.js";
 
-export type { Seeing } from "@himmelszelt/dunstkreis";
+export type { AirTable, Seeing } from "@himmelszelt/dunstkreis";
 export type { DisplayFormat, DisplayOptions } from "@himmelszelt/helldunkel";
 
 export type { Star } from "./catalog.js";
@@ -60,7 +60,7 @@ export {
     ZODIAC,
 } from "./constellations.js";
 
-export type { MilkyWay, MilkyWayFiles, MilkyWayImage, MilkyWayOptions } from "./milkyway.js";
+export type { MilkyWay, MilkyWayImage, MilkyWayOptions } from "./milkyway.js";
 export {
     createMilkyWay,
     loadMilkyWay,

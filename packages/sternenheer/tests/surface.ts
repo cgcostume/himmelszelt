@@ -48,6 +48,7 @@ export const SURFACE = {
             "temperatureFromColorIndexApprox",
         ],
         types: [
+            "AirTable",
             "Camera",
             "ConstellationLines",
             "ConstellationStyle",
@@ -56,7 +57,6 @@ export const SURFACE = {
             "DisplayOptions",
             "Lights",
             "MilkyWay",
-            "MilkyWayFiles",
             "MilkyWayImage",
             "MilkyWayOptions",
             "QualityLevel",

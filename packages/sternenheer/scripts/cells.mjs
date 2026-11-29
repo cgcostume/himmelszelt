@@ -6,7 +6,7 @@
 // cell by cell: what its own stars to the camera's limit add of them, the map gives up, and what they leave out, it
 // carries.
 //
-// Rerunnable: `pnpm data:cells [--cells 32] [--out <dir>] [--force]`, from the shipped 4K map and the tiers
+// Rerunnable: `pnpm data:cells [--cells 32] [--out <dir>] [--force]`, from the 4K map and the tiers
 // `stars-1.bin.gz` to `stars-3.bin.gz` of `pnpm data:stars`; `data:milkyway` runs it after writing the maps. Writes
 // `milkyway-cells.bin`: a header of five 32-bit words, "SHMW", version 2, N and as floats the magnitudes the stars are
 // counted from and to, then N² floats of the map and N² of the stars, row by row, little-endian.
@@ -36,7 +36,7 @@ const LUMINANCE = JSON.parse(readFileSync(beside("milkyway.json"), "utf8")).lumi
 const tiers = (flag("--shares") ? [1, 2, 3, 4] : [1, 2, 3]).map((tier) => beside(`stars-${tier}.bin.gz`));
 const output = join(out, "milkyway-cells.bin");
 if (!tiers.every(existsSync)) {
-    // Without ESA's stars the shipped cells stand: `assets` fetches the tiers from the mirror alone.
+    // Without ESA's stars the cells there stand: `assets` fetches the tiers from the mirror alone.
     if (flag("--shares") || !existsSync(beside("milkyway-cells.bin")))
         throw new Error("cells: needs the star tiers, pnpm data:stars");
     console.log("milkyway-cells.bin kept: remaking it needs the star tiers, pnpm data:stars");

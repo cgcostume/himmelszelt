@@ -134,11 +134,11 @@ export async function measureBudget(
     const time = fromDate(new Date(BENCH_SKY.date));
     const model = DEFAULT_ATMOSPHERE_MODEL;
     const table = airTable(model, BENCH_SKY.heightM);
-    const air = { texture: createAirTexture(device, table), horizon: table.horizon };
+    const air = { texture: createAirTexture(device, table), table };
     const seeing = {};
     const maps = new Map<string, Promise<MilkyWay>>();
     const map = (size: "small" | "large") => {
-        const loading = maps.get(size) ?? loadMilkyWay(device, MILKY_WAY_MAPS[size === "small" ? "2k" : "4k"]);
+        const loading = maps.get(size) ?? loadMilkyWay(device, { size: size === "small" ? "2k" : "4k" });
         maps.set(size, loading);
         return loading;
     };
@@ -370,8 +370,8 @@ export async function measureBudget(
                 faintStarsFull: HIPPARCOS.full,
                 ...(deepStars ? { deepStars: TYCHO.compact, deepStarsFull: TYCHO.full } : {}),
                 constellations: CONSTELLATION_LINES,
-                small: MILKY_WAY_MAPS["2k"].url,
-                large: MILKY_WAY_MAPS["4k"].url,
+                small: MILKY_WAY_MAPS["2k"],
+                large: MILKY_WAY_MAPS["4k"],
             };
             // As sent: a server may undo the catalogs' gzip on the way, by its content encoding, as Vite's does.
             for (const [name, url] of Object.entries(urls) as [FileName, string | URL][]) {

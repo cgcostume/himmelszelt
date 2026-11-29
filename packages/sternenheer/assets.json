@@ -62,8 +62,8 @@
             "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-milkyway-8k-2026-11-21/milkyway-8k.webp",
             "original": null,
             "made": "pnpm data:milkyway --size 8k",
-            "license": "Public domain (NASA media usage guidelines)",
-            "credit": "NASA/Goddard Space Flight Center Scientific Visualization Studio",
+            "license": "Public domain (NASA media usage guidelines), credit asked; its stars are Gaia DR2's, which ESA licenses under CC BY-NC 3.0 IGO",
+            "credit": "NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC.",
             "size": 18516402,
             "sha256": "49f5ab6d9b62b2ef5d9f01b08ae07998d1bf4f22bfdc3f0f5629478bb80d5620"
         },
@@ -230,6 +230,66 @@
             "credit": "ESA; Høg, E. et al. 2000, A&A 355, L27",
             "size": 1303,
             "sha256": "ab57bf931dc6975422233ebf31f79242c201148655d3a7e0205f5fb693ef77c3"
+        },
+        {
+            "name": "milkyway-2k.webp",
+            "kind": "built",
+            "tag": "sternenheer-milkyway-2026-11-29",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-milkyway-2026-11-29/milkyway-2k.webp",
+            "original": null,
+            "made": "pnpm data:milkyway",
+            "license": "Public domain (NASA media usage guidelines), credit asked; its stars are Gaia DR2's, which ESA licenses under CC BY-NC 3.0 IGO",
+            "credit": "NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC.",
+            "size": 812714,
+            "sha256": "c105aeb0c1511d4341206c087c205ccfa45213fbdb97f207cd041a1b30a41faf"
+        },
+        {
+            "name": "milkyway-4k.webp",
+            "kind": "built",
+            "tag": "sternenheer-milkyway-2026-11-29",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-milkyway-2026-11-29/milkyway-4k.webp",
+            "original": null,
+            "made": "pnpm data:milkyway",
+            "license": "Public domain (NASA media usage guidelines), credit asked; its stars are Gaia DR2's, which ESA licenses under CC BY-NC 3.0 IGO",
+            "credit": "NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC.",
+            "size": 3956238,
+            "sha256": "ad0b2943c8927584cf9d34341eeae85b9d6def510a72d9ded713a9379b748d09"
+        },
+        {
+            "name": "milkyway.json",
+            "kind": "built",
+            "tag": "sternenheer-milkyway-2026-11-29",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-milkyway-2026-11-29/milkyway.json",
+            "original": null,
+            "made": "pnpm data:milkyway",
+            "license": "Public domain (NASA media usage guidelines), credit asked; its stars are Gaia DR2's, which ESA licenses under CC BY-NC 3.0 IGO",
+            "credit": "NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC.",
+            "size": 140,
+            "sha256": "4b7a4916fef7d632e743229cd738a04c913e8525a647b6cbf8acc0366e113be5"
+        },
+        {
+            "name": "milkyway-cells.bin",
+            "kind": "built",
+            "tag": "sternenheer-milkyway-2026-11-29",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-milkyway-2026-11-29/milkyway-cells.bin",
+            "original": null,
+            "made": "pnpm data:cells",
+            "license": "CC BY-NC 3.0 IGO: sums of the star tiers' light, from Tycho-2 and Hipparcos; the map's means as the maps",
+            "credit": "ESA; Høg, E. et al. 2000, A&A 355, L27; NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC.",
+            "size": 8212,
+            "sha256": "80ab7dead24f51ac4a1149a9486eb06576f9c1aa7dbd07cb847d7d91e256db33"
+        },
+        {
+            "name": "milkyway-LICENSE.txt",
+            "kind": "built",
+            "tag": "sternenheer-milkyway-2026-11-29",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-milkyway-2026-11-29/milkyway-LICENSE.txt",
+            "original": null,
+            "made": "pnpm data:milkyway",
+            "license": "The notice of the files above: Public domain (NASA media usage guidelines), credit asked; its stars are Gaia DR2's, which ESA licenses under CC BY-NC 3.0 IGO; the cells CC BY-NC 3.0 IGO",
+            "credit": "ESA; NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC.",
+            "size": 1629,
+            "sha256": "0ebc94c6a1dd5f148d6a9c3f14d4ecd8c92e4f28d6d69cd24afa668a52fa4c68"
         }
     ]
 }

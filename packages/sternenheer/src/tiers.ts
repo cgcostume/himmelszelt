@@ -12,6 +12,7 @@ import {
     type StarCatalog,
 } from "./catalog.js";
 import { colorFromColorIndex } from "./color.js";
+import { bytesOf } from "./fetched.js";
 import { cutoffMagnitude, illuminanceFromMagnitude, type StarView } from "./light.js";
 import { CELL_FROM, CELL_LEVELS, CELL_STEP, CELL_TO, equalAreaCell, mapShare, CELLS as SKY_CELLS } from "./milkyway.js";
 import { type QualityLevel, STARS_QUALITY, type StarTier } from "./quality.js";
@@ -262,17 +263,7 @@ export async function loadStars(
     options: { tier?: StarTier; catalog?: "tycho2" | "yale"; from?: string | URL | ArrayBuffer | Response } = {},
 ): Promise<Stars> {
     const { tier = 1, catalog = "tycho2", from } = options;
-    const source = from ?? (catalog === "yale" ? STAR_FILES.yale : STAR_FILES[tier]);
-    let bytes: ArrayBuffer;
-    if (source instanceof ArrayBuffer) bytes = source;
-    else {
-        const response = source instanceof Response ? source : await fetch(source);
-        if (!response.ok)
-            throw new Error(
-                `sternenheer: ${response.status} fetching ${response.url || String(source)}; a file of stars`,
-            );
-        bytes = await response.arrayBuffer();
-    }
+    const bytes = await bytesOf(from ?? (catalog === "yale" ? STAR_FILES.yale : STAR_FILES[tier]), "a file of stars");
     if (catalog === "yale") return starsFromYale(bytes);
     const stars = starsFromBuffer(await unzipped(bytes));
     if (from === undefined && stars.tiers[0] !== tier)

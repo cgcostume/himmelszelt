@@ -71,6 +71,14 @@ interface Seeing {
   aperture?: number;
   exposure?: number;
 }
+interface AirTable {
+  horizon: number;
+  top: number;
+  trueHorizon: number;
+  trueTop: number;
+  observerHeightM: number;
+  data: Float32Array;
+}
 type WhiteBalance = readonly [number, number, number, number, number, number, number, number, number];
 type ToneCurve = "neutral" | "agx" | "filmic" | "clip";
 type NightVisionModel = "wanat-mantiuk" | "kirk-obrien" | "jensen";
@@ -167,14 +175,6 @@ interface ConstellationLines {
 export declare function constellationsFromBuffer(buffer: ArrayBuffer): ConstellationLines;
 export declare const CONSTELLATION_LINES: URL;
 export declare function loadConstellations(from?: string | URL | ArrayBuffer): Promise<ConstellationLines>;
-interface MilkyWayFiles {
-  url: string | URL;
-  width: number;
-  luminance: number;
-  stops?: number;
-  build?: string;
-  cells?: string | URL;
-}
 export declare const MILKY_WAY_LUMINANCE = 0.0011554;
 export declare const MILKY_WAY_STOPS = 12;
 export declare const MILKY_WAY_CELLS: URL;
@@ -184,28 +184,9 @@ interface MilkyWayCells {
   readonly stars: Float32Array;
 }
 export declare const MILKY_WAY_MAPS: {
-  readonly "2k": {
-    readonly luminance: number;
-    readonly stops: number;
-    readonly cells: URL;
-    readonly url: any;
-    readonly width: 2048;
-  };
-  readonly "4k": {
-    readonly luminance: number;
-    readonly stops: number;
-    readonly cells: URL;
-    readonly url: any;
-    readonly width: 4096;
-  };
-  readonly "8k": {
-    readonly luminance: number;
-    readonly stops: number;
-    readonly cells: URL;
-    readonly url: any;
-    readonly width: 8192;
-    readonly build: "npx @himmelszelt/sternenheer data milkyway --size 8k, or pnpm data:milkyway --size 8k in the repository";
-  };
+  readonly "2k": URL;
+  readonly "4k": URL;
+  readonly "8k": URL;
 };
 interface MilkyWay {
   readonly texture: GPUTexture;
@@ -226,7 +207,11 @@ interface MilkyWayOptions {
   cells?: ArrayBuffer | null;
 }
 export declare function createMilkyWay(device: GPUDevice, image: MilkyWayImage, options?: MilkyWayOptions): MilkyWay;
-export declare function loadMilkyWay(device: GPUDevice, files?: MilkyWayFiles): Promise<MilkyWay>;
+export declare function loadMilkyWay(device: GPUDevice, options?: Omit<MilkyWayOptions, "cells"> & {
+  size?: "2k" | "4k" | "8k";
+  from?: string | URL | ArrayBuffer | Response;
+  cells?: string | URL | ArrayBuffer | Response | null;
+}): Promise<MilkyWay>;
 type StarsTexture = GPUTexture | {
   view: GPUTextureView;
   width: number;
@@ -267,7 +252,7 @@ interface StarsParams {
   horizonZ: number;
   air: {
     texture: GPUTexture;
-    horizon: number;
+    table: AirTable;
   } | null;
   psfPixels: number;
   knee: number;
@@ -319,4 +304,4 @@ interface DeviceRequirements {
   requiredLimits: Record<string, number>;
 }
 export declare function sternenheerRequirements(options?: StarsRequirementOptions, _adapter?: GPUAdapter): DeviceRequirements;
-export type { Camera, ConstellationLines, ConstellationStyle, DeviceRequirements, DisplayFormat, DisplayOptions, Lights, MilkyWay, MilkyWayFiles, MilkyWayImage, MilkyWayOptions, QualityLevel, Rgb, Seeing, SkyView, Star, StarPoint, StarTier, StarView, Stars, StarsEncodeOptions, StarsParams, StarsPass, StarsPassOptions, StarsQuality, StarsReport, StarsRequirementOptions, StarsTexture, Vec3, YaleStar };
+export type { AirTable, Camera, ConstellationLines, ConstellationStyle, DeviceRequirements, DisplayFormat, DisplayOptions, Lights, MilkyWay, MilkyWayImage, MilkyWayOptions, QualityLevel, Rgb, Seeing, SkyView, Star, StarPoint, StarTier, StarView, Stars, StarsEncodeOptions, StarsParams, StarsPass, StarsPassOptions, StarsQuality, StarsReport, StarsRequirementOptions, StarsTexture, Vec3, YaleStar };

@@ -98,7 +98,7 @@ export const LICENSES = {
     },
     milkyway: {
         name: "NASA's Deep Star Maps 2020 (SVS 4851)",
-        terms: "NASA media, free to use with credit; its stars are Gaia DR2's",
+        terms: "NASA media, free to use with credit; its stars are Gaia DR2's; the cells hold sums of ESA's stars, CC BY-NC 3.0 IGO; see milkyway-LICENSE.txt",
         credit: "NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC.",
         url: "https://svs.gsfc.nasa.gov/4851",
     },

@@ -1,0 +1,67 @@
+{
+    "id": "Q-97",
+    "title": "The softness dial is built: softer clouds cost a fifth to a half more",
+    "kind": "look",
+    "state": "ready",
+    "ask": "One softness, 0 to 1, now sets the cloud's edge in both models. It is built and not on main, because softer costs: a soft fringe is thin cloud the march must step through. The new sheet shows every weather three ways: today, the presets at 0.3, the presets at 0.5. How soft should the presets be?",
+    "recommend": "The 0.3 set. On the sheet most of the softening is already there at 0.3, and it costs 7 to 24 % where 0.5 costs 20 to 64 %. At softness 0 both models cost and look as today, so whoever wants the crisp, cheap cloud keeps it. A cheaper soft edge for the voxel model looks possible, by softening where the detail is added instead of in the march; that would be its own task.",
+    "options": [
+        "Presets at 0.3: +7 to +24 % (recommended)",
+        "Presets at 0.5: +20 to +64 %",
+        "Land the dial, leave the presets as today: no cost, the look unchanged until someone turns it",
+        "Not yet: find the cheaper soft edge first"
+    ],
+    "look": [
+        "The dial sheet: at 1 the layered clouds start to look out of focus. I would not go past 0.75 in any preset.",
+        "Towers and storms are kept crisper than heaps, decks softer: in the 0.3 set towers 0.18, heaps 0.3, decks 0.36 to 0.42.",
+        "The outlier is the voxel overcast deck: +51 % at the 0.3 set and +64 % at 0.5. It could be held at a lower softness than the rest.",
+        "At softness 0 the voxel picture is today's to the bit, the layered one within one step of 255; cost within 2 %.",
+        "Against your references the night one moves from 0.24° to 0.32° of edge width (0.5 set, layered). The fair-day one barely moves by the study's measure, because the mackerel sheet's small puffs dominate it.",
+        "All 32 reference pictures of the package move with the presets.",
+        "`profileDepthKm` leaves the voxel model's description; `sharpness` and `detail` stay, since measured they do not set the edge's width."
+    ],
+    "numbers": [
+        {
+            "label": "Edge width at 0 / 0.25 / 0.5 / 0.75 / 1, layered",
+            "value": "0.148° / 0.194° / 0.243° / 0.311° / 0.367°"
+        },
+        {
+            "label": "The same, voxel",
+            "value": "0.125° / 0.194° / 0.243° / 0.330° / 0.364°"
+        },
+        {
+            "label": "Fair: 0.3 set / 0.5 set",
+            "value": "layered +17 % / +31 % · voxel +21 % / +32 %"
+        },
+        {
+            "label": "Scattered",
+            "value": "layered +24 % / +35 % · voxel +18 % / +29 %"
+        },
+        {
+            "label": "Towering",
+            "value": "layered +16 % / +23 % · voxel +7 % / +21 %"
+        },
+        {
+            "label": "Overcast",
+            "value": "layered +21 % / +46 % · voxel +51 % / +64 %"
+        },
+        {
+            "label": "Fair in ms at 2560x1440, today",
+            "value": "layered 1.29 · voxel 1.04"
+        }
+    ],
+    "pictures": [
+        {
+            "file": "Q-97/presets-low.png",
+            "caption": "Every weather: today, the 0.3 set, the 0.5 set, both models"
+        },
+        {
+            "file": "Q-97/dial.png",
+            "caption": "The dial at 0, 0.25, 0.5, 0.75, 1: layered above, voxel below"
+        },
+        {
+            "file": "Q-97/references.png",
+            "caption": "Against your references 1, 2 and 7, at the 0.5 set (local only)"
+        }
+    ]
+}
