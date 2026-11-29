@@ -115,31 +115,45 @@
     "rows": [
         {
             "id": "helldunkel",
-            "prefix": "hd"
+            "prefix": "hd",
+            "freeze": "ok",
+            "harden": "wip"
         },
         {
             "id": "rundbild",
-            "prefix": "rb"
+            "prefix": "rb",
+            "freeze": "ok",
+            "harden": "todo"
         },
         {
             "id": "sternzeit",
-            "prefix": "sz"
+            "prefix": "sz",
+            "freeze": "ok",
+            "harden": "todo"
         },
         {
             "id": "dunstkreis",
-            "prefix": "dk"
+            "prefix": "dk",
+            "freeze": "wip",
+            "harden": "todo"
         },
         {
             "id": "nachtgestirn",
-            "prefix": "ng"
+            "prefix": "ng",
+            "freeze": "todo",
+            "harden": "todo"
         },
         {
             "id": "sternenheer",
-            "prefix": "sh"
+            "prefix": "sh",
+            "freeze": "todo",
+            "harden": "todo"
         },
         {
             "id": "gewoelk",
-            "prefix": "gw"
+            "prefix": "gw",
+            "freeze": "todo",
+            "harden": "todo"
         }
     ],
     "cells": {
@@ -149,10 +163,12 @@
                 "note": "Freeze pass done (66c6416): one middle gray, the display pass, the exposure step, the fast meter. Left: the veil in the display pass, and the site's adoption (hd-045). To be frozen with Daniel's look."
             },
             "quality": {
-                "state": "todo"
+                "state": "wip",
+                "note": "Review and cleanup in work since 2026-11-29."
             },
             "sota": {
-                "state": "todo"
+                "state": "wip",
+                "note": "Check in work since 2026-11-29 (Fable)."
             },
             "correct": {
                 "state": "check",
@@ -217,8 +233,8 @@
         },
         "rundbild": {
             "api": {
-                "state": "wip",
-                "note": "Freeze pass done 2026-11-29: specular IBL, the cube's mips, half floats, `wgsl.lighting`. Open before frozen: the roughness mapping (rb-039), the site's adoption (rb-038), family rules (rb-042)."
+                "state": "check",
+                "note": "Frozen 2026-11-29 (0a531bb). Added after it, without breaking: multiple scattering as an option and an irradiance cube map, in work (rb-040, rb-044); the roughness mapping (rb-039)."
             },
             "quality": {
                 "state": "todo"
@@ -720,13 +736,13 @@
             "id": "M1",
             "title": "Measure and agree",
             "state": "check",
-            "note": "The hero is measured, FRAME.md's and API.md's choices are decided. Left: the report's details (fam-018) and folding the decisions into both documents' rules."
+            "note": "The hero is measured, FRAME.md's and API.md's choices are decided. Left: the report's details (fam-018), the shared camera and lights source (fam-020), folding the decisions into both documents' rules."
         },
         {
             "id": "M2",
             "title": "Freeze the APIs",
             "state": "wip",
-            "note": "P0s per package with the contract adopted. Begun with what is already decided: exports, old sheets, sternenheer, rundbild and helldunkel blocks."
+            "note": "Package by package, the contract adopted in the same pass. Frozen: helldunkel, sternzeit; rundbild's pass is done with two additions in work. Next: dunstkreis, planned, its questions Q-40 to Q-50 open. Then sternenheer, nachtgestirn, gewoelk."
         },
         {
             "id": "M3",
@@ -743,8 +759,8 @@
         {
             "id": "M5",
             "title": "Harden",
-            "state": "todo",
-            "note": "Correctness, state of the art, tests, sources, benchmarks."
+            "state": "wip",
+            "note": "Since 2026-11-29 it follows each freeze at once: quality, state of the art, tests. helldunkel in work, sternzeit next."
         },
         {
             "id": "M6",

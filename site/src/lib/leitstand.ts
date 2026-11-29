@@ -32,7 +32,8 @@ export interface Status {
     updated: string;
     goal: string;
     criteria: Criterion[];
-    rows: { id: string; prefix: string }[];
+    /** A library's row, with how far its two steps are: the API's freeze, then the hardening that follows it. */
+    rows: { id: string; prefix: string; freeze?: State; harden?: State }[];
     cells: Record<string, Record<string, Cell>>;
     tracks: Track[];
     milestones: Milestone[];
