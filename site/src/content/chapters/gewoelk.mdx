@@ -94,8 +94,8 @@ these marks, 2D, 2.5D and 3D, wherever they offer a cloud.
 ## From a map to a volume
 
 osgHimmel modeled its clouds as a height field: octaves of Perlin's gradient noise <Cite id="perlin2002" /> summed
-into one tileable map, shaped by a coverage, which decides how much of it is sky, and a sharpness, which hardens the
-edges, and each value read as a height, so a value of 1 is a column reaching the top of the layer and a small value a
+into one tileable map, shaped by a coverage, which decides how much of it is sky, and a sharpness, which steepens the
+flanks, and each value read as a height, so a value of 1 is a column reaching the top of the layer and a small value a
 wisp. One trick made them look like cumulus: the bottoms dip below the layer's base level by only a fraction of the
 value, the offset, while the tops rise by the rest, so the bottoms stay nearly flat where the tops billow
 <Cite id="mueller2012thesis" />. Real cumulus are flat below for a reason: that is the height where rising air has
@@ -106,9 +106,11 @@ across and 2.4 km tall, which repeats east and north so it reaches the horizon, 
 height field. From that grid a <Term of="Jump flooding">jump flood</Term> finds, for every voxel, the nearest voxel of
 the clouds' surface, in six passes, and the distance to it becomes Nubis³'s modeling data: outside the clouds the
 signed distance, stored in 8 bits and rounded down so no step ever overshoots; inside, the
-<Term of="Dimensional profile">dimensional profile</Term>, a gradient from 0 at the surface to 1 some 150 m in, which
-is both the shape the detail noise erodes and, later, the chance that light scatters there. All of it is rebuilt on the
-GPU whenever the map evolves, which is what Nubis³ left for the future: its distance fields were baked
+<Term of="Dimensional profile">dimensional profile</Term>, a gradient from 0 at the surface to 1 further in, which
+is both the shape the detail noise erodes and, later, the chance that light scatters there. How far in it rises is the
+clouds' `softness`, one dial from 0 to 1 that means the same in both models: some 200 m at 0, some 500 m at 1, where
+a soft edge also reaches out past the surface, so a softer cloud keeps about its size. All of it is rebuilt on the GPU
+whenever the map evolves, which is what Nubis³ left for the future: its distance fields were baked
 <Cite id="schneider2023" />.
 
 A slab that repeats can be found again: from an airliner's window the same cloud would stand in rows to the horizon.

@@ -14,10 +14,11 @@ import {
     FORMATION_DEEP,
     FORMATION_FRONT,
     FORMATION_LIGHT,
-    type FORMATION_LOW,
+    FORMATION_LOW,
     FORMATION_MARCH,
     FORMATION_MIDDLE,
     FORMATION_TIME,
+    type LabSlider,
 } from "./sliders";
 
 /**
@@ -35,7 +36,7 @@ const {
 } = Astro.props;
 
 // Its own march has no softness: the library's dial is left out.
-const marched = (sliders: typeof FORMATION_LOW) => sliders.filter(([param]) => !param.endsWith(".soft"));
+const marched = (sliders: LabSlider[]) => sliders.filter(([param]) => !param.endsWith(".soft"));
 const kinds = (i: number, options: string[][], checked: string) => ({
     name: `kind${i}`,
     label: "Kind",
