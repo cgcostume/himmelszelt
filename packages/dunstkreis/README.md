@@ -93,7 +93,8 @@ sky pass with it. Errors read `dunstkreis: <what was given>; <what is allowed>`.
 ### Exposure and the lights
 
 A single sky pass exposes by the camera's `ev100`. `autoExposure: true` is the fallback for a sky drawn alone, in
-display output: the pass meters itself on the GPU and exposes by the view's reading, less `exposureCompensation`, held
+display output: the pass meters itself on the GPU and exposes by the whole sky's mean, which holds still as the camera
+turns, less `exposureCompensation`, held
 within `autoExposureRange`, [4, 20] by default, whose floor keeps the night dark. A ramp over the day, darker towards
 the night, is a function of the Sun's altitude an application sets as `exposureCompensation`.
 
@@ -487,7 +488,7 @@ Rolldown inlines the `.wgsl` files at build time, so `dist` reads nothing from d
 
 `quality` takes "low", "medium", the default, "high" or "ultra", on `precomputeAtmosphere`, where it sets the tables'
 sizes and sample counts (`TEXTURE_CONFIGS`), and on `createSkyPass`, which takes the tables' level over: "low" leaves
-out the supersampling of the disc's and the horizon's pixels and the sky's light on the ground, "ultra" is a reference.
+out the supersampling of the disc's and the horizon's pixels, "ultra" is a reference.
 Each dial stays an option of its own, `supersample`, `groundLight`, a `config` of sizes, the cube pass' `samples`. The
 defaults hold the luminance within a fraction of a percent of references with far more of either, for well under a
 millisecond per sky-view rebuild on a desktop GPU. What each costs and gains, how the defaults were chosen, and the

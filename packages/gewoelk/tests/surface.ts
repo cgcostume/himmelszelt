@@ -61,6 +61,7 @@ export const SURFACE = {
     "./wgsl": {
         values: [
             "corona",
+            "hz",
             "noise",
             "phase",
             "rainbow",

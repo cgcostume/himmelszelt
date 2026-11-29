@@ -149,9 +149,8 @@ test("the quality levels set the tables' sizes and what the sky pass leaves out"
         const sky = await createSkyPass(device, { luts, output: "scene" });
         sky.update({ sunDirection: sunAt(30), camera: cameraAt(10) });
         const lights = await sky.readLights();
-        // "low" leaves the sky's light on the ground out; the Sun's light is the same at every level, within the tables.
-        if (quality === "low") expect(lights.skyIrradiance).toEqual([0, 0, 0]);
-        else expect(lights.skyIrradiance[2]).toBeGreaterThan(1000);
+        // The sky lights the ground at every level; the Sun's light is the same at each, within the tables.
+        expect(lights.skyIrradiance[2]).toBeGreaterThan(1000);
         expect(lights.sunIlluminance[1] / 100_000).toBeCloseTo(0.95, 1);
         sky.destroy();
         luts.destroy();

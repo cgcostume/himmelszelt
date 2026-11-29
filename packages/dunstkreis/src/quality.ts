@@ -164,7 +164,7 @@ export const shaderConstants = (
 
 /** What a quality level sets in a sky pass beside its tables' sizes, `TEXTURE_CONFIGS`: each an option of its own too. */
 export const SKY_QUALITY: Record<QualityLevel, { supersample: boolean; groundLight: boolean }> = {
-    low: { supersample: false, groundLight: false },
+    low: { supersample: false, groundLight: true },
     medium: { supersample: true, groundLight: true },
     high: { supersample: true, groundLight: true },
     ultra: { supersample: true, groundLight: true },

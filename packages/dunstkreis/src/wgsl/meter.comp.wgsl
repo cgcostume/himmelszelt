@@ -38,6 +38,10 @@
 @group(0) @binding(8) var<storage, read_write> dkLightsOut: HzLights;
 @group(0) @binding(9) var<uniform> dkCamera: HzCamera;
 
+// What a sky pass that exposes itself reads: the whole sky's mean, which holds still as the camera turns, or, true,
+// the view's reading it writes to the lights for a composed frame's exposure. One choice, here.
+const DK_AUTO_EXPOSURE_BY_VIEW: bool = false;
+
 // 128 threads, the most WebGPU's compatibility mode allows per workgroup.
 const DK_METER_THREADS: u32 = 128u;
 var<workgroup> dkMeterBrightest: array<vec2f, DK_METER_THREADS>;
@@ -211,7 +215,8 @@ fn dkMeterSky(@builtin(local_invocation_index) index: u32) {
         var exposure = dkCamera.exposure;
         if (DK_AUTO_EXPOSURE) {
             let range = dkParams.autoExposureRange;
-            exposure = 1.0 / (1.2 * exp2(clamp(meteredEV100 - dkParams.exposureCompensation, range.x, range.y)));
+            let read = select(log2Luminance + 3.0, meteredEV100, DK_AUTO_EXPOSURE_BY_VIEW);
+            exposure = 1.0 / (1.2 * exp2(clamp(read - dkParams.exposureCompensation, range.x, range.y)));
         }
         dkLightsOut.sunIlluminance = sun;
         dkLightsOut.meteredLuminance = exp2(log2Luminance);

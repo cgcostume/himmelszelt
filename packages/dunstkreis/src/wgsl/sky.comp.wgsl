@@ -421,12 +421,15 @@ fn dkPixelRay(pixel: vec2u, size: vec2u) -> vec3f {
     return dkPixelRayAt(vec2f(pixel) + 0.5, size);
 }
 
-// The ray through a point of the target, in pixels from its top left corner: hzCameraRay, by the camera's own size, or
-// by the target's where the camera holds none, the pass' camera until `update` is given one.
+// The ray through a point of the target, in pixels from its top left corner: hzCameraRay, by the target's size, which
+// `encode` holds to the camera's, since the pass draws at full size.
 fn dkPixelRayAt(position: vec2f, size: vec2u) -> vec3f {
-    let full = select(dkCamera.size, vec2f(size), dkCamera.size.x <= 0.0);
-    let uv = (position + dkCamera.jitter) / full;
-    let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
+    let uv = position / vec2f(size);
+    // The jitter as a term of its own, over the camera's size and in clip space: sharing the pixel's division or its
+    // sum, the pixel's ray would be rounded another way, and one sky pixel in a hundred change by a ten-thousandth
+    // through the tables' filter.
+    let jitter = dkCamera.jitter / max(dkCamera.size, vec2f(1.0)) * vec2f(2.0, -2.0);
+    let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0) + jitter;
     return hzProjectRay(dkCamera.inverseViewProjection, ndc, clamp(dkCamera.projectionDistance, 0.0, 1.0));
 }
 

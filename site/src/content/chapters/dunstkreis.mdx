@@ -348,10 +348,10 @@ channel, and the setting Sun's disc split into a white upper and a yellow lower 
 
 From there on the sky is light like any other, and what becomes of it is [helldunkel](../helldunkel/)'s, whose code
 dunstkreis bundles, so the sky pass needs no other package. By default it writes a finished image, exposed by the
-camera's EV100. `autoExposure` meters the view on the GPU instead, the sky around where the camera looks and the veil
-of the Sun and the Moon, and `exposureCompensation` shifts that reading, as
-[helldunkel explains](../helldunkel/#a-sky-that-moves). The `display` group holds the rest: `toneMap` picks its curve,
-`whiteBalance` its white and `darkAdapted` the eye's blue shift at night, and `veil` adds a lens's or the eye's glare.
+camera's EV100. `autoExposure` meters the whole sky on the GPU instead, so the picture holds its brightness as you
+look around, and `exposureCompensation` shifts that reading, as [helldunkel explains](../helldunkel/#a-sky-that-moves).
+The `display` group holds the rest: `toneMap` picks its curve, `whiteBalance` its white and `darkAdapted` the eye's
+blue shift at night, and `veil` adds a lens's or the eye's glare.
 A renderer with more to draw asks for `output: "scene"` and gets the frame's layer: the light times the camera's
 exposure, linear, with the sky's share of each pixel in alpha, for stars, a Moon and clouds over it and one finish
 at the end. How one patch of this sky becomes a pixel, step by step, is
@@ -451,8 +451,7 @@ fn terrain(in: TerrainFragment) -> @location(0) vec4f {
 The lookup takes a place on the screen and a distance, and no direction, so a world that is y-up or counts in meters
 is as good as any. The axes matter in one place only, the camera matrix handed to `update`, which has to end in ENU, x
 east, y north and z up: a y-up engine holds an ENU vector as `(x, z, -y)` and turns its matrix by that before handing
-it over. The air's light is in cd/m², so it takes the frame's exposure, the camera's 1 / (1.2 · 2^EV100), as the
-sky's layer holds its own.
+it over. The air's light is in cd/m², so it takes the frame's exposure, as the sky's layer holds its own light.
 
 Pixels where nothing was drawn keep the sky as the sky pass wrote it: the sky view holds all of the air along such a
 ray, and a ridge far enough away arrives at that very color, so distant terrain melts into the horizon and never

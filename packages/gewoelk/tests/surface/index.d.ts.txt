@@ -542,8 +542,8 @@ type Rgb = readonly [number, number, number];
 interface CloudParams {
   /** Unit vector towards the sun in the observer's ENU frame, as `@himmelszelt/sternzeit`'s `sun.direction`. */
   sunDirection: readonly [number, number, number];
-  /** The sun's illuminance at the observer, per channel in lux, as `SkyPass.sunIlluminance()` of
-   *  `@himmelszelt/dunstkreis` gives it: what lights the clouds without a `sunlight` table. */
+  /** The sun's illuminance at the observer, per channel in lux, as the lights of
+   *  `@himmelszelt/dunstkreis`' sky pass hold it: what lights the clouds without a `sunlight` table. */
   sunIlluminance: Rgb;
   /** The sun's illuminance aloft, in lux, at the altitudes and elevations `sunlightRows` names, row after row,
    *  32 each: clouds far towards the sun stay lit after the near ones, reddened, and the planet's
@@ -554,7 +554,7 @@ interface CloudParams {
    *  elevations rather than stretched over the current rows. The current ones where left out. */
   sunlightRows?: readonly SunlightRow[] | null;
   /** Unit vector towards the Moon, as `@himmelszelt/sternzeit`'s `moon.direction`, and its illuminance at the observer,
-   *  per channel in lux, as `SkyPass.moonIlluminance()` of `@himmelszelt/dunstkreis` gives it: what its `corona` is lit
+   *  per channel in lux, as the lights of `@himmelszelt/dunstkreis`' sky pass hold it: what its `corona` is lit
    *  by. The clouds themselves are lit by the sun alone. None by default. */
   moonDirection?: readonly [number, number, number];
   moonIlluminance?: Rgb;

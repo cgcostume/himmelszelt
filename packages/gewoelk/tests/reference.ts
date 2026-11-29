@@ -189,7 +189,9 @@ function scene(device: GPUDevice): Promise<Scene> {
     if (!made) {
         made = (async () => {
             const luts = await precomputeAtmosphere(device);
-            const sky = await createSkyPass(device, { luts, format: "rgba16float", toneMap: false, moonlight: true });
+            // The frame's layer, with the lens' veil in it and exact rebuilds, as the references were made.
+            const exact = { rebuildTolerance: { degrees: 0, heightRatio: 0 } };
+            const sky = await createSkyPass(device, { luts, output: "scene", veil: 0.005, moonlight: true, ...exact });
             return { luts, sky, lights: new Map(), skies: new Map() };
         })();
         scenes.set(device, made);
@@ -205,6 +207,15 @@ export function forgetScenes(): void {
 // The sky pass writes cd/m²: its exposure 1.
 const UNIT_EV100 = -Math.log2(1.2);
 
+const NORTH = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0];
+/** The sky pass' camera at the fixed height, its exposure 1. */
+const cameraAt = (inverseViewProjection: ArrayLike<number>, size: readonly [number, number]) => ({
+    inverseViewProjection,
+    size,
+    originKm: [0, 0, FIXED.observerHeightM / 1000] as const,
+    ev100: UNIT_EV100,
+});
+
 async function lightOf(device: GPUDevice, moment: Moment): Promise<Light> {
     const s = await scene(device);
     const known = s.lights.get(moment);
@@ -213,10 +224,10 @@ async function lightOf(device: GPUDevice, moment: Moment): Promise<Light> {
     // By the Moon: the sky's light with the Sun where the Moon is, times the Moon's share of the Sun's light.
     const key = m.moon ? toward(m.moon.at) : toward(m.sun);
     const share = m.moon ? m.moon.lux / s.luts.model.solarIlluminance : 1;
-    s.sky.update({ sunDirection: key, observerHeightM: FIXED.observerHeightM, ev100: UNIT_EV100, moonIlluminance: 0 });
-    await device.queue.onSubmittedWorkDone();
-    const sun = (await s.sky.sunIlluminance()).map((e) => e * share) as Vec3;
-    const sky = (await s.sky.skyIrradiance()).map((e) => e * share) as Vec3;
+    s.sky.update({ sunDirection: key, camera: cameraAt(NORTH, [0, 0]), moonIlluminance: 0 });
+    const read = await s.sky.readLights();
+    const sun = read.sunIlluminance.map((e) => e * share) as Vec3;
+    const sky = read.skyIrradiance.map((e) => e * share) as Vec3;
     const light: Light = {
         sunDirection: key,
         sunIlluminance: sun,
@@ -243,12 +254,11 @@ async function skyBehind(device: GPUDevice, moment: Moment, width: number, heigh
     const m = MOMENTS[moment];
     const target = device.createTexture({ size: [width, height], format: "rgba16float", usage: targetUsage() });
     const encoder = device.createCommandEncoder();
+    const { inverseViewProjection } = view(width, height);
     s.sky.update(
         {
-            ...view(width, height),
+            camera: cameraAt(inverseViewProjection, [width, height]),
             sunDirection: toward(m.sun),
-            observerHeightM: FIXED.observerHeightM,
-            ev100: UNIT_EV100,
             // frame.mjs' ceiling: twice what the display shows as white, so the disc's edge stays smooth.
             sunDiscCeiling: 2 * 1.2 * 2 ** m.ev100,
             moonDirection: m.moon ? toward(m.moon.at) : [0, 0, -1],

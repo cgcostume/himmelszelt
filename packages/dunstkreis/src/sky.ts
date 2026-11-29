@@ -80,17 +80,18 @@ export interface SkyPassOptions {
      */
     camera?: GPUBuffer;
     /**
-     * The quality level, the tables' own by default, "medium". "low" leaves out the supersampling and the sky's light
-     * on the ground, on tables made at "low"; "medium" and "high" are alike until the aureole comes from a table;
-     * "ultra" is "high" on reference tables. The tables' sizes are set where they are made, `precomputeAtmosphere`.
+     * The quality level, the tables' own by default, "medium". "low" leaves out the supersampling, on tables made at
+     * "low"; "medium" and "high" are alike until the aureole comes from a table; "ultra" is "high" on reference
+     * tables. The tables' sizes are set where they are made, `precomputeAtmosphere`.
      */
     quality?: QualityLevel;
     /**
-     * Expose display output by the pass' own light meter instead of the camera's `ev100`: the view's reading, the
-     * sky under a center weight and the veil of the Sun and the Moon, measured on the GPU whenever the sky or the
-     * camera moved and read by the pass without a round trip to the CPU, less `exposureCompensation`, held within
-     * `autoExposureRange`. A fallback for a sky drawn alone, to follow day into night; a frame of several passes
-     * sets the camera's exposure instead, by helldunkel's exposure pass. Off by default.
+     * Expose display output by the pass' own light meter instead of the camera's `ev100`: the geometric mean of the
+     * whole sky, the lights' `meteredLuminance`, measured on the GPU whenever the sky-view table is rebuilt and read by
+     * the pass without a round trip to the CPU, less `exposureCompensation`, held within `autoExposureRange`. It holds
+     * still as the camera turns. A fallback for a sky drawn alone, to follow day into night; a frame of several
+     * passes sets the camera's exposure instead, by helldunkel's exposure pass from the view's `meteredEV100`. Off by
+     * default.
      */
     autoExposure?: boolean;
     /** Draw the sky grid: altitude lines every 10 degrees, the compass directions, finer lines of both as the view
@@ -140,9 +141,9 @@ export interface SkyPassOptions {
      */
     supersample?: boolean;
     /**
-     * Light the ground below the horizon by the sky as well as the sun, on from "medium" up: the sky's irradiance on
-     * it, integrated over the table texel by texel, exactly, and the lights' `skyIrradiance`. Off, the ground is lit
-     * by the sun alone, a sky-view dispatch cheaper, and `skyIrradiance` is 0.
+     * Light the ground below the horizon by the sky as well as the sun, true by default at every quality level: the
+     * sky's irradiance on it, integrated over the table texel by texel, exactly, and the lights' `skyIrradiance`. Off,
+     * the ground is lit by the sun alone, black once it is down, a sky-view dispatch cheaper, and `skyIrradiance` is 0.
      */
     groundLight?: boolean;
     /**
@@ -185,7 +186,7 @@ const halfFloat = (x: number) => {
 
 /**
  * How much of the veil of a source towards `direction` shows in the frame of an inverse
- * view-projection matrix `m` with the projection's `d`, as `dkProjectRay` draws it: all of it while the source is in
+ * view-projection matrix `m` with the projection's `d`, as `hzProjectRay` draws it: all of it while the source is in
  * the image, fading to none 40 % of the image's half extent beyond its edge, and none behind the camera.
  */
 function inFrame(m: ArrayLike<number>, d: number, direction: readonly number[]): number {
@@ -691,8 +692,11 @@ export async function createSkyPassWith(
     const derived = new Set<{ destroy(): void }>();
     const outputs = new WeakMap<GPUTexture, GPUBindGroup>();
     // What each table was last built for, and the scales and the lifts that go with it.
-    let skyFor: { sun: Vec3; heightM: number; eclipse: number[]; scale: number; lift: number } | null = null;
-    let moonFor: { moon: Vec3; heightM: number; share: number; scale: number; lift: number } | null = null;
+    type Shown = { from: Vec3; shown: Vec3; lift: number };
+    let skyFor: ({ sun: Vec3; heightM: number; eclipse: number[]; scale: number } & Shown) | null = null;
+    let moonFor: ({ moon: Vec3; heightM: number; share: number; scale: number } & Shown) | null = null;
+    // Where a body shows: as traced while it stands where it was traced for, else by the lift it had there.
+    const shownAt = (body: Vec3, traced: Shown) => (same(body, traced.from) ? traced.shown : lifted(body, traced.lift));
     let aerialFor: Float32Array | null = null;
     let meteredFor: Float32Array | null = null;
     let reading: Promise<unknown> = Promise.resolve();
@@ -725,7 +729,10 @@ export async function createSkyPassWith(
             cameraData(whole, cameraFloats);
             if (!sized) cameraFloats.fill(0, CAMERA_OFFSETS.size / 4, CAMERA_OFFSETS.size / 4 + 2);
             if (ownCamera) device.queue.writeBuffer(ownCamera, 0, cameraFloats);
-            const height = clampObserverHeight((cameraFloats[CAMERA_OFFSETS.positionKm / 4 + 2] as number) * 1000);
+            // The eye's height as `cameraData` holds it, in double precision: the tables' key and the traces' start.
+            const eyeKm =
+                (camera.originKm?.[2] ?? 0.001) + ((camera.position?.[2] ?? 0) * (camera.metersPerUnit ?? 1)) / 1000;
+            const height = clampObserverHeight(eyeKm * 1000);
             const matrix = cameraFloats.subarray(0, 16);
             const bend = cameraFloats[CAMERA_OFFSETS.projectionDistance / 4] as number;
 
@@ -756,6 +763,8 @@ export async function createSkyPassWith(
                     eclipse,
                     // Of the sun and the observer alone, like the table, whose values it scales.
                     scale: skyViewScale(model.solarIlluminance, altitudeOf(sun) + dip),
+                    from: sun,
+                    shown,
                     lift: altitudeOf(shown) - altitudeOf(sun),
                 };
             }
@@ -776,13 +785,15 @@ export async function createSkyPassWith(
                     heightM: height,
                     share: moonShare,
                     scale: skyViewScale(model.solarIlluminance * moonShare, altitudeOf(moon) + dip),
+                    from: moon,
+                    shown,
                     lift: altitudeOf(shown) - altitudeOf(moon),
                 };
             }
             const moonGone = moonShare === 0 && moonFor !== null;
             if (moonGone) moonFor = null;
-            const apparentSun = lifted(sun, sky.lift);
-            const apparentMoon = moonFor ? lifted(moon, moonFor.lift) : moon;
+            const apparentSun = shownAt(sun, sky);
+            const apparentMoon = moonFor ? shownAt(moon, moonFor) : moon;
             const weight = meterWeight(whole);
 
             const data = new Float32Array(SKY_PARAMS_SIZE / 4);
