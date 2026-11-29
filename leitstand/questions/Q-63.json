@@ -27,6 +27,9 @@
     ],
     "report": "leitstand/reviews/2026-11-29-gewoelk-freeze-plan.md",
     "asked": [
-        "2026-11-29: every cloud needs `clearingKm` and `clearingFromKm`; would a range, or a start and an end, be easier? Suggested: one object, `clearBeyond: { fromKm, toKm, centerKm }` (G17)."
+        {
+            "question": "Every cloud needs `clearingKm` and `clearingFromKm`; would a range, or a start and an end, be easier?",
+            "answer": "Yes. Suggested: one object, `clearBeyond: { fromKm, toKm, centerKm }`, left out for clouds to the horizon (G17 in the table)."
+        }
     ]
 }

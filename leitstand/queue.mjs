@@ -17,6 +17,9 @@ for (const card of cards) {
         if (!Array.isArray(row)) throw new Error(`${card.id}: each row of numbers must be a list of cells`);
     for (const picture of card.pictures ?? [])
         if (typeof picture?.file !== "string") throw new Error(`${card.id}: each picture needs a file`);
+    for (const asked of card.asked ?? [])
+        if (typeof asked?.question !== "string" || typeof asked?.answer !== "string")
+            throw new Error(`${card.id}: each asked entry needs a question and an answer`);
 }
 const KINDS = { look: "to look at", choice: "to choose", claude: "Claude decides unless Daniel objects" };
 const line = (card) =>
