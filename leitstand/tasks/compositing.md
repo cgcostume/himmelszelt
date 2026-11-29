@@ -142,3 +142,5 @@ The study's twelve questions, with its recommended answers.
     Autodesk's Viewer are wanted, but late (co-023 to co-026). The raster example in plain WebGPU is the reference.
 11. Is the hero's stand-in cloud light a deliberate look? Recommended: one physically lit path; tune the library.
 12. Which GPU features may the fast tier require? Recommended: core WebGPU with rgba16float; the rest optional.
+- [ ] **co-043** [P1] The night sky lights the ground and the clouds: starlight's irradiance from sternenheer and airglow's from dunstkreis into the lights, about 1 mlx on a moonless night (Q-57)
+      Daniel asked 2026-11-29. Without it a moonless ground is black at the exposure that shows the Milky Way; at EV100 -6.5 a ground of albedo 0.2 under 1 mlx would show as a dark gray, a third of the sky's luminance. The numbers are recalled, to be read from a source first. With the Moon's light on the ground (co-003).
