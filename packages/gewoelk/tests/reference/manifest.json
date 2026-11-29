@@ -1,10 +1,10 @@
 {
-    "made": "2026-11-29T11:14:49.422Z",
-    "commit": "051bdfba12d86628aaa7ca8945955448171c5aa3",
+    "made": "2026-11-29T12:52:02.392Z",
+    "commit": "537962ec46615ea98b3c7c530dcaa553b57f66ac",
     "sourcesClean": true,
     "dist": {
-        "gewoelk": "f83a9ea5a71617d437872b4c6ae698ca00e9f7186d5d833267d61b21616517cd",
-        "dunstkreis": "75ae0cbc5b6bf3a415a890dea4fdf6b31b2234666f3655172a5b55c52cb1f711",
+        "gewoelk": "4e18dbba3dc6e60ecae397674c0220469ed4b3d34c7a12ce89c6d5b4c5645a70",
+        "dunstkreis": "11ac5051e68bed8b6eb60208a2cad1f794639ce0c8eab5b1ff4ccd41739f0d4d",
         "helldunkel": "a2e4eda77123b7316256def8a353a2dd7208e980b34cc31fb61c7fa506832032"
     },
     "fixed": {
@@ -34,22 +34,34 @@
     "moments": {
         "noon": {
             "label": "noon, Sun 35°",
-            "sun": [180, 35],
+            "sun": [
+                180,
+                35
+            ],
             "ev100": 14.5,
             "moon": null
         },
         "sun3": {
             "label": "Sun 3°",
-            "sun": [235, 3],
+            "sun": [
+                235,
+                3
+            ],
             "ev100": 13,
             "moon": null
         },
         "fullMoon": {
             "label": "full Moon",
-            "sun": [340, -30],
+            "sun": [
+                340,
+                -30
+            ],
             "ev100": -5,
             "moon": {
-                "at": [160, 30],
+                "at": [
+                    160,
+                    30
+                ],
                 "lux": 0.25
             }
         }
@@ -65,8 +77,8 @@
                 "quality": "medium"
             },
             "ev100": 14.5,
-            "halfs": "8a0c8ce1eb5d674b5b1d16ebf3b2b5fa9666322c3a4974c4b5c95f296b65a8cb",
-            "png": "c367b511b4acae51fc38904fa5a2e01e8859bf4fe4b00230c4635d29ab3f30d7",
+            "halfs": "677e6ce76c4d970609eec36cac8c0ff5283ea9d4e1815515c9b5f43dad86c227",
+            "png": "c6004862e19aafea4d0704ff7e3513fade83e559c9f498240d52db11c7ac2398",
             "repeatable": true
         },
         {
@@ -79,8 +91,8 @@
                 "quality": "medium"
             },
             "ev100": 14.5,
-            "halfs": "4a0773f47434d7531ba7ce41e0c0272994208264fa90f180b3ddca6f10794928",
-            "png": "af22dbd66d0ed514acbd04d632d4d2156b0a07e4d56e1094f4b0387402d0f5e8",
+            "halfs": "129ed60cb763915e6fd909fd4fb85a852960f9f5b54e38b14518cf703a426554",
+            "png": "a97ade1b9ef835a8e2751f66b336c524e55a2798bddae45305978283e715e7b6",
             "repeatable": true
         },
         {
@@ -93,8 +105,8 @@
                 "quality": "medium"
             },
             "ev100": 14.5,
-            "halfs": "f762b5f90628c1fe46dde8caa8514ce3818ed626a1a797c747a48a651780fd0c",
-            "png": "6522820936b72f7109bb9b0f1706b18a33437ecab812ab627592d1e600e5fc70",
+            "halfs": "a53894aa8e5168c0f5793e2bff3221a43e6b9f2e047c24315b9789b6d9e9f41e",
+            "png": "2b8d50e3b59418e57e4ebcd428ebf1144544017d0813e7cf53d99f5176ae9ef5",
             "repeatable": true
         },
         {
@@ -107,8 +119,8 @@
                 "quality": "medium"
             },
             "ev100": 14.5,
-            "halfs": "e57319c034f7d6188d9bdf5952aea94bfea7f73b897cc1d7a69eba2280ed92f8",
-            "png": "8d2dc34c0330c886d1cb27024c02e9af163cd0414e0e13e2372f45cebf2f2e06",
+            "halfs": "866072943ee43115dc8409434ea6f8065db5fa45ec024eb67cf540be0abdd22e",
+            "png": "e22990156ad1bcf320fd404153a6affeba7802e7af11679034ab58e582d2f659",
             "repeatable": true
         },
         {
@@ -121,7 +133,7 @@
                 "quality": "medium"
             },
             "ev100": 14.5,
-            "halfs": "2ba349dd55858bb02652658be5816f7988d27cffce54f27ff11dd96e577670dd",
+            "halfs": "f304a46d03f4dd49d46b5dea94605e7c54a4af28dc9cca0a79202477735dd816",
             "png": "c5262bb9ace4490129f8e3643847acbf63637d5356c79fb2ee40a5e9569cd079",
             "repeatable": true
         },
@@ -135,8 +147,8 @@
                 "quality": "medium"
             },
             "ev100": 14.5,
-            "halfs": "26ef42f7a5bfd776fe26fedd53facabe2a50be7e17ad5e1bb9fd0347823f96d5",
-            "png": "ca2b55b4915a0b90155a728fe92463e5cf8dc5c92f5771d964c3f2785827e1a0",
+            "halfs": "09a2e312ef9891914ad501df1603f09438a049a109532183b8cd1ee661ed3620",
+            "png": "221b927b63a44051e175ca2c11a86723a4670b8731e37775e14521c703490029",
             "repeatable": true
         },
         {
@@ -149,8 +161,8 @@
                 "quality": "medium"
             },
             "ev100": 14.5,
-            "halfs": "cde6b97b2204142646721707ba375b67c68ca7b02831b12e2a71a01632b5f2b6",
-            "png": "86eea650284039fce2570b021e3203f11028bfefad455cc9f62c656b5e3409af",
+            "halfs": "fc32fcabe8c6ba6475016b759eb0418bee403fd911a7d61f72562c8a187e2e8b",
+            "png": "77e4909d6a7b6773733953a1c44e3eb31fb1fe1f129699c0064e333058c8a72c",
             "repeatable": true
         },
         {
@@ -163,8 +175,8 @@
                 "quality": "medium"
             },
             "ev100": 14.5,
-            "halfs": "c3421c8710e67802ecbff6c7e258476644684b4644631ad2f0242f4d90d338b7",
-            "png": "ef69d9f483a954f5557f78df24800612f9d2ffc86a7678a882663add6c4c5907",
+            "halfs": "9414d45699e9ba565a3f2e664de03a5a08a6fc175237298152818ee842a41856",
+            "png": "27404d1a8a71007268a79b5f64943e17df9896bed6b44f167e2efb6d7aeb0856",
             "repeatable": true
         },
         {
@@ -177,8 +189,8 @@
                 "quality": "medium"
             },
             "ev100": 13,
-            "halfs": "b0ea794f603a1b8d10405e58cb648b4980428d5d14765e9db5742cfdd3ebd4a0",
-            "png": "aaad47da741b83e38dbcfccb9b21bca91c6d3cc66e4ee99bd15a41bd50fec3a5",
+            "halfs": "6b80f989fc893c206f6d4899d478f404e9c0caee8fd604e232a5c21d71ba7d51",
+            "png": "6b6af7da4e175f447b5e7b86a7d86f771eb915980cc90a1a81bbab8aeafb8d13",
             "repeatable": true
         },
         {
@@ -191,8 +203,8 @@
                 "quality": "medium"
             },
             "ev100": 13,
-            "halfs": "8fd7ebdd1c57ec593eb7ba4d65e8a0e15f147e1a28e28bfbb301ba4352d2a6a4",
-            "png": "300f1496e1f0af187049901555a2ac5e9697d57a510ed0e216f5b877deab6b62",
+            "halfs": "bb222ae6f3ed87b774cba68deffbc282d5d4e4a8c96988082226e541a7527a19",
+            "png": "c796c04a6d311fb6485fd111680d242eb3b373682b79e9262d8de44bd384d862",
             "repeatable": true
         },
         {
@@ -205,8 +217,8 @@
                 "quality": "medium"
             },
             "ev100": 13,
-            "halfs": "23e3782e60ff465da917ad814c748176f27000b01284707436309c25981f2369",
-            "png": "dc53b7635c2aaa742fee478efaa55d85f73b98224842dfce7d6018aed3f2d71a",
+            "halfs": "d38d95292d28ec9ca480da3580b519f5abdf7cd807eef14290298e6211d1230d",
+            "png": "ee97ae1e9a90ec09fc5e0abda49fed4f6ceb25ce7a841a0a65f3ab4860ab1769",
             "repeatable": true
         },
         {
@@ -219,8 +231,8 @@
                 "quality": "medium"
             },
             "ev100": 13,
-            "halfs": "ad19e43f29d6e959b81719164402d4e2b47a04b8b2691477c77683ffd6e10a43",
-            "png": "13abb065b52a927d1a7cf265f6b2ed23709f248fdcd85e25b8bc5902fdd7ca3e",
+            "halfs": "141a470125af8099803add8e11178709fb7caca67b4f3ed9a6e3967566fb1c66",
+            "png": "65663d935d49b389f29209dacf3b0ab41a489ce2b1281ba496d629d0e8cf2ad7",
             "repeatable": true
         },
         {
@@ -233,8 +245,8 @@
                 "quality": "medium"
             },
             "ev100": 13,
-            "halfs": "8337538d321cde502679bc94ba4c82300c5471f297c483e9704a1c0dbfa1bd9b",
-            "png": "52902f449ccab4ac5ee4946c639c594e468ac928680725bc4be3fca6e44548c5",
+            "halfs": "8d91aea360fa159498eed7f21414d0469055aafb70e7c4818ee986df7fe2b35a",
+            "png": "3e47554e07f53bd601d1a6c9f10f6999c03f730eebff94e875552ac1fec71753",
             "repeatable": true
         },
         {
@@ -247,8 +259,8 @@
                 "quality": "medium"
             },
             "ev100": 13,
-            "halfs": "2c50a9236c3df0b2f18f09364548a98483957e919d638f3c0ef3efb972a1178d",
-            "png": "a8f44ba4978816d6bf04ba540a453ebdcd79c5736ae47b873856364f6d8e02ed",
+            "halfs": "b9e798e1217b4ccc9a9c02fae0712ae45756bed3955f2639c829d4899c5a0ef6",
+            "png": "16036fb1828c850cbac033e3e35cd808355a5a36a8f6d7db0968e56b1c1f26a6",
             "repeatable": true
         },
         {
@@ -261,8 +273,8 @@
                 "quality": "medium"
             },
             "ev100": 13,
-            "halfs": "76aa042414698bb356a9c892ad5f6a656ccf55e0ee6575a82b3d0a7b5a132581",
-            "png": "c060892b106635973f2c517b9547cdd39b44f1f0160e9fc958042eba67025bac",
+            "halfs": "878958a97246d2953ed76926ae1c81fcb0b8fb0984527a021529f7411b16ecdc",
+            "png": "d341e924cdef048a1a3b22b36a2f15262107697bdddd65962a497cd0cc93aaa0",
             "repeatable": true
         },
         {
@@ -275,8 +287,8 @@
                 "quality": "medium"
             },
             "ev100": 13,
-            "halfs": "0e201e1a0859c78954a057dce2d545e9a6d72c7d5160df9ab570085badc60082",
-            "png": "e5311fa1f92e18677fcad255e42db79bd50f78efa8d330643984d8450289f2cd",
+            "halfs": "6b6ea465a5eaf8c5267c3e2fc6878b28f7297c14f13e4d31b18ef02eb5a63d6d",
+            "png": "4c92cc0a6da4762d2f3c78a314ccfe29590fd531155192b4649d0229e3fd1bee",
             "repeatable": true
         },
         {
@@ -317,7 +329,7 @@
                 "quality": "medium"
             },
             "ev100": -5,
-            "halfs": "7b82ee0e0d3dd7f08d4b4b7534cc028cac56fef1bb393f9aea71a848748ffdef",
+            "halfs": "87690335ea338acf90128db3e480a3e2f4c18f9ecf1e06012b111db34f72560d",
             "png": "ad708bd89cac881c086323bf9a143ecd16a97e7a62d78521647bb51bdb4c5244",
             "repeatable": true
         },
@@ -331,7 +343,7 @@
                 "quality": "medium"
             },
             "ev100": -5,
-            "halfs": "0ed4448ef80ae7063f5eed96a7148725df7e35a97e5cc9c450450d4dac51d87b",
+            "halfs": "a01521672245939909c7284f2abc6341a45c557df0262f8df8c4b2e21c23f3b6",
             "png": "892d45a8786bbfa40403129475b99e55a8e72ecf1bb389a911ec7bb82a17d517",
             "repeatable": true
         },
@@ -359,8 +371,8 @@
                 "quality": "medium"
             },
             "ev100": -5,
-            "halfs": "73d54b70b4be153b398a5473ce81cac44a9fa1d1e6a0bbd568b6452849065e2d",
-            "png": "f41f304fb8ed7998f431786060eb78f665da79c29c17a4eba50d226bdd57e7d3",
+            "halfs": "a6cc31331c10c5c8d4cfc0bbebb8625c652b72295a9b1d80409714d37ce49589",
+            "png": "51b6bc8761479d081e4375e69c14bff936c9ff4ae44938c49e15f7116a01bc85",
             "repeatable": true
         },
         {
@@ -373,7 +385,7 @@
                 "quality": "medium"
             },
             "ev100": -5,
-            "halfs": "f5eb3e6e3e89214e4d0026eeec65f70c722dd055510571b5eb599137ad035261",
+            "halfs": "8ce6f8e046855f62bbcc7c0b0f14548fc33d19e2c2a9e8c50f7264eed2815ad5",
             "png": "7629877b5e68f03d58a8eca40f70467d6792d1382487dd18d9d41c343306a80e",
             "repeatable": true
         },
@@ -387,7 +399,7 @@
                 "quality": "medium"
             },
             "ev100": -5,
-            "halfs": "5946325d178eb4b973dd356e2e970f35451e81241be017589df6c506a06d5601",
+            "halfs": "c5d6c8b2a5ba89df7ded4cd12a158eafd9d70cb2c6af80b379a3a41d4607a243",
             "png": "4b1acae544c9c24e4a97a5f2a12ec3816c616caa6b7c3604e6b8ed5b3eb4f671",
             "repeatable": true
         },
@@ -401,7 +413,7 @@
                 "quality": "medium"
             },
             "ev100": 14.5,
-            "halfs": "060c0d1616d7abfbd69aab1a253e57370f07ffeb7744e9634e0e99195f9364d8",
+            "halfs": "27ea1b6d090ceb638c164dfb2c81824997d9e2e6ae838dc794b91df2bb82cdae",
             "png": "be4c3557d1ef5299c1c46e5b3c14ba66abc09f0b2737ee228066a1c7e33afdb1",
             "repeatable": true
         },
@@ -415,7 +427,7 @@
                 "quality": "medium"
             },
             "ev100": 14.5,
-            "halfs": "cb6a9952b693ff259bf2cae0dd04db8c14e2a299fb397e6be3344d6149f59c11",
+            "halfs": "eaacb033cc28122e1eaffd4c831816853fa8faa8a44e30ff37aa5262269d3ec1",
             "png": "f11dfe1ae57ca58719a8bd48b4911d9d2f6af447e7d8aa8265665127c539588a",
             "repeatable": true
         },
@@ -429,8 +441,8 @@
                 "quality": "medium"
             },
             "ev100": 14.5,
-            "halfs": "c0873b0360832393245e96a6be9aa981dbf25b0eea9db4c09e5a7c330c2de189",
-            "png": "46db1f72896424319e56e124e9b7a373d0389fba3ed824f183a4cf509f27b325",
+            "halfs": "911a7614d6fdd64de6e8583318516368a1fd5e57999873c233b8521f32ea79c8",
+            "png": "b8c150ddb050284109f47d8afc21bdca4950ebead1173933e01ac09e7b18cbba",
             "repeatable": true
         },
         {
@@ -443,8 +455,8 @@
                 "quality": "medium"
             },
             "ev100": 14.5,
-            "halfs": "99d3e9ed58e0e512df5cdbf14831529aff3fc289b8f40fbf41ee2a141794da87",
-            "png": "9a596e71739af8570372b524ad830aa14e2a6a75c97c82f2cf195a07d9c2c723",
+            "halfs": "fb9497f8a8925a31fa16bc925d1f6c7a185c25f61eb2c25214e51d4aadf21fda",
+            "png": "bab91a7dddb57a20d3d377f122d0b7f14639a0b129180a0038691ab2886be504",
             "repeatable": true
         },
         {
@@ -457,8 +469,8 @@
                 "quality": "medium"
             },
             "ev100": 14.5,
-            "halfs": "c12833944dd241130504189274792f4dadff5945bb8f2692579c4cd02a95f9ce",
-            "png": "fd47b5fccf6b906977825540bef3f9d62e9e5c1fc30dfca2de98f092e3bf68a9",
+            "halfs": "406241ad344a6c4a4f42551026713a9fc1c1bc3cc0a060122a3e9cd07b7321ea",
+            "png": "2eff6633e057a237e3ee4641189bcfd0039f44dbe96453690e38bb1eb7d66d64",
             "repeatable": true
         },
         {
@@ -471,8 +483,8 @@
                 "quality": "medium"
             },
             "ev100": 14.5,
-            "halfs": "d233889daa94e574dab462189efd015896a4af7916e409537039759160e013fa",
-            "png": "36602a4344623f310484a4007b932023b0dc69509267028592b8f64f7e6ea6c4",
+            "halfs": "07a1ea9bb22a53af8d06a3c120cf15f7d0b909a29b1a3b0008f3552f754311b3",
+            "png": "fd9fa150f43b04dd04162f7f8d2fe37f58cf93e10c545c7bc0c076bab07bf491",
             "repeatable": true
         },
         {
@@ -485,7 +497,7 @@
                 "quality": "medium"
             },
             "ev100": 13,
-            "halfs": "a8b308c0998d0357d474c6d44cdc8a42d8c731de6b9e32cd26751e94a39a98b6",
+            "halfs": "d83db30eb4777a1bb40487fc0522ad631e5dc9a5531d2a1a940e1c6e78b67263",
             "png": "528aa1527d3272f7ea7893e08498fb8ef18d0bb61f1eb3ed67e8165c771113b2",
             "repeatable": true
         },
@@ -500,8 +512,8 @@
                 "contrails": true
             },
             "ev100": 14.5,
-            "halfs": "8d9a7d29327bfe71b09408f34bcf3d626e1b265cad4ecd1ee04a6f2034f8111c",
-            "png": "9e3fb4f4be19b542bc386d3d1fecab439a5ff1fae1e898ae722ca54aa88deccd",
+            "halfs": "ba7e9c941790ec3780e1b1d25734cf2ec3f526509a9ff0dfb76a1c3f123d5769",
+            "png": "be798ec5dd4adc0fd85de2d82b4d7611b58515e55f478ecb1faf6a078b409533",
             "repeatable": true
         }
     ]

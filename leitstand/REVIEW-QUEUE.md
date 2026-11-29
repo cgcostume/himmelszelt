@@ -15,7 +15,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 <!-- questions -->
 - [ ] **Q-37** Publish the star tiers: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-37)
 - [ ] **Q-40** The Sun's aureole: a table or the exact march: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-40)
-- [ ] **Q-48** dunstkreis' quality levels: to look at, preparing. [Card](http://localhost:4321/leitstand/#Q-48)
+- [ ] **Q-48** dunstkreis' quality levels: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-48)
 - [ ] **Q-51** The Milky Way under the deeper tiers: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-51)
 - [ ] **Q-53** Night vision: one blue, or the rods: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-53)
 - [ ] **Q-55** The deep stars summed by tile: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-55)

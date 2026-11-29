@@ -156,3 +156,11 @@ From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's 
 - [x] **dk-052** [P0] Write the sky's metered exposure into the lights buffer on the GPU: auto exposure with no pass and no readback
       Decided 2026-11-28 (FRAME.md choice 14). Today `meteredEV100()` is a readback.
 
+## After the freeze (2026-11-29)
+
+- [ ] **dk-054** [P1] `meteredLuminance` takes in the Moon's sky once the hero's hand-tuned cloud light goes (decided by Claude; today it would darken moonlit nights by half a stop)
+- [ ] **dk-055** [P1] The veil leaves scene output once helldunkel draws it (hd-041); the option then throws there
+- [ ] **dk-056** [P1] The stable sine in `hz` with the next remake of the stars' references: it moves one pixel of picture 01
+- [ ] **dk-057** [P2] `hzCameraRay` written as `(pixel + jitter) / size` shifts rays by a last bit at jitter 0: the sky adds the jitter in clip space; the other packages meet this when they adopt the camera
+- [ ] **dk-058** [P1] Height tests for the cube and the moonlight from space, and the public snippets above 100 km
+- [ ] **dk-059** [P1] `rebuildTolerance: { degrees, heightRatio }` is the family's name and shape (decided by Claude): into `API.md`
