@@ -16,7 +16,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-61)
 - [ ] **Q-63** gewoelk's freeze: sixteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-63)
 - [ ] **Q-71** rb Fig. 2: how to show the spherical harmonics: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-71)
-- [ ] **Q-73** Clouds against your seven references: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-73)
 - [ ] **Q-87** The cloud tile as built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-87)
 - [ ] **Q-88** The Moon's disc is a fifth too dark: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-88)
 - [ ] **Q-91** sternenheer's freeze: two defaults: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-91)
@@ -53,6 +52,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-69** Deep twilight is too dark: the fix. As recommended: 8 by 16 directions with the rings bunched at the horizon. And: make sure the old custom ramp over the day is not applied by accident; it should be gone by default. Daniel, 2026-11-29. Built differently after a check at altitude: the approved scheme was right on the ground only (up to 5.7 stops off aloft, today's table up to 21). Landed: 120 directions crowded at the limb for each height, within 0.05 stops from the ground to orbit, the same look from the ground (0.03 stops) and the same cost, about 2 ms once per air.
 - [x] **Q-70** The default air: how hazy is a clear day. Ok: 0.05 as the default, the haze set up as a parameter a user can reach, and a small figure in the dunstkreis chapter to play with it (a slider; places such as a dirty city, a typical European city and clean northern air as marks, with their sources). Daniel, 2026-11-29.
 - [x] **Q-72** Three star tiers or four. Four tiers: "I like the 4 tier version", low with every star of the constellations' lines, and the planets with it later. Low to 7, medium to 9.5, high to 11.5, ultra everything. Daniel, 2026-11-29.
+- [x] **Q-73** Clouds against your seven references. Yes: one softness dial over both models, the presets softer (2026-11-29).
 - [x] **Q-74** The Milky Way's swap as built. Land it: "looks good, the right column, much better than the current state". Daniel, 2026-11-29.
 - [x] **Q-75** The swap's table: in the npm package or beside the tiers. Beside the tiers, as recommended: it follows from Q-86, by which the map itself leaves the npm package (2026-11-29). Closed by Claude on that answer; say so if you meant otherwise.
 - [x] **Q-76** What "elongation" means, for the Moon and the planets. As recommended: `elongation` is the separation, 0 to 180; the longitude difference becomes `elongationInLongitude`, for the Moon and the planets (2026-11-29).
