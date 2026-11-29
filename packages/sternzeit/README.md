@@ -1,7 +1,7 @@
 # @himmelszelt/sternzeit
 
-Sidereal time and astronomical position math (sun, moon, stars) for sky
-rendering. A TypeScript port of the astronomy core of
+Sidereal time and astronomical position math (sun, moon, planets, stars) for
+sky rendering. A TypeScript port of the astronomy core of
 [osgHimmel](https://github.com/cgcostume/osghimmel), with no rendering or
 DOM dependencies, usable from Node, a worker, or any renderer.
 
@@ -56,6 +56,31 @@ and the one rotation, `stars.horizontalMatrix`, that turns a whole J2000 catalog
 into the observer's ENU frame for a renderer, with `stars.aberration` the vector a
 shader adds per star. The catalog itself, its colors and its light in lux are
 [`@himmelszelt/sternenheer`](../sternenheer)'s, which draws them.
+The planets too, Mercury to Neptune, each its own namespace (`planets.mars`):
+the apparent place, distance and size, phase angle, illuminated fraction,
+elongation, the apparent visual magnitude, where it stands in the observer's
+sky, and its rising, setting and transit. A bundle carries only the planets it
+uses.
+
+```ts
+import { julianEphemerisDay, planets } from "@himmelszelt/sternzeit";
+
+const now = new Date();
+const toJupiter = planets.jupiter.direction(now, { latitude: 45, longitude: 7 });
+const magnitude = planets.jupiter.apparentMagnitude(julianEphemerisDay(now));
+```
+
+The precise planets are VSOP87, truncated to half a pixel of a telescope's
+view (3.6" a pixel) where VSOP87 itself is that close to JPL's ephemeris, placed
+as Meeus ch. 33 has it: within 1.5" to 1.7" of JPL from 1900 to 2100 for
+Mercury to Saturn, 2.6" and 3.7" for Uranus and Neptune, where VSOP87 itself
+strays by 2.1" and 3.6"; from -1000 to 3000 within 2.6" (Mercury) to 56"
+(Neptune). The approximate ones are Standish's Keplerian elements for 3000 BC to
+3000 AD: within 75" (Mercury) to 1,420" (Saturn) from 1900 to 2100. The
+magnitudes are Mallama and Hilton's of 2018, as the Astronomical Almanac and
+JPL's Horizons take them, Saturn's rings in, within 0.017 of Horizons' (0.02
+from the approximate entry; each planet's docstrings give its own numbers). A planet's color is not a position's:
+it is [`@himmelszelt/sternenheer`](../sternenheer)'s.
 
 ## Units and conventions
 
@@ -92,7 +117,8 @@ shader adds per star. The catalog itself, its colors and its light in lux are
   gives NaN, an invalid `Date` or null, without a throw. Longitudes of any size wrap.
 - The approximate entry holds the Sun within 37" and the Moon within 7.2' of JPL from 1900 to 2100, within 75" and
   9.1' from 1400 to 2200; further out it drifts, by 0.3° for the Sun and 2.5° for the Moon at -1000. The precise one
-  holds the Sun within 2.1" and the Moon within 2.6' from -1000 to 3000 (`tests/horizons.spec.ts`).
+  holds the Sun within 2.1" and the Moon within 2.6' from -1000 to 3000 (`tests/horizons.spec.ts`). The planets'
+  bounds are in `tests/planets.spec.ts`; the bending of light by the Sun, up to 1.75" at its limb, is left out.
 
 ## References
 
@@ -112,8 +138,17 @@ chapter 53 and `Meeus table 22.A` a table of the 2nd edition; `Jensen et al. 200
   [Moon](https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html),
   [Sun](https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html): mean radii and similar constants.
 - P. Bretagnon, G. Francou, "Planetary theories in rectangular and spherical variables: VSOP87 solutions" (Astronomy
-  and Astrophysics 202, 1988): the precise Sun, from Earth's VSOP87D series as IMCCE distributes them
-  (`src/data/vsop87.json`, `pnpm data:vsop87`).
+  and Astrophysics 202, 1988): the precise Sun and planets, from the VSOP87D series as IMCCE distributes them
+  (`src/data/vsop87.json`, `pnpm data:vsop87`; `src/data/vsop87-<planet>.json`, `pnpm data:planets`).
+- E. M. Standish, J. G. Williams, "Orbital Ephemerides of the Sun, Moon, and Planets" (Explanatory Supplement to the
+  Astronomical Almanac, 1992), as JPL's ["Approximate Positions of the Planets"](https://ssd.jpl.nasa.gov/planets/approx_pos.html)
+  lists it: the approximate planets, from the Keplerian elements for 3000 BC to 3000 AD (tables 2a, 2b).
+- A. Mallama, J. L. Hilton, "Computing apparent planetary magnitudes for The Astronomical Almanac" (Astronomy and
+  Computing 25, 2018), and their Ap_Mag program and test cases
+  ([planetary-magnitudes](https://sourceforge.net/projects/planetary-magnitudes/)): the planets' magnitudes.
+- B. A. Archinal et al., "Report of the IAU Working Group on Cartographic Coordinates and Rotational Elements: 2015"
+  (Celestial Mechanics and Dynamical Astronomy 130, 2018), and its 2009 report (ibid. 109, 2011): the planets'
+  radii, Uranus' pole, Mars' pole and rotation.
 - G. G. Bennett, "The Calculation of Astronomical Refraction in Marine Navigation" (Journal of Navigation,
   1982), and Þorsteinn Sæmundsson, "Atmospheric Refraction" (Sky and Telescope, 1986): atmospheric refraction at sea
   level. Meeus gives both directions as separate empirical fits: Bennett's (16.3) takes the apparent altitude

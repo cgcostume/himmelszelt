@@ -208,7 +208,7 @@ State of the art check: `reviews/2026-11-29-sternzeit-sota.md`. Hardening report
 - [ ] **sz-057** [P2] The lunar eclipse's shadow after Herald and Sinnott 2014 in place of Danjon's: 10 to 30 s on umbral contacts (estimated)
 - [ ] **sz-058** [P2] ΔT before 1600 after Stephenson, Morrison and Hohenkerk 2016: 404 s at -500, 104 s at 1000
 - [ ] **sz-059** [P2] Stars: parallax and radial velocity in the proper motion, 0.8" a century for α Centauri (additive)
-- [ ] **sz-060** [P0] Planets in 1.0 (Daniel, 2026-11-29, Q-58): a `planets` namespace, Mercury to Neptune, precise and fast, with their magnitudes; additive to the frozen surface
+- [x] **sz-060** [P0] Planets in 1.0 (Daniel, 2026-11-29, Q-58): a `planets` namespace, Mercury to Neptune, precise and fast, with their magnitudes; additive to the frozen surface: done, 18 names per planet in both entries, against JPL Horizons 1900 to 2100 within 1.7" (Mercury to Saturn), 2.6" (Uranus), 3.7" (Neptune), magnitudes within 0.017; `reviews/2026-11-29-sternzeit-planets.md`
 - [x] **sz-061** [P0] Hardening pass: `angularSeparation` without NaN (Vincenty's form), the star and precession matrices chained in double precision (0.19" gained), `fromJulianDay` for negative days, 15 stated accuracies measured against JPL Horizons and corrected, the README's examples run as tests; 177 tests
       Done 2026-11-29. sternenheer's reference pictures remade: two pixels of picture 01 moved with the more precise matrix.
 - [x] **sz-062** [P1] Observer functions throw on a latitude beyond 90° and on an infinite search window, as `API.md` D5 has it (Q-66); today latitude 95 behaves as 85 on the far side
@@ -216,3 +216,6 @@ State of the art check: `reviews/2026-11-29-sternzeit-sota.md`. Hardening report
 - [x] **sz-064** [P2] `nextLunar` walks its whole window on an invalid moment; `solarEclipseState` computes one chain three times a call
 - [ ] **sz-065** [P2] Decide whether the cache-measurement switches stay
 - [ ] **sz-066** [P2] A negative height clamps to 0 for refraction and the dip but is used as given for the parallax: one rule
+- [ ] **sz-067** [P1] From `dist` a namespace does not tree-shake: the bundler turns each `export * as` into an object, so one planet costs all seven (32 kB) and `moon` 11 kB against 4 kB from the source. Measure for every package and fix the build for the family (`API.md` A7), with a test that pins the bytes of one import
+- [ ] **sz-068** [P2] Planets, left for after 1.0 unless asked: greatest elongations as events (Meeus ch. 36), the bright limb angle, Saturn's ring geometry as a public function, the Sun's bending of light (1.75" at the limb)
+- [ ] **sz-069** [P0] `elongation`: one meaning for the Moon and the planets, and the right name for each of the two quantities (Q-76)

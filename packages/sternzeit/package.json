@@ -1,7 +1,7 @@
 {
     "name": "@himmelszelt/sternzeit",
     "version": "0.1.0",
-    "description": "Sidereal time and astronomical position math (sun, moon, stars) for sky rendering, a TypeScript port of osgHimmel's astronomy core, with no rendering dependencies.",
+    "description": "Sidereal time and astronomical position math (sun, moon, planets, stars) for sky rendering, a TypeScript port of osgHimmel's astronomy core, with no rendering dependencies.",
     "type": "module",
     "license": "MIT",
     "sideEffects": false,
@@ -17,7 +17,8 @@
         "sidereal-time",
         "julian-day",
         "sun-position",
-        "moon-position"
+        "moon-position",
+        "planet-position"
     ],
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
@@ -43,7 +44,8 @@
         "typecheck": "tsc --noEmit",
         "test": "playwright test",
         "data:deltat": "node scripts/deltat-from-iers.mjs",
-        "data:vsop87": "node scripts/vsop87-earth.mjs"
+        "data:vsop87": "node scripts/vsop87-earth.mjs",
+        "data:planets": "node scripts/vsop87-planets.mjs"
     },
     "devDependencies": {
         "@playwright/test": "^1.62.1",
