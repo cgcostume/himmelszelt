@@ -32,7 +32,9 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
   which (rb-044, rbc-011). rb Fig. 2 is to be rethought: Daniel does not like it, and its 3D displays are slow
   (rbc-012).
 - **Q-34**: `FRAME.md` describes the default finish as built; white balance and night vision stay options (hd-048).
-- **Q-35, not closed**: Daniel prefers one compute path for the stars and wants the quads' numbers first.
+- **Q-35**: the quads are dropped; they were meant as a reference measure only. Today's compute pass stays for the
+  bright stars. Next, measured: the deep stars without global atomics, binned by tile with sums in workgroup memory,
+  or by subgroup reductions (sh-077).
 - **Q-36**: the star tiers' four choices stand as built (sh-071).
 - **Q-37, not closed**: no publishing of the tier files before Daniel has seen them on the site.
 - **Q-10**: bringing each package's decisions when its freeze starts is Claude's process; nothing to decide.
