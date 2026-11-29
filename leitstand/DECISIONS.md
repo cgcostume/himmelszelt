@@ -11,6 +11,21 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
   blending. Until the check is in, the compute path stays, and the Milky Way stays in the stars' pass: moving it into
   the sky's pass (sh-074) only pays once the stars no longer run per pixel.
 - **Q-22**: the stray `packages/nachtgestirn/src/orientation.d.ts` is deleted, by Daniel (sz-054).
+- **Q-23**: Claude may edit `site/src/components/sternzeit/tables.ts`. Done the same day: the event functions' rows
+  show their dates in UTC, an eclipse's contacts one a row.
+- **Q-26**: twilight keeps its definition at height, counted from the horizontal; the chapter says in one sentence that
+  it is defined for the ground.
+- **Q-24**: sz Fig. 4 introduces the observer's frame and nothing else: no refraction, no height, the true altitude
+  over the horizontal. A figure that introduces a concept shows that concept; the details come in later figures, a
+  step at a time.
+- **Q-25**: sz Fig. 11 shows the Moon's altitude above the visible horizon, so it stays positive in orbit.
+- **Q-27**: the chapter's experiments do not set sea level but a few meters. Set to 5 m: at 10 m Tromsø's first
+  sunrise of the year comes within 0.005° of the horizon, at 1 m its last night of midnight sun does.
+- **Q-28**: Earth's geometric albedo is 0.434 in nachtgestirn too, the more correct value (ng-045).
+- **Q-29**: the solar eclipse's angle is `zenithPositionAngle` (sz-050).
+- **Q-30**: `transit` stays the crossing of the meridian, the astronomical term (sz-053).
+- **Q-31**: `earth.airPressureRatio` and `PRESSURE_SCALE_HEIGHT_M` are removed. They fed refraction until it took
+  the standard atmosphere's density, and had no caller since (sz-053).
 - **Open questions get a number** in `REVIEW-QUEUE.md` the moment they come up, so Daniel can answer by number.
 
 ## 2026-11-28

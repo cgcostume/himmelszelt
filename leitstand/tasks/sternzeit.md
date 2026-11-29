@@ -129,12 +129,12 @@ book itself was not at hand: its example values are from memory, the library rep
       Done 2026-11-29. Meeus ch. 53 on the topocentric place, the diameter by asin. At 408 km: 0.0087° and 0.24".
 - [x] **sz-039** [P0] False statements in docstrings: the Moon's light time is in the series, the lunation swings 7 hours, the approx phase angle and precession bounds, `horizonDipApprox` (10)
       Done 2026-11-29. Fixed, with the synodic month's range and the nutation sums.
-- [ ] **sz-040** [P0] The site's figures at height: keep the refracted altitude and lower the horizon by the dip; rise and set, daylight and the calendar take the height (1)
+- [x] **sz-040** [P0] The site's figures at height: keep the refracted altitude and lower the horizon by the dip; rise and set, daylight and the calendar take the height (1)
       From the second pass: `suntimes.ts` is 20 min off at 10 km and 119 min at 408 km against `sun.rising`; `eclipsesearch.ts` ignores the height.
       `tables.ts` needs calls for the event and stars functions: their rows show garbage. Blocks the push of the second pass.
       At 408 km the Sun path diagram draws every body 20° too high, and the sunrise example reads the same time at
       every height, 119 minutes off.
-      Figures and events done 2026-11-29: bodies at `earth.apparentAltitude`, the horizon lowered by `refractedHorizonDip`, sunrise at 52.39° N on 2026-03-20 at 05:10 (1 m), 04:47 (10 km), 02:50 UTC (408 km); `eclipsesearch.ts` is gone. Left: `tables.ts` (Q-23) and the choices Q-24 to Q-27.
+      Figures and events done 2026-11-29: bodies at `earth.apparentAltitude`, the horizon lowered by `refractedHorizonDip`, sunrise at 52.39° N on 2026-03-20 at 05:10 (1 m), 04:47 (10 km), 02:50 UTC (408 km); `eclipsesearch.ts` is gone. Done with the tables 2026-11-29 (Q-23): every new function has its row, dates in UTC, an eclipse's contacts one a row, checked against the library over 600 moments in both variants; a folded table computes nothing and a found eclipse stands until the moment passes it. Q-24, Q-25 and Q-27 answered the same day: sz Fig. 4 shows the plain frame, sz Fig. 11 the altitude over the visible horizon, the experiments set 5 m. Tromsø's caption was two days short: midnight sun to July 26.
 - [x] **sz-041** [P0] The chapter's twenty corrections, and `FACTS.md` lines 34, 56 and 66 reopened (11)
       Made wrong by the second pass too: `sternzeit.mdx` lines 173-177, 233-235, 267, 279, 310-312, 516-517, 357-359, 436, 498, 564, 586, 590; `sternenheer.mdx` 389.
       Done 2026-11-29: every number computed with the library, the examples use the event functions, `FACTS.md` rechecked with six new rows. Open in `FACTS.md`: whether van de Hulst's book holds the Lambert sphere's phase law; Meeus' -0.8333° is recalled, not seen.
@@ -164,15 +164,17 @@ nachtgestirn then inlines; the solar angle's new name only once the term is veri
       Done 2026-11-29. `moon.earthshineRatio` and the import-free `earthshineRatioOf`, equal to nachtgestirn's within 2e-7 at the same albedo. Peak about 1.2e-4. The albedo itself is ng-045.
       Jensen's 0.19 is an irradiance in W/m², not Earth's albedo; against a Lambert sphere it is 28 % low near new
       Moon and 2 to 3.5 times high near full.
-- [ ] **sz-050** [P1] The eclipses' angles by what they count from: `vertexAngle` for the solar one, `eclipticPositionAngle` for the lunar one (9)
+- [x] **sz-050** [P1] The eclipses' angles by what they count from: `vertexAngle` for the solar one, `eclipticPositionAngle` for the lunar one (9)
       The lunar field is `eclipticPositionAngle` (2026-11-29). `vertexAngle` is not a term any source uses: NASA calls V a position angle from the zenith point. Kept as `positionAngle`; `zenithPositionAngle` is the candidate. Needs a decision.
       The term "vertex angle" is recalled, not verified.
+      Done 2026-11-29 (Q-29): `zenithPositionAngle` in the library, the figure and the tables, which say what it counts from.
 - [x] **sz-051** [P1] `moon.position` to `eclipticalPosition`, without "geometric" (13)
       Done 2026-11-29. Done.
 - [x] **sz-052** [P2] `apparentAngularDiameter` to `angularDiameter` (20)
       Done 2026-11-29. Done, in sun and moon.
-- [ ] **sz-053** [P1] Open choices of the second pass: `airPressureRatio` and `PRESSURE_SCALE_HEIGHT_M` are unused; `transit` is the meridian's; refraction jumps 4' below -1 deg at sea level
+- [x] **sz-053** [P1] Open choices of the second pass: `airPressureRatio` and `PRESSURE_SCALE_HEIGHT_M` are unused; `transit` is the meridian's; refraction jumps 4' below -1 deg at sea level
       Also: the Sun's 695,700 km against the eclipse canon's 696,000 km moves contacts by about 1.6 s. Not verified: the FK5 correction and Edlen's constant at their sources.
+      Done 2026-11-29: the two pressure exports removed (Q-31), `transit` stays the meridian's (Q-30). The refraction's step of 4' below -1° at sea level is left as documented.
 - [x] **sz-054** [P1] `packages/nachtgestirn/src/orientation.d.ts` is a stray file a sternzeit test's build wrote; it fails lint. Daniel removes it
       Done 2026-11-29: Daniel deleted it (Q-22). What wrote it is not found yet: watch for it after sternzeit's tests.
 

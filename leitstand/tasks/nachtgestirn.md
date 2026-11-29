@@ -136,7 +136,8 @@ From `reviews/2026-11-28-api-nachtgestirn.md`; the number in brackets at a task'
 
 ## From sternzeit's correctness audit
 
-- [ ] **ng-045** [P1] Earth's albedo for earthshine: 0.367 "after NASA's fact sheet" against 0.434 on the current sheet; decide and cite
+- [x] **ng-045** [P1] Earth's albedo for earthshine: 0.367 "after NASA's fact sheet" against 0.434 on the current sheet; decide and cite
       It sets the earthshine by 18 %. Source: `reviews/2026-11-28-sternzeit-correctness.md`, section 5.
+      Done 2026-11-29 (Q-28): 0.434, a full Earth lights the Moon with 15.3 lux; the chapter, the README and `FACTS.md` follow.
 - [ ] **ng-046** [P1] The drawn Earth shadow uses the same enlargement as sternzeit's lunar eclipses (sz-036)
 

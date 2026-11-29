@@ -290,7 +290,7 @@
         "sternzeit": {
             "api": {
                 "state": "wip",
-                "note": "Second pass done 2026-11-29: the renames, the event functions in both entries; the site uses them. Open: Q-29 to Q-31. Not frozen before."
+                "note": "Second pass done 2026-11-29: the renames, the event functions in both entries, `zenithPositionAngle`, the pressure exports removed; the site uses them. Every open choice is answered: ready for the freeze's last look."
             },
             "quality": {
                 "state": "wip",
@@ -302,7 +302,7 @@
             },
             "correct": {
                 "state": "wip",
-                "note": "Second pass 2026-11-29 against JPL, NASA and IMCCE: the Sun within 0.55\", every lunar eclipse of the century of the right kind, refraction and dip hold to 408 km within 2.6'. The chapter follows: its figures and events take the height, every number recomputed. Open: the API tables (Q-23)."
+                "note": "Second pass 2026-11-29 against JPL, NASA and IMCCE: the Sun within 0.55\", every lunar eclipse of the century of the right kind, refraction and dip hold to 408 km within 2.6'. The chapter follows: its figures and events take the height, every number recomputed."
             },
             "compose": {
                 "state": "wip",
@@ -334,7 +334,7 @@
             },
             "figures": {
                 "state": "wip",
-                "note": "11 built, none planned; they hold from the ground to 408 km since 2026-11-29. Open: the API tables (Q-23), three choices (Q-24 to Q-26)."
+                "note": "11 built, none planned; they hold from the ground to 408 km and the API tables list every function since 2026-11-29. sz Fig. 4 shows the plain frame by decision."
             },
             "bench": {
                 "state": "todo",
@@ -444,7 +444,8 @@
                 "state": "todo"
             },
             "correct": {
-                "state": "todo"
+                "state": "todo",
+                "note": "Earth's albedo is 0.434 since 2026-11-29 (Q-28)."
             },
             "compose": {
                 "state": "todo",

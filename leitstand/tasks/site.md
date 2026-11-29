@@ -150,4 +150,5 @@ Sources: reviews/2026-11-28-site-inventory.md (site, part B), PLAN.md, himmelsze
       Daniel, 2026-11-28: a device with the feature already performs differently on some machines. A second device
       or a reload for the cost sections and the bench; the four timing helpers of the site (`bench.ts`,
       `sternenheer/budget-bench.ts`, `gewoelk/lab/lab.ts`, `gewoelk/change.ts`) fold into the one of fam-018.
-
+- [ ] **site-036** [P2] The site's browser tests are flaky under load: with six workers one of rundbild's lighting tests or sternenheer's meter test fails now and then, and passes alone
+      Seen 2026-11-29, three runs of 19: one failure each in two of them, none when the file runs by itself.
