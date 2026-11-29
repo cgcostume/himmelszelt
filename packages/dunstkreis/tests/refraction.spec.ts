@@ -110,9 +110,9 @@ test("lightThroughAir gives the meter's sunlight on the CPU: 3° up from 10 m, a
         });
     const low: [number, number, number] = [Math.cos((3 * Math.PI) / 180), 0, Math.sin((3 * Math.PI) / 180)];
     // The golden values of tables.spec.ts, which the GPU meter reads from the transmittance table.
-    near(lightThroughAir(model, 10, low), [40391, 17550, 2147.6], 0.01);
+    near(lightThroughAir(model, 10, low), [21305, 7962.1, 492.28], 0.01);
     near(lightThroughAir(model, 300_000, low), [139650, 125070, 122740], 0.001);
-    near(lightThroughAir(model, 10, low, model.solarIlluminance / 400), [101, 43.9, 5.37], 0.01);
+    near(lightThroughAir(model, 10, low, model.solarIlluminance / 400), [53.263, 19.905, 1.2307], 0.01);
     expect(lightThroughAir(model, 10, [Math.cos(0.05), 0, -Math.sin(0.05)])).toEqual([0, 0, 0]);
 });
 
@@ -135,7 +135,7 @@ test("every function of the height holds from 0 m to 408 km, the ground taken as
     const [r, g, b] = lightThroughAir(model, 1, low);
     expect(r).toBeGreaterThan(g);
     expect(g).toBeGreaterThan(b);
-    expect(b).toBeGreaterThan(1000);
+    expect(b).toBeGreaterThan(400);
     const above = lightThroughAir(model, 408_000, low);
     const bare = lightThroughAir(model, 408_000, [0, 0, 1]);
     above.forEach((c, i) => {

@@ -158,16 +158,16 @@ ones within 0.2 of these):
 
 | directions | sun up | 0° to -6° | -6° to -12° | -12° to -18° | pass |
 |---|---|---|---|---|---|
-| 8 by 8 even, Hillaire's | 0.95 | 2.6 | 11 | 21 | 1.10 ms |
-| 24 by 24 even | 0.24 | 1.2 | 2.7 | 5.7 | 6.2 ms |
-| 8 by 16, crowded at the horizontal | 0.17 | 1.5 | 5.2 | 5.7 | 1.73 ms |
-| 8 by 16, split and crowded at the limb | 0.04 | 0.27 | 0.58 | 0.50 | 1.71 ms |
-| 4 over half a turn by 16 (12 above the limb), cubed | 0.02 | 0.04 | 0.12 | 0.20 | 1.10 ms |
-| **5 over half a turn by 24 (18 above), cubed** | **0.01** | **0.01** | **0.03** | **0.05** | **1.71 ms** |
+| 8 by 8 even, Hillaire's | 0.91 | 2.6 | 11 | 21 | 1.10 ms |
+| 24 by 24 even | 0.22 | 1.2 | 2.7 | 5.8 | 6.2 ms |
+| 8 by 16, crowded at the horizontal | 0.17 | 1.5 | 5.1 | 5.6 | 1.73 ms |
+| 8 by 16, split and crowded at the limb | 0.04 | 0.30 | 0.58 | 0.62 | 1.71 ms |
+| 4 over half a turn by 16 (12 above the limb), cubed | 0.02 | 0.04 | 0.12 | 0.21 | 1.10 ms |
+| **5 over half a turn by 24 (18 above), cubed** | **0.01** | **0.01** | **0.02** | **0.05** | **1.71 ms** |
 
 At the horizontal is right on the ground only, where the limb lies there: within 0.04 stops, and up to 5.7 off aloft.
-Four azimuths over half a turn leave 0.16 stops in deep twilight whatever the rings, five 0.05. The same holds for an
-air with an aerosol optical depth of 0.15.
+Four azimuths over half a turn leave 0.16 stops in deep twilight whatever the rings, five 0.05. In the default air, an
+aerosol optical depth of 0.05; the same holds at 0.15 and held in the air before it, 0.004.
 
 ## The sky-view table's shape
 

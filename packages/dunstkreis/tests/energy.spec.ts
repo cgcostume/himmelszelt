@@ -104,8 +104,8 @@ test("the transmittance table is the exponential atmosphere's: its zenith column
             }
         }
     }
-    // Straight up the march's midpoint rule and the half float's 2^-11 are all that part them.
-    expect(zenithWorst).toBeLessThan(1e-3);
+    // Straight up the march's midpoint rule over the haze's first kilometer and the half float's 2^-11 part them.
+    expect(zenithWorst).toBeLessThan(2.5e-3);
     // Every other texel to within a percent, through the grazing rays of 40 airmasses and more.
     expect(worst).toBeLessThan(0.01);
     luts.destroy();
@@ -184,7 +184,7 @@ test("the sky's light on the ground: a clear sky's share of it, and never more t
         return result;
     };
     // Erbs' correlation of measured hours puts the sky's share at 0.165 for a clearness index above 0.8: air with the
-    // haze of a clear day, an aerosol optical depth of 0.1, gives that by a high Sun. The default haze is a 25th of it.
+    // haze of a clear day, an aerosol optical depth of 0.1, gives that by a high Sun. The default haze is half of it.
     const hazy: AtmosphereModel = {
         ...DEFAULT_ATMOSPHERE_MODEL,
         mie: {

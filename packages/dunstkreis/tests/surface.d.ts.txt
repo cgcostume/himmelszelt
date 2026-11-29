@@ -58,6 +58,16 @@ export declare function spectrumToRgb(model: AtmosphereModel): number[][];
 export declare function luminanceScale(model: AtmosphereModel): number;
 export declare const MIN_OBSERVER_HEIGHT_M = 1;
 export declare const MAX_OBSERVER_HEIGHT_M = 408000;
+interface Aerosols {
+  opticalDepth: number;
+  angstromExponent: number;
+  scaleHeightKm: number;
+  singleScatteringAlbedo: number;
+  g: number;
+}
+export declare const AEROSOL_TYPES: Readonly<Record<"polar" | "clear" | "continentalAverage" | "continentalPolluted" | "urban", Readonly<Aerosols>>>;
+export declare function aerosolLayer(wavelengths: Spectral, aerosols?: Partial<Aerosols>): AtmosphereModel["mie"];
+export declare function visualRangeKm(model: AtmosphereModel, observerHeightM?: number): number;
 export declare const DEFAULT_WAVELENGTHS: readonly [630, 580, 510, 440];
 type Vec3 = readonly [x: number, y: number, z: number];
 type Rgb = readonly [r: number, g: number, b: number];
@@ -402,4 +412,4 @@ interface TexturePixels {
   data: Float32Array;
 }
 export declare function readTexture(device: GPUDevice, texture: GPUTexture, layer?: number, mipLevel?: number): Promise<TexturePixels>;
-export type { AerialPerspectiveEncodeOptions, AerialPerspectivePass, AerialPerspectivePassOptions, AerialPerspectiveScene, AerialPerspectiveVolume, AerialPerspectiveVolumeOptions, Air, AirTable, AtmosphereLUTs, AtmosphereModel, Aureole, Camera, DeviceRequirements, DisplayFormat, DisplayOptions, ExponentialLayer, GroundGridEncodeOptions, GroundGridFlown, GroundGridParams, GroundGridPass, GroundGridPassOptions, Lights, PathTurbulence, PlanetGeometry, PrecomputeOptions, PrecomputedTextureConfig, QualityLevel, RequirementOptions, Rgb, Seeing, ShimmerEncodeOptions, ShimmerParams, ShimmerParts, ShimmerPass, ShimmerPassOptions, SkyCubePass, SkyCubePassOptions, SkyEncodeOptions, SkyParams, SkyPass, SkyPassDebug, SkyPassOptions, SkyView, Spectral, TentLayer, TexturePixels, ToneCurve, Turbulence, Vec3, WhiteBalance };
+export type { AerialPerspectiveEncodeOptions, AerialPerspectivePass, AerialPerspectivePassOptions, AerialPerspectiveScene, AerialPerspectiveVolume, AerialPerspectiveVolumeOptions, Aerosols, Air, AirTable, AtmosphereLUTs, AtmosphereModel, Aureole, Camera, DeviceRequirements, DisplayFormat, DisplayOptions, ExponentialLayer, GroundGridEncodeOptions, GroundGridFlown, GroundGridParams, GroundGridPass, GroundGridPassOptions, Lights, PathTurbulence, PlanetGeometry, PrecomputeOptions, PrecomputedTextureConfig, QualityLevel, RequirementOptions, Rgb, Seeing, ShimmerEncodeOptions, ShimmerParams, ShimmerParts, ShimmerPass, ShimmerPassOptions, SkyCubePass, SkyCubePassOptions, SkyEncodeOptions, SkyParams, SkyPass, SkyPassDebug, SkyPassOptions, SkyView, Spectral, TentLayer, TexturePixels, ToneCurve, Turbulence, Vec3, WhiteBalance };

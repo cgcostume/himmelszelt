@@ -1,3 +1,4 @@
+import { AEROSOL_TYPES, aerosolLayer } from "./aerosols.js";
 import { airRefractivity } from "./refraction.js";
 import {
     DEFAULT_WAVELENGTHS,
@@ -114,14 +115,8 @@ function earthAt(wavelengths: Spectral, colorConversion: AtmosphereModel["colorC
             // Bruneton's λ⁻⁴ fit; 5.8e-3, 1.35e-2 and 3.31e-2 at 680, 550 and 440 nm, Riley et al.'s.
             beta: at(rayleighAt),
         },
-        mie: {
-            // 1.2 km: aerosols hug the ground far more tightly than air itself does.
-            scaleHeightKm: 1.2,
-            betaScattering: at(() => 3e-3),
-            // A single-scattering albedo of 0.9, a tenth absorbed: Hillaire's 3.996e-3 over 4.44e-3.
-            betaExtinction: at(() => 3e-3 / 0.9),
-            g: 0.8,
-        },
+        // A clear day over land: an aerosol optical depth of 0.05 at 550 nm and an Ångström exponent of 1.3.
+        mie: aerosolLayer(wavelengths, AEROSOL_TYPES.clear),
         ozone: {
             // Without it twilight goes gray instead of deep blue, because nothing else removes the green-yellow band from
             // the long, low-sun paths. Bruneton's cross-section for 300 Dobson units, which at 680, 550 and 440 nm gives
@@ -135,8 +130,9 @@ function earthAt(wavelengths: Spectral, colorConversion: AtmosphereModel["colorC
 }
 
 /**
- * Earth's air at `DEFAULT_WAVELENGTHS`, by Bruneton's spectral data. The modern consensus values rather than a literal
- * copy of osgHimmel's, which predate both the ozone term and the now-standard aerosol scale height.
+ * Earth's air at `DEFAULT_WAVELENGTHS`, by Bruneton's spectral data, on a clear day: aerosols of `AEROSOL_TYPES.clear`,
+ * an optical depth of 0.05 at 550 nm, a visual range of 71 km. The modern consensus values rather than a literal copy of
+ * osgHimmel's, which predate both the ozone term and the now-standard aerosol scale height.
  */
 export const DEFAULT_ATMOSPHERE_MODEL: AtmosphereModel = /* @__PURE__ */ earthAt(DEFAULT_WAVELENGTHS, "fitted");
 

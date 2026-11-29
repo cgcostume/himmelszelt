@@ -41,7 +41,7 @@
     ],
     "look": [
         "Core and lanes of the galactic center against the reference, at 60° and at 10°.",
-        "The sky far from the Milky Way: with all tiers drawn the map goes fully black in about 13 % of the calibration band's cells, because the stars there already carry more light than map and reference together. Stars only, no glow. I take that as the physical result."
+        "Corrected after landing: with tiers 1 to 3 the map goes fully black in 54 % of the calibration band's cells (75 % with tier 4), not 13 % as first written; that number came from a faulty analysis script. The pictures you judged were right: where the stars already carry more light than map and reference together, stars only remain. The band's total is 1.4 % over at high, 6.4 % at ultra."
     ],
     "report": "leitstand/reviews/2026-11-29-milkyway-swap.md",
     "answer": "Land it: \"looks good, the right column, much better than the current state\". Daniel, 2026-11-29."

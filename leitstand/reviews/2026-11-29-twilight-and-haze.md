@@ -421,6 +421,31 @@ rows; `research/README.md` the comparison.
 - `pnpm bench dunstkreis` will show the tables at about 1.7 to 2.1 ms where FACTS' cost row says 1.08: provisional
   there until the bench runs again.
 
+**On the clear day's air** (after merging main at 9c69cc7, whose default air has an aerosol optical depth of 0.05,
+Ångström 1.3, g 0.65, albedo 0.97; everything above this paragraph was measured in the air before it, 0.004). The
+table against 128 by 512 again, the merged build, **measured**: the built sum worst 0.05 stops and mean 0.004, straight
+and bent, and 0.05 and 0.003 at an optical depth of 0.15; 8 by 8 even 21.3 (0.95), the prototype 5.64 (0.19), 24 by 24
+5.78 (0.17), 8 by 16 at the limb 0.62 (0.036), the 64 at the limb 0.21 (0.012); 64 by 256 within 0.01 of 128 by 512.
+The sky against the converged table's, worst per height (1 m, 2, 10, 50, 408 km): 8 by 8 2.41, 2.65, 3.76, 14.6,
+0.03; the prototype 0.03, 0.05, 0.08, 0.51, 0.01; built 0.00, 0.00, 0.00, 0.01, 0.00. The zenith from the ground with
+8 by 8: 1.17 stops dark at -9° (1.37 in the old air), 2.41 at -12°: the chapter now says 1.2. The Monte Carlo march
+was not run again in the new air. The golden values, old (main, 8 by 8), new, reference (16,384 directions):
+
+| value | old | new | reference |
+|---|---|---|---|
+| table (64, 0) | 3.1602, 2.8711, 3.0918, 2.8457 | 3.0977, 2.7813, 2.9922, 2.8027 | 3.0977, 2.7793, 2.9922, 2.8027 |
+| table (127, 0) | 7.1445, 7.2305, 7.4297, 7.625 | 7.1758, 7.25, 7.4297, 7.6094 | 7.1797, 7.2539, 7.4375, 7.6133 |
+| table (64, 32) | 3.9297, 3.6699, 4.375, 4.7695 | 3.1816, 3.0488, 3.7988, 4.293 | the same |
+| sky view (10, 127) | 32576, 20992, 10056, 2514 | 32576, 20976, 9992, 2470 | the same |
+| sky view (100, 200) | 267.75, 252.5, 295, 310.75 | 270.5, 255.38, 298.25, 312.5 | 270.5, 255.38, 298.25, 312.25 |
+| sky view (64, 128) | 1169, 1028, 991.5, 789 | 1172, 1020, 963.5, 764.5 | 1172, 1020, 963.5, 764 |
+| metered, as EV100 | 12.9076 | 12.9268 | 12.9268 |
+| sky irradiance | 2263.9, 2597, 3283.3 | 2299.4, 2631.5, 3304.3 | 2299.3, 2631.4, 3303.5 |
+| pixel (100, 540) | 0.37134, 0.37207, 0.28833 | 0.37939, 0.37695, 0.28711 | the same |
+| pixel (960, 100) | 0.08429, 0.11774, 0.18005 | 0.086304, 0.11987, 0.18164 | 0.086304, 0.11987, 0.18152 |
+| pixel (960, 1000) | 0.032959, 0.029449, 0.032318 | 0.033295, 0.02977, 0.032501 | 0.033295, 0.02977, 0.032471 |
+| metered from 300 km, as EV100 | 12.3887 | 12.4115 | 12.4114 |
+
 ## Files
 
 - Sheets: `/mnt/data/Development/himmel/site/public/leitstand/Q-69/twilight-metered.png`,

@@ -15,9 +15,9 @@
 // The sphere's directions: DK_MS_AZIMUTHS over half a turn from the Sun, whose other half is the mirror image, on rings
 // split at the limb, the planet's edge as the texel sees it, and crowded towards it from both sides. Twilight's second
 // order comes from the lit air just above the limb, which drops with altitude to 10° below the horizontal at the top,
-// and there the paths' lengths jump. Hillaire's 8 by 8 spread evenly, half of them mirror images, leave the table up
-// to 2.7 stops dark on the ground and 10 and more aloft with the Sun 6° to 18° down; these 120 stay within 0.05 stops
-// of 65,536 at every altitude.
+// and there the paths' lengths jump. Hillaire's 8 by 8 spread evenly, half of them mirror images, leave the zenith
+// from the ground more than a stop dark with the Sun 9° down and the table 10 stops and more off aloft; these 120 stay
+// within 0.05 stops of 65,536 at every altitude, down to a Sun 18° below.
 const DK_MS_AZIMUTHS: u32 = 5u;
 const DK_MS_RINGS_ABOVE: u32 = 18u;
 const DK_MS_RINGS_BELOW: u32 = 6u;

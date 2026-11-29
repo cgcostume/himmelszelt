@@ -53,15 +53,15 @@ test("the tables, the sky-view table, the meter and a few pixels of sky hold the
     const luts = await precomputeAtmosphere(device);
     const transmittance = await readTexture(device, luts.transmittance);
     // The ground row, straight up, half way, and below the horizon; a row high up.
-    near(texel(transmittance, 0, 0), [0.91113, 0.88037, 0.84912, 0.76318], 0.01);
-    near(texel(transmittance, 128, 0), [0.42578, 0.31128, 0.21082, 0.074158], 0.01);
+    near(texel(transmittance, 0, 0), [0.87842, 0.84473, 0.80762, 0.71826], 0.01);
+    near(texel(transmittance, 128, 0), [0.28784, 0.20032, 0.12427, 0.038727], 0.01);
     expect(texel(transmittance, 250, 0)).toEqual([0, 0, 0, 0]);
-    near(texel(transmittance, 200, 32), [0.1637, 0.082092, 0.063538, 0.013603], 0.01);
+    near(texel(transmittance, 200, 32), [0.16357, 0.082031, 0.063477, 0.013596], 0.01);
     // The multiple scattering as stored, log2 plus 12: the sun at the horizon and overhead on the ground, and half way up.
     const multiScattering = await readTexture(device, luts.multiScattering);
-    near(texel(multiScattering, 64, 0), [3.2754, 3.0176, 3.2363, 3], 0.01);
-    near(texel(multiScattering, 127, 0), [7.0391, 7.1289, 7.3438, 7.5664], 0.01);
-    near(texel(multiScattering, 64, 32), [3.0781, 2.9824, 3.752, 4.2461], 0.01);
+    near(texel(multiScattering, 64, 0), [3.0977, 2.7813, 2.9922, 2.8027], 0.01);
+    near(texel(multiScattering, 127, 0), [7.1758, 7.25, 7.4297, 7.6094], 0.01);
+    near(texel(multiScattering, 64, 32), [3.1816, 3.0488, 3.7988, 4.293], 0.01);
 
     // Exposed by ev100, not metered, so the pixels below are of a known exposure; the meter runs and is read either way.
     // Without the aureole, which takes a share of the aerosols' forward lobe out of the table: the values are of the
@@ -75,17 +75,17 @@ test("the tables, the sky-view table, the meter and a few pixels of sky hold the
     const skyView = await readTexture(device, pass.debug.skyView);
     const sky = (x: number, y: number) => texel(skyView, x, y).map((v) => v / pass.environmentScale);
     // Towards the sun just above the horizon, away from it, and the ground just below it.
-    near(sky(10, 127), [37152, 24624, 11888, 2960], 0.01);
-    near(sky(100, 200), [310.25, 289.75, 328.75, 334.75], 0.01);
-    near(sky(64, 128), [793.5, 771.5, 833, 696], 0.01);
+    near(sky(10, 127), [32576, 20976, 9992, 2470], 0.01);
+    near(sky(100, 200), [270.5, 255.38, 298.25, 312.5], 0.01);
+    near(sky(64, 128), [1172, 1020, 963.5, 764.5], 0.01);
     const lights = await pass.readLights();
     // The whole sky's mean, as an EV100, and the view's reading, north of a Sun in the east.
-    expect(Math.log2(lights.meteredLuminance * 8)).toBeCloseTo(12.9125, 1);
+    expect(Math.log2(lights.meteredLuminance * 8)).toBeCloseTo(12.9268, 1);
     expect(lights.meteredEV100).toBeGreaterThan(11);
     expect(lights.meteredEV100).toBeLessThan(14);
-    near(lights.sunIlluminance, [40391, 17550, 2147.6], 0.01);
+    near(lights.sunIlluminance, [21454, 8035.4, 505.24], 0.01);
     // The sky alone on the ground, bluer than the low Sun.
-    near(lights.skyIrradiance, [1832.8, 2498.2, 3464.8], 0.01);
+    near(lights.skyIrradiance, [2299.4, 2631.5, 3304.3], 0.01);
     // Where the Sun shows, lifted by the air; the exposure, the camera's; the scale of the sky-view table.
     expect(Math.asin(lights.sunDirection[2]) / (Math.PI / 180)).toBeGreaterThan(3.1);
     expect(lights.exposure).toBeCloseTo(1 / (1.2 * 2 ** 12), 9);
@@ -101,14 +101,14 @@ test("the tables, the sky-view table, the meter and a few pixels of sky hold the
     pass.encode(encoder, target);
     device.queue.submit([encoder.finish()]);
     const image = await readTexture(device, target);
-    near(texel(image, 100, 540).slice(0, 3), [0.44385, 0.4939, 0.40161], 0.01);
-    near(texel(image, 960, 100).slice(0, 3), [0.077087, 0.11627, 0.18481], 0.01);
-    near(texel(image, 960, 1000).slice(0, 3), [0.038391, 0.033264, 0.034821], 0.01);
+    near(texel(image, 100, 540).slice(0, 3), [0.37939, 0.37695, 0.28711], 0.01);
+    near(texel(image, 960, 100).slice(0, 3), [0.086304, 0.11987, 0.18164], 0.01);
+    near(texel(image, 960, 1000).slice(0, 3), [0.033295, 0.02977, 0.032501], 0.01);
 
     // From space the meter raymarches: the lit planet, and the sun's light with nothing in the way.
     pass.update({ ...params, camera: cameraAt(300_000, view) });
     const above = await pass.readLights();
-    expect(Math.log2(above.meteredLuminance * 8)).toBeCloseTo(12.3624, 1);
+    expect(Math.log2(above.meteredLuminance * 8)).toBeCloseTo(12.4115, 1);
     near(above.sunIlluminance, [139650, 125070, 122740], 0.01);
     // And from the station's orbit, the highest the pass is made for, as from anywhere above it.
     pass.update({ ...params, camera: cameraAt(408_000, view) });
@@ -192,9 +192,9 @@ test("the aureole sits on the setting sun and runs on across the horizon without
         expect(ratio(aureole, y), `rows ${y} and ${y + 1}`).toBeLessThan(1.25 * Math.max(1, ratio(sky, y)));
     }
     expect(ratio(aureole, horizon)).toBeLessThan(2 * ratio(sky, horizon));
-    // A glow of a degree or so: 1.5° to the side as bright as the sky there at most, at 4° a few percent of it.
-    expect(aureole(column, peak.y) / green(without, column, peak.y)).toBeLessThan(1);
+    // A glow of a degree or so: in a clear day's haze 1.5° to the side two or three times the sky there, at 4° a fifth.
+    expect(aureole(column, peak.y) / green(without, column, peak.y)).toBeLessThan(3);
     const far = peak.x + Math.round(4 / (8 / size));
-    expect(aureole(far, peak.y) / green(without, far, peak.y)).toBeLessThan(0.05);
+    expect(aureole(far, peak.y) / green(without, far, peak.y)).toBeLessThan(0.3);
     luts.destroy();
 });

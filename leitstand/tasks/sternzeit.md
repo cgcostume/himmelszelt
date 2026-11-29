@@ -221,4 +221,4 @@ State of the art check: `reviews/2026-11-29-sternzeit-sota.md`. Hardening report
 - [ ] **sz-069** [P0] `elongation`: one meaning for the Moon and the planets, and the right name for each of the two quantities (Q-76)
 - [ ] **sz-070** [P1] The ΔT script appends the last observed day, so the forecast starts from now (69.27 s) and not from last New Year (69.11 s): the step on 2027-05-20 comes closer to the IERS' forecast (today 0.32 s off)
 - [ ] **sz-071** [P1] Release duty: `pnpm data:deltat` every January and before each release, then the FACTS row and the README's three numbers rechecked; left alone the forecast drifts (Q-79)
-- [ ] **sz-072** [P0] `toUT` gives UTC from 2027-05-20 on: the right name (Q-78)
+- [x] **sz-072** [P0] `toUT` gives UTC from 2027-05-20 on: the right name (Q-78): renamed to `toUTC`

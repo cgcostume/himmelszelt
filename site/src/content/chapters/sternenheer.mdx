@@ -531,6 +531,18 @@ and the galactic poles near 26, two hundred times fainter than the patch. A rend
 draws that band a quarter short. A sky designed rather than measured can brighten or dim the map by stops,
 `milkyWayCompensation`, whose 0 is the calibrated light.
 
+Deeper catalogs break that bargain, and the obvious fix breaks the Milky Way. Tycho-2's stars down to 11.5 hold nineteen
+twentieths of Masana's light along the band, so a map scaled down by one factor for the whole sky, to keep the total,
+keeps a fifth of its light everywhere: the galactic center fades with the dark between the stars, and its lanes go with
+it. The light belongs somewhere, though, and it is the stars' own. So the pass swaps it direction by direction: the sky
+is cut into 1,024 cells of 40 square degrees, each about as large as the bowl of the Big Dipper, and in each the map gives up
+the light of the stars the frame draws there and keeps what the calibration's stars held there and the frame leaves
+out. Each patch of sky keeps the light map and stars showed at the calibration, the core its clouds and lanes, and
+as the exposure deepens a star's light moves from the glow into its point over the half magnitude it takes to fade in.
+Where the deep stars outshine everything the patch held, far from the Milky Way, the map goes black and the stars keep
+their own light. Draw Yale's nine thousand alone and the map is brighter than ever: it carries the Hipparcos stars'
+light as glow, where a camera that cannot resolve them would see it too.
+
 The band you see in <Fig id="stars" /> is the band you see on a dark night, at the light the sky gives it: zoom out and
 dim the exposure, and it fades into the sky before the stars do.
 

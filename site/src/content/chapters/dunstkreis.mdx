@@ -5,6 +5,7 @@ summary: "Why the sky is blue and the sunset red, computed on the GPU."
 order: 4
 draft: true
 references:
+    - angstrom1929
     - baumbach1937
     - bennett1982
     - bruneton2008
@@ -12,16 +13,20 @@ references:
     - bufton1973
     - cie2002
     - dravins1998
+    - dubovik2002
     - edlen1966
     - fried1966
     - henyey1941
+    - hess1998
     - hestroffer1998
     - hillaire2020
     - kelly2019
     - kopp2011
+    - koschmieder1924
     - mueller2012thesis
     - nishita1993
     - sarazin1990
+    - tomasi2007
     - valley1980
     - wyman2013
 ---
@@ -47,6 +52,7 @@ import Glows from "../../components/dunstkreis/Glows.astro";
 import Shimmer from "../../components/nachtgestirn/Shimmer.astro";
 import Costs from "../../components/dunstkreis/Costs.astro";
 import Grading from "../../components/dunstkreis/Grading.astro";
+import Haze from "../../components/dunstkreis/Haze.astro";
 
 This chapter is being written. The sky below is live, and it grows with the chapter; the dashed boxes are the figures
 still to come.
@@ -145,17 +151,60 @@ density, by a factor of e every 8 km, its <Term of="Scale height">scale height</
 
 <Scattering />
 
-Dust, haze and water droplets scatter too, by <Term of="Mie scattering">Mie scattering</Term>, which hardly depends
+Dust, haze and water droplets scatter too, by <Term of="Mie scattering">Mie scattering</Term>, which depends far less
 on the wavelength and throws most of the light forward, within a few degrees of its direction. That is the white glow
 around the Sun, the pale horizon of a hazy day, and the model's second layer, hugging the ground with a scale height of
 1.2 km. Its <Term of="Phase function">phase function</Term>, how much goes where, is set by one number, the
-<Term of="Henyey-Greenstein g">asymmetry</Term>, g, 0.8 by default. And a third layer only absorbs: the ozone in the
+<Term of="Henyey-Greenstein g">asymmetry</Term>, g, 0.65 by default. And a third layer only absorbs: the ozone in the
 stratosphere, a tent around 25 km, takes out the orange and yellow of the spectrum and leaves twilight its deep blue.
 Without it, as in osgHimmel, twilight goes gray. What the air neither scatters nor absorbs reaches the ground as the
 Sun's own light: nearly white overhead, and red at the horizon, behind some 40 times as much air
 (<Fig id="blue-sky" />).
 
 <BlueSky />
+
+How much haze there is changes far more from place to place and day to day than the air does. It is counted as the
+<Term of="Aerosol optical depth">aerosol optical depth</Term>: the Sun overhead keeps e to the minus that number of its
+light, so 0.05 takes out about a twentieth. In summer the air over the poles has less than 0.05 <Cite id="tomasi2007" />.
+OPAC, a data set made for climate models, puts clean air over land at 0.06, its average at 0.15, polluted air at 0.33 and
+a city's at 0.64 <Cite id="hess1998" />, and AERONET's sun photometers measured about 0.18 on average in a suburb of Paris
+and 0.30 in Mexico City <Cite id="dubovik2002" />. Haze depends on the wavelength too, only less: its optical depth falls
+as the wavelength to the power of about 1.3, the <Term of="Ångström exponent">Ångström exponent</Term>
+<Cite id="angstrom1929" />, where the molecules' falls with the fourth power. dunstkreis takes 0.05 and 1.3 by default,
+a clear day.
+
+What you see of it is the <Term of="Visual range">visual range</Term>: how far a dark hill still stands out against the
+sky behind it. Koschmieder worked out that it is 3.912 divided by the air's extinction, where the hill's contrast has
+fallen to 2 % <Cite id="koschmieder1924" />: 160 km in polar air, 71 km on the default's clear day, 11 km in a city's.
+The haze takes the Sun's light too, most of all low down, where the light crosses 60 to 90 times the haze overhead: 3°
+above the horizon the Sun gives some 14,000 lux in polar air, 10,000 on a clear day and about 1 in a city's, where it
+fades out before it sets. Slide from polar air to a city's, and the horizon turns from blue to gray and the low Sun from
+yellow to a dim red (<Fig id="haze" />).
+
+<Haze />
+
+<Controls />
+
+The haze is part of the model, so a new haze means new tables. `aerosolLayer` makes the model's haze from an optical
+depth and an exponent, `AEROSOL_TYPES` names five airs from the cleanest to a city's, and `visualRangeKm` reads a model
+back:
+
+```js
+import {
+    AEROSOL_TYPES,
+    aerosolLayer,
+    DEFAULT_ATMOSPHERE_MODEL,
+    precomputeAtmosphere,
+    visualRangeKm,
+} from "@himmelszelt/dunstkreis";
+
+// A city's air in place of the clear day's haze.
+const { wavelengths } = DEFAULT_ATMOSPHERE_MODEL;
+const mie = aerosolLayer(wavelengths, AEROSOL_TYPES.urban);
+const model = { ...DEFAULT_ATMOSPHERE_MODEL, mie };
+visualRangeKm(model); // 10.6 km
+const luts = await precomputeAtmosphere(device, { model });
+```
 
 
 Turn away from the Sun just after it has set, and the sky above the opposite horizon splits in two: a dark blue-gray
@@ -249,7 +298,7 @@ Every table's size and every sample count is a parameter, and the defaults were 
 one with many more texels or samples, by the error it causes in the sky. The multiple scattering table at 128 by 64
 moves the sky by 1.2% on average with the Sun 12° down, where Hillaire's 32 by 32 is off by 14%, since twilight leans on
 that table's sun angles. Each of its texels gathers its light from 120 directions, crowded at the planet's edge as that
-altitude sees it, where the light of twilight comes from: Hillaire's 64, spread evenly, leave the zenith 1.4 stops too
+altitude sees it, where the light of twilight comes from: Hillaire's 64, spread evenly, leave the zenith 1.2 stops too
 dark with the Sun 9° down. The sky view is 128 by 256, taller than wide, because its rows, the angle from the horizon,
 need the texels and its columns, the azimuth from the Sun, hardly do. The sizes and sample counts are open to play with
 in the tables' settings, and the sky above follows; so does a switch for the bent air of the section before, one setting
@@ -336,7 +385,7 @@ set is what ships (<Fig id="wavelengths" />).
 The sky comes out in physical units: luminance, in candela per square meter. The model's sun has the spectrum
 Bruneton's tables use and the illuminance it has above the atmosphere, 128 000 lux: the solar constant of
 1361 W/m² <Cite id="kopp2011" /> times about 94 lumens per watt for sunlight. That puts a clear midday sky at some
-thousands of cd/m², the Sun's disc near 1.6 × 10⁹, and the sky at the end of twilight around a thousandth.
+thousands of cd/m², the Sun's disc near 1.5 × 10⁹, and the sky at the end of twilight around a thousandth.
 
 The matrix from [Four wavelengths](#four-wavelengths) turns the tables' light into linear sRGB, where a number is
 proportional to light and adding two skies adds their light; neither the tables nor the sky pass ever see a gamma curve.
@@ -381,8 +430,8 @@ A mountain ridge behind another is paler, bluer and lower in contrast, and paint
 paint depth: the air between you and the ridge scatters sky light into the line of sight and takes some of the ridge's
 own light out. <Term of="Aerial perspective">Aerial perspective</Term>, Luftperspektive in German, is the sky's own
 light cut short: the same air and the same Sun, along a ray that ends on something. Thirty kilometers of air along the
-ground let through seven tenths of a ridge's red light and a third of its blue, and add two thirds of the blue the
-horizon itself has. Everything a renderer draws inside the atmosphere needs it, terrain as well as clouds: without it,
+ground on a clear day let through about a quarter of a ridge's red light and a fourteenth of its blue: most of what
+reaches you from there is the air's own light. Everything a renderer draws inside the atmosphere needs it, terrain as well as clouds: without it,
 a ridge 30 km away is as crisp as the stone at your feet, and the scene looks like a model on a table.
 
 The shortcut many renderers take is fog: one color, blended in by the distance. It fails on both counts. The air's
@@ -541,7 +590,7 @@ const shown = liftedDirection(table, moonDirection);
 const altitude = (Math.asin(shown[2]) * 180) / Math.PI;
 const air = airAt(table, altitude); // null: the ground hides it
 // 10° up from the ground: bent by 0.087°, 5.6 airmasses,
-// transmittance [0.59, 0.46, 0.23], dilution 0.99
+// transmittance [0.48, 0.35, 0.16], dilution 0.99
 ```
 
 On the GPU the same table is a texture of 256 by 5 texels, and `wgsl.air` reads it: `dkAirLifted` for a star,
@@ -628,7 +677,7 @@ glow around it that fades over several degrees, perhaps spikes of light, and sha
 Each of these has a cause, a size and a place in the pipeline of its own, and a renderer does well to keep them apart:
 the Sun's own light, the air's glow around it, and what a lens or an eye makes of both (<Fig id="lighting" />).
 
-The disc is the Sun itself: half a degree across, some 1.6 × 10⁹ cd/m² at noon, drawn per pixel over the sky, dimmed
+The disc is the Sun itself: half a degree across, some 1.5 × 10⁹ cd/m² at noon, drawn per pixel over the sky, dimmed
 and reddened by the air in front of it, and squeezed by its bending near the horizon. It is darker and redder towards
 its limb, which shows a third of the center's light <Cite id="hestroffer1998" />, though only to an exposure short
 enough for the disc not to burn out, some EV100 32. Around it lies the corona, five millionths of the disc's light at
@@ -644,7 +693,7 @@ leaves the zenith at about a two-thousandth of the day's, some 1 cd/m², over a 
 view passes out of the shadow. [nachtgestirn's Moon](../nachtgestirn/#moon) stands in front of it.
 
 The glow around it is the aureole, and it is the air's. Aerosols scatter sunlight almost straight on, far more sharply
-than the one lobe of the tables can say: a Cornette-Shanks lobe with g 0.8 spreads that light over tens of degrees,
+than the one lobe of the tables can say: a Cornette-Shanks lobe with g 0.65 spreads that light over tens of degrees,
 where droplets and dust of a few micrometers bend it by diffraction into a peak of a few degrees, some ten times
 brighter near the Sun. So a share of the aerosols' scattering, 5 % by default, goes into a second, narrow lobe,
 Henyey and Greenstein's with g 0.98 <Cite id="henyey1941" />, a glow of about a degree, which the sky-view table
@@ -664,7 +713,7 @@ the size of the Sun. The disc is some forty thousand times brighter than what a 
 even a lens's veil burns out twice the disc's width, and a good quarter more with every stop the exposure opens.
 Switch it off under the sky and raise the observer to orbit (<Fig id="sky" />).
 
-Side by side, the disc stands more than five decades above the sky beside it at noon, and every glow in between falls
+Side by side, the disc stands some four and a half decades above the sky a degree from it at noon, and every glow falls
 off with the angle at its own pace (<Fig id="glows" />). That is why none of them has a size: an exposure draws a line
 across them, and whatever lies above it is white. Slide the exposure, and the white patch around the Sun grows and
 shrinks with it; a thin cloud in front adds its [corona](../gewoelk/#light-in-a-cloud), brighter than all the others

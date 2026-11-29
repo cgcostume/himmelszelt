@@ -2,7 +2,7 @@
     "id": "Q-78",
     "title": "`toUT` after leap seconds end",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "`toUT(time)` returns a date and time at offset zero. With Q-65 that is UT before 2027-05-20 and UTC from then on, so the name is wrong on one side. Rename it?",
     "recommend": "Rename to `toUTC`. The field it sets to zero is already `utcOffsetSeconds`, and a clock at offset zero is UTC at every date; that sternzeit reads this clock as UT before 2027 is the documented approximation. No alias: one name.",
     "options": [
@@ -10,5 +10,6 @@
         "Keep `toUT`, the docstring says what it is after the day (as built)",
         "Keep `toUT` and add `toUTC` as a second name"
     ],
-    "report": "leitstand/reviews/2026-11-29-sternzeit-utc.md"
+    "report": "leitstand/reviews/2026-11-29-sternzeit-utc.md",
+    "answer": "Go: `toUT` becomes `toUTC`. Daniel, 2026-11-29."
 }

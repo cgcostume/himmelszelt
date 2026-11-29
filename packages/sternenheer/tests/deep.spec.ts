@@ -167,7 +167,7 @@ test("with the stars' depth a frame draws to the limit, the last half magnitude 
         format: "rgba32float",
         catalog: { count: 1, data: new Float32Array([20, 180, 0, 0, 0, 1, 1, 1]), compact: false },
         deepStars: stars as DeepStars,
-        depth: { completeTo: 11, counts, bandLight: new Float64Array(256) },
+        depth: { completeTo: 11, counts, cells: new Float32Array(0) },
         toneMap: false,
         background: false,
     });

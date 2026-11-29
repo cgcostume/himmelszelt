@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Makes the star tiers, data/stars-1.bin.gz, stars-2.bin.gz and stars-3.bin.gz, their manifest data/stars.json and
+// Makes the star tiers, data/stars-1.bin.gz to stars-4.bin.gz, their manifest data/stars.json and
 // their notice data/stars-LICENSE.txt, from the unaltered catalogues: the Tycho-2 Catalogue (Høg et al. 2000) as NASA's
 // HEASARC serves it, its supplement 1 from the CDS (I/259, the stars brighter than VT 1.9 and some others), and the
 // Hipparcos Catalogue (ESA 1997) as HEASARC serves it, for the photometry and the motions Tycho-2 lacks.
@@ -13,12 +13,12 @@
 // Places at equinox and epoch J2000.0: Tycho-2's mean place where it has one; for a photocentre of a pair (flag P) and
 // for an entry without a mean place (flag X) the observed place moved to 2000 by the motion, for X entries with a
 // Hipparcos number Hipparcos' motion; the supplement's places, of 1991.25, moved by theirs. The Hipparcos entries in
-// neither file are added from Hipparcos. Stars to V 11.5 only: fainter ones are in NASA's Milky Way map.
+// neither file are added from Hipparcos. Every star: past 11.5 Tycho-2 thins out, and NASA's Milky Way map holds Gaia's.
 //
 // One order for all tiers: by cell, the six faces of a cube cut 8 by 8 (`cellOf` in common.mjs), brightest first by V
 // in thousandths, ties by the TYC identifier, in blocks of 64. A tier is a run of whole blocks per cell: tier 1 to the
-// block that holds the cell's last star of V 8.0, tier 2 of 10.0, tier 3 of 11.5, only a cell's last block filled up
-// with empty stars, so the files concatenate. The leading blocks of tier 1, level 0, those to the cell's last star of
+// block that holds the cell's last star of V 7.0, tier 2 of 9.5, tier 3 of 11.5, tier 4 the rest, only a cell's last
+// block filled up with empty stars, so the files concatenate. The magnitude code clips the few past 13.875. The leading blocks of tier 1, level 0, those to the cell's last star of
 // V 6.5, carry a side record per star: proper motions, V and B-V as Int16 in milliarcseconds a year and hundredths.
 //
 // A file, gzip around: a header of 16 little-endian words (the tag "SHST", version 1, the tier, the grid, the block's
@@ -32,9 +32,6 @@
 // `npx @himmelszelt/sternenheer data stars --build`, else fetched from the asset mirror. Deterministic: integer codes
 // before sorting, a total order, no dates; stars.json holds the SHA-256 of the files and of their unpacked bytes.
 // Rerunnable: `pnpm data:stars [--out <dir>] [--cache <dir>] [--force]`. Downloads 216 MB once into the cache.
-// An experiment, `--tier4`: stars-4.bin.gz alone, every star past 11.5, from where tier 3's last star ends in each cell;
-// the magnitude code clips those past 13.875. Another, `--set4 <a,b,c>`: four tiers cut at V a, b and c and the rest,
-// stars-set4-1.bin.gz to stars-set4-4.bin.gz. Either leaves the other files, the manifest and the notice untouched.
 // Tier 1 must hold every star a constellation's line ends on, among those with side records: the script fails if not.
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -50,10 +47,10 @@ const SOURCES = {
     supplement: "https://vizier.cfa.harvard.edu/ftp/cats/1/259/suppl_1.dat.gz",
     hipparcos: "https://heasarc.gsfc.nasa.gov/FTP/heasarc/dbase/tdat_files/heasarc_hipparcos.tdat.gz",
 };
-/** The cuts: the level with side records, then the three tiers and the experimental fourth, in thousandths of a
- *  magnitude. */
+/** The cuts: the level with side records, then the four tiers, the last where the magnitude code ends, in thousandths
+ *  of a magnitude. */
 const LEVEL0 = 6500;
-const CUTS = [8000, 10000, 11500, 13875];
+const CUTS = [7000, 9500, 11500, 13875];
 const BLOCK = 64;
 const CELLS = 384;
 const MAGIC = 0x54534853;
@@ -64,13 +61,13 @@ const BAND = [35, 45];
 /** The band light is tallied per quarter magnitude from -2, as the deep stars' depths. */
 const STEPS = 64;
 
-export const STARS_NOTICE = `The star tiers stars-1.bin.gz, stars-2.bin.gz, stars-3.bin.gz and stars.json are an adaptation of
+export const STARS_NOTICE = `The star tiers stars-1.bin.gz, stars-2.bin.gz, stars-3.bin.gz, stars-4.bin.gz and stars.json are an adaptation of
 - the Tycho-2 Catalogue (Høg, E. et al. 2000, A&A 355, L27) with its supplement 1 (CDS I/259), and
 - the Hipparcos Catalogue (ESA 1997, The Hipparcos and Tycho Catalogues, ESA SP-1200).
 Credit: ESA.
 License: CC BY-NC 3.0 IGO, https://creativecommons.org/licenses/by-nc/3.0/igo/ : non-commercial use only. For any
 commercial use ask ESA first, data.licences@esa.int, as https://www.cosmos.esa.int/web/esdc/terms-and-conditions says.
-Changes: a selection of stars to V 11.5 and of columns; Johnson V and B-V derived from Tycho's BT and VT by
+Changes: a selection of columns; Johnson V and B-V derived from Tycho's BT and VT by
 V = VT - 0.090 (BT - VT), B-V = 0.850 (BT - VT) (ESA SP-1200, vol. 1, sect. 1.3), or taken from Hipparcos where its
 number is unique to the entry or Tycho lacks a band; places moved to epoch J2000.0 by their proper motions, Hipparcos'
 for Tycho-2 entries without a mean place; the Hipparcos entries in neither Tycho file added; places rounded to 0.8
@@ -79,22 +76,15 @@ The changes were made by the himmelszelt project (https://github.com/cgcostume/h
 The scripts that make the files from the unaltered catalogues are MIT: packages/sternenheer/scripts/stars.mjs.
 `;
 
-const { out, cache, force, flag, option } = options();
-const tier4 = flag("--tier4");
-const set4 = option("--set4", null);
-const cuts = set4 ? [...set4.split(",").map((v) => Math.round(Number(v) * 1000)), CUTS[3]] : CUTS;
-if (
-    set4 &&
-    (cuts.length !== 4 || !cuts.every((c, k) => Number.isFinite(c) && c >= LEVEL0 && (k === 0 || c > cuts[k - 1])))
-)
-    throw new Error(`--set4 takes three rising magnitudes from ${LEVEL0 / 1000} on, not "${set4}"`);
-const names = [1, 2, 3, 4].map((t) => join(out, `stars-${set4 ? "set4-" : ""}${t}.bin.gz`));
+const { out, cache, force } = options();
+const cuts = CUTS;
+const names = [1, 2, 3, 4].map((t) => join(out, `stars-${t}.bin.gz`));
 const manifestPath = join(out, "stars.json");
 const noticePath = join(out, "stars-LICENSE.txt");
 const script = fileURLToPath(import.meta.url);
 console.log(STARS_NOTICE);
-const outputs = set4 ? names : tier4 ? [names[3]] : [...names.slice(0, 3), manifestPath];
-if (!set4 && outputs.every((p) => upToDate(p, [script], force))) {
+const outputs = [...names, manifestPath];
+if (outputs.every((p) => upToDate(p, [script], force))) {
     console.log(`${outputs.join(", ")} are up to date`);
     process.exit(0);
 }
@@ -343,12 +333,11 @@ const pairs = [];
     console.log(`${pairs.length} near-equal pairs of main and supplement within 1" and 0.5 magnitudes`);
 }
 
-// Cells and order; the stars to V 11.5 only.
+// Cells and order.
 const cell = new Uint16Array(total);
 const place = new Uint32Array(total);
 const kept = [];
 for (let i = 0; i < total; i++) {
-    if (stars.v[i] > CUTS[2] && !tier4 && !set4) continue;
     const [ra, de] = [stars.ra[i] * RAD, stars.de[i] * RAD];
     const { cell: c, local } = cellOf([Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de)]);
     cell[i] = c;
@@ -364,15 +353,13 @@ const bounds = byCell.map((list) => {
     const level = blocksUpTo(list, LEVEL0);
     const b1 = Math.max(level, blocksUpTo(list, cuts[0]));
     const b2 = Math.max(b1, blocksUpTo(list, cuts[1]));
-    // Today's tier 3 ends at its last star; tier 4 runs on from there. In the set of four, whole blocks throughout.
     const b3 = Math.max(b2, blocksUpTo(list, cuts[2]));
-    const n3 = set4 ? b3 * BLOCK : list.filter((i) => stars.v[i] <= cuts[2]).length;
-    return { level, n3, ends: [0, b1, b2, b3, b3 + Math.ceil(Math.max(list.length - n3, 0) / BLOCK)] };
+    return { level, ends: [0, b1, b2, b3, Math.max(b3, Math.ceil(list.length / BLOCK))] };
 });
 
 // Every star a constellation's line ends on, from data/brightstars.csv, within an arcminute of one of tier 1's stars
 // with side records: what matchConstellations moves the lines onto (Mira, a variable, is three magnitudes off).
-if (!tier4) {
+{
     const bright = readFileSync(join(DATA, "brightstars.csv"), "utf8").trim().split("\n").slice(1);
     const lines = readFileSync(join(DATA, "constellations.csv"), "utf8").trim().split("\n").slice(1);
     const used = new Set(lines.flatMap((row) => row.split(",").slice(1).map(Number)));
@@ -426,7 +413,7 @@ const lux = (mmag) => MAGNITUDE_ZERO_LUX * 10 ** (-0.4 * (mmag / 1000));
 const bandSolidAngle = 2 * Math.PI * (Math.sin(BAND[1] * RAD) - Math.sin(BAND[0] * RAD));
 const step = (mmag) => clamp(Math.floor((mmag + 2000) / 250), STEPS - 1);
 const tiers = [];
-for (const tier of set4 ? [1, 2, 3, 4] : tier4 ? [4] : [1, 2, 3]) {
+for (const tier of [1, 2, 3, 4]) {
     const cellBlocks = bounds.map(({ ends }) => ends[tier] - ends[tier - 1]);
     const sideBlocks = bounds.map(({ level }) => (tier === 1 ? level : 0));
     const blocks = cellBlocks.reduce((a, b) => a + b, 0);
@@ -439,8 +426,8 @@ for (const tier of set4 ? [1, 2, 3, 4] : tier4 ? [4] : [1, 2, 3]) {
     const sky = new Float64Array(STEPS);
     let [slot, sideSlot, count, faintest] = [0, 0, 0, Number.NEGATIVE_INFINITY];
     byCell.forEach((list, c) => {
-        const { ends, level, n3 } = bounds[c];
-        const first = tier === 4 ? n3 : ends[tier - 1] * BLOCK;
+        const { ends, level } = bounds[c];
+        const first = ends[tier - 1] * BLOCK;
         for (let k = first; k < first + (ends[tier] - ends[tier - 1]) * BLOCK; k++, slot++) {
             const i = list[k];
             if (tier === 1 && k < level * BLOCK) sideSlot++;
@@ -508,8 +495,6 @@ for (const tier of set4 ? [1, 2, 3, 4] : tier4 ? [4] : [1, 2, 3]) {
             `faintest ${(faintest / 1000).toFixed(2)}, ${megabytes(unpacked.length)}, ${megabytes(packed.length)} packed, to ${path}`,
     );
 }
-
-if (tier4 || set4) process.exit(0);
 
 // The band's light against the integrated starlight the Milky Way's map is calibrated to.
 const calibration = JSON.parse(readFileSync(join(DATA, "milkyway.json"), "utf8"));
