@@ -6,6 +6,12 @@ import { expect, test } from "@playwright/test";
 import * as A from "astronomia";
 import vsop87Bearth from "astronomia/data/vsop87Bearth";
 import vsop87Dearth from "astronomia/data/vsop87Dearth";
+import vsop87Djupiter from "astronomia/data/vsop87Djupiter";
+import vsop87Dmars from "astronomia/data/vsop87Dmars";
+import vsop87Dmercury from "astronomia/data/vsop87Dmercury";
+import vsop87Dsaturn from "astronomia/data/vsop87Dsaturn";
+import vsop87Dvenus from "astronomia/data/vsop87Dvenus";
+import * as X from "../src/approx.js";
 import { observerGeocentric } from "../src/coords.js";
 import vsop87 from "../src/data/vsop87.json" with { type: "json" };
 import * as S from "../src/index.js";
@@ -195,8 +201,45 @@ test("the Moon's mean node agrees (47.7)", () => {
     }
 });
 
-// Meeus ch. 49's series in TT, found here on the library's own elongation instead: 40 s apart at most, and the
-// approximate entry within 10 minutes.
+// ψ of 48.2 from astronomia's Moon (ch. 47) and Sun (the whole VSOP87): the truncated VSOP87 of the Sun, 0.6", apart.
+// The approximate chain within its stated 0.11°.
+test("the Moon's elongation and elongation in longitude agree (48.2, ch. 49)", () => {
+    const earth = new A.planetposition.Planet(vsop87Dearth);
+    for (const jd of samples) {
+        const moon = A.moonposition.position(jd);
+        const sun = A.solar.apparentVSOP87(earth, jd);
+        const lon = moon.lon + A.nutation.nutation(jd)[0];
+        const psi = A.angle.sep({ ra: lon, dec: moon.lat }, { ra: sun.lon, dec: sun.lat }) * R;
+        expect(Math.abs(S.moon.elongation(jd) - psi)).toBeLessThan(0.6 * ARCSEC);
+        expect(Math.abs(X.moon.elongation(jd) - psi)).toBeLessThan(0.11);
+        expect(Math.abs(angle(S.moon.elongationInLongitude(jd), (lon - sun.lon) * R))).toBeLessThan(0.6 * ARCSEC);
+    }
+});
+
+// The separation of astronomia's apparent place of ch. 33 (the whole VSOP87) from its Sun: the truncation, under 1.7".
+// astronomia 4.2.0 puts Uranus and Neptune at heliocentric longitude 0; planets.spec.ts checks all seven on Horizons.
+test("the planets' elongation agrees, Mercury to Saturn (ch. 33)", () => {
+    const earth = new A.planetposition.Planet(vsop87Dearth);
+    const bodies = {
+        mercury: vsop87Dmercury,
+        venus: vsop87Dvenus,
+        mars: vsop87Dmars,
+        jupiter: vsop87Djupiter,
+        saturn: vsop87Dsaturn,
+    };
+    for (const [name, data] of Object.entries(bodies)) {
+        const planet = new A.planetposition.Planet(data);
+        for (const jd of samples) {
+            const theirs =
+                A.angle.sep(A.elliptic.position(planet, earth, jd), A.solar.apparentEquatorialVSOP87(earth, jd)) * R;
+            const ours = S.planets[name as keyof typeof bodies].elongation(jd);
+            expect(Math.abs(ours - theirs), `${name} ${jd}`).toBeLessThan(1.7 * ARCSEC);
+        }
+    }
+});
+
+// Meeus ch. 49's series in TT, found here on the library's own elongation in longitude instead: 40 s apart at most,
+// and the approximate entry within 10 minutes.
 test("the principal phases agree with Meeus ch. 49 from 1900 to 2100", async () => {
     const approx = await import("../src/approx.js");
     const series = {

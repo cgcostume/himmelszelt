@@ -73,6 +73,12 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
   pictures, the report behind it. The chat is for feedback and for pointing him to a card or a report, not for the
   details. A question about the look is "being prepared" until its pictures exist.
 - **Open questions get a number** in `REVIEW-QUEUE.md` the moment they come up, so Daniel can answer by number.
+- **The Milky Way's map leaves npm** (Q-86, Q-75): NASA's Milky Way map leaves the npm package for the assets repository, and the swap's cells table goes with it, beside the star tiers. Daniel: a meaningful night sky needs the fetched stars anyway. Nothing derived from ESA's data ships in the MIT package; out of the box it draws Yale's stars (sh-093).
+- **Q-89**: Earth's geometric albedo is 0.24, not the fact sheet's 0.434 of Q-28: that number is one spacecraft's view at
+  58° carried to full phase by a model with an azimuth flipped by 180° (Robinson). The Moon's night side is 0.85 stops
+  dimmer. To be documented where the constant lives and in both chapters (ng-049).
+- **Q-90**: the totally eclipsed Moon is two stops darker by default, magnitude -1.7 and -1.2 for the two eclipses checked,
+  inside what is observed; one default umbra in place of two (ng-051).
 
 ## 2026-11-28
 

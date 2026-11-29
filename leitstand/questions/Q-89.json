@@ -2,7 +2,7 @@
     "id": "Q-89",
     "title": "Earthshine: Earth's albedo again (Q-28)",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "You set Earth's geometric albedo to 0.434, NASA's fact sheet value (Q-28). Read at the sources now: that number is one spacecraft's view at 58° carried to full phase with a model, and a paper of 2026 (Robinson) shows the model had an azimuth flipped by 180°; redone it gives about 0.24, and a second spacecraft alone gives 0.23. Mallama and Hilton, who published 0.434, call it uncertain themselves. With 0.24 the Moon's night side is 0.85 stops dimmer. The pictures show both.",
     "recommend": "0.24. It is the measured value, and 0.434 is a known error. sternzeit's copy of the constant moves with it.",
     "options": ["0.24, by the 2026 measurement", "0.434, by NASA's fact sheet, as decided in Q-28"],
@@ -16,5 +16,6 @@
             "file": "Q-89/earthshine-dusk.png",
             "caption": "The same at dusk"
         }
-    ]
+    ],
+    "answer": "0.24, by the measurement, and the story documented: where 0.434 came from and why it is wrong (2026-11-29)."
 }

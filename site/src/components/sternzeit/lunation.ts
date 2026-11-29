@@ -11,7 +11,7 @@ const SECOND = 1 / 86_400;
 interface Lunation {
     start: number;
     end: number;
-    /** Each phase's moment and elongation, new moon to new moon. */
+    /** Each phase's moment and elongation in longitude, new moon to new moon. */
     phases: [number, number][];
 }
 function lunationAt(jd: number): Lunation {

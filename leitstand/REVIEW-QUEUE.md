@@ -16,16 +16,11 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-61)
 - [ ] **Q-63** gewoelk's freeze: sixteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-63)
 - [ ] **Q-71** rb Fig. 2: how to show the spherical harmonics: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-71)
-- [ ] **Q-73** Clouds against your seven references: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-73)
-- [ ] **Q-75** The swap's table: in the npm package or beside the tiers: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-75)
-- [ ] **Q-76** What "elongation" means, for the Moon and the planets: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-76)
-- [ ] **Q-85** The Milky Way is too faint: its light was counted wrong: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-85)
-- [ ] **Q-86** NASA's Milky Way map in the MIT package: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-86)
 - [ ] **Q-87** The cloud tile as built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-87)
-- [ ] **Q-88** The Moon's disc is a fifth too dark: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-88)
-- [ ] **Q-89** Earthshine: Earth's albedo again (Q-28): to look at, ready. [Card](http://localhost:4321/leitstand/#Q-89)
-- [ ] **Q-90** How dark is the eclipsed Moon by default: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-90)
 - [ ] **Q-91** sternenheer's freeze: two defaults: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-91)
+- [ ] **Q-93** Clouds at night in gw Fig. 1 and gw Fig. 11: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-93)
+- [ ] **Q-95** Your idea: the landing page as a sky compositor: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-95)
+- [ ] **Q-96** The assets repository has uncommitted changes: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-96)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
@@ -56,7 +51,10 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-69** Deep twilight is too dark: the fix. As recommended: 8 by 16 directions with the rings bunched at the horizon. And: make sure the old custom ramp over the day is not applied by accident; it should be gone by default. Daniel, 2026-11-29. Built differently after a check at altitude: the approved scheme was right on the ground only (up to 5.7 stops off aloft, today's table up to 21). Landed: 120 directions crowded at the limb for each height, within 0.05 stops from the ground to orbit, the same look from the ground (0.03 stops) and the same cost, about 2 ms once per air.
 - [x] **Q-70** The default air: how hazy is a clear day. Ok: 0.05 as the default, the haze set up as a parameter a user can reach, and a small figure in the dunstkreis chapter to play with it (a slider; places such as a dirty city, a typical European city and clean northern air as marks, with their sources). Daniel, 2026-11-29.
 - [x] **Q-72** Three star tiers or four. Four tiers: "I like the 4 tier version", low with every star of the constellations' lines, and the planets with it later. Low to 7, medium to 9.5, high to 11.5, ultra everything. Daniel, 2026-11-29.
+- [x] **Q-73** Clouds against your seven references. Yes: one softness dial over both models, the presets softer (2026-11-29).
 - [x] **Q-74** The Milky Way's swap as built. Land it: "looks good, the right column, much better than the current state". Daniel, 2026-11-29.
+- [x] **Q-75** The swap's table: in the npm package or beside the tiers. Beside the tiers, as recommended: it follows from Q-86, by which the map itself leaves the npm package (2026-11-29). Closed by Claude on that answer; say so if you meant otherwise.
+- [x] **Q-76** What "elongation" means, for the Moon and the planets. As recommended: `elongation` is the separation, 0 to 180; the longitude difference becomes `elongationInLongitude`, for the Moon and the planets (2026-11-29).
 - [x] **Q-77** Clouds that repeat: what to build. 32 km by default, the tile size configurable (16 km for more detail, up to about 40 km or more for one weather seen from afar); "read twice" from "high" on; dropping clouds is not built. A figure that sets tile size against resolution is wanted (gw-115). Daniel, 2026-11-29.
 - [x] **Q-78** `toUT` after leap seconds end. Go: `toUT` becomes `toUTC`. Daniel, 2026-11-29.
 - [x] **Q-79** A `Date` as UTC: three follow-ups. Taken as approved ("isn't Q-79 already approved?"). Daniel, 2026-11-29.
@@ -65,6 +63,11 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-82** Clouds showing through clouds: fixed. Yes, it looks right now (2026-11-29).
 - [x] **Q-83** Far clouds popping with the camera's tilt: fixed. Fixed, looks really good now towards the horizon (2026-11-29).
 - [x] **Q-84** sternenheer is frozen: the stars under night vision. Go: the right side is right, remake the 18 display references once (sh-091) (2026-11-29).
+- [x] **Q-85** The Milky Way is too faint: its light was counted wrong. As recommended, go (2026-11-29).
+- [x] **Q-86** NASA's Milky Way map in the MIT package. Move it to the assets repository: a meaningful night sky needs the fetched stars anyway, so the Milky Way's map can come the same way (2026-11-29).
+- [x] **Q-88** The Moon's disc is a fifth too dark. Go as recommended; it is built and on main (2026-11-29).
+- [x] **Q-89** Earthshine: Earth's albedo again (Q-28). 0.24, by the measurement, and the story documented: where 0.434 came from and why it is wrong (2026-11-29).
+- [x] **Q-90** How dark is the eclipsed Moon by default. Two stops darker, as recommended, and one default in place of two (2026-11-29).
 <!-- /questions -->
 
 

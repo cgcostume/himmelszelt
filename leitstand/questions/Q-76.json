@@ -2,7 +2,7 @@
     "id": "Q-76",
     "title": "What \"elongation\" means, for the Moon and the planets",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "Today `moon.elongation` is the Moon's longitude less the Sun's, 0 to 360 (below 180 waxing). The new planets follow it. But the almanacs' elongation of a planet is its separation from the Sun on the sky, 0 to 180, east or west: Venus at its greatest is 47°, not 313°. Which meaning carries the name?",
     "recommend": "The almanacs' meaning for both: `elongation` is the separation, 0 to 180 (the Explanatory Supplement's definition, and Meeus 48.2 for the Moon). The longitude difference keeps its use for waxing and east or west under its own name, `elongationInLongitude`. One rename in the Moon's namespace, one line in the sternzeit chapter.",
     "options": [
@@ -10,5 +10,6 @@
         "Keep as built: `elongation` = longitude difference, 0 to 360, for both; the separation stays a one-line call of `angularSeparation`",
         "Split: the Moon keeps the longitude, the planets get the separation. One name with two meanings, against the family's rule."
     ],
-    "report": "leitstand/reviews/2026-11-29-sternzeit-planets.md"
+    "report": "leitstand/reviews/2026-11-29-sternzeit-planets.md",
+    "answer": "As recommended: `elongation` is the separation, 0 to 180; the longitude difference becomes `elongationInLongitude`, for the Moon and the planets (2026-11-29)."
 }

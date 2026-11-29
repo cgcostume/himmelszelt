@@ -1,0 +1,21 @@
+{
+    "id": "Q-93",
+    "title": "Clouds at night in gw Fig. 1 and gw Fig. 11: fixed",
+    "kind": "look",
+    "state": "ready",
+    "ask": "The two figures were black at night; they now draw like the others and are on main. The sheet shows six moments, each figure before and after, and the voxel designer at the same moment. Does the night look right, and should the figure keep its extra stop for clouds at night?",
+    "recommend": "Keep the stop. The figure's text promises an exposure a stop over the meter, and at full Moon the clouds read well with it. It makes a moonless night a stop brighter than in the designers (EV100 -7.5 against -6.5), which only shows side by side.",
+    "options": ["Right, keep the stop at night", "Right, but no extra stop at night", "Not yet: say what looks off"],
+    "look": [
+        "By day the pictures move by a quarter of a stop or less: the meter now reads the view, weighted to its middle, where it read the whole sky.",
+        "Dusk (Sun 6° under the horizon) is about 0.7 stops darker: the old exposure was held at a floor that is gone.",
+        "On a moonless night the clouds stay dark against the stars, as in the designers; a fill light for the night is its own task (co-044).",
+        "The site alone changed, no library."
+    ],
+    "pictures": [
+        {
+            "file": "Q-93/night-clouds.png",
+            "caption": "Six moments: gw Fig. 1 and gw Fig. 11 before and after, the voxel designer at the same moment"
+        }
+    ]
+}

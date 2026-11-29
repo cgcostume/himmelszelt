@@ -1,0 +1,21 @@
+{
+    "id": "Q-95",
+    "title": "Your idea: the landing page as a sky compositor",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "You proposed the landing page as an editor: add each part of the sky, configure it, try it, then export a script that imports the libraries, with adapters for three.js, Cesium, Babylon or none. I think it is the right landing page. The open point is how much of it belongs in 1.0.",
+    "recommend": "Yes, and it replaces Example 1 instead of adding to it: M3 needs a harness that composes every package anyway, so the compositor is that harness with a panel. For 1.0 the export covers plain WebGPU and three.js, each exported script built and run in CI. Babylon and Cesium follow after 1.0.",
+    "options": [
+        "The compositor is Example 1 and the landing page; export for plain WebGPU and three.js in 1.0 (recommended)",
+        "The same, with Babylon and Cesium in 1.0 too",
+        "After 1.0: the landing page stays as planned in M7"
+    ],
+    "look": [
+        "An exported script is code we promise works. It rots with every API change unless CI builds and runs each export, so every engine is a standing cost, not a one-time one.",
+        "Cesium draws with WebGL, as far as I know (to be checked). Our passes are WebGPU compute, so Cesium could take the sky only as baked images through rundbild: a different and smaller product than a live adapter. three.js and Babylon have WebGPU renderers.",
+        "Lean site code, your rule: the editor should be a form made from the libraries' own options and nothing more. The configuration is one plain object, the export is that object plus the imports. No second vocabulary.",
+        "The landing page is the first thing a visitor loads: nothing is fetched or built until a part is added, and it needs a still picture where WebGPU is missing.",
+        "It also settles the data question nicely: the export lists what to fetch (star tiers, the Milky Way, the Moon's maps) and the package scripts that make it.",
+        "Adapters as examples in the repository first, not as npm packages: a package is a promise of support."
+    ]
+}
