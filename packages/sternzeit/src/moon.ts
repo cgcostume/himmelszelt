@@ -1,4 +1,5 @@
 // Terms used here are explained in the himmelszelt site's glossary (site/src/data/glossary.json).
+import { checkObserver } from "./checks.js";
 import {
     type Direction,
     type EclipticalCoords,
@@ -294,11 +295,13 @@ export function equatorialHorizontalParallaxApprox(jde: JulianEphemerisDay): num
 /** The Moon's topocentric apparent equatorial position, in degrees: {@link apparentPosition} moved by the observer's
  *  parallax, up to 1.03° (1.09° from 408 km), per Meeus 40.2, 40.3. The geocentric twin is {@link apparentPosition}. */
 export function topocentricPosition(time: AstronomicalTime | Date, observer: Observer): EquatorialCoords {
+    checkObserver("moon.topocentricPosition", observer);
     return topocentricAt(julianEphemerisDay(time), apparentSiderealTime(time), observer);
 }
 
 /** Approximation of {@link topocentricPosition}, from the approximate chain. */
 export function topocentricPositionApprox(time: AstronomicalTime | Date, observer: Observer): EquatorialCoords {
+    checkObserver("moon.topocentricPosition", observer);
     return topocentricAtApprox(julianEphemerisDay(time), apparentSiderealTimeApprox(time), observer);
 }
 
@@ -326,11 +329,13 @@ function horizontalAtApprox(jde: JulianEphemerisDay, siderealTime: number, obser
 /** Horizontal position as seen by the observer, in degrees, azimuth 0 to 360, altitude -90 to 90: the topocentric
  *  position turned by the local apparent sidereal time (Meeus 13.5, 13.6). The true altitude, without refraction. */
 export function horizontalPosition(time: AstronomicalTime | Date, observer: Observer): HorizontalCoords {
+    checkObserver("moon.horizontalPosition", observer);
     return horizontalAt(julianEphemerisDay(time), apparentSiderealTime(time), observer);
 }
 
 /** Approximation of {@link horizontalPosition}, from the approximate chain. */
 export function horizontalPositionApprox(time: AstronomicalTime | Date, observer: Observer): HorizontalCoords {
+    checkObserver("moon.horizontalPosition", observer);
     return horizontalAtApprox(julianEphemerisDay(time), apparentSiderealTimeApprox(time), observer);
 }
 
@@ -396,27 +401,56 @@ function topocentricDistanceRatio(
  * 408 km (at the closest perigees, 356,400 km), as the observer is then that much closer to it.
  */
 export function topocentricAngularDiameter(time: AstronomicalTime | Date, observer: Observer): number {
+    checkObserver("moon.topocentricAngularDiameter", observer);
     const jde = julianEphemerisDay(time);
-    const ratio = topocentricDistanceRatio(
-        apparentPosition(jde),
-        equatorialHorizontalParallax(jde),
-        apparentSiderealTime(time),
-        observer,
-    );
-    return 2 * Math.asin(MEAN_RADIUS_KM / (distance(jde) * ratio)) * RAD_TO_DEG;
+    const s = apparentSiderealTime(time);
+    return diameterAt(apparentPosition(jde), equatorialHorizontalParallax(jde), s, observer, distance(jde));
 }
 
 /** Approximation of {@link topocentricAngularDiameter}, from the approximate chain. */
 export function topocentricAngularDiameterApprox(time: AstronomicalTime | Date, observer: Observer): number {
+    checkObserver("moon.topocentricAngularDiameter", observer);
     const jde = julianEphemerisDay(time);
     const s = apparentSiderealTimeApprox(time);
-    const ratio = topocentricDistanceRatio(
+    return diameterAt(
         apparentPositionApprox(jde),
         equatorialHorizontalParallaxApprox(jde),
         s,
         observer,
+        distanceApprox(jde),
     );
-    return 2 * Math.asin(MEAN_RADIUS_KM / (distanceApprox(jde) * ratio)) * RAD_TO_DEG;
+}
+
+/** 2 asin(r / Δ') from the geocentric place, parallax and distance. */
+function diameterAt(
+    position: EquatorialCoords,
+    parallax: number,
+    siderealTime: number,
+    observer: Observer,
+    distanceKm: number,
+): number {
+    const ratio = topocentricDistanceRatio(position, parallax, siderealTime, observer);
+    return 2 * Math.asin(MEAN_RADIUS_KM / (distanceKm * ratio)) * RAD_TO_DEG;
+}
+
+/** The horizontal position and the topocentric angular diameter from one chain, as a solar eclipse needs both. */
+export function horizontalAndDiameterAt(jde: JulianEphemerisDay, siderealTime: number, observer: Observer) {
+    const [position, parallax] = [apparentPosition(jde), equatorialHorizontalParallax(jde)];
+    const topocentric = equatorialToTopocentric(position, parallax, siderealTime, observer);
+    return {
+        horizontal: equatorialToHorizontal(topocentric, siderealTime, observer),
+        angularDiameter: diameterAt(position, parallax, siderealTime, observer, distance(jde)),
+    };
+}
+
+/** Approximation of {@link horizontalAndDiameterAt}, from the approximate chain. */
+export function horizontalAndDiameterAtApprox(jde: JulianEphemerisDay, siderealTime: number, observer: Observer) {
+    const [position, parallax] = [apparentPositionApprox(jde), equatorialHorizontalParallaxApprox(jde)];
+    const topocentric = equatorialToTopocentric(position, parallax, siderealTime, observer);
+    return {
+        horizontal: equatorialToHorizontal(topocentric, siderealTime, observer),
+        angularDiameter: diameterAt(position, parallax, siderealTime, observer, distanceApprox(jde)),
+    };
 }
 
 /** Which part of the Moon's face is turned towards the viewer: the selenographic point at the disc's center, per Meeus
@@ -542,12 +576,14 @@ export function librationsApprox(jde: JulianEphemerisDay): MoonLibration {
  * before the Moon crosses the meridian, positive after.
  */
 export function parallacticAngle(time: AstronomicalTime | Date, observer: Observer): number {
+    checkObserver("moon.parallacticAngle", observer);
     const s = apparentSiderealTime(time);
     return parallactic(topocentricAt(julianEphemerisDay(time), s, observer), s, observer);
 }
 
 /** Approximation of {@link parallacticAngle}, from the approximate chain. */
 export function parallacticAngleApprox(time: AstronomicalTime | Date, observer: Observer): number {
+    checkObserver("moon.parallacticAngle", observer);
     const s = apparentSiderealTimeApprox(time);
     return parallactic(topocentricAtApprox(julianEphemerisDay(time), s, observer), s, observer);
 }
@@ -558,12 +594,14 @@ export function parallacticAngleApprox(time: AstronomicalTime | Date, observer: 
  * the sky's north to the observer's up by the parallactic angle. What a crescent drawn over a horizon is rotated by.
  */
 export function brightLimbAngle(time: AstronomicalTime | Date, observer: Observer): number {
+    checkObserver("moon.brightLimbAngle", observer);
     const [jde, s] = [julianEphemerisDay(time), apparentSiderealTime(time)];
     return brightLimb(topocentricAt(jde, s, observer), sun.topocentricAt(jde, s, observer), s, observer);
 }
 
 /** Approximation of {@link brightLimbAngle}, from the approximate chain. */
 export function brightLimbAngleApprox(time: AstronomicalTime | Date, observer: Observer): number {
+    checkObserver("moon.brightLimbAngle", observer);
     const [jde, s] = [julianEphemerisDay(time), apparentSiderealTimeApprox(time)];
     return brightLimb(topocentricAtApprox(jde, s, observer), sun.topocentricAtApprox(jde, s, observer), s, observer);
 }
@@ -680,12 +718,14 @@ function topocentricAxisApprox(time: AstronomicalTime | Date, observer: Observer
  * the diurnal libration. The geocentric twin is {@link librations}.
  */
 export function topocentricLibrations(time: AstronomicalTime | Date, observer: Observer): MoonLibration {
+    checkObserver("moon.topocentricLibrations", observer);
     const { longitude, latitude } = topocentricAxis(time, observer);
     return { longitude, latitude };
 }
 
 /** Approximation of {@link topocentricLibrations}, from the approximate chain. */
 export function topocentricLibrationsApprox(time: AstronomicalTime | Date, observer: Observer): MoonLibration {
+    checkObserver("moon.topocentricLibrations", observer);
     const { longitude, latitude } = topocentricAxisApprox(time, observer);
     return { longitude, latitude };
 }
@@ -694,11 +734,13 @@ export function topocentricLibrationsApprox(time: AstronomicalTime | Date, obser
  *  the observer's line of sight: P turned by the diurnal libration, by up to some 0.5°. The geocentric twin is
  *  {@link positionAngleOfAxis}. */
 export function topocentricPositionAngleOfAxis(time: AstronomicalTime | Date, observer: Observer): number {
+    checkObserver("moon.topocentricPositionAngleOfAxis", observer);
     return topocentricAxis(time, observer).positionAngleOfAxis;
 }
 
 /** Approximation of {@link topocentricPositionAngleOfAxis}, from the approximate chain. */
 export function topocentricPositionAngleOfAxisApprox(time: AstronomicalTime | Date, observer: Observer): number {
+    checkObserver("moon.topocentricPositionAngleOfAxis", observer);
     return topocentricAxisApprox(time, observer).positionAngleOfAxis;
 }
 
@@ -774,23 +816,27 @@ export function illuminatedFractionApprox(jde: JulianEphemerisDay): number {
  *  direction, topocentric and unrefracted: on the horizon the Moon appears 0.57° higher at sea level and up to 1.15°
  *  from high up (`earth.apparentAltitude`). */
 export function direction(time: AstronomicalTime | Date, observer: Observer): Direction {
+    checkObserver("moon.direction", observer);
     return horizontalToDirection(horizontalPosition(time, observer));
 }
 
 /** Approximation of {@link direction}, from the approximate chain. */
 export function directionApprox(time: AstronomicalTime | Date, observer: Observer): Direction {
+    checkObserver("moon.direction", observer);
     return horizontalToDirection(horizontalPositionApprox(time, observer));
 }
 
 /** Unit direction from Earth's center to the Moon's, in the observer's ENU frame (x east, y north, z up): the
  *  geocentric apparent position without the observer's parallax, the axis Earth's shadow is measured from. */
 export function geocentricDirection(time: AstronomicalTime | Date, observer: Observer): Direction {
+    checkObserver("moon.geocentricDirection", observer);
     const jde = julianEphemerisDay(time);
     return horizontalToDirection(equatorialToHorizontal(apparentPosition(jde), apparentSiderealTime(time), observer));
 }
 
 /** Approximation of {@link geocentricDirection}, from the approximate chain. */
 export function geocentricDirectionApprox(time: AstronomicalTime | Date, observer: Observer): Direction {
+    checkObserver("moon.geocentricDirection", observer);
     const jde = julianEphemerisDay(time);
     const s = apparentSiderealTimeApprox(time);
     return horizontalToDirection(equatorialToHorizontal(apparentPositionApprox(jde), s, observer));
@@ -802,6 +848,7 @@ export function geocentricDirectionApprox(time: AstronomicalTime | Date, observe
  * sits ~384,000 km off to the side, which turns the vector by up to 0.16°.
  */
 export function sunDirection(time: AstronomicalTime | Date, observer: Observer): Direction {
+    checkObserver("moon.sunDirection", observer);
     const [jde, s] = [julianEphemerisDay(time), apparentSiderealTime(time)];
     const moonAt = horizontalToDirection(horizontalAt(jde, s, observer));
     return between(moonAt, distance(jde), horizontalToDirection(sun.horizontalAt(jde, s, observer)), sun.distance(jde));
@@ -809,6 +856,7 @@ export function sunDirection(time: AstronomicalTime | Date, observer: Observer):
 
 /** Approximation of {@link sunDirection}, from the approximate chain. */
 export function sunDirectionApprox(time: AstronomicalTime | Date, observer: Observer): Direction {
+    checkObserver("moon.sunDirection", observer);
     const [jde, s] = [julianEphemerisDay(time), apparentSiderealTimeApprox(time)];
     const moonAt = horizontalToDirection(horizontalAtApprox(jde, s, observer));
     const sunAt = horizontalToDirection(sun.horizontalAtApprox(jde, s, observer));

@@ -185,3 +185,62 @@ Only the owner:
 
 - Should observer functions throw on |latitude| > 90 and on non-finite `withinDays`/`withinYears` (API.md D5), or keep
   NaN in, NaN out? The signatures would not change, but behavior would.
+
+## 6. Leftovers (sz-062 to sz-064)
+
+The surface is unchanged (`surface.spec.ts` passes as it was). 186 tests pass (177 before), in 4.5 s. `pnpm typecheck`
+clean, `pnpm lint` exit 0 (the 23 CSS warnings of the site), the package builds.
+
+**sz-062, impossible input throws.** One check, `src/checks.ts`, internal. A latitude beyond ±90° throws a `RangeError`
+naming the value and the public function (`sternzeit: a latitude of 95° is beyond the pole (sun.direction takes -90°
+to 90°)`), so does a `withinDays` or `withinYears` that is infinite or negative (`sternzeit: a withinDays of Infinity
+is no window to search (sun.rising takes a finite one from 0 on)`). NaN passes in both and gives NaN, an invalid
+`Date` or null as before; 0 is an empty window and finds nothing. Longitudes of any size still wrap. The 30 functions
+of an observer and the 10 searches were taken from the export list: `tests/invalid.spec.ts` finds them there by their
+parameter names, in both entries, and pins both lists, so a new one cannot slip by. The README's conventions say how
+invalid input is treated.
+
+Heights, left as they are (none silently wrong as far as I can see, but one inconsistency for the owner):
+
+- Parallax and every geometric use (`observerGeocentric`, the Moon's size, librations, aberration) take any height
+  as is, below the ellipsoid too, and stay rigorous far above 408 km (the frame test runs at 408 km).
+- Refraction and the dip (`earth.*`, rising and setting, the solar eclipse's horizon) clamp a negative height to 0:
+  a place below sea level gets sea level's air and no dip. Defensible (the dip is to the terrain, which the library
+  does not know), but the same `Observer` is then below sea level for parallax and at it for the air. Not decided.
+- Above 86 km the standard atmosphere is isothermal, so refraction fades smoothly; the dip is geometric plus a
+  vanishing share. Nothing breaks up to the Moon's distance; an infinite height gives NaN.
+
+The site: no caller passes a latitude beyond 90° or an infinite or negative window. The sternzeit chapter's state
+clamps the latitude to ±90 (`site/src/components/sternzeit/state.ts`, `placeOnEarth`); its windows are 0.5 days, a
+day's length (`mooncalendar.ts`) and 20 years (`eclipse.ts`, nachtgestirn's `shadow.ts`). Every other place in the
+site is a fixed one inside ±90°.
+
+The chapter: the owner's server on 4321 serves stale `sun.ts` and `moon.ts` (without this work's changes, while
+`eclipse.ts` is fresh), so the page there throws `moon.horizontalAndDiameterAt is not a function` until it is
+restarted. A second `astro dev --ignore-lock` on port 4417, stopped after, loaded `/sternzeit/` under the GPU lock
+with Playwright, scrolled through, nothing dragged: no console errors.
+
+**sz-063, the topocentric librations at 408 km.** JPL Horizons' sub-observer point (quantity 14, ObsSub-LON east
+positive and ObsSub-LAT, frame MOON_ME) and the north pole's position angle (quantity 17, NP.ang) from 45° N 0° E,
+33.9° S 180° E and 80° S 120° W, each at 408 km, every 89 hours through 2026, and from Earth's center at the same
+moments; added to `tests/data/jpl-horizons.json` under `librations`, with a note on the query. The test in
+`horizons.spec.ts` checks the whole value and the diurnal part alone (from the place less from Earth's center, which
+takes out how Meeus' mean axis and physical libration differ from JPL's MOON_ME frame). Measured, worst of the three
+places:
+
+| | l | b | P | diurnal l | diurnal b | diurnal P |
+|---|---|---|---|---|---|---|
+| precise | 0.0088° | 0.0276° | 0.0074° | 0.0001° | 0.0001° | 0.0005° |
+| approx | 0.091° | 0.083° | 0.052° | 0.0014° | 0.0012° | 0.0008° |
+
+The bounds are 0.012°, 0.03°, 0.01° and 0.0003°, 0.0003°, 0.001° (precise). The geometry is right at 408 km to under
+half an arc second; the 0.03° in latitude is the geocentric model's, not the observer's. The weak spot of section 3
+("no golden value") is closed.
+
+**sz-064.** The four eclipse searches return null at once on a moment that is not a number: `nextLunar` took 196 ms to
+walk its 1,240 lunations, `nextSolar` 118 ms; now 0.1 ms each (node, under the lock). `eclipse.solar` and its
+approximation take the sidereal time once and the Moon's apparent place, parallax and distance once (internal
+`moon.horizontalAndDiameterAt`), instead of three sidereal times and two chains. 6.22 against 5.92 µs a call under
+the lock, two runs interleaved: under the 15 % noise line, since the series and nutation caches already caught most of
+it. Bit for bit: a test composes the state from the public parts over 400 moments and three places in both entries,
+and 7,500 values of the built package against HEAD's, outside the tests, differ in none.

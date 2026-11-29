@@ -3,6 +3,7 @@
 // aberration to where it is seen (Meeus ch. 21 and 23), and one rotation carries the whole catalog from the J2000
 // equatorial frame into the observer's ENU frame, for a renderer that draws thousands of stars on the GPU
 // (`@himmelszelt/sternenheer`). The catalog itself ships with that package; here is the math only.
+import { checkObserver } from "./checks.js";
 import {
     EQUATORIAL_RADIUS_KM,
     type EquatorialCoords,
@@ -202,6 +203,7 @@ export function horizontalPosition(
     time: AstronomicalTime | Date,
     observer: Observer,
 ): HorizontalCoords {
+    checkObserver("stars.horizontalPosition", observer);
     return equatorialToHorizontal(
         apparentPosition(star, julianEphemerisDay(time)),
         apparentSiderealTime(time),
@@ -215,6 +217,7 @@ export function horizontalPositionApprox(
     time: AstronomicalTime | Date,
     observer: Observer,
 ): HorizontalCoords {
+    checkObserver("stars.horizontalPosition", observer);
     const at = apparentPositionApprox(star, julianEphemerisDay(time));
     return equatorialToHorizontal(at, apparentSiderealTimeApprox(time), observer);
 }
@@ -234,11 +237,13 @@ const LIGHT_KM_PER_S = 299_792.458;
  * aberration of their own: a ninetieth of the Moon's diameter.
  */
 export function aberration(time: AstronomicalTime | Date, observer: Observer): Vector3 {
+    checkObserver("stars.aberration", observer);
     return aberrationAt(annualAberration(julianEphemerisDay(time)), apparentSiderealTime(time), observer);
 }
 
 /** Approximation of {@link aberration}, from the approximate chain. */
 export function aberrationApprox(time: AstronomicalTime | Date, observer: Observer): Vector3 {
+    checkObserver("stars.aberration", observer);
     return aberrationAt(annualAberrationApprox(julianEphemerisDay(time)), apparentSiderealTimeApprox(time), observer);
 }
 
@@ -258,12 +263,14 @@ function aberrationAt(annual: Vector3, siderealTime: number, observer: Observer)
  * `aberration`'s, added per star.
  */
 export function horizontalMatrix(time: AstronomicalTime | Date, observer: Observer): Matrix3 {
+    checkObserver("stars.horizontalMatrix", observer);
     const turn = horizonRotation(apparentSiderealTime(time), observer);
     return new Float32Array(multiplyMatrix3(turn, trueOfDateMatrix(julianEphemerisDay(time))));
 }
 
 /** `horizontalMatrix` with the approximate precession, nutation and sidereal time. */
 export function horizontalMatrixApprox(time: AstronomicalTime | Date, observer: Observer): Matrix3 {
+    checkObserver("stars.horizontalMatrix", observer);
     const s = apparentSiderealTimeApprox(time);
     return new Float32Array(
         multiplyMatrix3(horizonRotation(s, observer), trueOfDateMatrixApprox(julianEphemerisDay(time))),

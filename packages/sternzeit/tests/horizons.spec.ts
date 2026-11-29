@@ -110,3 +110,48 @@ for (const [name, ns] of ENTRIES) {
         }
     });
 }
+
+// The point on the Moon the observer looks at from 408 km, JPL's sub-observer point and pole angle: in all, and the
+// diurnal part alone, from there less from Earth's center, which takes out how Meeus' axis differs from JPL's.
+const LIBRATIONS = {
+    precise: { all: [0.012, 0.03, 0.01], diurnal: [0.0003, 0.0003, 0.001] },
+    approx: { all: [0.1, 0.09, 0.06], diurnal: [0.002, 0.002, 0.001] },
+} as const;
+
+for (const [name, ns] of ENTRIES) {
+    test(`${name}: the topocentric librations and the axis' angle from 408 km are JPL's sub-observer point`, () => {
+        const { geocentric, ...sites } = horizons.librations;
+        const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
+        for (const [site, { site: observer, moon }] of Object.entries(sites)) {
+            expect(moon.length).toBe(geocentric.length);
+            const worst = [0, 0, 0, 0, 0, 0];
+            moon.forEach((row, i) => {
+                const [jd = 0, l = 0, b = 0, p = 0] = numbers(row);
+                const [, gl = 0, gb = 0, gp = 0] = numbers(geocentric[i] ?? "");
+                const time = precise.dateFromJulianDay(jd);
+                const jde = precise.julianEphemerisDay(time);
+                const ours = ns.moon.topocentricLibrations(time, observer);
+                const axis = ns.moon.topocentricPositionAngleOfAxis(time, observer);
+                const center = ns.moon.librations(jde);
+                const centerAxis = ns.moon.positionAngleOfAxis(jde);
+                const off = [
+                    wrap(ours.longitude - l),
+                    ours.latitude - b,
+                    wrap(axis - p),
+                    wrap(ours.longitude - center.longitude - (l - gl)),
+                    ours.latitude - center.latitude - (b - gb),
+                    wrap(axis - centerAxis - (p - gp)),
+                ];
+                off.forEach((d, k) => {
+                    worst[k] = Math.max(worst[k] ?? 0, Math.abs(d));
+                });
+            });
+            const bounds = [...LIBRATIONS[name].all, ...LIBRATIONS[name].diurnal];
+            worst.forEach((d, k) => {
+                expect(d, `${site}: ${["l", "b", "P", "diurnal l", "diurnal b", "diurnal P"][k]}`).toBeLessThan(
+                    bounds[k] ?? 0,
+                );
+            });
+        }
+    });
+}

@@ -1,4 +1,5 @@
 // Terms used here are explained in the himmelszelt site's glossary (site/src/data/glossary.json).
+import { checkObserver } from "./checks.js";
 import {
     type Direction,
     type EclipticalCoords,
@@ -261,22 +262,26 @@ export function horizontalAtApprox(
  *  parallax, at most 8.9" (9.5" from 408 km), per Meeus 40.2, 40.3, so that the Sun and the Moon are compared from the
  *  same place. The geocentric twin is {@link apparentPosition}. */
 export function topocentricPosition(time: AstronomicalTime | Date, observer: Observer): EquatorialCoords {
+    checkObserver("sun.topocentricPosition", observer);
     return topocentricAt(julianEphemerisDay(time), apparentSiderealTime(time), observer);
 }
 
 /** Approximation of {@link topocentricPosition}, from the approximate chain. */
 export function topocentricPositionApprox(time: AstronomicalTime | Date, observer: Observer): EquatorialCoords {
+    checkObserver("sun.topocentricPosition", observer);
     return topocentricAtApprox(julianEphemerisDay(time), apparentSiderealTimeApprox(time), observer);
 }
 
 /** Horizontal position as seen by the observer, in degrees, azimuth 0 to 360, altitude -90 to 90: the topocentric
  *  position turned by the local apparent sidereal time (Meeus 13.5, 13.6). The true altitude, without refraction. */
 export function horizontalPosition(time: AstronomicalTime | Date, observer: Observer): HorizontalCoords {
+    checkObserver("sun.horizontalPosition", observer);
     return horizontalAt(julianEphemerisDay(time), apparentSiderealTime(time), observer);
 }
 
 /** Approximation of {@link horizontalPosition}, from the approximate chain. */
 export function horizontalPositionApprox(time: AstronomicalTime | Date, observer: Observer): HorizontalCoords {
+    checkObserver("sun.horizontalPosition", observer);
     return horizontalAtApprox(julianEphemerisDay(time), apparentSiderealTimeApprox(time), observer);
 }
 
@@ -284,11 +289,13 @@ export function horizontalPositionApprox(time: AstronomicalTime | Date, observer
  *  true direction, unrefracted: on the horizon the Sun appears 0.57° higher at sea level and up to 1.15° from high up
  *  (`earth.apparentAltitude`). */
 export function direction(time: AstronomicalTime | Date, observer: Observer): Direction {
+    checkObserver("sun.direction", observer);
     return horizontalToDirection(horizontalPosition(time, observer));
 }
 
 /** Approximation of {@link direction}, from the approximate chain. */
 export function directionApprox(time: AstronomicalTime | Date, observer: Observer): Direction {
+    checkObserver("sun.direction", observer);
     return horizontalToDirection(horizontalPositionApprox(time, observer));
 }
 

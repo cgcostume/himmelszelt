@@ -1,8 +1,10 @@
 // Terms used here are explained in the himmelszelt site's glossary (site/src/data/glossary.json).
+import { checkObserver } from "./checks.js";
 import { EQUATORIAL_RADIUS_KM, type HorizontalCoords, type Observer } from "./coords.js";
 import * as earth from "./earth.js";
 import { angularSeparation, DEG_TO_RAD, normalizeDegrees, positionAngle } from "./math.js";
 import * as moon from "./moon.js";
+import { apparentSiderealTime, apparentSiderealTimeApprox } from "./siderealTime.js";
 import * as sun from "./sun.js";
 import { type AstronomicalTime, type JulianEphemerisDay, julianEphemerisDay } from "./time.js";
 
@@ -70,33 +72,31 @@ function counterclockwise(a: HorizontalCoords, b: HorizontalCoords): number {
  * one is visible from a given place at a given time.
  */
 export function solarEclipseState(time: AstronomicalTime | Date, observer: Observer): SolarEclipseState {
-    const jde = julianEphemerisDay(time);
-    const sh = sun.horizontalPosition(time, observer);
-    const mh = moon.horizontalPosition(time, observer);
+    checkObserver("eclipse.solar", observer);
+    const [jde, s] = [julianEphemerisDay(time), apparentSiderealTime(time)];
+    const sh = sun.horizontalAt(jde, s, observer);
+    const { horizontal: mh, angularDiameter } = moon.horizontalAndDiameterAt(jde, s, observer);
     const separation = angularSeparation(sh.azimuth, sh.altitude, mh.azimuth, mh.altitude);
-    const direction = counterclockwise(sh, mh);
-
     return classifySolarEclipse(
         separation,
-        direction,
+        counterclockwise(sh, mh),
         sun.angularDiameter(jde) / 2,
-        moon.topocentricAngularDiameter(time, observer) / 2,
+        angularDiameter / 2,
     );
 }
 
 /** Approximation of {@link solarEclipseState}, from the approximate chain. */
 export function solarEclipseStateApprox(time: AstronomicalTime | Date, observer: Observer): SolarEclipseState {
-    const jde = julianEphemerisDay(time);
-    const sh = sun.horizontalPositionApprox(time, observer);
-    const mh = moon.horizontalPositionApprox(time, observer);
+    checkObserver("eclipse.solar", observer);
+    const [jde, s] = [julianEphemerisDay(time), apparentSiderealTimeApprox(time)];
+    const sh = sun.horizontalAtApprox(jde, s, observer);
+    const { horizontal: mh, angularDiameter } = moon.horizontalAndDiameterAtApprox(jde, s, observer);
     const separation = angularSeparation(sh.azimuth, sh.altitude, mh.azimuth, mh.altitude);
-    const direction = counterclockwise(sh, mh);
-
     return classifySolarEclipse(
         separation,
-        direction,
+        counterclockwise(sh, mh),
         sun.angularDiameterApprox(jde) / 2,
-        moon.topocentricAngularDiameterApprox(time, observer) / 2,
+        angularDiameter / 2,
     );
 }
 

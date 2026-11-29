@@ -1,6 +1,7 @@
 // Terms used here are explained in the himmelszelt site's glossary (site/src/data/glossary.json).
 // Moments: rising, setting, transit and twilight; the Moon's phases; eclipses of the Moon, and of the Sun for one place.
 // Each searches forward (or back) from the moment given and returns a `Date`, or null when there is none in reach.
+import { checkObserver, checkWindow } from "./checks.js";
 import type { Observer } from "./coords.js";
 import * as earth from "./earth.js";
 import * as eclipse from "./eclipse.js";
@@ -164,6 +165,7 @@ function dateAfter(jd: JulianDay | null, after: Date): Date | null {
 const asDate = (time: AstronomicalTime | Date) => (time instanceof Date ? time : dateFromJulianDay(julianDay(time)));
 
 function riseOrSet(
+    fn: string,
     body: Body,
     after: AstronomicalTime | Date,
     observer: Observer,
@@ -171,6 +173,8 @@ function riseOrSet(
     options: RiseSetOptions,
 ): Date | null {
     const { limb = "upper", withinDays = body.withinDays } = options;
+    checkObserver(fn, observer);
+    checkWindow(fn, "withinDays", withinDays);
     const horizon = earth.visibleHorizonTrueAltitude({ ...options, heightM: observer.heightM ?? 0 });
     const f =
         limb === "upper"
@@ -183,6 +187,7 @@ function riseOrSet(
 }
 
 function altitudeCrossingOf(
+    fn: string,
     body: Body,
     after: AstronomicalTime | Date,
     observer: Observer,
@@ -190,13 +195,16 @@ function altitudeCrossingOf(
     direction: CrossingDirection,
     withinDays = body.withinDays,
 ): Date | null {
+    checkObserver(fn, observer);
+    checkWindow(fn, "withinDays", withinDays);
     const start = asDate(after);
     const f = (jd: JulianDay) => body.altitude(jd, observer) - altitude;
     const from = julianDay(start) + 1 / 86_400_000;
     return dateAfter(crossing(f, from, withinDays, direction, altitudeRate(body, observer)), start);
 }
 
-function transitOf(body: Body, after: AstronomicalTime | Date, observer: Observer): Date {
+function transitOf(fn: string, body: Body, after: AstronomicalTime | Date, observer: Observer): Date {
+    checkObserver(fn, observer);
     const start = asDate(after);
     const f = (jd: JulianDay) => body.hourAngle(jd, observer);
     let t = julianDay(start) + 1 / 86_400_000;
@@ -224,7 +232,7 @@ export function sunRising(
     observer: Observer,
     options: RiseSetOptions = {},
 ): Date | null {
-    return riseOrSet(sunBody(), after, observer, "rising", options);
+    return riseOrSet("sun.rising", sunBody(), after, observer, "rising", options);
 }
 
 /** Approximation of {@link sunRising}, from the approximate chain. */
@@ -233,7 +241,7 @@ export function sunRisingApprox(
     observer: Observer,
     options: RiseSetOptions = {},
 ): Date | null {
-    return riseOrSet(sunBodyApprox(), after, observer, "rising", options);
+    return riseOrSet("sun.rising", sunBodyApprox(), after, observer, "rising", options);
 }
 
 /** The next sunset after `after`, as a `Date`: the Sun's upper limb going down under the visible horizon, as
@@ -243,7 +251,7 @@ export function sunSetting(
     observer: Observer,
     options: RiseSetOptions = {},
 ): Date | null {
-    return riseOrSet(sunBody(), after, observer, "setting", options);
+    return riseOrSet("sun.setting", sunBody(), after, observer, "setting", options);
 }
 
 /** Approximation of {@link sunSetting}, from the approximate chain. */
@@ -252,18 +260,18 @@ export function sunSettingApprox(
     observer: Observer,
     options: RiseSetOptions = {},
 ): Date | null {
-    return riseOrSet(sunBodyApprox(), after, observer, "setting", options);
+    return riseOrSet("sun.setting", sunBodyApprox(), after, observer, "setting", options);
 }
 
 /** The Sun's next upper transit after `after`, as a `Date`: when it crosses the observer's meridian, its topocentric
  *  local hour angle 0, as almanacs give it. Within seconds of its greatest altitude. */
 export function sunTransit(after: AstronomicalTime | Date, observer: Observer): Date {
-    return transitOf(sunBody(), after, observer);
+    return transitOf("sun.transit", sunBody(), after, observer);
 }
 
 /** Approximation of {@link sunTransit}, from the approximate chain. */
 export function sunTransitApprox(after: AstronomicalTime | Date, observer: Observer): Date {
-    return transitOf(sunBodyApprox(), after, observer);
+    return transitOf("sun.transit", sunBodyApprox(), after, observer);
 }
 
 /**
@@ -279,7 +287,7 @@ export function sunAltitudeCrossing(
     direction: CrossingDirection,
     withinDays?: number,
 ): Date | null {
-    return altitudeCrossingOf(sunBody(), after, observer, altitude, direction, withinDays);
+    return altitudeCrossingOf("sun.altitudeCrossing", sunBody(), after, observer, altitude, direction, withinDays);
 }
 
 /** Approximation of {@link sunAltitudeCrossing}, from the approximate chain. */
@@ -290,7 +298,15 @@ export function sunAltitudeCrossingApprox(
     direction: CrossingDirection,
     withinDays?: number,
 ): Date | null {
-    return altitudeCrossingOf(sunBodyApprox(), after, observer, altitude, direction, withinDays);
+    return altitudeCrossingOf(
+        "sun.altitudeCrossing",
+        sunBodyApprox(),
+        after,
+        observer,
+        altitude,
+        direction,
+        withinDays,
+    );
 }
 
 /** The next moonrise after `after`, as a `Date`: the Moon's upper limb over the visible horizon, parallax in its
@@ -300,7 +316,7 @@ export function moonRising(
     observer: Observer,
     options: RiseSetOptions = {},
 ): Date | null {
-    return riseOrSet(moonBody(), after, observer, "rising", options);
+    return riseOrSet("moon.rising", moonBody(), after, observer, "rising", options);
 }
 
 /** Approximation of {@link moonRising}, from the approximate chain. */
@@ -309,7 +325,7 @@ export function moonRisingApprox(
     observer: Observer,
     options: RiseSetOptions = {},
 ): Date | null {
-    return riseOrSet(moonBodyApprox(), after, observer, "rising", options);
+    return riseOrSet("moon.rising", moonBodyApprox(), after, observer, "rising", options);
 }
 
 /** The next moonset after `after`, as a `Date`, as {@link moonRising} defines it. */
@@ -318,7 +334,7 @@ export function moonSetting(
     observer: Observer,
     options: RiseSetOptions = {},
 ): Date | null {
-    return riseOrSet(moonBody(), after, observer, "setting", options);
+    return riseOrSet("moon.setting", moonBody(), after, observer, "setting", options);
 }
 
 /** Approximation of {@link moonSetting}, from the approximate chain. */
@@ -327,17 +343,17 @@ export function moonSettingApprox(
     observer: Observer,
     options: RiseSetOptions = {},
 ): Date | null {
-    return riseOrSet(moonBodyApprox(), after, observer, "setting", options);
+    return riseOrSet("moon.setting", moonBodyApprox(), after, observer, "setting", options);
 }
 
 /** The Moon's next upper transit after `after`, as a `Date`: its topocentric local hour angle 0. */
 export function moonTransit(after: AstronomicalTime | Date, observer: Observer): Date {
-    return transitOf(moonBody(), after, observer);
+    return transitOf("moon.transit", moonBody(), after, observer);
 }
 
 /** Approximation of {@link moonTransit}, from the approximate chain. */
 export function moonTransitApprox(after: AstronomicalTime | Date, observer: Observer): Date {
-    return transitOf(moonBodyApprox(), after, observer);
+    return transitOf("moon.transit", moonBodyApprox(), after, observer);
 }
 
 /** The next moment the Moon's center crosses the true topocentric altitude `altitude`, as {@link sunAltitudeCrossing}
@@ -349,7 +365,7 @@ export function moonAltitudeCrossing(
     direction: CrossingDirection,
     withinDays?: number,
 ): Date | null {
-    return altitudeCrossingOf(moonBody(), after, observer, altitude, direction, withinDays);
+    return altitudeCrossingOf("moon.altitudeCrossing", moonBody(), after, observer, altitude, direction, withinDays);
 }
 
 /** Approximation of {@link moonAltitudeCrossing}, from the approximate chain. */
@@ -360,7 +376,15 @@ export function moonAltitudeCrossingApprox(
     direction: CrossingDirection,
     withinDays?: number,
 ): Date | null {
-    return altitudeCrossingOf(moonBodyApprox(), after, observer, altitude, direction, withinDays);
+    return altitudeCrossingOf(
+        "moon.altitudeCrossing",
+        moonBodyApprox(),
+        after,
+        observer,
+        altitude,
+        direction,
+        withinDays,
+    );
 }
 
 // Phases.
@@ -566,14 +590,17 @@ function lunarEclipseOf(
 }
 
 function searchLunar(
+    fn: string,
     lunar: LunarState,
     elongation: (jde: JulianEphemerisDay) => number,
     from: AstronomicalTime | Date,
     { least = "partial", withinYears = 100 }: EclipseSearchOptions,
     backwards: boolean,
 ): LunarEclipse | null {
+    checkWindow(fn, "withinYears", withinYears);
     const start = asDate(from);
     const k0 = lunationBefore(julianDay(start));
+    if (!Number.isFinite(k0)) return null;
     const lunations = Math.ceil((withinYears * 365.25) / moon.MEAN_SYNODIC_MONTH) + 2;
     for (let i = 0; i <= lunations; i++) {
         const k = backwards ? k0 + 1 - i : k0 - 1 + i;
@@ -593,7 +620,7 @@ function searchLunar(
  * Whether it is seen from a place is whether the Moon is up then.
  */
 export function nextLunar(after: AstronomicalTime | Date, options: EclipseSearchOptions = {}): LunarEclipse | null {
-    return searchLunar(eclipse.lunarEclipseState, moon.elongation, after, options, false);
+    return searchLunar("eclipse.nextLunar", eclipse.lunarEclipseState, moon.elongation, after, options, false);
 }
 
 /** Approximation of {@link nextLunar}, from the approximate chain: greatest eclipse within some 6 minutes, and a
@@ -602,7 +629,14 @@ export function nextLunarApprox(
     after: AstronomicalTime | Date,
     options: EclipseSearchOptions = {},
 ): LunarEclipse | null {
-    return searchLunar(eclipse.lunarEclipseStateApprox, moon.elongationApprox, after, options, false);
+    return searchLunar(
+        "eclipse.nextLunar",
+        eclipse.lunarEclipseStateApprox,
+        moon.elongationApprox,
+        after,
+        options,
+        false,
+    );
 }
 
 /** The last eclipse of the Moon before `before`, as {@link nextLunar} finds them. */
@@ -610,7 +644,7 @@ export function previousLunar(
     before: AstronomicalTime | Date,
     options: EclipseSearchOptions = {},
 ): LunarEclipse | null {
-    return searchLunar(eclipse.lunarEclipseState, moon.elongation, before, options, true);
+    return searchLunar("eclipse.previousLunar", eclipse.lunarEclipseState, moon.elongation, before, options, true);
 }
 
 /** Approximation of {@link previousLunar}, from the approximate chain. */
@@ -618,7 +652,14 @@ export function previousLunarApprox(
     before: AstronomicalTime | Date,
     options: EclipseSearchOptions = {},
 ): LunarEclipse | null {
-    return searchLunar(eclipse.lunarEclipseStateApprox, moon.elongationApprox, before, options, true);
+    return searchLunar(
+        "eclipse.previousLunar",
+        eclipse.lunarEclipseStateApprox,
+        moon.elongationApprox,
+        before,
+        options,
+        true,
+    );
 }
 
 /** How the Moon covers the Sun at the maximum, for one place. */
@@ -732,14 +773,18 @@ function solarEclipseOf(chain: SolarChain, k: number, observer: Observer): Solar
 }
 
 function searchSolar(
+    fn: string,
     chain: SolarChain,
     from: AstronomicalTime | Date,
     observer: Observer,
     { withinYears = 100 }: { withinYears?: number },
     backwards: boolean,
 ): SolarEclipse | null {
+    checkObserver(fn, observer);
+    checkWindow(fn, "withinYears", withinYears);
     const start = asDate(from);
     const k0 = lunationBefore(julianDay(start));
+    if (!Number.isFinite(k0)) return null;
     const lunations = Math.ceil((withinYears * 365.25) / moon.MEAN_SYNODIC_MONTH) + 2;
     for (let i = 0; i <= lunations; i++) {
         const k = backwards ? k0 + 1 - i : k0 - 1 + i;
@@ -763,7 +808,7 @@ export function nextSolar(
     observer: Observer,
     options: { withinYears?: number } = {},
 ): SolarEclipse | null {
-    return searchSolar(solarChain(), after, observer, options, false);
+    return searchSolar("eclipse.nextSolar", solarChain(), after, observer, options, false);
 }
 
 /** Approximation of {@link nextSolar}, from the approximate chain. */
@@ -772,7 +817,7 @@ export function nextSolarApprox(
     observer: Observer,
     options: { withinYears?: number } = {},
 ): SolarEclipse | null {
-    return searchSolar(solarChainApprox(), after, observer, options, false);
+    return searchSolar("eclipse.nextSolar", solarChainApprox(), after, observer, options, false);
 }
 
 /** The last eclipse of the Sun seen from `observer` before `before`, as {@link nextSolar} finds them. */
@@ -781,7 +826,7 @@ export function previousSolar(
     observer: Observer,
     options: { withinYears?: number } = {},
 ): SolarEclipse | null {
-    return searchSolar(solarChain(), before, observer, options, true);
+    return searchSolar("eclipse.previousSolar", solarChain(), before, observer, options, true);
 }
 
 /** Approximation of {@link previousSolar}, from the approximate chain. */
@@ -790,5 +835,5 @@ export function previousSolarApprox(
     observer: Observer,
     options: { withinYears?: number } = {},
 ): SolarEclipse | null {
-    return searchSolar(solarChainApprox(), before, observer, options, true);
+    return searchSolar("eclipse.previousSolar", solarChainApprox(), before, observer, options, true);
 }
