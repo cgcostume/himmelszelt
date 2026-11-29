@@ -1,0 +1,57 @@
+{
+    "id": "Q-97",
+    "title": "The softness dial is built: softer clouds cost a fifth to a half more",
+    "kind": "look",
+    "state": "preparing",
+    "ask": "One softness, 0 to 1, now sets the cloud's edge in both models, and they agree within 6 %. With the presets at about 0.5, twice as soft as you asked, a frame costs 20 to 64 % more: a soft fringe is thin cloud the march must step through. It is not on main yet. How soft should the presets be?",
+    "recommend": "Wait for the second sheet before deciding: the presets at 0.3, where the layered model's cost stays where it is, are being drawn and timed now. My guess is 0.3 for the presets and the dial free to 1 for whoever wants the softer look and pays for it.",
+    "options": [
+        "Presets at 0.5, as on the sheet: the cost rises 20 to 64 %",
+        "Presets at 0.3: softer than today, cost about as today (sheet follows)",
+        "Not yet: make the soft edge cheaper first"
+    ],
+    "look": [
+        "The dial sheet: at 1 the layered clouds start to look out of focus. I would not go past 0.75 in any preset.",
+        "Towers and storms are kept crisper (0.3 to 0.4) than heaps (0.5) and decks (0.6 to 0.7).",
+        "Against your references: the night reference moves from 0.24° to 0.32° of edge width in the layered model. The fair-day reference barely moves by the study's measure, because the mackerel sheet's small puffs dominate it.",
+        "All 32 reference pictures of the package move with the presets.",
+        "`profileDepthKm` leaves the voxel model's description; `sharpness` and `detail` stay, since measured they do not set the edge's width.",
+        "Open: at softness 0 the voxel model still costs 9 to 17 % more than before. That is a defect and is being removed before anything lands."
+    ],
+    "numbers": [
+        {
+            "label": "Edge width at 0 / 0.25 / 0.5 / 0.75 / 1, layered",
+            "value": "0.148° / 0.194° / 0.243° / 0.311° / 0.367°"
+        },
+        {
+            "label": "The same, voxel",
+            "value": "0.154° / 0.194° / 0.243° / 0.330° / 0.364°"
+        },
+        {
+            "label": "Fair, 2560x1440",
+            "value": "layered 1.29 to 1.68 ms (+31 %), voxel 1.01 to 1.33 ms (+32 %)"
+        },
+        {
+            "label": "Overcast",
+            "value": "layered +46 %, voxel +64 %"
+        },
+        {
+            "label": "Towering, showers, front",
+            "value": "+21 to +26 %"
+        }
+    ],
+    "pictures": [
+        {
+            "file": "Q-97/dial.png",
+            "caption": "The dial at 0, 0.25, 0.5, 0.75, 1: layered above, voxel below"
+        },
+        {
+            "file": "Q-97/presets.png",
+            "caption": "Every weather before and after, both models, presets at about 0.5"
+        },
+        {
+            "file": "Q-97/references.png",
+            "caption": "Against your references 1, 2 and 7 (local only)"
+        }
+    ]
+}
