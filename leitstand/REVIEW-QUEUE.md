@@ -25,6 +25,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-89** Earthshine: Earth's albedo again (Q-28): to look at, ready. [Card](http://localhost:4321/leitstand/#Q-89)
 - [ ] **Q-90** How dark is the eclipsed Moon by default: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-90)
 - [ ] **Q-91** sternenheer's freeze: two defaults: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-91)
+- [ ] **Q-93** Clouds at night in gw Fig. 1 and gw Fig. 11: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-93)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
