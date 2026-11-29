@@ -372,6 +372,8 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
       with metering off, at -9 (pictures 11 to 18). Daniel to say which look is the bar. SDR only: the hero's
       HDR headroom is not in the set.
 - [ ] **sh-082** [P1] The reference pictures' `figure` and `manual` looks (01 to 07, 11 to 18) still carry the doubled blue: move them to night vision without white balance, shown before and after, with the freeze
-- [ ] **sh-091** [P0] After Q-84: the 18 display reference pictures remade once, together with the move to `hzCameraProject` and `hzCameraRay` and the one zero point in WGSL (today 2.6e-5 apart from the exported one), since each of the three moves every reference
+- [x] **sh-091** [P0] After Q-84: the 18 display reference pictures remade once, together with the move to `hzCameraProject` and `hzCameraRay` and the one zero point in WGSL (today 2.6e-5 apart from the exported one), since each of the three moves every reference
+      Done 2026-11-29: the passes call `hzCameraRay` and `hzCameraProject` (the struct by value costs nothing: 0.254/0.285/0.279 ms before and after), WGSL's zero point comes from the exported one, `DISPLAY_MOVED` gone, all 21 views remade; the largest display move 1.25 of 255, the light's totals within 5.5e-5
+- [ ] **sh-094** [P2] The Milky Way's mip level hangs on the f32 difference of two nearly equal rays: at a 10° field single pixels move by up to 8e-3 when the compiler merely rearranges the ray's arithmetic (mean 7e-6). Take the level from the camera's pixel angle instead
 - [ ] **sh-092** [P1] Left by the freeze: quality "low" without the split of tiles and sums, `memoryBytes`, the chapter's prose (still the old catalogs' story), the CHANGELOG, the raster and hero benches rerun on the new API
 
