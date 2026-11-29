@@ -11,6 +11,13 @@ for (const card of cards)
     for (const field of ["options", "look", "pictures", "numbers", "asked"])
         if (card[field] !== undefined && !Array.isArray(card[field]))
             throw new Error(`${card.id}: ${field} must be a list`);
+// A table's rows are lists of cells, the first row its header; a picture is an object with its file.
+for (const card of cards) {
+    for (const row of card.numbers ?? [])
+        if (!Array.isArray(row)) throw new Error(`${card.id}: each row of numbers must be a list of cells`);
+    for (const picture of card.pictures ?? [])
+        if (typeof picture?.file !== "string") throw new Error(`${card.id}: each picture needs a file`);
+}
 const KINDS = { look: "to look at", choice: "to choose", claude: "Claude decides unless Daniel objects" };
 const line = (card) =>
     card.state === "answered"
