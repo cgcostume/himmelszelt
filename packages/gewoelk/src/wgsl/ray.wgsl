@@ -111,6 +111,29 @@ fn gwNearestGone(q: vec3f, tile: vec2i) -> bool {
     return gwFateOf(label.a, label.b, tile).gone;
 }
 
+// Two readings of the one volume: with `GW_STUDY_READINGS` 2 the volume is read a second time, `GW_STUDY_SECOND_SCALE`
+// times larger in every length and shifted, never turned, so its light towards the sun holds. Densities add, so the
+// optical depths the light grid holds add too, each times its reading's scale, and the nearer of the two distances is
+// the distance to both.
+override GW_STUDY_READINGS: u32 = 1u;
+override GW_STUDY_SECOND_SCALE: f32 = 1.37;
+const GW_SECOND_SHIFT: vec2f = vec2f(0.37, 0.61);
+
+// The second reading's place in the volume's copies for a drifted ground point, in tiles, and its unit-cube point.
+fn gwSecondGround(drifted: vec2f) -> vec2f {
+    return gwBent(drifted) / (gwParams.cloudscape.extent * GW_STUDY_SECOND_SCALE) + GW_SECOND_SHIFT;
+}
+
+fn gwSecondCoordinate(x: GwPoint) -> vec3f {
+    let volume = gwParams.cloudscape;
+    return vec3f(fract(gwSecondGround(x.ground - volume.drift)), x.height / (volume.height * GW_STUDY_SECOND_SCALE));
+}
+
+// The second reading's copy of the volume a drifted ground point lies in, numbered apart from the first's.
+fn gwSecondTile(drifted: vec2f) -> vec2i {
+    return vec2i(floor(gwSecondGround(drifted))) + 4096;
+}
+
 // The ray through a point of the target, in pixels from its top left corner, on dunstkreis' camera.
 fn gwPixelRay(position: vec2f, size: vec2u) -> vec3f {
     let uv = position / vec2f(size);
@@ -270,7 +293,12 @@ fn gwGroundShadow(g: vec3f, sun: vec3f) -> f32 {
         let span = volume.lightElevations;
         let slice = clamp((gwElevation(sun, b / length(b)) - span.x) / max(span.y - span.x, 1e-6), 0.0, 1.0) * 3.0;
         let summed = dot(textureSampleLevel(gwLight, gwVolumeSampler, vec3f(q.xy, 0.0), 0.0), max(1.0 - abs(slice - vec4f(0.0, 1.0, 2.0, 3.0)), vec4f(0.0)));
-        through = gwDiffused(volume.extinction * summed * gwClearingOver(x.ground), volume.forwardG);
+        var both = summed;
+        if (GW_STUDY_READINGS > 1u) {
+            let q2 = gwSecondCoordinate(x);
+            both = both + GW_STUDY_SECOND_SCALE * dot(textureSampleLevel(gwLight, gwVolumeSampler, vec3f(q2.xy, 0.0), 0.0), max(1.0 - abs(slice - vec4f(0.0, 1.0, 2.0, 3.0)), vec4f(0.0)));
+        }
+        through = gwDiffused(volume.extinction * both * gwClearingOver(x.ground), volume.forwardG);
         // The light grid holds every cloud: where the one nearest to the light's way in is gone, so is its shadow.
         if (GW_STUDY_DROP > 0.0 && gwNearestGone(q, gwTile(x.ground - volume.drift))) {
             through = 1.0;

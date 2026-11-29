@@ -2,28 +2,17 @@
 // against one without the distance field and its light grid against the light summed along the ray.
 // `node ideas.mjs [idea ...]`, all without names.
 
-import { labelClouds } from "./labels.mjs";
 import { difference, differenceRgb, gpu, png, studio } from "./lib.mjs";
-import { OUT, PASS, SHOTS } from "./shots.mjs";
-
-/** Each idea: the overrides its pass is made with, and what it changes of a shot's cloudscape. */
-export const IDEAS = {
-    today: { study: {} },
-    bend: { study: { GW_STUDY_BEND: 1.6, GW_STUDY_BEND_ACROSS: 60 } },
-    // Four clouds in ten left out of every copy, the rest up to a quarter smaller; more of them built, so as many stay.
-    drop: {
-        study: { GW_STUDY_DROP: 0.4, GW_STUDY_SHRINK: 0.25 },
-        label: labelClouds,
-        cloudscape: (c) => ({ coverage: Math.min(c.coverage * 1.1, 0.95) }),
-    },
-};
+import { IDEAS, OUT, PASS, SHOTS } from "./shots.mjs";
 
 const device = await gpu();
 const s = await studio(device);
 const names = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(IDEAS);
+const views = process.env.VIEWS?.split(",") ?? Object.keys(SHOTS);
 for (const name of names) {
     const idea = IDEAS[name];
-    for (const [view, base] of Object.entries(SHOTS)) {
+    for (const view of views) {
+        const base = SHOTS[view];
         const shot = {
             ...base,
             label: idea.label,

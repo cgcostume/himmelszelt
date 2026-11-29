@@ -331,7 +331,7 @@ export function png(path, width, height, rgb) {
 }
 
 // Every compute pass begun while a frame is stamped gets a pair of timestamps of its own, kept by its label.
-const SLOTS = 64;
+const SLOTS = 16;
 let stamp = null;
 const begin = GPUCommandEncoder.prototype.beginComputePass;
 GPUCommandEncoder.prototype.beginComputePass = function (d) {
