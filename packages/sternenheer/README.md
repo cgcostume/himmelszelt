@@ -194,7 +194,10 @@ tiles, the spread grid of some 25 MiB at that size, and with deep stars 12 bytes
 
 `sternenheerRequirements({ format, outputSize, milkyWayWidth })` gives the features and limits to request a device
 with. Every limit is within WebGPU's defaults; only `"bgra8unorm"` output needs a feature, "bgra8unorm-storage". A
-target past 3840 by 2160 with deep stars needs a larger `maxStorageBufferBindingSize`, which the function then names.
+target past 3840 by 2160 with deep stars, 11.2 megapixels at 12 bytes each, needs a larger
+`maxStorageBufferBindingSize`, which the function then names and `encode` throws without. The deep stars in one view
+are dispatched as blocks of 64 along one dimension, 65,535 blocks or 4.2 million stars at most; tiers 2 to 4 hold
+39,724 blocks over the whole sky.
 
 ## Data
 

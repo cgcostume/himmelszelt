@@ -7,10 +7,12 @@ import {
     cellDirection,
     cutoffMagnitude,
     depthDrawn,
+    equalAreaCell,
     illuminanceFromMagnitude,
     loadStars,
     MAGNITUDE_ZERO_ILLUMINANCE,
     parseYale,
+    S10_LUMINANCE,
     type StarCatalog,
     type StarDepth,
     type Stars,
@@ -511,6 +513,49 @@ test.describe("the star tiers", () => {
         // Whole sky, in stars of magnitude 0: the design's 137.67 to V 8.0.
         const sky = manifest.tiers.reduce((s, t) => s + t.skyLight.slice(0, 40).reduce((a, b) => a + b, 0), 0);
         expect((sky * 4 * Math.PI) / MAGNITUDE_ZERO_ILLUMINANCE / 137.67).toBeCloseTo(1, 1);
+    });
+
+    test("stars per magnitude against Gaia EDR3 with Tycho-2 in Johnson V, a count from outside the package", () => {
+        // hnsky.org's star count (2023): all stars to V 7, 8, 9, 10, 11 and 12 by Gaia EDR3, Tycho-2 for the brightest.
+        const gaia: [number, number][] = [
+            [7, 16064],
+            [8, 47405],
+            [9, 136017],
+            [10, 373520],
+            [11, 973888],
+            [12, 2426684],
+        ];
+        const ratio = gaia.map(([to, all]) => (manifest.counts.find((row) => row.to === to)?.all ?? 0) / all);
+        // 3 to 4 % short to 11, as a few hundredths of a magnitude between the two V scales make; Tycho-2 thins past it.
+        for (const r of ratio.slice(0, 5)) expect(Math.abs(r - 0.985)).toBeLessThan(0.035);
+        expect(ratio[5]).toBeLessThan(0.9);
+    });
+
+    test("the sky's whole starlight, stars to 11.5 and the Milky Way as the cells swap it, against Gaia's 105 S10", () => {
+        test.skip(true, "77 S10 until the Milky Way's calibration counts Tycho-2's stars to 11.5 (sh-086, Q-85)");
+        // Per cell of 40 square degrees: the stars drawn, then the map less what the drawn stars past 6.5 add over the
+        // ones the calibration counted there, never below black, as the pass' cell factors have it.
+        const bytes = readFileSync(file("milkyway-cells.bin"));
+        const n = 32;
+        const map = new Float32Array(bytes.buffer, bytes.byteOffset + 16, n * n);
+        const counted = new Float32Array(bytes.buffer, bytes.byteOffset + 16 + n * n * 4, n * n);
+        const [all, past] = [new Float64Array(n * n), new Float64Array(n * n)];
+        const cellAngle = (4 * Math.PI) / (n * n);
+        for (const t of tiers.slice(0, 3))
+            for (let r = 0; r < t.slots; r++) {
+                if (t.empty(r)) continue;
+                const [ra, de] = [(placesOf(t)[r * 2] ?? 0) * RAD, (placesOf(t)[r * 2 + 1] ?? 0) * RAD];
+                const c = equalAreaCell(n, Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de));
+                const v = (t.magnitude[r] ?? 0) * 0.0625 - 2;
+                const light = illuminanceFromMagnitude(v) / cellAngle;
+                all[c] = (all[c] ?? 0) + light;
+                if (v > 6.5) past[c] = (past[c] ?? 0) + light;
+            }
+        let sum = 0;
+        for (let c = 0; c < n * n; c++)
+            sum += (all[c] ?? 0) + Math.max(0, (map[c] ?? 0) + (counted[c] ?? 0) - (past[c] ?? 0));
+        const s10 = sum / (n * n) / S10_LUMINANCE;
+        expect(Math.abs(s10 / 105 - 1), `${s10.toFixed(1)} S10`).toBeLessThan(0.1);
     });
 });
 

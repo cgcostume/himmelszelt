@@ -24,7 +24,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DATA, download, megabytes, notice, options, sharp, upToDate } from "./common.mjs";
+import { DATA, download, MAGNITUDE_ZERO_LUX, megabytes, notice, options, sharp, upToDate } from "./common.mjs";
 import { readExr } from "./exr.mjs";
 
 const SVS = "https://svs.gsfc.nasa.gov/vis/a000000/a004800/a004851";
@@ -43,8 +43,6 @@ const GRID_HEIGHT = 2048;
 // radiance of table 2 for 0 magnitudes per square arcsecond.
 const ISL_RADIANCE = 75e-9;
 const REFERENCE_RADIANCE = 143.1685;
-// A star of magnitude 0 above the air, in lux: the Sun's 128,000 lux at -26.74.
-const MAGNITUDE_ZERO_LUX = 128_000 * 10 ** (0.4 * -26.74);
 const ARCSECOND = Math.PI / 180 / 3600;
 const BAND = [35, 45];
 // The stops below 1 a channel's 8 bits span, 255 steps of 3.3% each; darker is black. As `MILKY_WAY_STOPS`.

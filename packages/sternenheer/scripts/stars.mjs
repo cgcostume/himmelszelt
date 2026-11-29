@@ -39,7 +39,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { createGunzip, gunzipSync, gzipSync } from "node:zlib";
-import { cellOf, DATA, download, megabytes, options, upToDate } from "./common.mjs";
+import { cellOf, DATA, download, MAGNITUDE_ZERO_LUX, megabytes, options, upToDate } from "./common.mjs";
 import { sha256 } from "./mirror.mjs";
 
 const SOURCES = {
@@ -56,7 +56,6 @@ const CELLS = 384;
 const MAGIC = 0x54534853;
 const TYPICAL_BV = 0.65;
 const RAD = Math.PI / 180;
-const MAGNITUDE_ZERO_LUX = 128_000 * 10 ** (0.4 * -26.74);
 const BAND = [35, 45];
 /** The band light is tallied per quarter magnitude from -2, as the deep stars' depths. */
 const STEPS = 64;

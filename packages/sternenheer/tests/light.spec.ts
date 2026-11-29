@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { colorFromColorIndex, temperatureFromColorIndex, temperatureFromColorIndexApprox } from "../src/color.js";
 import {
     illuminanceFromMagnitude,
     luminanceFromSurfaceBrightness,
+    MAGNITUDE_ZERO_ILLUMINANCE,
     magnitudeFromIlluminance,
     S10_LUMINANCE,
     surfaceBrightnessFromLuminance,
@@ -14,6 +16,15 @@ test("a star of magnitude 0 gives some 2.5 millionths of a lux, the Sun 128,000"
     expect(magnitudeFromIlluminance(illuminanceFromMagnitude(6.5))).toBeCloseTo(6.5, 9);
     // Five magnitudes are a factor of a hundred.
     expect(illuminanceFromMagnitude(1) / illuminanceFromMagnitude(6)).toBeCloseTo(100, 6);
+});
+
+test("one zero point: the data scripts' to the last bit, the shaders' typed out 2.6e-5 apart until the references move", async () => {
+    const scripts: string = "../scripts/common.mjs";
+    const { MAGNITUDE_ZERO_LUX } = (await import(scripts)) as { MAGNITUDE_ZERO_LUX: number };
+    expect(MAGNITUDE_ZERO_LUX).toBe(MAGNITUDE_ZERO_ILLUMINANCE);
+    const wgsl = readFileSync(new URL("../src/wgsl/params.wgsl", import.meta.url), "utf8");
+    const typed = Number(/SH_MAGNITUDE_ZERO_LUX: f32 = ([\d.e-]+);/.exec(wgsl)?.[1]);
+    expect(Math.abs(typed / MAGNITUDE_ZERO_ILLUMINANCE - 1)).toBeLessThan(3e-5);
 });
 
 test("surface brightness: a dark sky of 21.5 mag/arcsec² is some 0.28 thousandths of a cd/m², an S10 some 0.8 millionths", () => {

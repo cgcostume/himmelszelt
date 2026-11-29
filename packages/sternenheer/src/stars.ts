@@ -1527,6 +1527,10 @@ export async function createStarsPassWith(
                 throw new Error(
                     `sternenheer: a background of ${background.width} by ${background.height}; the target's ${width} by ${height}`,
                 );
+            if (deep && width * height * 12 > device.limits.maxStorageBufferBindingSize)
+                throw new Error(
+                    `sternenheer: a target of ${width} by ${height} with tier 2 and deeper needs a maxStorageBufferBindingSize of ${width * height * 12}, the device has ${device.limits.maxStorageBufferBindingSize}; see sternenheerRequirements`,
+                );
             const frame = prepare(width, height, background !== null);
             const { slot } = frame;
             const t = tilesFor(width, height);

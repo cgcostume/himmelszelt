@@ -6,6 +6,10 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { fetchSource } from "./mirror.mjs";
 
+/** A star of magnitude 0 above the air, in lux, by the formula of `MAGNITUDE_ZERO_ILLUMINANCE` in src/light.ts, which a
+ *  test holds it to: the scripts run before the package is built, and from npm without its sources. */
+export const MAGNITUDE_ZERO_LUX = 128_000 * 10 ** (0.4 * -26.74);
+
 /** The package's own data directory, next to the scripts, wherever the package is installed. */
 export const DATA = fileURLToPath(new URL("../data/", import.meta.url));
 
