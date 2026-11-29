@@ -107,8 +107,10 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       Changes the bin and compose passes: measure the cost.
 - [ ] **sh-068** [P1] dunstkreis exports its meter samples: their count, their offsets in the light buffer, and each sample's direction (with dk-027)
 - [ ] **sh-069** [P0] The site moves to the tiers: `loadStars` and `starsPassOptions` in the renderer and the hero, the lines matched by place, tier 2 under a field of view where tier 1 thins out
+      In work since 2026-11-29: Daniel wants to see the tiers on the site before the files are published (Q-37), the next tier loading as soon as its first star would show, with a margin.
 - [ ] **sh-070** [P1] A cited source for the B-V a spectral type stands for, used for Yale's 310 stars without one
 - [ ] **sh-071** [P1] The override list: Betelgeuse's color, Canopus' magnitude and four stars' motions from Yale, where Tycho-2 is saturated or silent; to decide
+      Decided 2026-11-29 (Q-36): as built, with the tiers' three other choices: tier 2 drawn as tiles, Yale's original checked in, stars without a known motion placed for 2030.
 
 - [x] **sh-072** [P0] The stars' cost has a floor of some 0.33 ms at 2560x1440 whatever their number: find where it goes, and a structure that costs by the stars drawn
       Daniel, 2026-11-29: "0.365 is too much for stars". Asked for: a series from 10,000 stars doubling, with time
@@ -130,6 +132,7 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 - [ ] **sh-076** [P1] Tile-path stars as additive quads in one render pass: 0.05 ms at naked-eye depth, 27 MiB instead of 40; to decide, the library is compute-first
       Before any decision: the 21 reference pictures, and the limit of 8 storage buffers a stage (the prototype asks for 16).
       2026-11-29: Daniel likes the quads and waits for the reference pictures (Q-35); the check runs, with fill rate at its worst cases and the deep stars as quads (sh-077).
+      Daniel, 2026-11-29 (Q-35): he prefers one compute path and expects the quads to run into fill rate when zooming in; the check's numbers decide. To try beside it: faster compute by atomics, subgroups or other newer shader features.
 - [ ] **sh-077** [P1] The deep stars' cost, 0.58 ms at 85 deg in every variant: quads for them, or their light below the limit handed to the map; untried
 - [ ] **sh-078** [P2] Streaming: each cell's block runs compressed on their own with an index, so a prefix can be fetched; the cluster encoding (9 % smaller) can wait
 

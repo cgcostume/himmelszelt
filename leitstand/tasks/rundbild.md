@@ -33,6 +33,8 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
       Per-frame constants computed per pixel today; the site keeps copies (`rundbild/ground-math.ts:5, 13`).
 - [ ] **rb-012** [P2] Settle `azimuthOffset` units: degrees in TS (`panorama.ts:25`), radians in WGSL (`panorama.wgsl:83`) (sec. 3)
       Needs decision D7.
+- [ ] **rb-044** [P1] An irradiance cube map as an option beside the nine coefficients: the pass, a snippet to read it, tests against the coefficients' light
+      Decided 2026-11-29 (Q-33): both ways ship. The chapter says when to pick which (rbc-011).
 
 ## Quality
 
@@ -82,6 +84,7 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
       Levels hold roughness evenly, so 5 levels put nothing between 0 and 0.25. three.js and Filament space them unevenly.
       `rbSpecularLevel` hides the mapping, but the docs promise `i / (levels - 1)`: settle it before the freeze.
 - [ ] **rb-040** [P2] Multiple scattering for `rbSpecularLight` (Fdez-Aguera 2019): rough metals lose light without it. Needs a decision.
+      Decided 2026-11-29 (Q-32): yes, as an option. The maps do not change: it is a few lines in the lighting snippet from the same split-sum table, beside the single-scattering one.
 - [ ] **rb-041** [P2] The split-sum table's grazing column is not converged, on the GPU and in the test's reference alike; the test skips it
 - [ ] **rb-042** [P2] Family rules left: no `rundbildRequirements`, `samples` is a raw number and no quality level, nothing throws after `destroy`
 - [ ] **rb-043** [P2] The specular pass was tuned on one HDRI, a synthetic Sun and one GPU: repeat on more HDRIs before its numbers are quoted

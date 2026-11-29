@@ -26,6 +26,16 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 - **Q-30**: `transit` stays the crossing of the meridian, the astronomical term (sz-053).
 - **Q-31**: `earth.airPressureRatio` and `PRESSURE_SCALE_HEIGHT_M` are removed. They fed refraction until it took
   the standard atmosphere's density, and had no caller since (sz-053).
+- **Q-32**: rundbild provides the maps a physically based renderer needs; what an engine's rough metal does is the
+  engine's. Multiple scattering is an optional variant of the lighting snippet, from the same two maps (rb-040).
+- **Q-33**: diffuse light both ways, the nine coefficients and an irradiance cube map, with a passage on when to pick
+  which (rb-044, rbc-011). rb Fig. 2 is to be rethought: Daniel does not like it, and its 3D displays are slow
+  (rbc-012).
+- **Q-34**: `FRAME.md` describes the default finish as built; white balance and night vision stay options (hd-048).
+- **Q-35, not closed**: Daniel prefers one compute path for the stars and wants the quads' numbers first.
+- **Q-36**: the star tiers' four choices stand as built (sh-071).
+- **Q-37, not closed**: no publishing of the tier files before Daniel has seen them on the site.
+- **Q-10**: bringing each package's decisions when its freeze starts is Claude's process; nothing to decide.
 - **Open questions get a number** in `REVIEW-QUEUE.md` the moment they come up, so Daniel can answer by number.
 
 ## 2026-11-28

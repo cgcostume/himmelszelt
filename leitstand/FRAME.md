@@ -95,7 +95,8 @@ Task: co-007 to co-010, dk-029, dk-020, fam-011, fam-003, gw-019, sh-007, ng-007
    fits only from EV100 14.3 up. Light above the ceiling is lost to the meter; the precise mode (R12) keeps it.
 5. `sunDiscCeiling` stays a sky pass option, for a smooth disc edge, in display white. **[open 15]**
 6. The meter must read the composed scene layer after the clouds and before the finish, strided to at most 256 texels
-   a side, divided by `camera.exposure`. Its reading sets the next drawn frame's exposure, never its own frame's.
+   a side, divided by `camera.exposure`. A strided reading counts another texel of each cell every frame (`frame`),
+   so no place is missed for long. Its reading sets the next drawn frame's exposure, never its own frame's.
    dunstkreis' analytic sky meter is valid in the same frame and gives the first frame's exposure.
 7. Auto exposure is a policy outside the passes (metered luminance, low light, glare, adaptation, range), run at most
    once per drawn frame; it sets `pending` while it adapts (R11.3). **[open 14]**
@@ -186,8 +187,10 @@ Task: co-018, co-019, gw-052, gw-067, sh-032, ng-024, dk-031, dk-033.
 
 1. A frame is finished exactly once, by helldunkel's display pass: pre-exposed scene-linear in, the canvas out.
 2. Its steps in order: the veil of Sun and Moon (`hdVeil` of R8's illuminances, times what stands in front of them,
-   times exposure); night vision if asked, on cd/m²; white balance; tone curve with sRGB encoding and
-   `headroom`; blue-noise dither; store.
+   times exposure); white balance and, if asked, night vision on cd/m², in one step: the cones' share is balanced, the
+   rods' is not, since a balance after night vision would balance the rods' blue too; tone curve with sRGB encoding
+   and `headroom`; blue-noise dither; store. Both are options of the pass and off by default; this is the order of
+   the default finish, and a renderer that wants another one calls the exported snippets itself.
 3. Output: `rgba8unorm`; `bgra8unorm` with "bgra8unorm-storage", else through a render pass; `rgba16float` configured
    `toneMapping: { mode: "extended" }` for a `headroom` above 1.
 4. No other pass may white balance, tone map, dither or veil in scene output. There is no bloom: removed 2026-11-28,

@@ -179,5 +179,6 @@ there. Off by default: an application with its own exposure writes the float its
 - [ ] **hd-045** [P0] The site adopts the pass of 66c6416: meter focus in degrees, the clip markers by the new gray, the eclipse photos on clip checked, the text on ACES and clip, the display pass in place of the site's finishes
 - [ ] **hd-046** [P0] dunstkreis, gewoelk and sternenheer stop re-exporting helldunkel's snippets; five site files import them from their owner
 - [ ] **hd-047** [P1] One floor for `ev100FromLuminance` in every package: 2^-32 cd/m² here, 1e-6 in nachtgestirn
-- [ ] **hd-048** [P1] `FRAME.md` R7.2 reworded: white balance with night vision as one step before the curve; R3.6: a strided reading is jittered per frame
+- [x] **hd-048** [P1] `FRAME.md` R7.2 reworded: white balance with night vision as one step before the curve; R3.6: a strided reading is jittered per frame
+      Done 2026-11-29 (Q-34): R7.2 says the order of the default finish and that both steps are options; R3.6 names the moving texel.
 

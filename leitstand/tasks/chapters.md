@@ -72,6 +72,10 @@ Sources: reviews/2026-11-28-site-inventory.md (site A.<chapter>.N), PLAN.md, him
       Source: site A.rundbild.6.
 - [ ] **rbc-010** [P2] Put U+202F before units in the 13 places with a plain space (182, 184 "bits", 252-253 and 321-324 "MiB")
       Source: site A.rundbild.5.
+- [ ] **rbc-011** [P1] Diffuse light two ways: a passage on when to pick the nine coefficients and when the irradiance cube map (with rb-044)
+      Daniel, 2026-11-29 (Q-33).
+- [ ] **rbc-012** [P1] rb Fig. 2, the spherical harmonics: decide what it should show and find a simpler way to show it; the 3D displays of the coefficients are slow
+      Daniel, 2026-11-29: "I do not like the spherical harmonics figure at all." A proposal first, then the build.
 
 ## sternzeit
 
