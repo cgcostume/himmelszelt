@@ -171,7 +171,8 @@ Report: `reviews/2026-11-29-dunstkreis-sota.md`. At or ahead: four fitted wavele
 
 - [ ] **dk-060** [P0] Deep twilight is too dark by stops: the multiple scattering table sums over 8 by 8 directions and misses the thin lit band on the solar horizon; zenith -1.4 stops at a Sun of -9°, about -3 at -12°. 16 by 16 or 24 by 24 (Q-69); moves every twilight picture and the references
       Prototype 2026-11-29 on branch `proto/twilight` (2825491): 8 azimuths by 16 rings bunched at the horizon is as right as 24 by 24 (-0.18 stops at -9°) at 0.9 to 1.7 ms once. Report: `reviews/2026-11-29-twilight-and-haze.md`. Waits for Q-69.
-- [ ] **dk-061** [P1] The default air is near no aerosols at all: optical depth 0.004, a visual range of 232 km; real clear days have 0.05 to 0.15. A helper by optical depth, Ångström exponent and scale height, and named airs (Q-70)
+- [x] **dk-061** [P1] The default air is near no aerosols at all: optical depth 0.004, a visual range of 232 km; real clear days have 0.05 to 0.15. A helper by optical depth, Ångström exponent and scale height, and named airs (Q-70)
+      Done 2026-11-29. Report: `reviews/2026-11-29-haze.md`. Default 0.05 at 550 nm, α 1.3, OPAC's continental clean particles; `aerosolLayer`, `AEROSOL_TYPES`, `visualRangeKm`; dk Fig. haze. References of dunstkreis, gewoelk and sternenheer to remake.
 - [ ] **dk-062** [P2] No airglow or zodiacal light: a moonless sky has no floor; additive
 - [ ] **dk-063** [P2] Rayleigh column 9 to 13 % above Bodhaine; refraction on the horizon 37.4' for Bennett's 34.5'; no shadowed air in the aerial volume
 - [ ] **dk-064** [P1] Two comments off: limb darkening "within a hundredth of Allen" holds to mu 0.4 only; solar illuminance 128,000 against the spectrum's own 132,600
