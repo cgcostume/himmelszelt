@@ -290,7 +290,7 @@
         "sternzeit": {
             "api": {
                 "state": "wip",
-                "note": "29 of 33 review tasks done (942f7d8). Four names wait for the correctness audit: the altitude above the horizon, the stars' place of date, the librations, earthshine. Rise and set, lunation phases and eclipse search become library functions. Not frozen."
+                "note": "Second pass done 2026-11-29: the renames, the event functions in both entries. Open: the solar eclipse angle's name (sz-050), a few choices (sz-053). Not frozen until the site uses the new functions (sz-040)."
             },
             "quality": {
                 "state": "wip",
@@ -298,11 +298,11 @@
             },
             "sota": {
                 "state": "wip",
-                "note": "Names against the Explanatory Supplement, IAU usage and Meeus: audit running."
+                "note": "Names checked against NASA, Meeus and IAU usage in the audit; `vertexAngle` rejected as no source's term."
             },
             "correct": {
                 "state": "wip",
-                "note": "Each correctness change of 942f7d8 was fact checked. A full audit of accuracy, of the chapter's statements and of observer heights to 408 km is running; known: the small-angle horizon dip is 2.6 % off at 408 km, and refraction is scaled to nothing up there."
+                "note": "Second pass 2026-11-29 against JPL, NASA and IMCCE: the Sun within 0.55\", every lunar eclipse of the century of the right kind, refraction and dip hold to 408 km within 2.6'. The chapter's text and figures are behind the library (sz-040, sz-041)."
             },
             "compose": {
                 "state": "wip",
@@ -313,8 +313,8 @@
                 "note": "Pure math; cost of a call is in the chapter's opening."
             },
             "tests": {
-                "state": "check",
-                "note": "129 tests: the public surface pinned, the two entries' parity by type identity, the dist through its exports, poles, far dates, the joins of the ΔT fits."
+                "state": "wip",
+                "note": "149 tests, fixtures from NASA's catalogs and IMCCE in `tests/data`."
             },
             "sources": {
                 "state": "check",

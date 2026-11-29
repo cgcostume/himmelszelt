@@ -111,43 +111,66 @@ and Meeus, accuracy against JPL Horizons at 18,478 moments from 1900 to 2100 and
 from 0 to 408 km by a ray trace through the standard atmosphere. The number in brackets is its row in section 7. Meeus'
 book itself was not at hand: its example values are from memory, the library reproducing them is the evidence.
 
-- [ ] **sz-034** [P0] Refraction and dip over height: the refracted dip by Bouguer, refraction below the horizontal by symmetry about the ray's lowest point, density as the scale (2)
+- [x] **sz-034** [P0] Refraction and dip over height: the refracted dip by Bouguer, refraction below the horizontal by symmetry about the ray's lowest point, density as the scale (2)
+      Done 2026-11-29. USSA76 density, the refracted dip by Bouguer (`earth.refractedHorizonDip`), symmetry about the ray's lowest point. Worst error against the ray trace 2.6' at 408 km; sea level unchanged.
       Today refraction is scaled to nothing with height, while a ray to the visible horizon passes the low air twice:
       `apparentAltitude` is 0.65° off at 10 km and 1.08° at 408 km, a sunset 3.7 and 6.6 minutes early.
-- [ ] **sz-035** [P0] The precise Sun by Meeus' higher accuracy method, the truncated VSOP87 (4)
+- [x] **sz-035** [P0] The precise Sun by Meeus' higher accuracy method, the truncated VSOP87 (4)
+      Done 2026-11-29. VSOP87D from IMCCE's file, 209 of 2,425 terms. Longitude 37" to 0.55" against JPL over 1900 to 2100. `sun.direction` grows from 6.9 to 16.1 kB minified.
       Today it is the low accuracy formula: up to 37.1" in longitude with a mean of +7.4", no better than approx,
       and every eclipse and phase 18 s late on average.
-- [ ] **sz-036** [P0] Lunar eclipses with Danjon's enlargement of the shadow by 1/85, the geometric radii kept beside it (5)
+- [x] **sz-036** [P0] Lunar eclipses with Danjon's enlargement of the shadow by 1/85, the geometric radii kept beside it (5)
+      Done 2026-11-29. NASA's formula. All 228 eclipses of 2001 to 2100 of the right kind (11 wrong before), magnitudes within 0.0025.
       Magnitudes are 0.020 below NASA's and 11 of 228 eclipses of this century change kind, 2021-05-26 among them;
       with the enlargement all 228 agree within 0.004. nachtgestirn's drawn shadow must use the same.
-- [ ] **sz-037** [P0] `sun.MEAN_RADIUS_KM` 695,700 and `ASTRONOMICAL_UNIT_KM` 149,597,870.7, as their sources have them (8)
-- [ ] **sz-038** [P0] Topocentric librations and angular diameter take the observer's height: 0.058° and 2.8" off at 408 km (12)
-- [ ] **sz-039** [P0] False statements in docstrings: the Moon's light time is in the series, the lunation swings 7 hours, the approx phase angle and precession bounds, `horizonDipApprox` (10)
+- [x] **sz-037** [P0] `sun.MEAN_RADIUS_KM` 695,700 and `ASTRONOMICAL_UNIT_KM` 149,597,870.7, as their sources have them (8)
+      Done 2026-11-29. Both set; the diameter is 0.026" off JPL.
+- [x] **sz-038** [P0] Topocentric librations and angular diameter take the observer's height: 0.058° and 2.8" off at 408 km (12)
+      Done 2026-11-29. Meeus ch. 53 on the topocentric place, the diameter by asin. At 408 km: 0.0087° and 0.24".
+- [x] **sz-039** [P0] False statements in docstrings: the Moon's light time is in the series, the lunation swings 7 hours, the approx phase angle and precession bounds, `horizonDipApprox` (10)
+      Done 2026-11-29. Fixed, with the synodic month's range and the nutation sums.
 - [ ] **sz-040** [P0] The site's figures at height: keep the refracted altitude and lower the horizon by the dip; rise and set, daylight and the calendar take the height (1)
+      From the second pass: `suntimes.ts` is 20 min off at 10 km and 119 min at 408 km against `sun.rising`; `eclipsesearch.ts` ignores the height.
+      `tables.ts` needs calls for the event and stars functions: their rows show garbage. Blocks the push of the second pass.
       At 408 km the Sun path diagram draws every body 20° too high, and the sunrise example reads the same time at
       every height, 119 minutes off.
 - [ ] **sz-041** [P0] The chapter's twenty corrections, and `FACTS.md` lines 34, 56 and 66 reopened (11)
-- [ ] **sz-042** [P0] Rise, set, transit and twilight, lunar phases, eclipse search as library functions, after the audit's section 6 (17)
+      Made wrong by the second pass too: `sternzeit.mdx` lines 173-177, 233-235, 267, 279, 310-312, 516-517, 357-359, 436, 498, 564, 586, 590; `sternenheer.mdx` 389.
+- [x] **sz-042** [P0] Rise, set, transit and twilight, lunar phases, eclipse search as library functions, after the audit's section 6 (17)
+      Done 2026-11-29. `sun.rising/setting/transit/altitudeCrossing`, `moon.` the same plus `nextPhase` and `lunation`, `eclipse.nextLunar/previousLunar/nextSolar/previousSolar`, in both entries. Within 1 s of IMCCE at mid-latitudes, phases within 49 s of NASA, every eclipse of the century found. The site still uses its own (sz-040).
       Decided by Daniel (D6). They need sz-034's numbers.
 - [ ] **sz-043** [P1] The frame rule in the README, each geocentric docstring opening with "Geocentric" and naming its twin; sternenheer's renderer and the calendar example use the observer's librations (14)
+      Package part done 2026-11-29: the rule is in the README and the docstrings. Left: sternenheer's renderer and the calendar example.
       Decided with D5: Meeus' names stay, the short name is geocentric, the observer's is `topocentric*`.
-- [ ] **sz-044** [P1] Say UT1 where UT is meant, and that a `Date` is UTC, within 0.9 s of it (15)
-- [ ] **sz-045** [P1] State the approx entry's range: an arc minute of the Sun and 7' of the Moon within two centuries of 2000 (16)
-- [ ] **sz-046** [P2] `moon.elongation`'s docstring: in longitude, not the separation (19)
+- [x] **sz-044** [P1] Say UT1 where UT is meant, and that a `Date` is UTC, within 0.9 s of it (15)
+      Done 2026-11-29. Done in docstrings and the README.
+- [x] **sz-045** [P1] State the approx entry's range: an arc minute of the Sun and 7' of the Moon within two centuries of 2000 (16)
+      Done 2026-11-29. Stated in `approx.ts` and the README.
+- [x] **sz-046** [P2] `moon.elongation`'s docstring: in longitude, not the separation (19)
+      Done 2026-11-29. Done.
 
 Names, each breaking. Answered by Daniel on 2026-11-29, yes to all: for earthshine the ratio by nachtgestirn's math, which
 nachtgestirn then inlines; the solar angle's new name only once the term is verified in a source. In the second pass.
 
-- [ ] **sz-047** [P0] `earth.apparentAltitude` to `altitudeAboveVisibleHorizon`, and `apparentAltitude` the textbook's true plus refraction (3, replaces sz-002)
-- [ ] **sz-048** [P0] `stars.apparentPosition` to `meanPosition`, a true `apparentPosition`, and `stars.aberration(time, observer)` for a shader (7, replaces sz-003)
+- [x] **sz-047** [P0] `earth.apparentAltitude` to `altitudeAboveVisibleHorizon`, and `apparentAltitude` the textbook's true plus refraction (3, replaces sz-002)
+      Done 2026-11-29. Done, with `visibleHorizonTrueAltitude` and `airDensityRatio`.
+- [x] **sz-048** [P0] `stars.apparentPosition` to `meanPosition`, a true `apparentPosition`, and `stars.aberration(time, observer)` for a shader (7, replaces sz-003)
+      Done 2026-11-29. Done; annual aberration within 0.06" of Ron and Vondrak. `stars.horizontalPosition` now includes it.
       Aberration, 20.5", cannot be in the matrix; it shows only against the Moon and the Sun.
-- [ ] **sz-049** [P0] `moon.earthshine` goes, or becomes `earthshineRatio` by nachtgestirn's math, inlined there (6, replaces sz-016)
+- [x] **sz-049** [P0] `moon.earthshine` goes, or becomes `earthshineRatio` by nachtgestirn's math, inlined there (6, replaces sz-016)
+      Done 2026-11-29. `moon.earthshineRatio` and the import-free `earthshineRatioOf`, equal to nachtgestirn's within 2e-7 at the same albedo. Peak about 1.2e-4. The albedo itself is ng-045.
       Jensen's 0.19 is an irradiance in W/m², not Earth's albedo; against a Lambert sphere it is 28 % low near new
       Moon and 2 to 3.5 times high near full.
 - [ ] **sz-050** [P1] The eclipses' angles by what they count from: `vertexAngle` for the solar one, `eclipticPositionAngle` for the lunar one (9)
+      The lunar field is `eclipticPositionAngle` (2026-11-29). `vertexAngle` is not a term any source uses: NASA calls V a position angle from the zenith point. Kept as `positionAngle`; `zenithPositionAngle` is the candidate. Needs a decision.
       The term "vertex angle" is recalled, not verified.
-- [ ] **sz-051** [P1] `moon.position` to `eclipticalPosition`, without "geometric" (13)
-- [ ] **sz-052** [P2] `apparentAngularDiameter` to `angularDiameter` (20)
+- [x] **sz-051** [P1] `moon.position` to `eclipticalPosition`, without "geometric" (13)
+      Done 2026-11-29. Done.
+- [x] **sz-052** [P2] `apparentAngularDiameter` to `angularDiameter` (20)
+      Done 2026-11-29. Done, in sun and moon.
+- [ ] **sz-053** [P1] Open choices of the second pass: `airPressureRatio` and `PRESSURE_SCALE_HEIGHT_M` are unused; `transit` is the meridian's; refraction jumps 4' below -1 deg at sea level
+      Also: the Sun's 695,700 km against the eclipse canon's 696,000 km moves contacts by about 1.6 s. Not verified: the FK5 correction and Edlen's constant at their sources.
+- [ ] **sz-054** [P1] `packages/nachtgestirn/src/orientation.d.ts` is a stray file a sternzeit test's build wrote; it fails lint. Daniel removes it
 
 ## Decisions for Daniel
 
