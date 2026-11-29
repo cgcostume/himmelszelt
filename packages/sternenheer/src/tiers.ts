@@ -15,7 +15,7 @@ import { colorFromColorIndex } from "./color.js";
 import { cutoffMagnitude, illuminanceFromMagnitude, type StarView } from "./light.js";
 import { CELL_FROM, CELL_LEVELS, CELL_STEP, equalAreaCell, CELLS as SKY_CELLS } from "./milkyway.js";
 import { type QualityLevel, STARS_QUALITY, type StarTier } from "./quality.js";
-import { parseYale } from "./yale.js";
+import { atUsualBrightness, parseYale } from "./yale.js";
 
 export type { StarTier };
 
@@ -226,10 +226,11 @@ export function starsFromList(list: readonly Star[], source: "yale" | "custom" =
     );
 }
 
-/** The Yale Bright Star Catalogue from its unaltered `catalog` file, gzip compressed or not, in the catalog's order. */
+/** The Yale Bright Star Catalogue from its unaltered `catalog` file, gzip compressed or not, in the catalog's order: its
+ *  9,082 stars, 13 large-amplitude variables listed near a maximum set to their usual brightness, 14 fainter left out. */
 export async function starsFromYale(bytes: ArrayBuffer | Uint8Array): Promise<Stars> {
     const raw = new Uint8Array(await unzipped(bytes));
-    return starsFromList(parseYale(new TextDecoder("latin1").decode(raw)), "yale");
+    return starsFromList(atUsualBrightness(parseYale(new TextDecoder("latin1").decode(raw))), "yale");
 }
 
 async function unzipped(bytes: ArrayBuffer | Uint8Array): Promise<ArrayBuffer> {

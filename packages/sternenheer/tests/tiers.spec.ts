@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
 import {
+    atUsualBrightness,
     cellDirection,
     cutoffMagnitude,
     depthDrawn,
@@ -19,6 +20,7 @@ import {
     starsFromYale,
     starTierFor,
     typicalColorIndex,
+    YALE_VARIABLES,
 } from "../dist-internal/internal.js";
 
 const DATA = new URL("../data/", import.meta.url);
@@ -101,10 +103,22 @@ test.describe("the Yale catalog read from its original file", () => {
 
     test("loadStars reads it whole into the compact catalog, HR 1607's B-V of 5.74 held to 4.61", async () => {
         const stars = await loadStars({ catalog: "yale", from: readFileSync(yaleFile).buffer as ArrayBuffer });
-        expect([stars.source, stars.count, stars.completeTo]).toEqual(["yale", 9096, 7.96 + 0.5]);
+        expect([stars.source, stars.count, stars.completeTo]).toEqual(["yale", 9082, 7.96 + 0.5]);
         const { catalog, faint: faintStars, deep: deepStars } = starSet(stars);
-        expect([catalog.count, faintStars, deepStars]).toEqual([9096, null, null]);
-        const parsed = parseYale(text());
+        expect([catalog.count, faintStars, deepStars]).toEqual([9082, null, null]);
+        const parsed = atUsualBrightness(parseYale(text()));
+        // Mira and chi Cyg at their usual brightness, T CrB, 10.08 outside its outbursts, left out.
+        for (const [hr, v] of [
+            [681, 6.47],
+            [7564, 7.91],
+        ] as const)
+            expect(
+                starAt(
+                    catalog,
+                    parsed.findIndex((s) => s.hr === hr),
+                ).magnitude,
+            ).toBeCloseTo(v, 5);
+        expect(parsed.some(({ hr }) => hr === 5958)).toBe(false);
         const i = parsed.findIndex(({ hr }) => hr === 1607);
         expect(starAt(catalog, i).colorIndex).toBeCloseTo(4.61, 5);
         expect(
@@ -114,12 +128,35 @@ test.describe("the Yale catalog read from its original file", () => {
             ).magnitude,
         ).toBeCloseTo(-1.46, 5);
         expect(() => stars.with(stars)).toThrow();
-        expect((await starsFromYale(gunzipSync(readFileSync(yaleFile)))).count).toBe(9096);
-        // Its depth: all 9,096.
+        expect((await starsFromYale(gunzipSync(readFileSync(yaleFile)))).count).toBe(9082);
+        // Its depth: all 9,082.
         const depth = starSet(stars).depth as StarDepth;
         expect(depth.completeTo).toBe(7.96 + 0.5);
-        expect(depthDrawn(depth, 8.5).stars).toBe(9096);
+        expect(depthDrawn(depth, 8.5).stars).toBe(9082);
     });
+});
+
+test("the Yale catalog's variables listed near a maximum: their usual V, or left out past its faintest", () => {
+    const star = (hr: number, magnitude: number) =>
+        ({
+            hr,
+            magnitude,
+            rightAscension: 0,
+            declination: 0,
+            properMotionRightAscension: 0,
+            properMotionDeclination: 0,
+            color: [1, 1, 1],
+            colorIndex: 1,
+            measuredColor: true,
+        }) as const;
+    const read = atUsualBrightness([star(681, 3.04), star(5958, 2.0), star(7564, 4.23), star(2491, -1.46)]);
+    expect(read.map(({ hr, magnitude }) => [hr, magnitude])).toEqual([
+        [681, 6.47],
+        [7564, 7.91],
+        [2491, -1.46],
+    ]);
+    expect([...YALE_VARIABLES.values()].filter((v) => v <= 7.96).length).toBe(13);
+    expect(YALE_VARIABLES.size).toBe(27);
 });
 
 /** A tier file decoded on its own, from the layout `scripts/stars.mjs` documents. */
