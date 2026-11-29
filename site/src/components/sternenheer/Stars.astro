@@ -77,11 +77,10 @@ const TONE = {
             </OptionGroup>
             {import.meta.env.DEV && (
                 <OptionGroup name="tiers">
-                    <button type="button" class="view-toggle" data-field="set4" aria-pressed="false" title="An experiment: Tycho-2 in four tiers cut at 7, 9.5 and 11.5, low, medium, high and ultra; off, today's three cut at 8, 10 and 11.5 with every star past it as a fourth">4 tiers</button>
-                    <button type="button" class="view-toggle" data-field="tier1" aria-pressed="true" title="Tier 1, the 57,536 stars to magnitude 8: off, the deeper tiers alone">1</button>
-                    <button type="button" class="view-toggle" data-field="tier2" aria-pressed="true" title="Tier 2, magnitude 8 to 10, fetched once the view's limit nears 8">2</button>
-                    <button type="button" class="view-toggle" data-field="tier3" aria-pressed="true" title="Tier 3, magnitude 10 to 11.5, fetched once the view's limit nears 10">3</button>
-                    <button type="button" class="view-toggle" data-field="tier4" aria-pressed="false" title="Tier 4, every Tycho-2 star past 11.5 in either set: fetched once pressed and the view's limit nears 11.5">4</button>
+                    <button type="button" class="view-toggle" data-field="tier1" aria-pressed="true" title="Tier 1, the 27,840 stars to magnitude 7: off, the deeper tiers alone">1</button>
+                    <button type="button" class="view-toggle" data-field="tier2" aria-pressed="true" title="Tier 2, magnitude 7 to 9.5, fetched once the view's limit nears 7">2</button>
+                    <button type="button" class="view-toggle" data-field="tier3" aria-pressed="true" title="Tier 3, magnitude 9.5 to 11.5, fetched once the view's limit nears 9.5">3</button>
+                    <button type="button" class="view-toggle" data-field="tier4" aria-pressed="false" title="Tier 4, every Tycho-2 star past 11.5, where the catalog is no longer complete: fetched once pressed and the view's limit nears 11.5">4</button>
                 </OptionGroup>
             )}
             <OptionGroup name="air">

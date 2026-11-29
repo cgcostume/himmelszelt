@@ -22,7 +22,7 @@ const DATA = new URL("../data/", import.meta.url);
 const file = (name: string) => new URL(name, DATA);
 const RAD = Math.PI / 180;
 const yaleFile = file("yale/catalog.gz");
-const tierFiles = [1, 2, 3].map((t) => file(`stars-${t}.bin.gz`));
+const tierFiles = [1, 2, 3, 4].map((t) => file(`stars-${t}.bin.gz`));
 const haveTiers = tierFiles.every(existsSync) && existsSync(file("stars.json"));
 
 /** The angle between two places, in arcseconds. */
@@ -226,7 +226,7 @@ test.describe("the star tiers", () => {
     });
 
     test("counts per tier, as the manifest lists them and against the design's", () => {
-        expect(tiers.map(({ tier }) => tier)).toEqual([1, 2, 3]);
+        expect(tiers.map(({ tier }) => tier)).toEqual([1, 2, 3, 4]);
         expect(tiers.map(({ count }) => count)).toEqual(manifest.tiers.map(({ stars }) => stars));
         expect(tiers.map(({ blocks }) => blocks)).toEqual(manifest.tiers.map(({ blocks }) => blocks));
         expect(tiers.map(({ sha256, sha256Unpacked }) => [sha256, sha256Unpacked])).toEqual(
@@ -234,7 +234,7 @@ test.describe("the star tiers", () => {
         );
         // The design counted 45,968, 357,479 and 1,500,622 with V in single floats; here V is in thousandths.
         const total = tiers.reduce((sum, { count }) => sum + count, 0);
-        expect(total).toBe(manifest.counts.find(({ to }) => to === 11.5)?.all);
+        expect(total).toBe(manifest.counts.at(-1)?.all);
         for (const [to, design] of [
             [8, 45968],
             [10, 357479],
@@ -253,11 +253,13 @@ test.describe("the star tiers", () => {
             tiers[1]?.completeTo,
             tiers[2]?.from,
             tiers[2]?.completeTo,
-        ]).toEqual([-99, 8, 8, 10, 10, 11.5]);
+            tiers[3]?.from,
+            tiers[3]?.completeTo,
+        ]).toEqual([-99, 7, 7, 9.5, 9.5, 11.5, 11.5, 13.875]);
     });
 
     test("one order: by cell, brightest first across the tiers, whole blocks, empty slots only at a cell's end", () => {
-        const cuts = [8, 10, 11.5].map((m) => Math.round((m + 2) / 0.0625));
+        const cuts = [7, 9.5, 11.5, 13.875].map((m) => Math.round((m + 2) / 0.0625));
         const wrong = { cell: 0, gap: 0, order: 0, cut: 0 };
         for (let cell = 0; cell < 384; cell++) {
             let last = -1;
@@ -276,7 +278,7 @@ test.describe("the star tiers", () => {
                     const m = t.magnitude[r] ?? 0;
                     if (m < last) wrong.order++;
                     // A star a tier holds lies past the cut before it, to the sixteenth, and within the last.
-                    if ((k > 0 && m < (cuts[k - 1] ?? 0) - 1) || m > (cuts[2] ?? 0)) wrong.cut++;
+                    if ((k > 0 && m < (cuts[k - 1] ?? 0) - 1) || m > (cuts[3] ?? 0)) wrong.cut++;
                     last = m;
                 }
             });
@@ -334,7 +336,8 @@ test.describe("the star tiers", () => {
                 Math.round(bv * 100) || 0,
             ]);
         }
-        // Tycho-2 alone, by the transformation, from the rows of TYC 1-13-1, 1-39-1, 1-150-1 and the pair 1-17-1, 1-17-2.
+        // Tycho-2 alone, by the transformation, from the rows of TYC 1-13-1, 1-39-1, 1-150-1 and the pair 1-17-1, 1-17-2;
+        // the tier by V, or the one before where its last block runs past the cut.
         const tycho = [
             [2, 1.12558209, 2.267394, 10.488, 8.67],
             [2, 2.37141849, 2.30400355, 9.51, 9.387],
@@ -356,7 +359,7 @@ test.describe("the star tiers", () => {
             ],
         ] as const;
         for (const [tier, ra, de, bt, vt] of tycho) {
-            const found = near(tiers[tier - 1] as Tier, [ra, de], 1);
+            const found = [tiers[tier - 1], tiers[tier - 2]].flatMap((t) => (t ? near(t, [ra, de], 1) : []));
             expect(found.length, `${ra} ${de}`).toBe(1);
             expect(Math.abs((found[0]?.magnitude ?? 99) - (vt - 0.09 * (bt - vt)))).toBeLessThanOrEqual(1 / 32);
             expect(Math.abs((found[0]?.colorIndex ?? 99) - 0.85 * (bt - vt))).toBeLessThanOrEqual(0.006);
@@ -374,7 +377,7 @@ test.describe("the star tiers", () => {
             [1, 2, 3],
             Number.NEGATIVE_INFINITY,
             11.5,
-            tiers.reduce((s, t) => s + t.count, 0),
+            tiers.slice(0, 3).reduce((s, t) => s + t.count, 0),
         ]);
         const drawn = (s: Stars) => {
             const { catalog, faintStars, deepStars } = starsPassOptions(s);
@@ -390,9 +393,12 @@ test.describe("the star tiers", () => {
                             .length,
                     0,
                 );
-        expect(drawn(one)).toBe(upTo(8, 1));
-        expect(drawn(one.with(two))).toBe(upTo(10, 2));
+        expect(drawn(one)).toBe(upTo(7, 1));
+        expect(drawn(one.with(two))).toBe(upTo(9.5, 2));
         expect(drawn(all)).toBe(upTo(11.5, 3));
+        const four = all.with(await loadStars({ tier: 4, from: read(4) }));
+        expect([four.tiers, four.completeTo]).toEqual([[1, 2, 3, 4], 13.875]);
+        expect(drawn(four)).toBe(upTo(13.875, 4));
         // The depth counts the same stars; the band's light as the manifest lists it to 11.5, faded over the last half.
         const { depth } = starsPassOptions(all);
         expect(depth.completeTo).toBe(11.5);
@@ -455,8 +461,9 @@ test.describe("the star tiers", () => {
             expect(Math.abs(sum / listed - 1)).toBeLessThan(0.01);
             return listed / starlight;
         });
-        // Tier 1 with its last blocks' surplus 51.6 %, to 10.0 74.9 %, to 11.5 94.6 %: under the anchor, which the map fills.
-        expect(shares.map((s) => Math.round(s * 1000) / 10)).toEqual([51.6, 74.9, 94.6]);
+        // Cumulative, each tier with its last blocks' surplus: 44.9 %, 68.8 %, to 11.5 94.8 %, under the anchor, which the
+        // map fills; with tier 4 101.5 %, over it.
+        expect(shares.map((s) => Math.round(s * 1000) / 10)).toEqual([44.9, 68.8, 94.8, 101.5]);
         // The design's table, to V 8.0 alone 48.6 %, from the stars' light per quarter magnitude.
         const to8 = manifest.tiers.reduce((s, t) => s + t.bandLight.slice(0, 40).reduce((a, b) => a + b, 0), 0);
         expect(to8 / starlight).toBeGreaterThan(0.48);
@@ -468,14 +475,15 @@ test.describe("the star tiers", () => {
 });
 
 test("starTierFor: the tier the faintest star a frame shows needs", () => {
-    expect(starTierFor({ ev100: -2.5, pixelsPerRadian: 300 })).toBe(1);
+    expect(starTierFor({ ev100: -2.5, pixelsPerRadian: 300 })).toBe(2);
+    expect(starTierFor({ ev100: 0, pixelsPerRadian: 300 })).toBe(1);
     expect(starTierFor({ ev100: -2.5, pixelsPerRadian: 700 })).toBe(2);
-    // The site's figure at EV100 -9, 363.7 pixels a radian: magnitude 12.46 at the cut-off.
+    // The site's figure at EV100 -9, 363.7 pixels a radian: magnitude 12.96, past where Tycho-2 is complete: still 3.
     expect(starTierFor({ ev100: -9, pixelsPerRadian: 363.7 })).toBe(3);
     expect(starTierFor({ ev100: 6, pixelsPerRadian: 4000 })).toBe(1);
-    // By the limit itself, and half a magnitude early: tier 2 from 7.5 on, tier 3 from 9.5.
-    expect([7.4, 7.6, 9.4, 9.6].map((limit) => starTierFor(limit, 0.5))).toEqual([1, 2, 2, 3]);
-    expect([8, 8.01, 10, 10.01].map((limit) => starTierFor(limit))).toEqual([1, 2, 2, 3]);
+    // By the limit itself, and half a magnitude early: tier 2 from 6.5 on, tier 3 from 9.
+    expect([6.4, 6.6, 8.9, 9.1].map((limit) => starTierFor(limit, 0.5))).toEqual([1, 2, 2, 3]);
+    expect([7, 7.01, 9.5, 9.51, 20].map((limit) => starTierFor(limit))).toEqual([1, 2, 2, 3, 3]);
 });
 
 test("the camera's limiting magnitude: 1.5 magnitudes a doubling of the pixels a radian, 0.75 a stop", () => {

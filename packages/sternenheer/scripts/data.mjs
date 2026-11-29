@@ -18,7 +18,7 @@ const SCRIPTS = {
     hipparcos:
         "the Hipparcos stars, hipparcos-compact.bin.gz and hipparcos.bin.gz, ESA, CC BY-NC 3.0 IGO; 15 MB download outside the repository",
     tycho: "the Tycho-2 stars, tycho-compact.bin.gz and tycho.bin.gz, ESA, CC BY-NC 3.0 IGO, after hipparcos; 200 MB download",
-    stars: "the star tiers from Tycho-2 and Hipparcos, stars-1.bin.gz (0.4 MB), --tier 2 also stars-2.bin.gz (1.6 MB), --tier all also stars-3.bin.gz (5.6 MB), ESA, CC BY-NC 3.0 IGO; --build makes all three, 216 MB download",
+    stars: "the star tiers from Tycho-2 and Hipparcos, stars-1.bin.gz to V 7 (0.25 MB), --tier 2 also stars-2.bin.gz to 9.5 (1.0 MB), --tier 3 also stars-3.bin.gz to 11.5 (6.4 MB), --tier all also stars-4.bin.gz, the rest (5.2 MB), ESA, CC BY-NC 3.0 IGO; --build makes all four, 216 MB download",
     yale: 'the Yale Bright Star Catalogue\'s unaltered catalog.gz and ReadMe (CDS V/50), into yale/, for loadStars({ catalog: "yale" })',
 };
 // The Yale catalog's files, as the CDS mirror at the Harvard-Smithsonian CfA serves them.
@@ -50,9 +50,12 @@ function fetched(file) {
     return state !== "missing";
 }
 
-/** The star tiers up to `tier` ("1", "2" or "all"), with their manifest and notice. */
+/** The star tiers up to `tier` ("1", "2", "3" or "all"), with their manifest and notice. */
 const tiersUpTo = (tier) => [
-    ...["stars-1.bin.gz", "stars-2.bin.gz", "stars-3.bin.gz"].slice(0, tier === "all" ? 3 : Number(tier)),
+    ...["stars-1.bin.gz", "stars-2.bin.gz", "stars-3.bin.gz", "stars-4.bin.gz"].slice(
+        0,
+        tier === "all" ? 4 : Number(tier),
+    ),
     "stars.json",
     "stars-LICENSE.txt",
 ];
@@ -94,7 +97,7 @@ if (command === "assets") {
 } else if (command === "data" && names.length > 0 && names.every((name) => name in SCRIPTS)) {
     for (const name of names) run(name);
 } else {
-    console.log(`usage: sternenheer data <name...> [--out <dir>] [--cache <dir>] [--force] [--build] [--size 4k|8k] [--tier 1|2|all]
+    console.log(`usage: sternenheer data <name...> [--out <dir>] [--cache <dir>] [--force] [--build] [--size 4k|8k] [--tier 1|2|3|all]
        sternenheer assets [--all] [--build]
 
 Makes the package's data files, by default into its own data directory, where its loaders find them; downloads are

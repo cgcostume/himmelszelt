@@ -132,13 +132,14 @@ compressed, which the loaders unpack with `DecompressionStream`; serve the `.gz`
 nothing while its output is newer than its inputs.
 
 The stars in tiers, the layout the pass moves to: Tycho-2 with its supplement 1 and the Hipparcos catalogue, cut at
-V 8.0, 10.0 and 11.5 into three files that add up (`stars-1.bin.gz`, 57,536 stars, 0.41 MB; `stars-2.bin.gz`,
-312,320, 1.56 MB; `stars-3.bin.gz`, 1,131,412, 5.62 MB), with `stars.json` and the notice `stars-LICENSE.txt`, ESA's
+V 7.0, 9.5 and 11.5 into four files that add up (`stars-1.bin.gz`, 27,840 stars, 0.25 MB; `stars-2.bin.gz`, 203,008,
+1.0 MB; `stars-3.bin.gz`, 1,282,752, 6.4 MB; `stars-4.bin.gz`, the 1,044,163 past 11.5, where Tycho-2 is no longer
+complete, 5.2 MB), with `stars.json` and the notice `stars-LICENSE.txt`, ESA's
 CC BY-NC 3.0 IGO, credit "ESA": made by `pnpm data:stars` from the unaltered catalogues, or fetched from the asset
 mirror. For who may not use ESA's data, the Yale catalog's unaltered `catalog.gz`, read at load:
 
 ```sh
-npx @himmelszelt/sternenheer data stars --tier 2   # tiers 1 and 2; --tier all, or --build to make all three
+npx @himmelszelt/sternenheer data stars --tier 3   # tiers 1 to 3; --tier all also the fourth, --build makes all four
 npx @himmelszelt/sternenheer data yale             # the Yale catalog's catalog.gz and ReadMe, unaltered
 ```
 
@@ -146,7 +147,8 @@ npx @himmelszelt/sternenheer data yale             # the Yale catalog's catalog.
 the Yale catalog whole. `starsPassOptions(stars)` hands either to `createStarsPass` as its `catalog`, `faintStars`,
 `deepStars` and `depth`. With `depth` each frame draws to the camera's limiting magnitude, from its exposure and field
 of view, the last half magnitude faded in; `pass.depth()` says how deep the last frame went, and
-`starTierFor(depth.camera, 0.5)` names the tier it needs, half a magnitude early. With the package's map, whose cells
+`starTierFor(depth.camera, 0.5)` names the tier it needs, half a magnitude early, 3 at most: the fourth is yours to
+ask for. With the package's map, whose cells
 `loadMilkyWay` fetches beside it (`milkyway-cells.bin`, 8 KB), the Milky Way swaps light with the stars direction by
 direction: in each of 1,024 cells of the sky, 40 square degrees each, it gives up the light of the stars drawn there
 fainter than V 6.5 and carries what the catalog and the Hipparcos stars it was calibrated with held there and the

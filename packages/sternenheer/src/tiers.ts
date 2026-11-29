@@ -15,8 +15,8 @@ import { illuminanceFromMagnitude, limitingMagnitude, type StarView } from "./li
 import { CELL_FROM, CELL_LEVELS, CELL_STEP, equalAreaCell, CELLS as SKY_CELLS } from "./milkyway.js";
 import { parseYale } from "./yale.js";
 
-/** A tier of Tycho-2's stars: 1 to V 8.0, what the eye sees with a margin; 2 to 10.0; 3 to 11.5; 4, an experiment,
- *  all the rest, which the magnitude code clips at 13.875. */
+/** A tier of Tycho-2's stars: 1 to V 7.0, what the eye sees; 2 to 9.5; 3 to 11.5, where the catalog is complete; 4 the
+ *  rest, which the magnitude code clips at 13.875. */
 export type StarTier = 1 | 2 | 3 | 4;
 
 /** Stars as the pass takes them: tiers that add up, or a catalog read into the same terms. */
@@ -286,11 +286,13 @@ export function depthDrawn(depth: StarDepth, drawn: number, fade = 0.5): { stars
 }
 
 /** The magnitudes the tiers are cut at: tier 2 runs from the first, tier 3 from the second. */
-const TIER_CUTS = [8, 10] as const;
+const TIER_CUTS = [7, 9.5] as const;
 
 /**
  * The tier a frame needs: its limiting magnitude, as the pass reports it with `depth` or `limitingMagnitude` gives it,
  * against each tier's cut, `margin` magnitudes early, so the next tier is fetched before its first star would show.
+ * Never 4: past 11.5 Tycho-2 is no longer complete and NASA's Milky Way map holds those stars too, so the fourth tier
+ * is the application's to ask for.
  */
 export function starTierFor(view: number | StarView, margin = 0): StarTier {
     const faintest = (typeof view === "number" ? view : limitingMagnitude(view)) + margin;

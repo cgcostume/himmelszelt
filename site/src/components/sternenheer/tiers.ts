@@ -48,9 +48,7 @@ export function drawnOptions(from: PassStars, on: readonly boolean[]): ReturnTyp
 /** How far ahead the next tier is fetched: once the camera's limit comes within half a magnitude of its first star. */
 export const TIER_MARGIN = 0.5;
 
-/** "set4", an experiment: Tycho-2 in four tiers cut at 7, 9.5 and 11.5, made by `pnpm data:stars --set4 7,9.5,11.5`. */
-export type StarSource = "tycho2" | "yale" | "set4";
-const set4File = (tier: StarTier) => new URL(STAR_FILES[1].href.replace("stars-1.", `stars-set4-${tier}.`));
+export type StarSource = "tycho2" | "yale";
 
 /** Stars as a stars pass takes them, the constellations' lines moved onto them, and a key that changes with them. */
 export interface PassStars {
@@ -58,7 +56,7 @@ export interface PassStars {
     stars: Stars;
     options: ReturnType<typeof starsPassOptions>;
     lines: ConstellationLines;
-    /** With tier 4, an experiment, the same stars without it, for a figure that does not ask for it. */
+    /** With tier 4, fetched only where asked for, the same stars without it, for a figure that does not ask for it. */
     before?: PassStars;
 }
 
@@ -107,7 +105,7 @@ async function fetchNext(state: Shared) {
     notify(state);
     const started = performance.now();
     try {
-        const next = await loadStars(state.source === "set4" ? { from: set4File(tier) } : { tier });
+        const next = await loadStars({ tier });
         await idle();
         const before = state.current;
         state.current = { ...(await passStars(before.stars.with(next))), ...(tier === 4 ? { before } : {}) };
@@ -133,10 +131,7 @@ function stateOf(source: StarSource): Shared {
     };
     shared.set(source, made);
     const started = performance.now();
-    (source === "yale"
-        ? loadStars({ catalog: "yale", from: STAR_FILES.yale })
-        : loadStars(source === "set4" ? { from: set4File(1) } : {})
-    )
+    (source === "yale" ? loadStars({ catalog: "yale", from: STAR_FILES.yale }) : loadStars())
         .then(passStars)
         .then(
             (stars) => {
@@ -184,7 +179,7 @@ export function starsReadout(
     const names =
         source === "yale"
             ? "Yale's catalog"
-            : `${source === "set4" ? "4 tiers: " : ""}tier${held.length > 1 ? "s" : ""} ${held.slice(0, -1).join(", ")}${held.length > 1 ? " and " : ""}${held.at(-1) ?? ""}`;
+            : `tier${held.length > 1 ? "s" : ""} ${held.slice(0, -1).join(", ")}${held.length > 1 ? " and " : ""}${held.at(-1) ?? ""}`;
     const fetching = state.fetching ? `, tier ${state.fetching} fetching` : "";
     // Who sets the limit: the camera, or the stars held, where they end before it.
     const end =

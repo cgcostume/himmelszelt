@@ -250,3 +250,36 @@ galactic center the clouds hold at every level; what changes is only the stars a
 **Correction to section 2.** The clamped-cell counts there came from my analysis script, which left out the stars in
 each tier's last blocks past its cut; the library's table includes them, as the pass draws them. The band's excess of
 1.4 % was always the library's number; the black share at high is 54 % of the band's area, not 13 %.
+
+## 11. The set of four as the only set (Q-72)
+
+**Data.** `scripts/stars.mjs` writes by default `stars-1..4.bin.gz` cut at V 7.0, 9.5 and 11.5, the fourth every star
+past it (the magnitude code clips the 400 past 13.875), with `stars.json` and `stars-LICENSE.txt` naming the four;
+`--tier4`, `--set4` and the `stars-set4-*` names are gone. Tier 1 keeps the check of the 757 stars of the 88
+constellations' lines (it passes: the faintest V 5.89). The four files are byte for byte the earlier `stars-set4-1..4`
+(C, `cmp`): 27,840 stars, 254,483 bytes; 203,008, 1,019,765; 1,282,752, 6,350,869; 1,044,163, 5,205,891. Cumulative
+band light, each tier with its last blocks: 44.9 %, 68.8 %, 94.8 %, 101.5 % of the anchor.
+
+Files that name the tiers, changed: `scripts/stars.mjs`; `scripts/data.mjs` (the `stars` entry, `--tier 1|2|3|all`,
+`all` four files); `assets.json` (the six built files under a new tag `sternenheer-stars-2026-11-29b`, sizes and
+SHA-256 of the files in my tree; the caller publishes them); `README.md`, `data/LICENSE.md`. Unchanged and why: `pnpm
+data` and `pnpm assets` run `data:stars` and `stars --tier all` by name, which now mean the four; CI's cache
+(`.github/workflows/ci.yml`) names no star tier, as `pnpm assets` takes them from the mirror alone; `package.json`
+`files` ships none of them.
+
+**Library.** `StarTier` 1 to 4 with the new cuts in its doc, `TIER_CUTS` 7 and 9.5, `STAR_FILES` 1 to 4. `starTierFor`
+returns 3 at most: past 11.5 Tycho-2 is incomplete and NASA's map holds those stars too, so the fourth is the
+application's to ask for. Tests follow the four (counts, cuts, order, the Tycho-2 rows found in their tier or the one
+before when a last block runs past a cut, the band shares).
+
+**Site.** The dev switch "4 tiers" and `stars-set4-*` fetching are gone; the per-tier switches 1 to 4 stay, with the new
+cuts in their titles; tier 4 is fetched only while pressed, the next tier still from each file's `completeTo`. The
+chapter names no tier cut; `site/FACTS.md`: two rows of section 10's numbers updated (94.8 % to 11.5, 6.4 % with the
+fourth).
+
+**Proposed, not built: quality levels.** A level is the deepest tier fetched: low 1 (to 7, no deep pass at all),
+medium 2 (to 9.5), high 3 (to 11.5, today's picture), ultra 4, never by default. The library needs nothing but one
+additive argument: `starTierFor(view, margin, deepest = 3)`, the embedder appending tiers with `with` up to it, as the
+site's `wantTierFor(..., deepest)` already does. The level's names and whether they also set `capacity` and
+`threshold` are the freeze's (S10); the swap needs nothing from them, since a tier not fetched is a tier not drawn, and
+its light stays in the map.
