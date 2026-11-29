@@ -150,7 +150,7 @@ export function phaseLaw(phaseAngle: number): number {
  * The light of the Moon's whole disc at a phase angle in degrees, over that of a flat disc of its geometric albedo lit
  * and seen straight on: the pass' law, Hapke's, summed over a sphere of even albedo, read from `disclaw.ts` between its
  * entries by a cubic in stops, within 0.02 stops of the sum itself to 177°. 0.99 at 0°, 0.64 at 7°, 0.073 at the
- * quarters. The Moon as mapped is a tenth of a stop brighter waxing than this, and as much dimmer waning.
+ * quarters. The Moon as mapped strays from it by up to a fifth of a stop, brighter waxing than waning.
  */
 export function discLaw(phaseAngle: number): number {
     const a = Math.abs(phaseAngle);

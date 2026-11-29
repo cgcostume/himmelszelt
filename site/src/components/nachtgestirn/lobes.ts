@@ -83,7 +83,9 @@ function hapke2012Radiance(mu0: number, mu: number, g: number) {
     const multiple = h12H(mu0e) * h12H(mue) - 1;
     const radiance =
         ((H12.w * 0.25 * mu0e) / Math.max(mu0e + mue, 1e-6)) * (p * (1 + H12.bs0 * surge) + multiple) * shadow;
-    return Math.max(radiance, 0);
+    // The thin crescent's gain, past 132° of phase.
+    const past = Math.max(g - (132 * PI) / 180, 0);
+    return Math.max(radiance, 0) * Math.exp(4.8 * past * past);
 }
 const H12_NORM = 1 / hapke2012Radiance(1, 1, 0);
 function hapke2012(mu0: number, mu: number, g: number) {
