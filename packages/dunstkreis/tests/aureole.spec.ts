@@ -2,8 +2,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 // From the built package: the passes import their `.wgsl` files, which only the bundler inlines; `pnpm test` builds first.
 import {
+    AEROSOL_TYPES,
     type AtmosphereLUTs,
     type AtmosphereModel,
+    aerosolLayer,
     apparentDirection,
     DEFAULT_ATMOSPHERE_MODEL,
     precomputeAtmosphere,
@@ -53,12 +55,10 @@ function compensation(altitude: number): number {
     const [[a0, c0], [a1, c1]] = [RAMP[i - 1], RAMP[i]] as [[number, number], [number, number]];
     return c0 + ((c1 - c0) * (altitude - a0)) / (a1 - a0);
 }
-/** Twenty times the default aerosols, an optical depth of 0.08: a very hazy day. */
-const { mie } = DEFAULT_ATMOSPHERE_MODEL;
-const twenty = ([a, b, c, d]: typeof mie.betaScattering): typeof mie.betaScattering => [20 * a, 20 * b, 20 * c, 20 * d];
+/** A city's air, OPAC's urban, an optical depth of 0.64, thirteen times the default: a very hazy day. */
 const HAZY: AtmosphereModel = {
     ...DEFAULT_ATMOSPHERE_MODEL,
-    mie: { ...mie, betaScattering: twenty(mie.betaScattering), betaExtinction: twenty(mie.betaExtinction) },
+    mie: aerosolLayer(DEFAULT_ATMOSPHERE_MODEL.wavelengths, AEROSOL_TYPES.urban),
 };
 
 interface Case {

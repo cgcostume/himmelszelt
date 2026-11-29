@@ -3,6 +3,7 @@
 export const SURFACE = {
     ".": {
         values: [
+            "AEROSOL_TYPES",
             "AIR_CHANNEL_DISPERSION",
             "AIR_TABLE_FORMAT",
             "AIR_TABLE_ROWS",
@@ -22,6 +23,7 @@ export const SURFACE = {
             "MIN_OBSERVER_HEIGHT_M",
             "SEEING_UNIFORM_SIZE",
             "TEXTURE_CONFIGS",
+            "aerosolLayer",
             "airAt",
             "airLift",
             "airRefractivity",
@@ -62,6 +64,7 @@ export const SURFACE = {
             "turbulenceThrough",
             "unbentDirection",
             "unmetRequirements",
+            "visualRangeKm",
             "writeAirTexture",
         ],
         types: [
@@ -71,6 +74,7 @@ export const SURFACE = {
             "AerialPerspectiveScene",
             "AerialPerspectiveVolume",
             "AerialPerspectiveVolumeOptions",
+            "Aerosols",
             "Air",
             "AirTable",
             "AtmosphereLUTs",

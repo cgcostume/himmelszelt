@@ -194,7 +194,8 @@ test("the Moon's veil grows with its strength, lit by the Moon at the observer, 
     };
     const none = await frame(0, 0.3);
     const gentle = (await frame(0.005, 0.3)) - none;
-    expect(gentle).toBeGreaterThan(5 * none);
+    // A fifth of a degree from the Moon a lens's veil is a few times less than the haze's aureole of a clear day.
+    expect(gentle).toBeGreaterThan(0.1 * none);
     expect(((await frame(0.01, 0.3)) - none) / gentle).toBeCloseTo(2, 2);
     // A crescent's tenth of the light, a tenth of the veil.
     expect(((await frame(0.005, 0.03)) - (await frame(0, 0.03))) / gentle).toBeCloseTo(0.1, 2);

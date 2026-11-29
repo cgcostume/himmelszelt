@@ -153,7 +153,7 @@ test("the quality levels set the tables' sizes and what the sky pass leaves out"
         const lights = await sky.readLights();
         // The sky lights the ground at every level; the Sun's light is the same at each, within the tables.
         expect(lights.skyIrradiance[2]).toBeGreaterThan(1000);
-        expect(lights.sunIlluminance[1] / 100_000).toBeCloseTo(0.95, 1);
+        expect(lights.sunIlluminance[1] / 100_000).toBeCloseTo(0.87, 1);
         sky.destroy();
         luts.destroy();
     }

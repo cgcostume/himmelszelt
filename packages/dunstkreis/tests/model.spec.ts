@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { AEROSOL_TYPES, aerosolLayer, visualRangeKm } from "../src/aerosols.js";
 import {
     atmosphereTopRadiusKm,
     DEFAULT_ATMOSPHERE_MODEL,
@@ -98,11 +99,11 @@ test("the default model deviates from the original only where intended", () => {
     });
     expect(d.groundAlbedo).toEqual(o.groundAlbedo);
 
-    // Changed: the aerosol layer is far thinner and more forward-scattering than the original assumed, and
-    // ozone is present. The original's own source carries 1.2 as a commented-out alternative to its 6.
+    // Changed: the aerosol layer is far thinner than the original assumed, a clear day's, and ozone is present. The
+    // original's own source carries 1.2 as a commented-out alternative to its 6.
     expect(d.mie.scaleHeightKm).toBe(1.2);
-    expect(d.mie.g).toBe(0.8);
-    expect(d.mie.betaExtinction[0]).toBeCloseTo((d.mie.betaScattering[0] as number) / 0.9, 12);
+    expect(d.mie.g).toBe(0.65);
+    expect(d.mie.betaExtinction[0]).toBeCloseTo((d.mie.betaScattering[0] as number) / 0.97, 12);
     expect(d.ozone.betaAbsorption.some((c) => c > 0)).toBe(true);
 });
 
@@ -117,4 +118,54 @@ test("the texture config keeps osgHimmel's transmittance resolution", () => {
     // Hillaire's tables, which replace Bruneton's 4D one of 32 x 128 x 32 x 8: far smaller.
     const hillaireTexels = 128 * 64 + 128 * 256;
     expect(hillaireTexels).toBeLessThan((32 * 128 * 32 * 8) / 10);
+});
+
+test("aerosolLayer makes the mie block from an optical depth, Ångström's exponent and a scale height", () => {
+    const { wavelengths } = DEFAULT_ATMOSPHERE_MODEL;
+    // The default air is the clear day's, made the same way.
+    expect(DEFAULT_ATMOSPHERE_MODEL.mie).toEqual(aerosolLayer(wavelengths, AEROSOL_TYPES.clear));
+    expect(aerosolLayer(wavelengths)).toEqual(DEFAULT_ATMOSPHERE_MODEL.mie);
+    const mie = aerosolLayer([680, 550, 440, 440], { opticalDepth: 0.2, angstromExponent: 1.5, scaleHeightKm: 2 });
+    // The column at 550 nm is the optical depth, and other wavelengths go as Ångström's law.
+    expect((mie.betaExtinction[1] as number) * 2).toBeCloseTo(0.2, 12);
+    expect((mie.betaExtinction[0] as number) / (mie.betaExtinction[2] as number)).toBeCloseTo((680 / 440) ** -1.5, 12);
+    expect((mie.betaScattering[1] as number) / (mie.betaExtinction[1] as number)).toBeCloseTo(0.97, 12);
+    expect(mie.scaleHeightKm).toBe(2);
+    expect(mie.g).toBe(0.65);
+    // The named airs from the cleanest to the dirtiest, each complete.
+    const depths = Object.values(AEROSOL_TYPES).map((air) => air.opticalDepth);
+    expect(depths).toEqual([...depths].sort((a, b) => a - b));
+    for (const air of Object.values(AEROSOL_TYPES))
+        expect(Object.keys(air).sort()).toEqual(Object.keys(AEROSOL_TYPES.clear).sort());
+});
+
+test("OPAC's airs match its extinction on the ground and its asymmetry", () => {
+    // Hess, Koepke and Schult 1998, Table 3: optical depth, extinction on the ground per km, asymmetry parameter.
+    const opac = {
+        continentalAverage: [0.151, 0.075, 0.703],
+        continentalPolluted: [0.327, 0.175, 0.698],
+        urban: [0.643, 0.353, 0.689],
+    } as const;
+    // The mean cosine of Cornette-Shanks' phase function at g.
+    const meanCosine = (g: number) => (3 * g * (4 + g * g)) / (5 * (2 + g * g));
+    for (const [name, [depth, ground, asymmetry]] of Object.entries(opac)) {
+        const air = AEROSOL_TYPES[name as keyof typeof opac];
+        expect(air.opticalDepth).toBe(depth);
+        expect(Math.abs(air.opticalDepth / air.scaleHeightKm / ground - 1), name).toBeLessThan(0.03);
+        expect(Math.abs(meanCosine(air.g) - asymmetry), name).toBeLessThan(0.01);
+    }
+});
+
+test("visualRangeKm is Koschmieder's, 3.912 over the extinction at 550 nm", () => {
+    // Bruneton's three wavelengths hold 550 nm itself.
+    const m = RGB_ATMOSPHERE_MODEL;
+    const sigma = (m.rayleigh.beta[1] as number) + (m.mie.betaExtinction[1] as number);
+    expect(visualRangeKm(m)).toBeCloseTo(3.912 / sigma, 1);
+    // The default's four wavelengths give about the same, between 580 and 510 nm.
+    expect(Math.abs(visualRangeKm(DEFAULT_ATMOSPHERE_MODEL) / visualRangeKm(m) - 1)).toBeLessThan(0.01);
+    expect(Math.round(visualRangeKm(DEFAULT_ATMOSPHERE_MODEL))).toBe(71);
+    // Hazier air sees less far, and higher up the haze thins out.
+    const urban = { ...m, mie: aerosolLayer(m.wavelengths, AEROSOL_TYPES.urban) };
+    expect(visualRangeKm(urban)).toBeLessThan(15);
+    expect(visualRangeKm(m, 3000)).toBeGreaterThan(visualRangeKm(m) * 3);
 });
