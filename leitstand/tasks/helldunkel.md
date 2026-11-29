@@ -29,30 +29,42 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
       `meter.ts:172-173, 203, 276`: hidden state between two calls.
 - [x] **hd-007** [P1] Dropped, bloom removed: Change bloom to `encode(encoder, source, target, { strength })` like the meter's options object (`bloom.ts:32`) (10.P1.11)
       Must happen before the freeze; breaks positional callers.
-- [ ] **hd-008** [P2] Clamp `ev100FromLuminance(0)` at a floor such as `METER_LOWEST_STOP`, or document -Infinity (`exposure.ts:15`) (10.P2.3)
+- [x] **hd-008** [P2] Clamp `ev100FromLuminance(0)` at a floor such as `METER_LOWEST_STOP`, or document -Infinity (`exposure.ts:15`) (10.P2.3)
       The site guards by hand (`hdri.ts:295`).
-- [ ] **hd-009** [P2] Return `Readonly<Uint8Array>` from `blueNoiseData()` (`bluenoise.ts:13`) (10.P2.4)
-- [ ] **hd-010** [P2] Document the angle rule (CIE glare in degrees, meter focus in radians) or offer radians for glare (10.P2.7)
+      The floor is 2^-32 here since the freeze, in TypeScript and WGSL; what is left is nachtgestirn's 1e-6 (hd-047).
+- [x] **hd-009** [P2] Return `Readonly<Uint8Array>` from `blueNoiseData()` (`bluenoise.ts:13`) (10.P2.4)
+      Done 2026-11-29 in the hardening pass (f237629).
+- [x] **hd-010** [P2] Document the angle rule (CIE glare in degrees, meter focus in radians) or offer radians for glare (10.P2.7)
       `meter.ts:94` vs `glare.ts:9`.
-- [ ] **hd-011** [P2] Add `meterFocusFromFov(direction, fov, "center" | "spot")`, lifted from the site (`hdri.ts:243-257`) (10.P2.13)
-- [ ] **hd-012** [P2] Apply one middle gray to every curve, or document ACES and clip on the camera convention (`tonemap.wgsl:26, 70`) (sec. 3)
+      Done 2026-11-29 in the hardening pass (f237629).
+- [x] **hd-011** [P2] Add `meterFocusFromFov(direction, fov, "center" | "spot")`, lifted from the site (`hdri.ts:243-257`) (10.P2.13)
+      Done 2026-11-29 in the hardening pass (f237629).
+- [x] **hd-012** [P2] Apply one middle gray to every curve, or document ACES and clip on the camera convention (`tonemap.wgsl:26, 70`) (sec. 3)
       Neutral and AgX multiply by `HD_MIDDLE_GRAY_GAIN` 1.728, ACES and clip do not: 0.79 stops apart.
       Needs decision D2.
-- [ ] **hd-013** [P2] Keep `SUN_WHITE` and `MOON_WHITE` here or move them to dunstkreis and nachtgestirn (`white.ts:32, 40`) (sec. 4)
+      Closed 2026-11-29: settled by the freeze, the one gain on every curve.
+- [x] **hd-013** [P2] Keep `SUN_WHITE` and `MOON_WHITE` here or move them to dunstkreis and nachtgestirn (`white.ts:32, 40`) (sec. 4)
       Includes where the site's Sun-to-Moon auto white (`site/src/components/white.ts:93-117`) goes. Needs decision D6.
+      Closed 2026-11-29: settled by the freeze, the whites stay here.
 - [ ] **hd-014** [P2] Set the meter's `lowLight` default to the chosen camera or eye convention (`meter.ts:113`) (sec. 5)
       Off is right for a camera, wrong for the "night stays dark" goal the README sells. Needs decision D5.
-- [ ] **hd-015** [P2] Give `MeterReading.adapt` defaults for `toBrighter` and `toDarker` (`meter.ts:115`) (sec. 5)
+- [x] **hd-015** [P2] Give `MeterReading.adapt` defaults for `toBrighter` and `toDarker` (`meter.ts:115`) (sec. 5)
+      Done 2026-11-29 in the hardening pass (f237629).
 - [ ] **hd-049** [P0] Night vision before 1.0: model-neutral public names, and the rod model against Jensen's blend on the night pictures (Q-53)
       State of the art check 2026-11-29, finding 1. The fade of color is defensible; the single blue and the names tied to it are not.
 - [ ] **hd-050** [P1] The tone curve `"aces"` renamed, if Q-54 says so; "after Khronos" for the neutral curve with its two deviations (finding 2)
-- [ ] **hd-051** [P1] Dither: black stays black (12.5 % of black pixels land on code 1 today), after Gjoel 2016; the README's and docstrings' overstated claims corrected (findings 3 to 5)
+- [x] **hd-051** [P1] Dither: black stays black (12.5 % of black pixels land on code 1 today), after Gjoel 2016; the README's and docstrings' overstated claims corrected (findings 3 to 5)
       Given to the hardening pass 2026-11-29.
+      Done 2026-11-29 in the hardening pass (f237629).
 - [ ] **hd-052** [P2] After 1.0, additive: dither levels for a 10-bit float target, gamut mapping off by default, GT7's curve, an HDR AgX once one exists (findings 2, 4, 6)
+- [ ] **hd-053** [P1] The meter ignores `focus` on a 2d source and `mask` on a cube without a word: throw, as the family rule has it (found in hardening; a behavior change)
+- [ ] **hd-054** [P2] A named type for a focus in degrees, as `meterFocusFromFov` returns it (additive)
+- [ ] **hd-055** [P2] AgX's fit tops out at 0.9986, not white: Wrensch's polynomial as published, now pinned by a test; leave or correct
 
 ## Quality
 
-- [ ] **hd-016** [P2] Compile the meter's module once with two entry points (`meter.ts:149, 157`) (10.P2.1)
+- [x] **hd-016** [P2] Compile the meter's module once with two entry points (`meter.ts:149, 157`) (10.P2.1)
+      Done 2026-11-29 in the hardening pass (f237629).
 
 ## Correctness
 
@@ -80,27 +92,35 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
       dunstkreis re-derives 1 / (1.2 · 2^EV) twice (`sky.comp.wgsl:42`, `aerialapply.comp.wgsl:27`).
 - [ ] **hd-024** [P2] Accept a cube view in the meter, or document core only: a `2d-array` view of a cube fails compat mode (10.P2.2)
       `meter.ts:246`.
+      Recommended by the hardening pass: document "core only" for 1.0, a cube view as a later addition.
 - [ ] **hd-025** [P2] State the rule for inlined `hd` snippets when helldunkel and a bundling package differ in version (sec. 7)
       dunstkreis 1.0 ships helldunkel 1.0's curves; concatenating with helldunkel 1.1 duplicates `hd` definitions.
       Needs decision D7.
 
 ## Scalable
 
-- [ ] **hd-026** [P2] Add a per-frame meter variant: luminance only, workgroup-local 2048-bin histogram, then merge (10.P2.12)
+- [x] **hd-026** [P2] Add a per-frame meter variant: luminance only, workgroup-local 2048-bin histogram, then merge (10.P2.12)
       The current meter costs 1.2 ms at 4K from 5 global atomics per texel. Needs decision D9.
-- [ ] **hd-027** [P2] Check the tone curve bench: 7.4x the time from 1080p to 2160p for 4x the pixels (sec. 6)
+      Closed 2026-11-29: superseded by the fast meter of the freeze, 0.016 ms.
+- [x] **hd-027** [P2] Check the tone curve bench: 7.4x the time from 1080p to 2160p for 4x the pixels (sec. 6)
+      Explained 2026-11-29: no fault of the pass. Run back to back on one source, 1080p is served from the GPU's cache (0.019 ms) and 2160p is not (0.151 ms); with a ring of six sources it is 0.039 and 0.152 ms, 3.9 times for 4 times the pixels. The site's bench should rotate its sources or say what it measures.
 
 ## Tests
 
-- [ ] **hd-028** [P2] Test AgX, ACES, clip and the HDR variants numerically, and `hdDither`, `hdDitherBy`, `hdBayer`, `hdBlueNoise` (sec. 9)
+- [x] **hd-028** [P2] Test AgX, ACES, clip and the HDR variants numerically, and `hdDither`, `hdDitherBy`, `hdBayer`, `hdBlueNoise` (sec. 9)
+      Done 2026-11-29 in the hardening pass (f237629).
 - [x] **hd-029** [P2] Dropped, bloom removed: Test bloom options (`levels`, `radius`, `ceiling`, `karis`) and odd source sizes (sec. 9)
-- [ ] **hd-030** [P2] Test meter `focus` on a cube, `2d` with `percentiles` on the GPU, and two encodes in one encoder (sec. 9)
-- [ ] **hd-031** [P2] Test `hdVeil` against `veilingGlare` (sec. 9)
+- [x] **hd-030** [P2] Test meter `focus` on a cube, `2d` with `percentiles` on the GPU, and two encodes in one encoder (sec. 9)
+      Done 2026-11-29 in the hardening pass (f237629).
+- [x] **hd-031** [P2] Test `hdVeil` against `veilingGlare` (sec. 9)
+      Done 2026-11-29 in the hardening pass (f237629).
 - [ ] **hd-032** [P2] Pin the meter's cube face table and equirectangular layout to rundbild's `wgsl.cube` and `wgsl.panorama` (sec. 4)
+      The cubified layout is pinned to rundbild's already; the face table and the equirectangular layout once rundbild exports them.
 
 ## Sources
 
-- [ ] **hd-033** [P2] Add the year to the Krawczyk et al. citation (`exposure.ts:21`; README has 2005) (sec. 8)
+- [x] **hd-033** [P2] Add the year to the Krawczyk et al. citation (`exposure.ts:21`; README has 2005) (sec. 8)
+      Done 2026-11-29 in the hardening pass (f237629).
 
 ## Docs
 
@@ -108,16 +128,21 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
       Done 2026-11-28 (d16cbe3). Finding: AgX is display-encoded by its fit, whose reference decodes with a power of 2.2, so only about sRGB; the docs say so.
       A renderer on a `*-srgb` target double-encodes. Linear-output variants instead need decision D3.
 - [x] **hd-035** [P2] Dropped, bloom removed: Document the bloom's clamp of the image to 1e4 exposed in the `BloomPass` JSDoc (`bloom.comp.wgsl:124`) (10.P2.6)
-- [ ] **hd-036** [P2] Document `maxSize` for large meter sources: fixed-point weight degrades past ~8K x 4K (`meter.ts:225`) (10.P2.8)
-- [ ] **hd-037** [P2] Add to the README: `meteredLuminance`, `METER_*`, `counts`, `lowLight`, `coneShare`, `hdEncodeSrgb*` (10.P2.9)
+- [x] **hd-036** [P2] Document `maxSize` for large meter sources: fixed-point weight degrades past ~8K x 4K (`meter.ts:225`) (10.P2.8)
+      Done 2026-11-29 in the hardening pass (f237629).
+- [x] **hd-037** [P2] Add to the README: `meteredLuminance`, `METER_*`, `counts`, `lowLight`, `coneShare`, `hdEncodeSrgb*` (10.P2.9)
       Also that AgX and ACES have no HDR variant.
-- [ ] **hd-038** [P2] Add JSDoc to `MeterPassOptions`, its `destroy`, `MeterHistogram` fields, WGSL exports (10.P2.10)
+      Done 2026-11-29 in the hardening pass (f237629).
+- [x] **hd-038** [P2] Add JSDoc to `MeterPassOptions`, its `destroy`, `MeterHistogram` fields, WGSL exports (10.P2.10)
       `meter.ts:83`; the WGSL string exports have only the module comment (`wgsl/index.ts:1-5`).
-- [ ] **hd-039** [P2] Document that each bundling package keeps its own `blueNoiseTexture` cache, 4 KB per copy (10.P2.11)
+      Done 2026-11-29 in the hardening pass (f237629).
+- [x] **hd-039** [P2] Document that each bundling package keeps its own `blueNoiseTexture` cache, 4 KB per copy (10.P2.11)
+      Done 2026-11-29 in the hardening pass (f237629).
 
 ## Licenses
 
-- [ ] **hd-040** [P2] Check and state the licenses of the AgX fit and of Khronos' PBR Neutral reference code (sec. 8)
+- [x] **hd-040** [P2] Check and state the licenses of the AgX fit and of Khronos' PBR Neutral reference code (sec. 8)
+      Done 2026-11-29 in the hardening pass (f237629).
 
 ## Glows
 

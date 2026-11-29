@@ -163,8 +163,8 @@
                 "note": "Freeze pass done (66c6416): one middle gray, the display pass, the exposure step, the fast meter. Left: the veil in the display pass, and the site's adoption (hd-045). To be frozen with Daniel's look."
             },
             "quality": {
-                "state": "wip",
-                "note": "Review and cleanup in work since 2026-11-29."
+                "state": "check",
+                "note": "Reviewed and tidied 2026-11-29 (f237629): no dead code, no uniform copies, a leaked buffer fixed; lint and types clean."
             },
             "sota": {
                 "state": "wip",
@@ -183,8 +183,8 @@
                 "note": "The meter for every frame: 0.016 ms at 256 cells across, 0.057 ms for every texel of 1080p (66c6416). The exposure step 0.004 ms."
             },
             "tests": {
-                "state": "wip",
-                "note": "Non-GPU tests pass; GPU tests run nowhere in CI, no image comparisons."
+                "state": "check",
+                "note": "66 GPU tests against independent references (f237629): curves, dither, meter, veil, white points. Not covered: the bgra8unorm target. GPU tests run nowhere in CI."
             },
             "sources": {
                 "state": "check",
@@ -192,11 +192,11 @@
             },
             "docs": {
                 "state": "wip",
-                "note": "README rewritten in `API.md`'s order (66c6416); no API reference exists."
+                "note": "README in `API.md`'s order, its overstated claims corrected and every WGSL export documented (f237629); no API reference exists."
             },
             "license": {
-                "state": "todo",
-                "note": "Third-party notices missing where they ship."
+                "state": "wip",
+                "note": "The package's LICENSE carries the notices of Khronos' neutral curve (Apache-2.0) and Wrensch's AgX (MIT) since f237629. Left: the blue noise data's source (as-013)."
             },
             "npm": {
                 "state": "todo",
