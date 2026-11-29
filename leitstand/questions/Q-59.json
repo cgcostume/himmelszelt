@@ -1,0 +1,25 @@
+{
+    "id": "Q-59",
+    "title": "sternenheer's freeze: eleven API choices",
+    "kind": "claude",
+    "state": "ready",
+    "ask": "The freeze plan lists the API choices I would take myself. One line each below; the reasons are in the plan, section 1. They are taken when the freeze pass starts, after dunstkreis.",
+    "numbers": [
+        ["", "Choice"],
+        ["S1", "One `stars` option: the pass takes what `loadStars` returns; the old catalog options go"],
+        ["S2", "Internal helpers stop being public: the deep star blocks, the spread grid and its weights"],
+        [
+            "S3",
+            "Exposure comes from the camera; the GPU computes what the picture depends on, the CPU only picks blocks by a hint"
+        ],
+        ["S4", "`occluder` goes: the Moon's layer hides the stars by its alpha"],
+        ["S5", "`output` and one `display` group of helldunkel's options, as dunstkreis"],
+        ["S6", "A star's color under night vision from its own light, in display output now"],
+        ["S7", "The multipliers `starLight` and `milkyWay` go; parts are switched off by options"],
+        ["S8", "Names and units: `time` becomes `timeS`, `seeing` takes dunstkreis' type"],
+        ["S9", "`loadStars` returns data and does not upload, a stated exception"],
+        ["S10", "Quality levels low to ultra as the tiers' design maps them"],
+        ["S11", "`./wgsl` holds the shared camera and lights source alone"]
+    ],
+    "report": "leitstand/reviews/2026-11-29-sternenheer-freeze-plan.md"
+}

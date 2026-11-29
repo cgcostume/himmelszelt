@@ -19,6 +19,8 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-51** The Milky Way under the deeper tiers: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-51)
 - [ ] **Q-53** Night vision: one blue, or the rods: to look at, preparing. [Card](http://localhost:4321/leitstand/#Q-53)
 - [ ] **Q-55** The deep stars summed by tile: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-55)
+- [ ] **Q-58** Planets and constellation names in 1.0: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-58)
+- [ ] **Q-59** sternenheer's freeze: eleven API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-59)
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
 - [x] **Q-42** No name reserved for Bruneton's table. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
 - [x] **Q-43** The view-weighted meter moves into dunstkreis. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.

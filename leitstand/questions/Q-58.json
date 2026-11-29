@@ -1,0 +1,10 @@
+{
+    "id": "Q-58",
+    "title": "Planets and constellation names in 1.0",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "CLAUDE.md lists planets and constellations as pending for sternenheer. Are the planets and the constellations' names part of 1.0, or do they come after? Adding either later breaks nothing, so nothing has to be reserved now. The constellation lines exist already and stay.",
+    "recommend": "After 1.0. The freeze, the tiers and the Milky Way rule are the larger risks; both additions are additive.",
+    "options": ["After 1.0 (recommended)", "Planets in 1.0", "Names in 1.0", "Both in 1.0"],
+    "report": "leitstand/reviews/2026-11-29-sternenheer-freeze-plan.md"
+}
