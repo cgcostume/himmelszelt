@@ -99,11 +99,13 @@ test("a full Earth lights the Moon with some 15 lux, a little over a ten thousan
     expect(earthshineIlluminance(90, 384_400)).toBeCloseTo(full / Math.PI, 3);
 });
 
-test("the phase law gives a tenth at the quarters and the full Moon some 4,900 cd/m²", () => {
+test("Allen's law gives a tenth at the quarters; the disc as drawn 6,400 cd/m² at 0° and 4,100 at 7°", () => {
     expect(phaseLaw(0)).toBe(1);
     expect(phaseLaw(90)).toBeGreaterThan(0.08);
     expect(phaseLaw(90)).toBeLessThan(0.1);
-    expect(meanLuminance(0)).toBeCloseTo(4890, -1);
+    expect(meanLuminance(0)).toBeCloseTo(6390, -1);
+    expect(meanLuminance(7)).toBeCloseTo(4110, -1);
+    expect(meanLuminance(7, 64_000, 0.5, 0.079)).toBeCloseTo(meanLuminance(7) / 8, 6);
 });
 
 test("the horizon dips with height", () => {
@@ -112,16 +114,18 @@ test("the horizon dips with height", () => {
 });
 
 test("the meter exposes a full Moon by looney 11, f/11 at 1/100 s, and a crescent's lit part alike", () => {
-    expect(moonEV100(0, 1, 0.8)).toBeCloseTo(Math.log2(121 * 100), 0);
-    // Half lit at the quarter: a tenth of the full Moon's light over half the disc, 2.3 stops less.
-    expect(moonEV100(0, 1) - moonEV100(90, 0.5)).toBeGreaterThan(2);
-    expect(moonEV100(0, 1) - moonEV100(90, 0.5)).toBeLessThan(2.6);
+    // A full Moon as it comes, 6° from opposition, through air that lets four fifths through.
+    expect(moonEV100(6, 1, 0.8)).toBeCloseTo(Math.log2(121 * 100), 0);
+    // Half lit at the quarter: 0.074 of the light at 0° over half the disc, 2.8 stops less.
+    expect(moonEV100(0, 1) - moonEV100(90, 0.5)).toBeCloseTo(2.76, 1);
 });
 
-test("a full Moon lights the top of the air with some 0.3 lux, four hundred thousandths of the Sun's", () => {
-    expect(moonIlluminance(0)).toBeGreaterThan(0.28);
-    expect(moonIlluminance(0)).toBeLessThan(0.34);
-    expect(moonIlluminance(90)).toBeCloseTo(moonIlluminance(0) * phaseLaw(90), 6);
+test("a full Moon lights the top of the air with a quarter of a lux, a five hundred thousandth of the Sun's", () => {
+    expect(moonIlluminance(7)).toBeGreaterThan(0.25);
+    expect(moonIlluminance(7)).toBeLessThan(0.28);
+    expect(moonIlluminance(0)).toBeCloseTo(0.41, 2);
+    expect(moonIlluminance(90, 384_400, 64_000)).toBeCloseTo(moonIlluminance(90) / 2, 9);
+    expect(moonIlluminance(7, 363_300) / moonIlluminance(7)).toBeCloseTo((384_400 / 363_300) ** 2, 3);
 });
 
 test("the refraction table spans the disc and what the air lifts it by, and finds the horizon", () => {

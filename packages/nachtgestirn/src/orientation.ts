@@ -3,6 +3,8 @@
  * (`@himmelszelt/sternzeit` on the himmelszelt site), which hands over angles and directions.
  */
 
+import { DISC_LAW_ANGLES, DISC_LAW_STOPS } from "./disclaw.js";
+
 export type Vec3 = readonly [x: number, y: number, z: number];
 
 const DEG = Math.PI / 180;
@@ -106,8 +108,11 @@ export const SUN_ILLUMINANCE = 128_000;
  *  `@himmelszelt/dunstkreis` lights its sky and `@himmelszelt/helldunkel` has it as `SUN_WHITE`. */
 export const SUN_COLOR: Vec3 = [1.091, 0.9771, 0.9589];
 
-/** The Moon's geometric albedo, 0.12, and mean radius in km, after NASA's fact sheet. */
-export const MOON_GEOMETRIC_ALBEDO = 0.12;
+/** The Moon's geometric albedo, 0.158: its disc at a phase angle of 0°, the opposition surge included, as Kieffer and
+ *  Stone's measured Moon gives it carried on to 0° (0.156) and the V(1,0) of -0.08 in NASA's fact sheet (0.161). The
+ *  sheet's own 0.12 is the albedo without the surge. */
+export const MOON_GEOMETRIC_ALBEDO = 0.158;
+/** The Moon's mean radius in km, after NASA's fact sheet. */
 export const MOON_RADIUS_KM = 1737.4;
 
 /** Earth's geometric albedo in visible light, 0.434, and mean radius in km, after NASA's fact sheet. */
@@ -133,7 +138,8 @@ export function earthshineIlluminance(
 
 /**
  * How much of its full brightness the Moon keeps at a phase angle, in degrees: Allen's lunar phase law, a tenth at
- * first and last quarter, a hundredth with a few days to new moon. For metering a picture of the Moon.
+ * first and last quarter, a hundredth with a few days to new moon. The measured Moon to hold a law against; the meter
+ * below follows the law the pass draws by, which stays within a fifth of a stop of this one from 5° to 160°.
  */
 export function phaseLaw(phaseAngle: number): number {
     const a = Math.abs(phaseAngle);
@@ -141,9 +147,42 @@ export function phaseLaw(phaseAngle: number): number {
 }
 
 /**
- * The luminance of the Moon's disc averaged over all of it, in cd/m², at a phase angle in degrees: the full Moon
- * reflects its geometric albedo's share of the Sun's illuminance like a flat Lambert disc, some 4,900 cd/m² for
- * 128,000 lux, dimmed by the phase law and by what the air lets through. For exposing a picture of the Moon by.
+ * The light of the Moon's whole disc at a phase angle in degrees, over that of a flat disc of its geometric albedo lit
+ * and seen straight on: the pass' law, Hapke's, summed over a sphere of even albedo, read from `disclaw.ts` between its
+ * entries by a cubic in stops, within 0.02 stops of the sum itself to 177°. 0.99 at 0°, 0.64 at 7°, 0.073 at the
+ * quarters. The Moon as mapped is a tenth of a stop brighter waxing than this, and as much dimmer waning.
+ */
+export function discLaw(phaseAngle: number): number {
+    const a = Math.abs(phaseAngle);
+    if (a >= 180) return 0;
+    const [x, y] = [DISC_LAW_ANGLES, DISC_LAW_STOPS];
+    const last = x.length - 1;
+    let i = 1;
+    while (i < last && (x[i] as number) < a) i++;
+    // The slope at an entry: its neighbours' two slopes, each weighted by the other's span.
+    const rise = (k: number) => ((y[k + 1] as number) - (y[k] as number)) / ((x[k + 1] as number) - (x[k] as number));
+    const span = (k: number) => (x[k + 1] as number) - (x[k] as number);
+    const slope = (k: number) =>
+        k === 0 || k === last
+            ? rise(Math.min(k, last - 1))
+            : (rise(k) * span(k - 1) + rise(k - 1) * span(k)) / (span(k - 1) + span(k));
+    const width = span(i - 1);
+    const t = (a - (x[i - 1] as number)) / width;
+    const stops =
+        t > 1
+            ? (y[last] as number) + slope(last) * (a - (x[last] as number))
+            : (2 * t ** 3 - 3 * t * t + 1) * (y[i - 1] as number) +
+              (t ** 3 - 2 * t * t + t) * width * slope(i - 1) +
+              (3 * t * t - 2 * t ** 3) * (y[i] as number) +
+              (t ** 3 - t * t) * width * slope(i);
+    return 2 ** stops;
+}
+
+/**
+ * The luminance of the Moon's disc averaged over all of it, in cd/m², at a phase angle in degrees, as the pass draws
+ * it: its geometric albedo's share of the Sun's illuminance like a flat Lambert disc, some 6,400 cd/m² for 128,000 lux
+ * at 0°, and 4,100 at 7°, as near as a full Moon comes without an eclipse, dimmed by the disc's phase law and by what
+ * the air lets through. For exposing a picture of the Moon by.
  */
 export function meanLuminance(
     phaseAngle: number,
@@ -151,7 +190,7 @@ export function meanLuminance(
     transmittance = 1,
     geometricAlbedo = MOON_GEOMETRIC_ALBEDO,
 ): number {
-    return ((geometricAlbedo * sunIlluminance) / Math.PI) * phaseLaw(phaseAngle) * transmittance;
+    return ((geometricAlbedo * sunIlluminance) / Math.PI) * discLaw(phaseAngle) * transmittance;
 }
 
 /** The EV100 a light meter exposes `luminance` in cd/m² as mid gray with: log2 of luminance times 8. */
@@ -176,8 +215,9 @@ export function moonEV100(
 
 /**
  * The Moon's illuminance above Earth's air, in lux, at a phase angle in degrees and a distance in km: its mean luminance
- * times the solid angle of its disc, some 0.3 lux at full Moon, a four hundred thousandth of the Sun. For lighting a sky
- * by moonlight, as `@himmelszelt/dunstkreis`' `moonIlluminance`.
+ * times the solid angle of its disc, the light of the disc the pass draws. Some 0.26 lux for a full Moon 7° from
+ * opposition, a five hundred thousandth of the Sun, and 0.41 at 0°. For lighting a sky by moonlight, as
+ * `@himmelszelt/dunstkreis`' `moonIlluminance`.
  */
 export function moonIlluminance(phaseAngle: number, distanceKm = 384_400, sunIlluminance = SUN_ILLUMINANCE): number {
     const sin = Math.min(MOON_RADIUS_KM / distanceKm, 1);

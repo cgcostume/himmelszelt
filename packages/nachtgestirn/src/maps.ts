@@ -1,4 +1,4 @@
-import type { Vec3 } from "./orientation.js";
+import { MOON_GEOMETRIC_ALBEDO, type Vec3 } from "./orientation.js";
 import * as wgsl from "./wgsl/internal.js";
 
 /** The Moon's maps on the GPU, equirectangular, centered on 0° longitude with east to the right and north up, as NASA's
@@ -38,7 +38,7 @@ export interface MoonMapsOptions {
      *  high byte and green the low one. Without, the Moon is shaded by its sphere alone. */
     heights?: ImageBitmap;
     /** The color map's mean reflectance over the near side, linear, as `scripts/maps.mjs` prints it; NASA's map is
-     *  balanced to look right, not to measure. With `geometricAlbedo`, 0.12 by default, it scales the map to normal
+     *  balanced to look right, not to measure. With `geometricAlbedo`, 0.158 by default, it scales the map to normal
      *  albedo, so the drawn full Moon averages the real one's brightness. 1 reads the map as is. */
     meanReflectance?: number;
     geometricAlbedo?: number;
@@ -61,7 +61,14 @@ const luminance = ([r, g, b]: Vec3) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 /** Uploads the maps and builds their mip levels on the GPU, so the disc stays smooth at any size on screen. */
 export function createMoonMaps(device: GPUDevice, options: MoonMapsOptions): MoonMaps {
-    const { color, heights, meanReflectance = 1, geometricAlbedo = 0.12, meanColor, moonColor = MOON_COLOR } = options;
+    const {
+        color,
+        heights,
+        meanReflectance = 1,
+        geometricAlbedo = MOON_GEOMETRIC_ALBEDO,
+        meanColor,
+        moonColor = MOON_COLOR,
+    } = options;
     // Copied into from an image, which needs the render attachment usage too, and written level by level by the mip pass.
     const usage =
         GPUTextureUsage.TEXTURE_BINDING |

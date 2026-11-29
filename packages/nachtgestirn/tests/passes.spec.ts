@@ -4,7 +4,7 @@ import { DEFAULT_ATMOSPHERE_MODEL, lightThroughAir } from "@himmelszelt/dunstkre
 import { MOON_WHITE, SUN_WHITE, whiteBalance } from "@himmelszelt/helldunkel";
 import { expect, test } from "@playwright/test";
 import { reisszeugSource } from "../../../reisszeug/source.js";
-import { MOON_COLOR } from "../dist/index.js";
+import { MOON_COLOR, MOON_GEOMETRIC_ALBEDO } from "../dist/index.js";
 import {
     moonOrientation,
     phaseLaw,
@@ -208,9 +208,9 @@ test("a full Moon is flat and as bright as its albedo says, a new Moon dark but 
         0.2126 * channel(pixels, x, y, 0) + 0.7152 * channel(pixels, x, y, 1) + 0.0722 * channel(pixels, x, y, 2);
     const at = luminance;
 
-    // The Sun from behind the viewer, the Moon full: a Lambert disc of albedo 0.12 in 128,000 lux.
+    // The Sun from behind the viewer, the Moon full: a Lambert disc of the geometric albedo in 128,000 lux.
     const full = await render([0, -1, 0], 0);
-    const expected = (0.12 * 128_000) / Math.PI;
+    const expected = (MOON_GEOMETRIC_ALBEDO * 128_000) / Math.PI;
     const center = at(full, 32, 32);
     expect(center).toBeGreaterThan(expected * 0.95);
     expect(center).toBeLessThan(expected * 1.05);
@@ -239,7 +239,9 @@ test("a full Moon is flat and as bright as its albedo says, a new Moon dark but 
     expect(blueOverRed(dark)).toBeGreaterThan(blueOverRed(full));
     expect(night).toBeGreaterThan(0);
     expect(night).toBeLessThan(expected * 2e-4);
-    expect(night).toBeCloseTo((0.12 * 13) / Math.PI, 1);
+    // Earth's center stands a degree off the line of sight: the surge a tenth under its peak.
+    expect(night / ((MOON_GEOMETRIC_ALBEDO * 13) / Math.PI)).toBeGreaterThan(0.85);
+    expect(night / ((MOON_GEOMETRIC_ALBEDO * 13) / Math.PI)).toBeLessThan(1.01);
 
     // Squeezed by a refraction that bends rays a quarter of their altitude up: 0.8 of its height, as wide as before.
     const squeezed = await render(
@@ -293,8 +295,8 @@ test("a full Moon is flat and as bright as its albedo says, a new Moon dark but 
     expect(quarter / phaseLaw(90)).toBeGreaterThan(0.8);
     expect(quarter / phaseLaw(90)).toBeLessThan(0.9);
 
-    // Hapke's 2012 model, the default: its full Moon as bright at the center as the albedo says, and its quarter a third
-    // of a stop under Allen's, as the site's copy of the law integrates it over the disc (0.81).
+    // Hapke's 2012 model, the default: its full Moon as bright at the center as the albedo says, and its quarter a
+    // third of a stop under Allen's, as the script sums the law over the disc (0.0737 of the full Moon for 0.0912).
     const full2012 = full;
     expect(at(full2012, 32, 32) / expected).toBeCloseTo(1, 1);
     const quarter2012 = mean(await render([1, 0, 0], 0)) / mean(full2012);

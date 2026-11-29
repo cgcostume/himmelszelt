@@ -8,6 +8,7 @@ import {
 import { MOON_COLOR, type MoonMaps } from "./maps.js";
 import {
     EARTH_RADIUS_KM,
+    MOON_GEOMETRIC_ALBEDO,
     MOON_RADIUS_KM,
     REFRACTION_SAMPLES,
     type RefractionTable,
@@ -380,7 +381,7 @@ export function paramsData(params: MoonParams, maps: MoonMaps | null, detail?: M
             f[48 + col * 4 + row] = params.mapColor === "gray" ? gray : row === col ? scale * (tint[row] ?? 1) : 0;
         }
     }
-    f[60] = 0.12;
+    f[60] = MOON_GEOMETRIC_ALBEDO;
 
     // What the frame draws.
     const relief = params.relief && maps?.relief;

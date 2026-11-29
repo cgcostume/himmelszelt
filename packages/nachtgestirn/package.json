@@ -63,8 +63,9 @@
         "test:gpu": "pnpm build && NACHTGESTIRN_GPU=1 playwright test",
         "data:maps": "node scripts/maps.mjs",
         "data:roughness": "node scripts/roughness.mjs",
+        "data:phase": "node scripts/phase.mjs",
         "assets": "node scripts/data.mjs assets",
-        "data": "pnpm data:maps && pnpm data:roughness"
+        "data": "pnpm data:maps && pnpm data:roughness && pnpm data:phase"
     },
     "peerDependencies": {
         "sharp": "^0.35.4"
