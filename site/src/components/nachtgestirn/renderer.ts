@@ -1,5 +1,6 @@
 import type { AtmosphereLUTs, AtmosphereModel, SkyPass } from "@himmelszelt/dunstkreis";
 import { airTransmittance, createSkyPass, LENS_VEIL, refractionAngle } from "@himmelszelt/dunstkreis";
+import type { NightVisionModel } from "@himmelszelt/helldunkel";
 import type {
     EarthShadow,
     MapFilter,
@@ -367,8 +368,8 @@ export interface MoonFrame {
     compare?: Law | null;
     /** The color map tinted to the Moon's color, as published, or as gray; tinted by default. */
     mapColor?: "tinted" | "untinted" | "gray";
-    /** As the eye sees it at night, rather than a camera. */
-    darkAdapted: boolean;
+    /** As the eye sees it at night, by one of helldunkel's models, rather than a camera, `false`. */
+    nightVision: NightVisionModel | boolean;
     /** The white the frame is balanced on, "moon" by default. */
     white?: White;
     /** Without the air, what lies behind the Moon, in cd/m²: black by default, or a plain daytime sky. */
@@ -461,7 +462,7 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
         moonBuilding.add(key);
         const {
             toneMap,
-            darkAdapted,
+            nightVision,
             format = SDR,
             headroom = 1,
             samples,
@@ -479,7 +480,7 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
                       headroom,
                       toneMap: toneMap === "linear" ? false : toneMap,
                       background: true,
-                      darkAdapted,
+                      nightVision,
                       // The sky behind the disc, through the air, bands in 8 bits: dithered there.
                       dither: format === SDR,
                   }),
@@ -616,7 +617,7 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
                   ? (mapsBound as FineMaps)
                   : (SIZES[Math.max(SIZES.indexOf(needed), kept)] ?? "4k");
         loadMaps(size, frame.seen ?? false);
-        const key = `${alone} ${frame.law} ${frame.toneMap} ${maps ? mapsSet : "plain"} ${frame.darkAdapted} ${frame.format ?? SDR} ${frame.headroom ?? 1} ${frame.samples} ${frame.terminatorSamples} ${frame.displacementFrom} ${frame.softShadowsFrom} ${frame.shadowsFrom} ${frame.filter ?? "anisotropic"}`;
+        const key = `${alone} ${frame.law} ${frame.toneMap} ${maps ? mapsSet : "plain"} ${frame.nightVision} ${frame.format ?? SDR} ${frame.headroom ?? 1} ${frame.samples} ${frame.terminatorSamples} ${frame.displacementFrom} ${frame.softShadowsFrom} ${frame.shadowsFrom} ${frame.filter ?? "anisotropic"}`;
         const moonPass = moonPasses.get(key);
         if (!moonPass) {
             buildMoon(key, frame, alone);

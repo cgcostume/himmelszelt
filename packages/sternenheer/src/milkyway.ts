@@ -10,22 +10,69 @@ export interface MilkyWayFiles {
     stops?: number;
     /** For a map the package does not ship: the command that builds it, named when it is missing. */
     build?: string;
+    /** For the package's maps: where the map per cell of the sky lies, `milkyway-cells.bin`, with which a pass whose
+     *  stars have a `depth` keeps the light of map and stars together in each direction as calibrated. */
+    cells?: string | URL;
 }
 
 /** A texel of value 1 of the package's maps, in cd/m², as `scripts/milkyway.mjs` calibrated it: the map, the shipped
  *  catalog and the shipped Hipparcos stars match the integrated starlight Masana et al. (2021) give for the zenith of
- *  40° N over a year. The Hipparcos stars are a quarter of that light: a sky drawn without them lacks it. The same for
- *  the 8K map, which the script scales by its texels' area. */
+ *  40° N over a year. The same for the 8K map, which the script scales by its texels' area. A pass with the stars'
+ *  `depth` and the map's cells moves light between map and stars direction by direction, so the sum stays this. */
 export const MILKY_WAY_LUMINANCE = 1.1554e-3;
 /** That calibration over its band of declinations 35° to 45°, in cd/m²: the integrated starlight, 23.20 magnitudes a
- *  square arcsecond, and the share the shipped catalog and the Hipparcos stars give, 55.8 %, the map the rest. A pass
- *  with the stars' `depth` scales the map by what its own stars leave of the starlight instead. */
+ *  square arcsecond, and the share the shipped catalog and the Hipparcos stars give, 55.8 %, the map the rest. */
 export const MILKY_WAY_BAND = { starlight: 5.74479e-5, stars: 3.20395e-5 } as const;
 /** The stops below 1 the package's maps' 8 bits span: 255 steps of 3.3% each, so the dark sky between the clouds
  *  resolves as finely as the clouds. */
 export const MILKY_WAY_STOPS = 12;
 
-const SHIPPED = { luminance: MILKY_WAY_LUMINANCE, stops: MILKY_WAY_STOPS };
+const CELLS_URL = new URL("../data/milkyway-cells.bin", import.meta.url);
+const SHIPPED = { luminance: MILKY_WAY_LUMINANCE, stops: MILKY_WAY_STOPS, cells: CELLS_URL };
+
+/** The cells `milkyway-cells.bin` and a pass' depth table are laid out in: pbrt's octahedral equal-area square, this
+ *  many across, 40 square degrees a cell: fine enough for the Milky Way's clouds, coarse enough that the stars
+ *  counted in a cell are many, and read filtered, so no edge shows. */
+export const CELLS = 32;
+/** The limiting magnitudes a depth table holds, from `CELL_FROM` in steps of `CELL_STEP`: brighter stars stay out of
+ *  the map's share, and fainter than 13.875, where the tiers' magnitude code ends, no star the pass draws goes. */
+export const CELL_FROM = 6.5;
+export const CELL_STEP = 0.125;
+export const CELL_LEVELS = 60;
+
+/** The cell of a unit vector in J2000 equatorial coordinates: pbrt-v4's EqualAreaSphereToSquare, row by row. */
+export function equalAreaCell(n: number, x: number, y: number, z: number): number {
+    const [ax, ay] = [Math.abs(x), Math.abs(y)];
+    const r = Math.sqrt(Math.max(1 - Math.abs(z), 0));
+    const big = Math.max(ax, ay);
+    let phi = big === 0 ? 0 : (Math.atan(Math.min(ax, ay) / big) * 2) / Math.PI;
+    if (ax < ay) phi = 1 - phi;
+    let [u, v] = [r - phi * r, phi * r];
+    if (z < 0) [u, v] = [1 - v, 1 - u];
+    const i = Math.min(Math.floor(((x < 0 ? -u : u) + 1) * 0.5 * n), n - 1);
+    const j = Math.min(Math.floor(((y < 0 ? -v : v) + 1) * 0.5 * n), n - 1);
+    return j * n + i;
+}
+
+/** The map per cell, as `scripts/cells.mjs` writes it: each cell's mean luminance and the light of the stars fainter
+ *  than `from` the calibration counted, the catalog's and the Hipparcos stars', in cd/m². */
+export interface MilkyWayCells {
+    readonly from: number;
+    readonly map: Float32Array;
+    readonly stars: Float32Array;
+}
+
+function cellsFromBuffer(buffer: ArrayBuffer): MilkyWayCells {
+    const head = new Uint32Array(buffer, 0, 3);
+    if (buffer.byteLength !== 16 + CELLS * CELLS * 8 || head[0] !== 0x574d4853 || head[1] !== 1 || head[2] !== CELLS)
+        throw new Error(`sternenheer: not the Milky Way's cells, ${CELLS} by ${CELLS}`);
+    const from = new Float32Array(buffer, 12, 1)[0] ?? CELL_FROM;
+    return {
+        from,
+        map: new Float32Array(buffer, 16, CELLS * CELLS),
+        stars: new Float32Array(buffer, 16 + CELLS * CELLS * 4, CELLS * CELLS),
+    };
+}
 
 /**
  * The package's maps, made by `pnpm data:milkyway` from NASA's Deep Star Maps 2020: the light of the stars fainter than the
@@ -53,6 +100,8 @@ export interface MilkyWay {
     readonly sampler: GPUSampler;
     readonly luminance: number;
     readonly stops: number;
+    /** The map per cell, for the package's maps; null for a map of one's own, which the pass draws as it is. */
+    readonly cells: MilkyWayCells | null;
     destroy(): void;
 }
 
@@ -100,11 +149,12 @@ function fillMipmaps(device: GPUDevice, texture: GPUTexture, stops: number): voi
 
 /** Uploads a decoded map: the package's encoding by default, or the luminance and stops given. An sRGB-encoded map,
  *  `stops` 0, the shader reads linear. A logarithmic map gets mipmaps, a third more memory, so a view of the whole sky
- *  averages its light instead of picking texels. */
+ *  averages its light instead of picking texels. `cells`, the bytes of `milkyway-cells.bin`, for the package's maps. */
 export function createMilkyWay(
     device: GPUDevice,
     image: MilkyWayImage,
-    { luminance, stops = 0 }: Omit<MilkyWayFiles, "url" | "width"> = SHIPPED,
+    { luminance, stops = 0 }: Omit<MilkyWayFiles, "url" | "width" | "cells"> = SHIPPED,
+    cells?: ArrayBuffer | null,
 ): MilkyWay {
     const { width, height } = image;
     const mipLevelCount = stops > 0 ? Math.floor(Math.log2(Math.max(width, height))) + 1 : 1;
@@ -131,11 +181,18 @@ export function createMilkyWay(
         minFilter: "linear",
         mipmapFilter: "linear",
     });
-    return { texture, sampler, luminance, stops, destroy: () => texture.destroy() };
+    return {
+        texture,
+        sampler,
+        luminance,
+        stops,
+        cells: cells ? cellsFromBuffer(cells) : null,
+        destroy: () => texture.destroy(),
+    };
 }
 
-/** Fetches, decodes and uploads a map, the small shipped one by default. A map not built yet throws, naming the
- *  command that builds it. */
+/** Fetches, decodes and uploads a map, the small shipped one by default, with its cells where `files` names them. A
+ *  map not built yet throws, naming the command that builds it. */
 export async function loadMilkyWay(device: GPUDevice, files: MilkyWayFiles = MILKY_WAY_MAPS.small): Promise<MilkyWay> {
     const response = await fetch(files.url).catch(() => null);
     // A static server's fallback page is no map either.
@@ -147,5 +204,12 @@ export async function loadMilkyWay(device: GPUDevice, files: MilkyWayFiles = MIL
         colorSpaceConversion: "none",
         premultiplyAlpha: "none",
     });
-    return createMilkyWay(device, image, files);
+    let cells: ArrayBuffer | null = null;
+    if (files.cells) {
+        const fetched = await fetch(files.cells).catch(() => null);
+        if (!fetched?.ok || fetched.headers.get("content-type")?.startsWith("text/html"))
+            throw new Error(`sternenheer: no Milky Way cells at ${files.cells}`);
+        cells = await fetched.arrayBuffer();
+    }
+    return createMilkyWay(device, image, files, cells);
 }

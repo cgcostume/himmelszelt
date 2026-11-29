@@ -38,7 +38,7 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       stars.ts:248 vs 40; the site sets `knee: headroom` by hand (renderer.ts:566).
 - [ ] **sh-011** [P1] Derive the default `capacity` from the star count: 64 for the BSC, 256 with Hipparcos (10.P1.10)
       64 overflows with `faintStars` (stars.ts:543); the site raises it to 256 (renderer.ts:383).
-- [ ] **sh-012** [P0] Reserve a per-frame `points: { direction, illuminance, color }[]` param for planets in the 1.0 design (10.P1.11)
+- [ ] **sh-012** [P0] Reserve a per-frame `points: { direction, illuminance, color }[]` param for planets in the 1.0 design (10.P1.11); what sternzeit hands over per planet and the proposed B-V colors: `reviews/2026-11-29-sternzeit-planets.md` section 6
       Leave room in the binning's index bits (stars.ts:352-356) and the splat layout now. Needs decision D5.
 - [ ] **sh-013** [P1] Add a CPU helper for label anchors, a J2000 direction per constellation, no text in the library (Constellations)
       The report's recommendation with option 2. Needs decision D1.
@@ -144,10 +144,13 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       Measured 2026-11-29: 88 % of the deep pass is its atomic adds, 0.085 of 0.717 ms without them. As quads the deep stars are 24 to 41 % cheaper at 85° with an equal picture. Untried in compute: sums in workgroup memory with the deep stars binned by tile, subgroup reductions.
       Measured 2026-11-29 (`reviews/2026-11-29-deep-stars.md`): a gather over 8 by 8 tiles from workgroup memory keeps the picture (0.07 steps) and takes 32 to 55 % off the deep passes at wide fields, nothing at 120° and 1080p, and loses at 10°; 80 to 155 MB more memory. Scatter into workgroup memory and 16 by 16 tiles lose. Subgroups cut 0 to 2 % of a frame. Packing two channels a word is cheaper but noisy. Untried: a per-view sort, dispatch over non-empty tiles only. Q-55.
 - [ ] **sh-078** [P2] Streaming: each cell's block runs compressed on their own with an index, so a prefix can be fetched; the cluster encoding (9 % smaller) can wait
-- [ ] **sh-080** [P0] The Milky Way under the deeper tiers: the whole map scaled by the share drawn darkens the galactic center (Q-51)
+- [x] **sh-080** [P0] The Milky Way under the deeper tiers: the whole map scaled by the share drawn darkens the galactic center (Q-51): done by the swap rule per cell of 40 square degrees (Q-51, Q-74), over four tiers (Q-72); `reviews/2026-11-29-milkyway-swap.md`
       Seen 2026-11-29 on the references with all tiers: totals 0.29 to 0.67 of today's at the center, the map at 0.19 everywhere. To do per direction.
       Second round 2026-11-29: the map is NASA's layer of the stars fainter than the catalogs, so it never held the catalog's light; its level is a fit to one band of sky. Prototypes of two per-direction rules with pictures, none in the package yet (Q-51).
 - [ ] **sh-081** [P2] Tier 3's arrival hitches the main thread for about 0.2 s (decoding 46 ms, `starsPassOptions` 157 ms): a worker, or in pieces
+- [ ] **sh-083** [P0] Publish the four tiers (Q-37): the six files to the assets repository under a new tag, `STAR_TIERS` on, the `unpublished-stars` plugin removed; where `milkyway-cells.bin` goes first (Q-75)
+- [ ] **sh-084** [P1] A quality level caps the deepest tier fetched (low 1, medium 2, high 3, ultra 4, never by default): proposed in the swap report's section 11, the freeze decides the names
+- [ ] **sh-085** [P2] With all tiers the map is black in 54 % of the calibration band's cells at high and 75 % at ultra, the total 1.4 % and 6.4 % over: Tycho-2's stars past 11.5 are also in NASA's map. Stars only there; the anchor is slightly low
 - [x] **sh-082** [P2] Under dev the catalog buttons "Hipparcos" and "Tycho-2" now do the same; one goes or both are renamed (with the UX batch)
       Done 2026-11-29: under dev the group offers Yale alone and the tiers, one pressed at a time.
 

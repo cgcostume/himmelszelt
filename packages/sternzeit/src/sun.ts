@@ -13,11 +13,11 @@ import {
     type Observer,
     type Vector3,
 } from "./coords.js";
-import vsop87 from "./data/vsop87.json" with { type: "json" };
 import * as earth from "./earth.js";
 import { ASTRONOMICAL_UNIT_KM, DEG_TO_RAD, normalizeDegrees, polynomial, RAD_TO_DEG } from "./math.js";
 import { apparentSiderealTime, apparentSiderealTimeApprox } from "./siderealTime.js";
 import { type AstronomicalTime, type JulianEphemerisDay, julianCenturies, julianEphemerisDay } from "./time.js";
+import { EARTH_B, EARTH_L, EARTH_R, vsopSum } from "./vsop87.js";
 
 /** Volumetric mean radius of the Sun, in kilometers. https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html */
 export const MEAN_RADIUS_KM = 695_700;
@@ -84,32 +84,6 @@ export function trueAnomaly(jde: JulianEphemerisDay): number {
 /** Approximation of {@link trueAnomaly}, from the approximate chain. */
 export function trueAnomalyApprox(jde: JulianEphemerisDay): number {
     return normalizeDegrees(meanAnomalyApprox(jde) + equationOfCenterApprox(jde));
-}
-
-/** One coordinate of VSOP87: per power of τ, the terms' A, B and C in a row. */
-type VsopSeries = readonly Float64Array[];
-
-function vsopSeries(table: typeof vsop87, coordinate: "L" | "B" | "R"): VsopSeries {
-    return table.series[coordinate].map((terms) => Float64Array.from(terms.flat()));
-}
-
-/** Earth's heliocentric longitude, latitude (radians) and radius (au) of VSOP87D, truncated (see data/README.md). */
-const EARTH_L = /* @__PURE__ */ vsopSeries(vsop87, "L");
-const EARTH_B = /* @__PURE__ */ vsopSeries(vsop87, "B");
-const EARTH_R = /* @__PURE__ */ vsopSeries(vsop87, "R");
-
-/** Σ τ^α Σ A cos(B + C τ), by Horner's scheme over the powers. */
-function vsopSum(series: VsopSeries, tau: number): number {
-    let sum = 0;
-    for (let a = series.length - 1; a >= 0; a--) {
-        const terms = series[a] as Float64Array;
-        let x = 0;
-        for (let i = 0; i < terms.length; i += 3) {
-            x += (terms[i] as number) * Math.cos((terms[i + 1] as number) + (terms[i + 2] as number) * tau);
-        }
-        sum = sum * tau + x;
-    }
-    return sum;
 }
 
 // The last result: a position asks for the longitude, the latitude and the distance at the same instant.

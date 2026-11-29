@@ -1,6 +1,8 @@
 import {
     blueNoiseTexture,
+    type NightVisionOption,
     NO_WHITE_BALANCE,
+    nightVisionParams,
     TONE_CURVE_IDS,
     type ToneCurve,
     type WhiteBalance,
@@ -18,7 +20,7 @@ import {
 } from "./catalog.js";
 import { type ConstellationLines, constellationMask } from "./constellations.js";
 import { illuminanceFromMagnitude, limitingMagnitude } from "./light.js";
-import type { MilkyWay } from "./milkyway.js";
+import { CELL_FROM, CELL_LEVELS, CELL_STEP, CELLS, type MilkyWay, type MilkyWayCells } from "./milkyway.js";
 import { depthDrawn, type StarDepth } from "./tiers.js";
 import * as wgsl from "./wgsl/internal.js";
 
@@ -37,8 +39,9 @@ export interface StarsPassOptions {
      *  `catalog` only. */
     deepStars?: DeepStars | null;
     /** How deep the stars go, `starsPassOptions`' `depth`. With it each frame draws to the camera's limiting magnitude,
-     *  from its exposure and field of view, the last half magnitude faded in, never past `completeTo`, and the Milky
-     *  Way carries the light of the stars left out, so stars and map add up to the starlight it is calibrated to. */
+     *  from its exposure and field of view, the last half magnitude faded in, never past `completeTo`. With the package's
+     *  map too, its cells, the Milky Way gives up in each direction the light of the stars drawn there and carries that
+     *  of those left out, so map and stars add up to what the calibration showed there. */
     depth?: StarDepth | null;
     /** The constellations' lines, `loadConstellations`, between stars of `catalog`; without, none are drawn. */
     constellations?: ConstellationLines | null;
@@ -58,8 +61,9 @@ export interface StarsPassOptions {
      *  alone, with alpha 0, for a renderer that adds it. */
     background?: boolean;
     /** The stars and the sky behind them as the eye sees them at night rather than a camera, by helldunkel's
-     *  `hdDarkAdaptedEye`, on the composed light before the exposure. With a background only; off by default. */
-    darkAdapted?: boolean;
+     *  `hdNightVision`, on the composed light before the exposure: off by default, `true` for its default model, a model
+     *  by name, or one with its dials. With a background only. */
+    nightVision?: NightVisionOption;
     /** The tiles the stars are binned into, 16 pixels by default, and how many stars a tile holds, 64: a full tile
      *  keeps its brightest, the same ones every frame, and drops the faintest. */
     tileSize?: number;
@@ -216,7 +220,8 @@ export interface StarsPass {
     /** Takes the parameters over and writes the uniforms. */
     update(params: Partial<StarsParams>): void;
     /** How deep the last frame drew, with `depth`: the camera's limiting magnitude, the one drawn to, how many stars of
-     *  the sky that takes, and what the Milky Way's map was multiplied by. Null without `depth` or before a frame. */
+     *  the sky that takes, and what the Milky Way's map was multiplied by over the whole sky, 1 without its cells. Null
+     *  without `depth` or before a frame. */
     depth(): StarsDepth | null;
     /** Records the stars into `target`, which needs `STORAGE_BINDING` usage and the pass' format. */
     encode(encoder: GPUCommandEncoder, target: GPUTexture, options?: EncodeOptions): void;
@@ -569,6 +574,23 @@ function fromHalf(bits: number): number {
     return sign * 2 ** (exponent - 15) * (1 + mantissa / 1024);
 }
 
+/** Per cell and limiting magnitude what the Milky Way's map gains, the calibration's stars less those the pass draws,
+ *  over the map's light: 0 where a cell's map is black. */
+function milkyWayTable(depth: StarDepth, cells: MilkyWayCells): Float32Array {
+    if (cells.from !== CELL_FROM)
+        throw new Error("sternenheer: the Milky Way's cells count the stars from another magnitude");
+    const table = new Float32Array(CELLS * CELLS * CELL_LEVELS);
+    for (let cell = 0; cell < CELLS * CELLS; cell++) {
+        const map = cells.map[cell] ?? 0;
+        if (map <= 0) continue;
+        for (let level = 0; level < CELL_LEVELS; level++) {
+            const at = cell * CELL_LEVELS + level;
+            table[at] = ((cells.stars[cell] ?? 0) - (depth.cells[at] ?? 0)) / map;
+        }
+    }
+    return table;
+}
+
 export async function createStarsPass(device: GPUDevice, options: StarsPassOptions): Promise<StarsPass> {
     const {
         format,
@@ -579,11 +601,13 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         toneMap = "neutral",
         headroom = 1,
         background = true,
-        darkAdapted = false,
+        nightVision = false,
         tileSize = 16,
         capacity = 64,
         debug = false,
     } = options;
+    if (nightVision !== false && !background)
+        throw new Error("sternenheer: night vision without a background; it works on the composed light");
     let catalog = options.catalog ?? null;
     const dither = options.dither ?? false;
     // Bound whatever `dither` says: the binding stays in the layout.
@@ -629,12 +653,16 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         SH_COMPACT_FAINT: compactFaint ? 1 : 0,
         SH_COMPACT_DEEP: deepStars?.compact !== false ? 1 : 0,
     };
+    const vision = nightVisionParams(nightVision);
     const composeConstants = {
         SH_TONE_MAP: toneMap === false ? 0 : TONE_CURVE_IDS[toneMap],
         SH_HEADROOM: headroom,
         SH_DITHER: dither ? 1 : 0,
         SH_BACKGROUND: background ? 1 : 0,
-        SH_DARK_ADAPTED: darkAdapted ? 1 : 0,
+        SH_NIGHT_VISION: vision.model,
+        SH_NIGHT_STRENGTH: vision.strength,
+        SH_NIGHT_LOW_LOG10: vision.lowLog10,
+        SH_NIGHT_DECADES: vision.decades,
     };
     const [binPipeline, preparePipeline, placePipeline, deepPipeline, spreadDown, spreadUp, composePipeline] =
         await Promise.all([
@@ -655,6 +683,54 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         size: PARAMS_SIZE,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
+    // The Milky Way's factors per cell of the sky, remade when the limit moves; one texel of 1 without its cells.
+    const table = depth && milkyWay?.cells ? milkyWayTable(depth, milkyWay.cells) : null;
+    const factors = device.createTexture({
+        label: "sternenheer:milkyWayFactors",
+        size: table ? [CELLS + 2, CELLS + 2] : [1, 1],
+        format: "rgba16float",
+        usage: GPUTextureUsage.TEXTURE_BINDING | (table ? GPUTextureUsage.STORAGE_BINDING : GPUTextureUsage.COPY_DST),
+    });
+    const cellPass = table
+        ? {
+              pipeline: await device.createComputePipelineAsync({
+                  label: "sternenheer:milkyWayCells",
+                  layout: "auto",
+                  compute: {
+                      module: device.createShaderModule({ label: "sternenheer:cells", code: wgsl.cells }),
+                      entryPoint: "shMilkyWayCells",
+                  },
+              }),
+              table: device.createBuffer({
+                  label: "sternenheer:milkyWayTable",
+                  size: table.byteLength,
+                  usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+              }),
+              params: device.createBuffer({
+                  label: "sternenheer:milkyWayCells",
+                  size: 32,
+                  usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+              }),
+              limit: Number.NaN,
+          }
+        : null;
+    if (cellPass && table) device.queue.writeBuffer(cellPass.table, 0, table);
+    else device.queue.writeTexture({ texture: factors }, new Uint16Array([0x3c00, 0, 0, 0x3c00]), {}, [1, 1]);
+    /** What the map is multiplied by over the whole sky at magnitude `limit`, as the cells pass makes it. */
+    function milkyWaySky(limit: number): number {
+        if (!table || !milkyWay?.cells) return 1;
+        const at = Math.min(Math.max((limit - CELL_FROM) / CELL_STEP, 0), CELL_LEVELS - 1);
+        const level = Math.min(Math.floor(at), CELL_LEVELS - 2);
+        let [shown, map] = [0, 0];
+        for (let cell = 0; cell < CELLS * CELLS; cell++) {
+            const m = milkyWay.cells.map[cell] ?? 0;
+            const a = table[cell * CELL_LEVELS + level] ?? 0;
+            const b = table[cell * CELL_LEVELS + level + 1] ?? 0;
+            shown += m * Math.max(1 + a + (b - a) * (at - level), 0);
+            map += m;
+        }
+        return map > 0 ? shown / map : 1;
+    }
     // Of compact faint stars every place of their blocks, the empty ones too.
     const faintCount = !catalog || !faintStars ? 0 : isCompact(faintStars) ? faintStars.blocks * 64 : faintStars.count;
     const faintBuffer = device.createBuffer({
@@ -724,9 +800,9 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
             starLight: 2 ** params.starCompensation,
         });
         const drawn = Math.min(camera, depth.completeTo, params.magnitudeLimit);
-        const { stars, milkyWay: scale } = depthDrawn(depth, drawn, FADE);
-        lastDepth = { camera, drawn, stars, milkyWay: scale };
-        return { limit: drawn, milkyWay: luminance === null ? null : luminance * scale };
+        if (lastDepth?.drawn !== drawn || lastDepth.camera !== camera)
+            lastDepth = { camera, drawn, stars: depthDrawn(depth, drawn, FADE).stars, milkyWay: milkyWaySky(drawn) };
+        return { limit: drawn, milkyWay: luminance };
     }
     /** The blocks of deep stars this frame draws, written for their pass; 0 where the exposure shows none of them. */
     function deepBlocks(height: number, drawnTo: number): number {
@@ -1323,6 +1399,28 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                 encodeSpread(pass, h, levels);
                 pass.end();
             }
+            if (cellPass && milkyWay && drawnTo.limit !== cellPass.limit) {
+                cellPass.limit = drawnTo.limit;
+                const data = new ArrayBuffer(32);
+                new Float32Array(data, 0, 3).set([drawnTo.limit, CELL_FROM, CELL_STEP]);
+                new Uint32Array(data, 12, 2).set([CELL_LEVELS, CELLS]);
+                device.queue.writeBuffer(cellPass.params, 0, data);
+                const pass = encoder.beginComputePass({ label: "sternenheer:milkyWayCells" });
+                pass.setPipeline(cellPass.pipeline);
+                pass.setBindGroup(
+                    0,
+                    device.createBindGroup({
+                        layout: cellPass.pipeline.getBindGroupLayout(0),
+                        entries: [
+                            { binding: 0, resource: { buffer: cellPass.params } },
+                            { binding: 1, resource: { buffer: cellPass.table } },
+                            { binding: 2, resource: factors.createView() },
+                        ],
+                    }),
+                );
+                pass.dispatchWorkgroups(Math.ceil((CELLS + 2) / 8), Math.ceil((CELLS + 2) / 8));
+                pass.end();
+            }
             // The compose pass reads no catalog, so its layout, derived from the shader, has no binding for it.
             const compose = l && linePipelines ? linePipelines.compose : composePipeline;
             const lineEntries = l
@@ -1348,6 +1446,7 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                     { binding: 14, resource: { buffer: deepDrawn > 0 && sums ? sums.buffer : noSums } },
                     air,
                     { binding: 16, resource: blueNoise.createView() },
+                    { binding: 18, resource: factors.createView() },
                 ],
             });
             const output = device.createBindGroup({
@@ -1389,6 +1488,9 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
             blank.destroy();
             noAir.destroy();
             noBackground.destroy();
+            factors.destroy();
+            cellPass?.table.destroy();
+            cellPass?.params.destroy();
         },
     };
 }

@@ -24,6 +24,9 @@
 @group(0) @binding(15) var shAir: texture_2d<f32>;
 // helldunkel's blue noise, read with SH_DITHER.
 @group(0) @binding(16) var shBlueNoise: texture_2d<f32>;
+// What the Milky Way's map is multiplied by per cell of the sky, `cells.comp.wgsl`, with a border of one cell; a
+// single texel of 1 where the map is drawn as it is.
+@group(0) @binding(18) var shMilkyWayFactors: texture_2d<f32>;
 
 // The tone curve, as dunstkreis' sky pass numbers them: 0 none, the exposed luminance linear, 1 neutral, 2 AgX,
 // 3 Filmic, 4 clip; the display's headroom; dithering for an 8-bit target.
@@ -32,8 +35,12 @@ override SH_HEADROOM: f32 = 1.0;
 override SH_DITHER: bool = true;
 // Whether a background is bound; without one the stars' light alone is written, to add.
 override SH_BACKGROUND: bool = true;
-// The composed light as the eye sees it at night, with a background: the rods' blue shift, `hdDarkAdaptedEye`.
-override SH_DARK_ADAPTED: bool = false;
+// The composed light as the eye sees it at night, with a background, by `hdNightVision`: the model's id, 0 off, its
+// strength and range, as helldunkel's `nightVisionParams` fills `HdNightVision`.
+override SH_NIGHT_VISION: u32 = 0u;
+override SH_NIGHT_STRENGTH: f32 = 1.0;
+override SH_NIGHT_LOW_LOG10: f32 = -1.0;
+override SH_NIGHT_DECADES: f32 = 2.0;
 
 // The light of the stars binned into the pixel's tile that reaches the pixel, in cd/m²: each star's core, a Gaussian
 // whose exposed peak stops at the knee, and the eye's veil around it, CIE's glare equation of a point source.
@@ -83,9 +90,26 @@ fn shSpreadAt(pixel: vec2f) -> vec3f {
     return light * (SH_SPREAD_KNEE * log(1.0 + brightest / SH_SPREAD_KNEE) / (brightest * shParams.displayExposure));
 }
 
+// Where a J2000 equatorial unit vector lies in pbrt's octahedral equal-area square, 0 to 1: EqualAreaSphereToSquare.
+fn shEqualArea(d: vec3f) -> vec2f {
+    let a = abs(d);
+    let r = sqrt(max(1.0 - a.z, 0.0));
+    let big = max(a.x, a.y);
+    var phi = select(atan(min(a.x, a.y) / big) * (2.0 / SH_PI), 0.0, big == 0.0);
+    if (a.x < a.y) {
+        phi = 1.0 - phi;
+    }
+    var uv = vec2f(r - phi * r, phi * r);
+    if (d.z < 0.0) {
+        uv = 1.0 - uv.yx;
+    }
+    return select(uv, -uv, d.xy < vec2f(0.0)) * 0.5 + 0.5;
+}
+
 // The Milky Way's light along a true direction: the map, in J2000 equatorial coordinates with right ascension
-// increasing to the left, as NASA's Deep Star Maps lay it out, times what a texel stands for. Read from the mipmap
-// level whose texels span what the pixel does along the meridians, where plate carrée keeps its scale.
+// increasing to the left, as NASA's Deep Star Maps lay it out, times what a texel stands for and the factor of its cell
+// of the sky. Read from the mipmap level whose texels span what the pixel does along the meridians, where plate carrée
+// keeps its scale.
 fn shMilkyWayAt(direction: vec3f, pixel: vec2f) -> vec3f {
     let equatorial = transpose(shParams.skyRotation) * direction;
     let rightAscension = atan2(equatorial.y, equatorial.x);
@@ -98,7 +122,10 @@ fn shMilkyWayAt(direction: vec3f, pixel: vec2f) -> vec3f {
         // Each channel's logarithm, read between the texels in stops; the darkest step is black.
         light = select(exp2((light - 1.0) * shParams.milkyWayStops), vec3f(0.0), light <= vec3f(0.0));
     }
-    return light * (shParams.milkyWayLuminance * shParams.milkyWay);
+    let cells = f32(textureDimensions(shMilkyWayFactors).x);
+    let at = (shEqualArea(equatorial) * (cells - 2.0) + 1.0) / cells;
+    let factor = textureSampleLevel(shMilkyWayFactors, shMilkyWaySampler, at, 0.0).r;
+    return light * (shParams.milkyWayLuminance * shParams.milkyWay * factor);
 }
 
 // The tile a pixel's stars are binned into.
@@ -147,8 +174,9 @@ fn shFinish(pixel: vec2u, light: vec3f) {
     if (SH_BACKGROUND) {
         color = color + textureLoad(shBackground, vec2i(pixel), 0).rgb;
         alpha = 1.0;
-        if (SH_DARK_ADAPTED) {
-            color = hdDarkAdaptedEye(color);
+        if (SH_NIGHT_VISION != HD_NIGHT_VISION_OFF) {
+            let vision = HdNightVision(SH_NIGHT_VISION, SH_NIGHT_STRENGTH, SH_NIGHT_LOW_LOG10, SH_NIGHT_DECADES);
+            color = hdNightVision(color, shParams.exposure, vision);
         }
     }
     color = hdApplyWhiteBalance(color, shParams.whiteBalance) * shParams.exposure;

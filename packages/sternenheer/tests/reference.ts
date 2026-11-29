@@ -43,6 +43,8 @@ export const REFERENCE_DIR = fileURLToPath(new URL("./reference/", import.meta.u
 /** `STERNENHEER_STARS=tiers` draws the pictures with the stars `loadStars` gives, the three tiers for Hipparcos' and
  *  Tycho-2's sets and Yale's original for Yale's, to compare against the references made with today's catalogs. */
 export const TIERS = process.env.STERNENHEER_STARS === "tiers";
+/** `STERNENHEER_LIMIT` holds the stars to that magnitude, 8 say, the reference's own depth for the tiers. */
+const LIMIT = Number(process.env.STERNENHEER_LIMIT ?? 99);
 export const MANIFEST = `${REFERENCE_DIR}manifest.json`;
 
 /** The site's metered exposure (sternenheer/meter.ts) on a moonless night, from what the stars pass knows: the sky's
@@ -111,12 +113,13 @@ export const FIXED = {
  *  the Sun under -12°). `camera` is the first set's raw pass: neither. */
 export const LOOKS = {
     // sternenheer/Stars.astro and stars.ts at their defaults: "night vision" pressed, skyWhite, metered.
-    figure: { darkAdapted: true, whiteBalance: true },
+    // Made with the night vision of then, Jensen et al.'s model, which these looks keep by name.
+    figure: { nightVision: "jensen", whiteBalance: true },
     // The same figure with "metered" off, at its slider's start.
-    manual: { darkAdapted: true, whiteBalance: true },
-    // hero.ts: darkAdapted true, no whiteBalance passed, glare true, milkyWay true, air true, metered.
-    hero: { darkAdapted: true, whiteBalance: false },
-    camera: { darkAdapted: false, whiteBalance: false },
+    manual: { nightVision: "jensen", whiteBalance: true },
+    // hero.ts: night vision on, no whiteBalance passed, glare true, milkyWay true, air true, metered.
+    hero: { nightVision: "jensen", whiteBalance: false },
+    camera: { nightVision: false, whiteBalance: false },
 } as const;
 
 export type Look = keyof typeof LOOKS;
@@ -251,7 +254,8 @@ async function loaded(device: GPUDevice, picture: Picture): Promise<Data> {
             .raw()
             .toBuffer({ resolveWithObject: true });
         const image = { width: info.width, height: info.height, data: new Uint8Array(bytes.buffer, bytes.byteOffset) };
-        data.maps.set(size, createMilkyWay(device, image));
+        const cells = readFileSync(MILKY_WAY_MAPS[size].cells as URL);
+        data.maps.set(size, createMilkyWay(device, image, undefined, new Uint8Array(cells).buffer));
     }
     return data;
 }
@@ -353,6 +357,7 @@ export async function renderPicture(device: GPUDevice, picture: Picture, map?: M
         air: table && airTexture ? { texture: airTexture, horizon: table.horizon } : null,
         faintStars: Number.POSITIVE_INFINITY,
         deepStars: Number.POSITIVE_INFINITY,
+        magnitudeLimit: LIMIT,
     };
     const target = device.createTexture({
         size: [width, height],
@@ -394,12 +399,12 @@ export async function renderPicture(device: GPUDevice, picture: Picture, map?: M
     const displayPass = await createStarsPass(device, {
         ...made,
         toneMap: FIXED.toneMap,
-        background: look.darkAdapted,
-        darkAdapted: look.darkAdapted,
+        background: look.nightVision !== false,
+        nightVision: look.nightVision,
     });
     const balance = look.whiteBalance ? whiteBalance(MOON_WHITE) : NO_WHITE_BALANCE;
     const shown = { ev100, displayEV100: null, starLight: 1, milkyWay: 1, whiteBalance: balance };
-    const display = rgb(await frame(displayPass, shown, look.darkAdapted ? black : undefined));
+    const display = rgb(await frame(displayPass, shown, look.nightVision !== false ? black : undefined));
     displayPass.destroy();
     black.destroy();
     target.destroy();

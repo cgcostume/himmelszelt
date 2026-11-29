@@ -1,12 +1,13 @@
 import { blueNoiseTexture } from "./bluenoise.js";
 import { checkGpuFloat, type GpuFloat } from "./gpufloat.js";
 import { TONE_CURVE_IDS, type ToneCurve } from "./tonemap.js";
+import { type NightVisionOption, nightVisionParams } from "./vision.js";
 import * as wgsl from "./wgsl/internal.js";
 import { NO_WHITE_BALANCE, type WhiteBalance } from "./white.js";
 
 /** Encodes that may be pending before a submit, each with its own slot of the parameters. */
 const SLOTS = 64;
-const PARAMS_BYTES = 80;
+const PARAMS_BYTES = 96;
 
 /** The formats a display pass writes, as a storage texture: "bgra8unorm" only on a device with "bgra8unorm-storage". */
 export type DisplayFormat = "rgba8unorm" | "bgra8unorm" | "rgba16float";
@@ -33,15 +34,18 @@ export interface DisplayOptions {
     dither?: boolean;
     /** The white balance, from `whiteBalance`, before the curve: `NO_WHITE_BALANCE` by default. */
     whiteBalance?: WhiteBalance;
-    /** The eye at night, `darkAdaptedEye`: the rods' blue shift, on cd/m². Off by default, as a camera sees. */
-    darkAdapted?: boolean;
+    /**
+     * The eye at night, on cd/m², by `nightVision`'s models: off by default, as a camera sees; `true` for the default
+     * model, Wanat and Mantiuk's; "kirk-obrien" or "jensen" by name; or a model with its `strength` and `range`.
+     */
+    nightVision?: NightVisionOption;
 }
 
 /** One encode's options: the display's, and what the source is. */
 export interface DisplayEncodeOptions extends DisplayOptions {
     /**
      * What the source holds cd/m² multiplied by, the camera's exposure it was drawn with (`FRAME.md` R3.2), as a number
-     * or the camera's float on the GPU: needed by `darkAdapted` alone, which works on cd/m². 1 by default.
+     * or the camera's float on the GPU: needed by `nightVision` alone, which works on cd/m². 1 by default.
      */
     exposure?: number | GpuFloat;
     /** The frame's number, which moves the dither's grain along, so it averages out over frames. 0 by default. */
@@ -54,10 +58,10 @@ export interface DisplayEncodeOptions extends DisplayOptions {
  * The finish of a frame, run once: pre-exposed scene-linear light in, as `FRAME.md`'s layer holds it (any float format,
  * read by `textureLoad`, 1 where it saturates), the display's pixels out, opaque. In this order:
  *
- * 1. white balance, the eye's or the camera's adaptation to the light's color, and with `darkAdapted` the rods taking
- *    over below some 4 cd/m², in one step: the cones' share balanced, the rods' not, which see the light as it is
- *    (`darkAdaptedEye` with a balance). Night vision first and the balance after would balance the rods' blue too, and
- *    a balance on the Moon's warm white would double it;
+ * 1. white balance, the eye's or the camera's adaptation to the light's color, and with `nightVision` the rods joining
+ *    the cones at night, in one step: the cones' share balanced, the rods' not, which see the light as it is
+ *    (`nightVision` with a balance). Night vision first and the balance after would balance the rods' share too, and
+ *    a balance on the Moon's warm white would push its blue further;
  * 2. the tone curve with its sRGB encoding, into `headroom` times SDR white;
  * 3. blue noise dither, then the store.
  *
@@ -178,7 +182,7 @@ export async function createDisplayPass(device: GPUDevice, options: DisplayPassO
                 headroom = 1,
                 dither = !float,
                 whiteBalance = NO_WHITE_BALANCE,
-                darkAdapted = false,
+                nightVision = false,
                 exposure = 1,
                 frame = 0,
             } = display;
@@ -202,8 +206,12 @@ export async function createDisplayPass(device: GPUDevice, options: DisplayPassO
             words[13] = curve;
             floats[14] = headroom;
             words[15] = dither ? 1 : 0;
-            words[16] = darkAdapted ? 1 : 0;
-            words[17] = frame >>> 0;
+            const vision = nightVisionParams(nightVision);
+            words[16] = vision.model;
+            floats[17] = vision.strength;
+            floats[18] = vision.lowLog10;
+            floats[19] = vision.decades;
+            words[20] = frame >>> 0;
             const offset = slot * slotStride;
             slot = (slot + 1) % SLOTS;
             device.queue.writeBuffer(params, offset, values);

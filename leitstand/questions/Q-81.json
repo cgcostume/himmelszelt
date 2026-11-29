@@ -1,0 +1,45 @@
+{
+    "id": "Q-81",
+    "title": "The clear day's haze: which particles",
+    "kind": "look",
+    "state": "answered",
+    "ask": "The default air at 0.05 is built, with a haze helper, five named airs and the slider figure (Q-70). One thing differs from what you approved: the particles. You saw 0.05 with the old particles (middle column); the build uses the measured ones for clean continental air (right column), which scatter less sharply forward and absorb less. Which column becomes the default?",
+    "recommend": "The right column. Its values are OPAC's for clean continental air; the old g of 0.8 lies above every measured haze. With it the bell of light over a low Sun falls off gently where the middle column shows an edge. That bell is real, not a defect: the sky pass agrees with a reference without any table to 0.03 stops. It is haze lit from behind, thickest along the horizon.",
+    "options": [
+        "Right column: g 0.65, albedo 0.97, the measured clean continental air (recommended)",
+        "Middle column: g 0.8, albedo 0.9, as approved in Q-70",
+        "Neither: say what looks off"
+    ],
+    "look": [
+        "air.png: three airs at four moments, exposed by the library's own meter, without the site's ramp.",
+        "before-after.png: the views that move most, as the page shows them. At noon the Sun now sits in a wide pale glow (dk Fig. 1); the hero barely moves.",
+        "one-or-three.png: the new haze figure as one view with a slider and the named airs as marks (built), against three linked views. I kept one view, as your last words on it asked.",
+        "Left as built unless you object: a haze layer 1.2 km thick, which gives a visual range of 71 km. OPAC's 2 km would give about 100 km.",
+        "After your answer this lands, and every daytime reference picture is remade: dunstkreis 12 of 12, gewoelk 32 of 32, sternenheer 20 of 21."
+    ],
+    "pictures": [
+        {
+            "file": "Q-81/air.png",
+            "caption": "Three airs, four moments"
+        },
+        {
+            "file": "Q-81/before-after.png",
+            "caption": "Before and after on the page"
+        },
+        {
+            "file": "Q-81/one-or-three.png",
+            "caption": "The haze figure: one view or three"
+        },
+        {
+            "file": "Q-70/figure.png",
+            "caption": "The haze figure in the chapter"
+        }
+    ],
+    "numbers": [
+        ["Air", "Visual range", "Sun at 44°", "Sun at 0°"],
+        ["today, 0.004", "231 km", "", "3,600 lux"],
+        ["clear day, 0.05", "71 km", "98,300 lux", "267 lux"]
+    ],
+    "report": "leitstand/reviews/2026-11-29-haze.md",
+    "answer": "The right column, as recommended: g 0.65, albedo 0.97. Daniel, 2026-11-29."
+}

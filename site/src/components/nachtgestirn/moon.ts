@@ -16,6 +16,7 @@ import {
 import { flightIn } from "../dunstkreis/flight";
 import { type Basis, cameraBasis, lookAround, project } from "../dunstkreis/skycamera";
 import { onDemand } from "../frame";
+import { nightVisionOf } from "../nightvision";
 import { paintRange } from "../range";
 import { exposureCompensation, onSetting, settings } from "../settings";
 import { COMPASS } from "../sternzeit/figure";
@@ -165,7 +166,7 @@ export function moonFigure(root: HTMLElement) {
             earthshine: pressed("earthshine"),
             eclipse: pressed("eclipse"),
             law: "hapke2012",
-            darkAdapted: pressed("night"),
+            nightVision: nightVisionOf(choice("night")),
             veil: maybe("veil") ? pressed("veil") : true,
             white: (choice("white") || "auto") as White,
             shimmer: pressed("shimmer") ? { time: performance.now() / 1000, dispersion: 1 } : null,
@@ -203,7 +204,9 @@ export function moonFigure(root: HTMLElement) {
 
     if (gpu) {
         bindToneCurveChoice(root.querySelectorAll<HTMLInputElement>(`input[name="${root.id}-tone"]`));
-        for (const input of root.querySelectorAll<HTMLInputElement>(`input[name="${root.id}-white"]`))
+        for (const input of root.querySelectorAll<HTMLInputElement>(
+            `input[name="${root.id}-white"], input[name="${root.id}-night"]`,
+        ))
             input.addEventListener("change", requestRender);
         bindHdr(find('[data-hdr="note"]', root), find('[data-hdr="choice"]', root));
         // Refraction for the whole page: the tables traced anew, the Moon lifted by them.
@@ -220,17 +223,7 @@ export function moonFigure(root: HTMLElement) {
         onUmbraTable(requestRender);
         new ResizeObserver(requestRender).observe(canvas);
         maybe("exposure")?.addEventListener("input", requestRender);
-        for (const name of [
-            "shimmer",
-            "auto",
-            "lock",
-            "sunLock",
-            "airDisc",
-            "night",
-            "earthshine",
-            "eclipse",
-            "veil",
-        ]) {
+        for (const name of ["shimmer", "auto", "lock", "sunLock", "airDisc", "earthshine", "eclipse", "veil"]) {
             maybe(name)?.addEventListener("click", () => {
                 const on = !pressed(name);
                 field(name).setAttribute("aria-pressed", String(on));

@@ -1,4 +1,29 @@
 // The public surface, one name to a line, so that adding, renaming or removing a name is a one-line change here.
+/** The planets, as `planets` names them. */
+export const PLANETS = ["mercury", "venus", "mars", "jupiter", "saturn", "uranus", "neptune"] as const;
+
+/** Every planet's namespace exports the same names. */
+const PLANET = [
+    "EQUATORIAL_RADIUS_KM",
+    "POLAR_RADIUS_KM",
+    "altitudeCrossing",
+    "angularDiameter",
+    "apparentEclipticalPosition",
+    "apparentMagnitude",
+    "apparentPosition",
+    "direction",
+    "distance",
+    "elongation",
+    "equatorialHorizontalParallax",
+    "horizontalPosition",
+    "illuminatedFraction",
+    "phaseAngle",
+    "rising",
+    "setting",
+    "topocentricPosition",
+    "transit",
+] as const;
+
 // biome-ignore format: one name to a line
 export const SURFACE = {
     ".": [
@@ -27,12 +52,13 @@ export const SURFACE = {
         "modifiedJulianDay",
         "moon",
         "normalizeDegrees",
+        "planets",
         "positionAngle",
         "siderealTime",
         "stars",
         "sun",
         "toDate",
-        "toUT",
+        "toUTC",
         "vectorToEquatorial",
     ],
     earth: [
@@ -136,15 +162,27 @@ export const SURFACE = {
         "precessionMatrix",
         "properMotion",
     ],
+    planets: [
+        "jupiter",
+        "mars",
+        "mercury",
+        "neptune",
+        "saturn",
+        "uranus",
+        "venus",
+    ],
+    ...Object.fromEntries(PLANETS.map((planet) => [`planets.${planet}`, PLANET])),
 } as const;
 
-export const NAMESPACES = ["earth", "sun", "moon", "eclipse", "stars"] as const;
+export const NAMESPACES = ["earth", "sun", "moon", "eclipse", "stars", "planets"] as const;
 
-/** The names an entry exports, at the top level and in each namespace, sorted. */
+/** The names an entry exports, at the top level, in each namespace and in each planet's, sorted. */
 export function surfaceOf(entry: Record<string, unknown>) {
     const keys = (o: object) => Object.keys(o).sort();
+    const planets = entry.planets as Record<string, object>;
     return {
         ".": keys(entry),
         ...Object.fromEntries(NAMESPACES.map((ns) => [ns, keys(entry[ns] as object)])),
+        ...Object.fromEntries(keys(planets).map((planet) => [`planets.${planet}`, keys(planets[planet] as object)])),
     };
 }

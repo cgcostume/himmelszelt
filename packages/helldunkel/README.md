@@ -60,8 +60,9 @@ fn show(luminance: vec3f, exposure: f32) -> vec3f {
 - **White balance**, the 3x3 matrix over linear sRGB that shows a reference white as D65 at its own luminance, by the
   linear Bradford transform (Lam 1985) as ICC profiles (ICC.1:2022, Annex E) and raw converters adapt, fully as a camera
   or partly as an eye, by CIECAM02's degree of adaptation.
-- **Night vision**, Jensen et al.'s blue shift (Night Rendering, 2000) on Larson et al.'s scotopic luminance (1997):
-  below 4 cd/m² the rods take over, colors fade, and the moonlit night turns blue.
+- **Night vision** in three models: Wanat and Mantiuk's (2014), the rods' measured input to the cones and the measured
+  loss of saturation, by default; Kirk and O'Brien's (2011) as Filament ships it, gated to the mesopic range; Jensen et
+  al.'s blend towards one blue (2000). Below some 10 cd/m² the rods join the cones and colors fade.
 - **Tone curves** into a display's range with their sRGB encoding, SDR and HDR: after Khronos PBR Neutral, AgX, Filmic
   (Narkowicz's fit of ACES 1.0) and none.
 - **The display pass**, `createDisplayPass`: the one finish of a frame, white balance, night vision, tone curve,
@@ -129,16 +130,16 @@ without a break:
 | `headroom` | 1 | times SDR white the display shows; above 1 only on "rgba16float" |
 | `dither` | on for 8 bits, off for float | blue noise, moved along by `frame` |
 | `whiteBalance` | `NO_WHITE_BALANCE` | from `whiteBalance(white, degree)` |
-| `darkAdapted` | false | night vision, which works on cd/m² and so needs `exposure` |
+| `nightVision` | false | the eye at night: `true` for Wanat and Mantiuk's model, a model by name, or `{ model, strength, range }`; works on cd/m² and so needs `exposure` |
 | `exposure` | 1 | what the source holds cd/m² multiplied by: a number, or the camera's float on the GPU |
 | `frame`, `timestampWrites` | 0, none | |
 
 The steps, in this order: white balance and night vision in one step, then the tone curve with its encoding and
 headroom, then dither and the store. A white balance models the adaptation of the eye's cones, or of a camera, to the
-light's color; night vision models the rods taking over, which have no color and do not adapt to one. So the cones'
-share is balanced and the rods' is not: `darkAdaptedEye(rgb, balance)`. Night vision first and the balance after would
-balance the rods' blue as well, and a balance on the Moon's warm white would push it further, up to twice in blue over
-red. The veil of the Sun and the Moon is not drawn yet.
+light's color; night vision models the rods joining them, which have no color and do not adapt to one. So the cones'
+share is balanced and the rods' is not: `nightVision(rgb, model, { balance })`. Night vision first and the balance after
+would balance the rods' share as well, and a balance on the Moon's warm white would push its blue further, up to twice
+in blue over red in Jensen's model. The veil of the Sun and the Moon is not drawn yet.
 
 ### The light meter
 
@@ -198,10 +199,26 @@ day and about two thirds for the Moon in a night sky.
 
 ### Night vision and the veil
 
-`darkAdaptedEye(rgb, balance?)` and `hdDarkAdaptedEye`, `hdDarkAdaptedEyeBalanced` in `wgsl.vision`: linear sRGB in
-cd/m² as the eye sees it at night; below 0.01 cd/m² the rods see alone, above 4 the cones, `coneShare` between, and the
-rods' light takes the chromaticity (0.25, 0.25); `hdConeShare` is `coneShare` on the GPU. A camera, which has no rods,
-sees none of it.
+`nightVision(rgb, option, { balance, exposure })`, and `hdNightVision(rgb, exposure, vision)`,
+`hdNightVisionBalanced(rgb, balance, exposure, vision)` in `wgsl.vision`: linear sRGB in cd/m² as the eye sees it at
+night, by one of three models. `option` is what a pass' `nightVision` takes: `false`, off, the light as it is, as a
+camera, which has no rods, sees it; `true` or `{}` for the default model; a model by name; or `{ model, strength, range }`,
+`strength` from 0 to 1, how much of the model's change is applied, and `range` the luminances in cd/m² across which it
+goes from the rods' night to the cones' day, each model's own by default (`NIGHT_VISION_RANGES`).
+`nightVisionParams(option)` fills WGSL's `HdNightVision` from it, and throws for what cannot take effect.
+
+| Model | What it models | Range, cd/m² | Source | When to pick it |
+|---|---|---|---|---|
+| "wanat-mantiuk", the default | the rods' signal added to the cones' by gains Cao et al. measured at 10, 0.62 and 0.1 cd/m², read back by the cones alone, then the loss of saturation measured in a matching experiment, s(Y) = Y / (Y + 0.108) | 0.1 to 10 for the gains; the saturation reaches up to 100, its display | Wanat and Mantiuk 2014, sec. 6, eq. 22 to 26 | the eye as measured: colors fade to gray, a faint blue only between 0.03 and 0.6 cd/m², the moonlit night nearly gray |
+| "kirk-obrien" | the rods' signal into the cones' opponent channels by Cao et al.'s pathway, regulated by Cao's gain, as Filament ships it, on the exposed light times 380; gated by the pixel's luminance | 0.005 to 5, CIE 191:2010's mesopic range, the gate | Kirk and O'Brien 2011, after Cao et al. 2008; Filament's `ColorGrading.cpp` | a blue night that keeps some hue in bright colors; follows the exposure, so it is a look as much as a model |
+| "jensen" | the cones' share by a smoothstep over log10 of the luminance; the rods' share at chromaticity 0.25, 0.25 and 0.4468 of Larson et al.'s scotopic luminance | 0.01 to 10^0.6, some 4 | Jensen et al. 2000, sec. 3.1; Larson, Rushmeier, Piatko 1997 | the painters' night: every color one pale blue, red darker than blue (the Purkinje shift in brightness) |
+
+Wanat and Mantiuk interpolate the gains linearly in luminance and give none below 0.1 cd/m², where they are held; the
+receptors' responses to Rec. 709 are Filament's, integrated over D65, where the paper uses Smith and Pokorny's cone
+fundamentals and CIE's scotopic curve on the same footing. Filament's Kirk and O'Brien follows the exposure, not cd/m²:
+ungated it turns a sky at a Sun of -4°, some hundreds of cd/m², deep blue. The gate fades its strength by a smoothstep
+over log10 of the pixel's luminance, all of it at 0.005 cd/m² and below, none from 5 up. Jensen's hue is a painter's
+convention, the bluest of the ten paintings his report averaged, not a measurement.
 
 `veilingGlare(angle, age, pigment)` and its twin `hdVeilingGlare` in `wgsl.glare`: the eye's veil around a bright point
 source, in cd/m² per lux at the eye, to add before the exposure, at an angle in degrees; `hdVeil(direction,
@@ -258,8 +275,11 @@ WebGPU's default limits. The meter binds a cube as a `2d-array` view, which comp
 - Narkowicz 2016, ACES filmic tone mapping curve: the Filmic curve.
 - Lam 1985; ICC.1:2022 Annex E: the linear Bradford transform. CIE 159:2004, CIECAM02. Kang et al. 2002: the
   Planckian locus. CIE 15:2018: the daylight locus and the white points. IEC 61966-2-1: sRGB.
-- Jensen et al. 2000, Night Rendering, section 3.1: the blue shift; Larson, Rushmeier, Piatko 1997: scotopic
-  luminance. Thejll et al. 2014: the Moon's color.
+- Wanat, Mantiuk 2014, Simulating and compensating changes in appearance between day and night vision, section 6:
+  the default night vision. Cao, Pokorny, Smith, Zele 2008, Rod contributions to color perception: the rods' gains.
+  Kirk, O'Brien 2011, Perceptually based tone mapping for low-light conditions; Filament's `ColorGrading.cpp`,
+  `scotopicAdaptation`. CIE 191:2010: the mesopic range. Jensen et al. 2000, Night Rendering, section 3.1: the blue
+  shift; Larson, Rushmeier, Piatko 1997: scotopic luminance. Thejll et al. 2014: the Moon's color.
 - CIE 146:2002, after Vos and van den Berg: disability glare.
 - Ulichney 1993, The void-and-cluster method for dither array generation; Jimenez 2014: interleaved gradient noise;
   Bayer 1973; Gjoel 2016, Banding in Games: triangular dither, uniform at black and white.

@@ -215,7 +215,7 @@ export function shadowFigure(root: HTMLElement) {
             earthshine: true,
             eclipse: true,
             law: "hapke2012",
-            darkAdapted: false,
+            nightVision: false,
             // A camera's daylight, as the photographs of the eclipse and the plot of the umbra's light.
             white: "sun",
         }));
@@ -315,7 +315,7 @@ export function shadowFigure(root: HTMLElement) {
                 earthshine: true,
                 eclipse: true,
                 law: "hapke2012",
-                darkAdapted: false,
+                nightVision: false,
                 white: "sun",
             }),
         );

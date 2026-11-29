@@ -6,6 +6,7 @@ import Hdr from "../dunstkreis/Hdr.astro";
 import Lens from "../dunstkreis/Lens.astro";
 import OptionGroup from "../dunstkreis/OptionGroup.astro";
 import SkyFrame from "../dunstkreis/SkyFrame.astro";
+import { NIGHT_VISION } from "../nightvision";
 import Try from "../Try.astro";
 import StarGroups from "./StarGroups.astro";
 
@@ -77,9 +78,10 @@ const TONE = {
             </OptionGroup>
             {import.meta.env.DEV && (
                 <OptionGroup name="tiers">
-                    <button type="button" class="view-toggle" data-field="tier1" aria-pressed="true" title="Tier 1, the 57,536 stars to magnitude 8: off, the deeper tiers alone">1</button>
-                    <button type="button" class="view-toggle" data-field="tier2" aria-pressed="true" title="Tier 2, magnitude 8 to 10, fetched once the view's limit nears 8">2</button>
-                    <button type="button" class="view-toggle" data-field="tier3" aria-pressed="true" title="Tier 3, magnitude 10 to 11.5, fetched once the view's limit nears 10">3</button>
+                    <button type="button" class="view-toggle" data-field="tier1" aria-pressed="true" title="Tier 1, the 27,840 stars to magnitude 7: off, the deeper tiers alone">1</button>
+                    <button type="button" class="view-toggle" data-field="tier2" aria-pressed="true" title="Tier 2, magnitude 7 to 9.5, fetched once the view's limit nears 7">2</button>
+                    <button type="button" class="view-toggle" data-field="tier3" aria-pressed="true" title="Tier 3, magnitude 9.5 to 11.5, fetched once the view's limit nears 9.5">3</button>
+                    <button type="button" class="view-toggle" data-field="tier4" aria-pressed="false" title="Tier 4, every Tycho-2 star past 11.5, where the catalog is no longer complete: fetched once pressed and the view's limit nears 11.5">4</button>
                 </OptionGroup>
             )}
             <OptionGroup name="air">
@@ -88,7 +90,7 @@ const TONE = {
             </OptionGroup>
             <OptionGroup name="eye">
                 <button type="button" class="view-toggle" data-field="glare" aria-pressed="true" title="The spread light around a bright star: the light its core cannot show, spread around it, falling with the cube of the distance, wider the brighter the star">glare</button>
-                <button type="button" class="view-toggle" data-field="eye" aria-pressed="true" title="As the dark-adapted eye sees the night rather than a camera: below some 4 cd/m² the rods take over from the cones, colors fade and what is left shifts towards blue">night vision</button>
+                <Choice figure={id} {...NIGHT_VISION} checked="wanat-mantiuk" combo />
             </OptionGroup>
             <Lens />
             <OptionGroup name="HDR (× SDR white)">

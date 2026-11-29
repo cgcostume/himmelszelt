@@ -10,7 +10,6 @@ import {
     type StarTier,
     starsFromList,
     starsPassOptions,
-    starTierFor,
 } from "@himmelszelt/sternenheer";
 
 /**
@@ -39,6 +38,13 @@ export function noStars(): ReturnType<typeof starsPassOptions> {
     return none;
 }
 
+/** The pass options of `from` with only the tiers switched on, `on[tier - 1]`; tier 1 off leaves one faint star. */
+export function drawnOptions(from: PassStars, on: readonly boolean[]): ReturnType<typeof starsPassOptions> {
+    const tiers = from.stars.tiers.filter((tier) => on[tier - 1] ?? true);
+    const options = tiers.length === from.stars.tiers.length ? from.options : starsPassOptions(from.stars, tiers);
+    return on[0] === false ? { ...options, catalog: noStars().catalog } : options;
+}
+
 /** How far ahead the next tier is fetched: once the camera's limit comes within half a magnitude of its first star. */
 export const TIER_MARGIN = 0.5;
 
@@ -50,14 +56,17 @@ export interface PassStars {
     stars: Stars;
     options: ReturnType<typeof starsPassOptions>;
     lines: ConstellationLines;
+    /** With tier 4, fetched only where asked for, the same stars without it, for a figure that does not ask for it. */
+    before?: PassStars;
 }
 
 interface Shared {
+    source: StarSource;
     current: PassStars | null;
     missing: boolean;
     fetching: StarTier | null;
     wanted: StarTier;
-    /** The deepest tier to fetch: all three, or those before one that failed, not asked for again. */
+    /** The deepest tier to fetch: all four, or those before one that failed, not asked for again. */
     deepest: StarTier;
     listeners: Set<() => void>;
 }
@@ -76,7 +85,7 @@ async function passStars(stars: Stars): Promise<PassStars> {
     const options = starsPassOptions(stars);
     await idle();
     return {
-        key: `${stars.source} ${stars.tiers.join("")}`,
+        key: `${stars.source} ${stars.tiers.join("")} ${stars.count}`,
         stars,
         options,
         lines: matchConstellations(lines, today, options.catalog),
@@ -98,7 +107,8 @@ async function fetchNext(state: Shared) {
     try {
         const next = await loadStars({ tier });
         await idle();
-        state.current = await passStars(state.current.stars.with(next));
+        const before = state.current;
+        state.current = { ...(await passStars(before.stars.with(next))), ...(tier === 4 ? { before } : {}) };
         performance.measure(`sternwarte: star tier ${tier}`, { start: started });
     } catch {
         state.deepest = last as StarTier;
@@ -111,11 +121,12 @@ function stateOf(source: StarSource): Shared {
     let state = shared.get(source);
     if (state) return state;
     const made: Shared = {
+        source,
         current: null,
         missing: false,
         fetching: null,
         wanted: 1,
-        deepest: source === "yale" ? 1 : 3,
+        deepest: source === "yale" ? 1 : 4,
         listeners: new Set(),
     };
     shared.set(source, made);
@@ -144,19 +155,27 @@ export function starsOf(source: StarSource, onChange: () => void): PassStars | n
     return state.missing ? "missing" : state.current;
 }
 
-/** Asks for the tier a frame's camera limit needs, `TIER_MARGIN` early, once the frame drew all that is held, `drawn`;
- *  a tier once held stays. */
-export function wantTierFor(source: StarSource, camera: number, drawn: PassStars | null) {
+/** Asks for the next tier once a frame's camera limit comes within `TIER_MARGIN` of where the stars held end, `deepest`
+ *  at most, once the frame drew all that is held, `drawn`; a tier once held stays. */
+export function wantTierFor(source: StarSource, camera: number, drawn: PassStars | null, deepest: StarTier = 3) {
     const state = stateOf(source);
-    state.wanted = Math.max(state.wanted, starTierFor(camera, TIER_MARGIN)) as StarTier;
+    const held = state.current?.stars;
+    const last = held?.tiers.at(-1);
+    if (held && last !== undefined && camera + TIER_MARGIN > held.completeTo)
+        state.wanted = Math.max(state.wanted, Math.min(last + 1, deepest)) as StarTier;
     if (drawn === state.current) fetchNext(state);
 }
 
 /** What the readouts say of the stars: the tiers a frame drew, `drawn`, and the one being fetched, the limit drawn to against the
  *  camera's, and how many stars of the sky that takes. */
-export function starsReadout(source: StarSource, depth: StarsDepth | null, drawn: PassStars | null): string {
+export function starsReadout(
+    source: StarSource,
+    depth: StarsDepth | null,
+    drawn: PassStars | null,
+    on: readonly boolean[] = [],
+): string {
     const state = stateOf(source);
-    const held = drawn?.stars.tiers ?? [];
+    const held = (drawn?.stars.tiers ?? []).filter((tier) => on[tier - 1] ?? true);
     const names =
         source === "yale"
             ? "Yale's catalog"
@@ -164,7 +183,7 @@ export function starsReadout(source: StarSource, depth: StarsDepth | null, drawn
     const fetching = state.fetching ? `, tier ${state.fetching} fetching` : "";
     // Who sets the limit: the camera, or the stars held, where they end before it.
     const end =
-        state.fetching || (source === "tycho2" && held.length < 3)
+        state.fetching || (source !== "yale" && held.length < 3)
             ? `where tier ${held.at(-1)} ends`
             : "the catalog's end";
     const to = depth

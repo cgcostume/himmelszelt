@@ -200,7 +200,7 @@ ng nachtgestirn.
 | `dither` | false (TS), true (WGSL) | false | false (TS), true (WGSL) | false, `hdDither` | on for 8-bit targets, off for float |
 | `blueNoise` | hd's texture | hd's (`blueNoiseTexture` in the layer march) | hd's | none | hd's `blueNoiseTexture(device)` |
 | `background` | n/a | true | true | false | `FRAME.md` |
-| `darkAdapted` | false | n/a | false | false | false |
+| `nightVision` (was `darkAdapted`, renamed 2026-11-29, Q-53) | false | n/a | false | false | false; `true` the default model, Wanat and Mantiuk's |
 | `ev100` | 14 | 14 | -6 | 14 | `FRAME.md`; 14 standalone |
 | `exposureCompensation` | 0 | n/a | `starCompensation` 0 | 0 | 0 |
 | `whiteBalance` | `NO_WHITE_BALANCE` | same, optional | same | literal identity | `NO_WHITE_BALANCE` |

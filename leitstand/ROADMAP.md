@@ -64,4 +64,5 @@ site's chapter order. A chapter drops `draft: true` only with his sign-off.
 
 Licenses and third-party notices, package.json and tarballs, changelogs, the publish workflow with provenance, the
 API reference, the landing page redesigned around Example 1, moep removed, a publish dry run, then 1.0.0 of every
-package and the site with every chapter.
+package and the site with every chapter. Nothing is published to npm before this point (Daniel, 2026-11-29): not a frozen
+package on its own, not before the chapters and the clouds are refined.
