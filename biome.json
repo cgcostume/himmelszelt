@@ -23,7 +23,7 @@
             }
         },
         {
-            "includes": ["packages/*/src/data/*.json"],
+            "includes": ["packages/*/src/data/*.json", "packages/*/tests/reference/manifest.json"],
             "formatter": {
                 "enabled": false
             }
