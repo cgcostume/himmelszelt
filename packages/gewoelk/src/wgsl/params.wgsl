@@ -4,6 +4,15 @@
 
 // The cloudscape: the voxel volume the low clouds live in, a slab of `height` km from `base` km up, repeating every
 // `extent` km east and north, as Nubis3's grid did not but a sky to the horizon has to.
+//
+// A pass made to read the volume twice reads it a second time `GW_SECOND_SCALE` times larger in every length and
+// shifted by `GW_SECOND_SHIFT` of that larger tile, never turned: the two readings' densities add, so the light grid's
+// sums towards the sun add too, the second's times its scale, and the smaller of the two distances is the distance to
+// both. The ratio keeps the two lattices from lining up again within 137 tiles; neither number is a setting.
+override GW_READINGS: u32 = 1u;
+const GW_SECOND_SCALE: f32 = 1.37;
+const GW_SECOND_SHIFT: vec2f = vec2f(0.37, 0.61);
+
 struct GwCloudscape {
     // Where the volume's origin has drifted to with the wind, in km.
     drift: vec2f,
@@ -38,10 +47,6 @@ struct GwCloudscape {
     aerial: f32,
     // How far the detail noise has moved up through the clouds, in km, within one tile of it.
     detailShift: f32,
-    // How far a broad, unrepeating field thins the clouds out in places, 0 to 1, and its size in km: the volume
-    // repeats, the gaps it leaves do not.
-    variation: f32,
-    variationScale: f32,
     // The map's shaping into clouds, as the voxels have it, for thinning them in the march: the bottoms' offset and
     // how many times the ordinary clouds' height the slab is.
     offset: f32,

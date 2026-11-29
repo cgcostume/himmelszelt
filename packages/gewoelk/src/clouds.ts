@@ -8,10 +8,13 @@ import {
     type CloudParams,
     type CloudscapeParams,
     cloudscapeData,
+    coverageBuilt,
     DEFAULT_CLOUD_PARAMS,
+    EXTENT_KM,
     evolutionAt,
     LIGHT_ELEVATIONS_OFFSET,
     MODEL_SIZE,
+    mapCells,
     modelData,
     PARAMS_SIZE,
     paramsData,
@@ -53,6 +56,11 @@ export interface CloudPassOptions {
     mapSize?: number;
     /** The cloudscape's voxel grid, 256 x 256 x 32 by default. */
     grid?: GridOptions;
+    /** Whether the march reads the cloudscape's volume twice, false by default: a second time 1.37 times larger and
+     *  shifted, its clouds among the first's, so that no two tiles of the sky hold the same clouds and the eye finds
+     *  no rows towards the horizon. The same memory, about half again the march's time. The cloudscape's `coverage`
+     *  still means the same amount of cloud: each reading is built with less. */
+    readTwice?: boolean;
     /** Texels on a side of the detail noise, 128 by default. */
     detailSize?: number;
     /** The cloud layer's size as a share of the target's, 1 by default: at 0.5, a quarter of the rays. */
@@ -197,7 +205,7 @@ type Vec3 = readonly [x: number, y: number, z: number];
 
 /**
  * The light's default tolerance, in degrees: the sun's move that shifts the shadow of a cloud 1 km above by a quarter
- * of a voxel across, h Δe / sin² e at elevation e, at least 0.05°. 0.29° at 35° for 16 km over 256 voxels, 0.05° at 10°.
+ * of a voxel across, h Δe / sin² e at elevation e, at least 0.05°. 0.57° at 35° for 32 km over 256 voxels, 0.05° at 10°.
  */
 function defaultLightTolerance(cloudscape: CloudscapeParams, gridSize: number, sunDirection: Vec3): number {
     const [casterKm, shiftKm] = [1, sizedCloudscape(cloudscape).extentKm / gridSize / 4];
@@ -225,9 +233,8 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         nearDetailKm = 0,
     } = options;
     const grid = { size: 256, layers: 32, ...options.grid };
-    // For the studies under `research/`, kept out of the declarations: overrides of the march's and the composition's
-    // shaders by name, `GW_STUDY_*`, and below a column's cloud per texel, `studyLabels` on the pass, see `ray.wgsl`.
-    const study = (options as { study?: Record<string, number> }).study;
+    const readTwice = options.readTwice ?? false;
+    const readings = { GW_READINGS: readTwice ? 2 : 1 };
     const dither = options.dither ?? false;
     const keyframed = options.keyframes ?? false;
     // Bound whatever `dither` says: the binding stays in the layout.
@@ -268,12 +275,6 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
     const light = volume("gewoelk:light", "rgba16float");
     // Smooth across, as light through the clouds around is: half the grid's voxels east and north, a quarter the rays.
     const ambient = volume("gewoelk:ambient", "rgba16float", Math.max(1, grid.size >> 1));
-    const studyLabels = device.createTexture({
-        label: "gewoelk:studyLabels",
-        size: [grid.size, grid.size],
-        format: "rgba8unorm",
-        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
-    });
     const detail = device.createTexture({
         label: "gewoelk:detail",
         dimension: "3d",
@@ -396,7 +397,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         pipeline("light", lightModule, "gwLight"),
         pipeline("coverage", lightModule, "gwCoverageMean"),
         pipeline("ambient", lightModule, "gwAmbient"),
-        pipeline("deck", lightModule, "gwDeck"),
+        pipeline("deck", lightModule, "gwDeck", readings),
         pipeline(
             "clouds",
             module("gewoelk:clouds", [
@@ -415,7 +416,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 GW_NEAR_LIGHT_SAMPLES: nearLightSamples,
                 GW_NEAR_DETAIL: nearDetailKm,
                 GW_BACKGROUND: background ? 1 : 0,
-                ...study,
+                ...readings,
             },
         ),
         pipeline(
@@ -437,7 +438,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 GW_HEADROOM: headroom,
                 GW_DITHER: dither ? 1 : 0,
                 GW_BACKGROUND: background ? 1 : 0,
-                ...study,
+                ...readings,
             },
         ),
     ]);
@@ -652,8 +653,6 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         { binding: 14, resource: { buffer: deepLayer?.uniforms ?? noLayered } },
         { binding: 15, resource: (deepLayer?.maps ?? noDepth).createView({ dimension: "2d-array" }) },
         { binding: 16, resource: volumeSampler },
-        { binding: 18, resource: { buffer: coverage } },
-        { binding: 19, resource: studyLabels.createView() },
     ];
     const clampSampler = device.createSampler({ magFilter: "linear", minFilter: "linear" });
     // Bound where no aerial perspective volume is: the shaders read it only with a reach above 0.
@@ -703,7 +702,6 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 { binding: 15, resource: far.createView() },
                 { binding: 16, resource: farDepth.createView() },
                 { binding: 17, resource: cloudsDepthView as GPUTextureView },
-                { binding: 19, resource: studyLabels.createView() },
             ]),
         ];
         return inputGroups;
@@ -772,6 +770,14 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         billowCells: Math.max(1, Math.round(c.extentKm / (c.billowKm ?? 0.5))),
         towerScale: Math.max(1, c.towerScale ?? 1),
     });
+    // What the cloud map is made from: the cloudscape's shaping, its coverage as each reading is built with it.
+    const mapModel = (c: CloudscapeParams) => ({
+        coverage: coverageBuilt(c.coverage, readTwice),
+        sharpness: c.sharpness,
+        seed: c.seed,
+        octaves: c.octaves,
+        cells: mapCells(c),
+    });
     const mapKeyOf = (
         model: { coverage: number; sharpness: number; seed: number; octaves: number; cells: number },
         evolution: number,
@@ -780,7 +786,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         `${model.coverage},${model.sharpness},${evolution},${model.seed},${model.octaves},${model.cells},${mapSize},${towers}`;
     const cloudscapeKeys = (c: CloudscapeParams, p: CloudParams) => {
         const growth = cloudscapeGrowth(c);
-        const map = mapKeyOf(c, evolutionAt(c.evolution, p.timeS, c.evolutionOffset), growth.towers);
+        const map = mapKeyOf(mapModel(c), evolutionAt(c.evolution, p.timeS, c.evolutionOffset), growth.towers);
         const volume = `${map},${c.offset},${c.extentKm},${c.heightKm},${c.profileDepthKm},${c.sdfRangeKm},${growth.billows},${growth.billowCells},${growth.towerScale}`;
         const deck = `${c.extinction},${c.forwardG}`;
         return {
@@ -831,7 +837,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                   device.queue.writeBuffer(
                       snapshot.model,
                       0,
-                      modelData(0, c, evolution, c.offset, cloudscapeGrowth(c)),
+                      modelData(0, mapModel(c), evolution, c.offset, cloudscapeGrowth(c)),
                   );
                   const groups = target.groups;
                   const copied = (name: string, a: GPUTexture, b: GPUTexture): Step => ({
@@ -960,7 +966,6 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         lightTexture: light,
         ambientTexture: ambient,
         detailTexture: detail,
-        ...{ studyLabels },
         keyframes,
         high: highSheet,
         deep: deepLayer,
@@ -969,6 +974,11 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         },
 
         update(next, frameEncoder, { timestampWrites, firstKeyframe = true } = {}) {
+            const extentKm = next.cloudscape?.extentKm ?? EXTENT_KM[0];
+            if (!(extentKm >= EXTENT_KM[0] && extentKm <= EXTENT_KM[1]))
+                throw new RangeError(
+                    `gewoelk: the cloudscape's extentKm is ${EXTENT_KM[0]} to ${EXTENT_KM[1]} km, not ${extentKm}`,
+                );
             current = { ...current, ...next };
             // The rows go with their table: a new table without them is for the current rows.
             if ("sunlight" in next && !("sunlightRows" in next)) current.sunlightRows = null;
@@ -1069,10 +1079,10 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
             // either way, the map remade only with its key.
             const growth = cloudscapeGrowth(c);
             const evolution = evolutionAt(c.evolution, timeS, c.evolutionOffset);
-            const key = mapKeyOf(c, evolution, growth.towers);
+            const key = mapKeyOf(mapModel(c), evolution, growth.towers);
             const remap = !keyframes && key !== mapKey;
             if (remap) mapKey = key;
-            if (!keyframes) device.queue.writeBuffer(model, 0, modelData(0, c, evolution, c.offset, growth));
+            if (!keyframes) device.queue.writeBuffer(model, 0, modelData(0, mapModel(c), evolution, c.offset, growth));
             const keys = cloudscapeKeys(c, current);
             const rebuilt = c.enabled && !keyframes;
             const rebuildVolume = rebuilt && keys.volume !== volumeKey;

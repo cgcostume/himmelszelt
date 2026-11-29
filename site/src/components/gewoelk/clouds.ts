@@ -417,7 +417,6 @@ export function cloudsFigure(root: HTMLElement) {
                 ),
                 clearingKm: slider("cloudscape.clearingKm"),
                 clearingFromKm: slider("cloudscape.clearingFromKm"),
-                variation: slider("cloudscape.variation"),
                 towers: slider("cloudscape.towers"),
                 extinction: slider("cloudscape.extinction"),
                 size: slider("cloudscape.size"),

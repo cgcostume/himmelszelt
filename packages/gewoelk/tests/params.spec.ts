@@ -53,7 +53,7 @@ test("the packer writes GwParams as params.wgsl lays it out", () => {
     const cloudscape = layout(source, "GwCloudscape", structs);
     const params = layout(source, "GwParams", structs);
     expect(params.size).toBe(PARAMS_SIZE);
-    expect(cloudscape.size).toBe(112);
+    expect(cloudscape.size).toBe(104);
 
     const p = {
         ...DEFAULT_CLOUD_PARAMS,
