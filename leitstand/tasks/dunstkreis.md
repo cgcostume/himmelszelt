@@ -164,3 +164,13 @@ From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's 
 - [ ] **dk-057** [P2] `hzCameraRay` written as `(pixel + jitter) / size` shifts rays by a last bit at jitter 0: the sky adds the jitter in clip space; the other packages meet this when they adopt the camera
 - [ ] **dk-058** [P1] Height tests for the cube and the moonlight from space, and the public snippets above 100 km
 - [ ] **dk-059** [P1] `rebuildTolerance: { degrees, heightRatio }` is the family's name and shape (decided by Claude): into `API.md`
+
+## State of the art (2026-11-29)
+
+Report: `reviews/2026-11-29-dunstkreis-sota.md`. At or ahead: four fitted wavelengths, the tables' layouts, refraction, the disc, moonlight, metering.
+
+- [ ] **dk-060** [P0] Deep twilight is too dark by stops: the multiple scattering table sums over 8 by 8 directions and misses the thin lit band on the solar horizon; zenith -1.4 stops at a Sun of -9°, about -3 at -12°. 16 by 16 or 24 by 24 (Q-69); moves every twilight picture and the references
+- [ ] **dk-061** [P1] The default air is near no aerosols at all: optical depth 0.004, a visual range of 232 km; real clear days have 0.05 to 0.15. A helper by optical depth, Ångström exponent and scale height, and named airs (Q-70)
+- [ ] **dk-062** [P2] No airglow or zodiacal light: a moonless sky has no floor; additive
+- [ ] **dk-063** [P2] Rayleigh column 9 to 13 % above Bodhaine; refraction on the horizon 37.4' for Bennett's 34.5'; no shadowed air in the aerial volume
+- [ ] **dk-064** [P1] Two comments off: limb darkening "within a hundredth of Allen" holds to mu 0.4 only; solar illuminance 128,000 against the spectrum's own 132,600
