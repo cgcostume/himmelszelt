@@ -13,7 +13,7 @@ import {
 } from "./catalog.js";
 import { colorFromColorIndex } from "./color.js";
 import { cutoffMagnitude, illuminanceFromMagnitude, type StarView } from "./light.js";
-import { CELL_FROM, CELL_LEVELS, CELL_STEP, equalAreaCell, CELLS as SKY_CELLS } from "./milkyway.js";
+import { CELL_FROM, CELL_LEVELS, CELL_STEP, CELL_TO, equalAreaCell, mapShare, CELLS as SKY_CELLS } from "./milkyway.js";
 import { type QualityLevel, STARS_QUALITY, type StarTier } from "./quality.js";
 import { atUsualBrightness, parseYale } from "./yale.js";
 
@@ -62,9 +62,9 @@ interface Inside {
 
 /**
  * How deep the stars the pass holds go: the magnitude they are complete to, which none drawn passes; per magnitude
- * code, sixteenths from -2, how many of them the sky holds; and per cell of the sky, as the Milky Way's cells lie, the
- * light in cd/m² of those fainter than V 6.5 that a frame drawing to each of the table's limiting magnitudes takes,
- * the last half magnitude faded: what the Milky Way's map gives up there.
+ * code, sixteenths from -2, how many of them the sky holds; and per cell of the sky, as the Milky Way's cells lie, what
+ * the Milky Way's map gives up to a frame drawing to each of the table's limiting magnitudes, in cd/m²: the light of
+ * the stars fainter than V 6.5 it takes, the last half magnitude faded, of a star past 11.5 the share the map holds.
  */
 export interface StarDepth {
     readonly completeTo: number;
@@ -83,19 +83,20 @@ const smoothstep = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)
 
 /** An empty tally of `StarDepth`, a star of magnitude code `code`, its magnitude and unit vector added to it, and the
  *  tally finished: each star adds its light, faded, to the levels within half a magnitude past it, and in full from
- *  there on, as a step summed up at the end. */
+ *  there on, as a step summed up at the end; `share` of it where the map holds only that much of the star. */
 function tally(completeTo: number) {
     const counts = new Float64Array(CODES);
     const cells = new Float32Array(SKY_CELLS * SKY_CELLS * CELL_LEVELS);
     const steps = new Float32Array(SKY_CELLS * SKY_CELLS * CELL_LEVELS);
-    const add = (code: number, magnitude: number, x: number, y: number, z: number) => {
+    const add = (code: number, magnitude: number, x: number, y: number, z: number, share = 1) => {
         counts[code] = (counts[code] ?? 0) + 1;
         if (magnitude <= CELL_FROM) return;
         const base = equalAreaCell(SKY_CELLS, x, y, z) * CELL_LEVELS;
         const light =
-            magnitude === code * 0.0625 - 2
+            share *
+            (magnitude === code * 0.0625 - 2
                 ? (CODE_LIGHT[code] ?? 0)
-                : illuminanceFromMagnitude(magnitude) / CELL_SOLID_ANGLE;
+                : illuminanceFromMagnitude(magnitude) / CELL_SOLID_ANGLE);
         const first = Math.max(0, Math.floor((magnitude - CELL_FROM) / CELL_STEP) + 1);
         for (let level = first; level < CELL_LEVELS; level++) {
             const t = (CELL_FROM + level * CELL_STEP - magnitude) / FADE;
@@ -300,7 +301,7 @@ const TIER_CUTS = [7, 9.5, 11.5] as const;
  * `cutoffMagnitude` gives it for a `StarView`, against each tier's cut, `margin` magnitudes early, so the next tier
  * is fetched before its first star would show. Never deeper than the `quality` level's: 2 by default, "medium"; 3 for
  * "high", where Tycho-2 is complete; 4 only for "ultra", since past 11.5 the catalog thins out and NASA's Milky Way
- * map holds those stars too.
+ * map holds most of those stars too.
  */
 export function starTierFor(
     view: number | StarView,
@@ -409,6 +410,8 @@ export function starSet(
     const faintTop = Math.round((FAINT_TO + 2) / 0.0625);
     for (const part of parts) {
         const tiles = part.tier === 1 || part.from < FAINT_TO;
+        // A tier from where the Milky Way's cells stop counting: the map holds its stars, wholly or in part.
+        const past = part.from >= CELL_TO;
         let block = 0;
         let sideAt = 0;
         for (let cell = 0; cell < CELLS; cell++)
@@ -427,7 +430,7 @@ export function starSet(
                     );
                     const code = info & 0xff;
                     const magnitude = withSide ? (part.side[s + 2] ?? 0) / 100 : code * 0.0625 - 2;
-                    add(code, magnitude, x, y, z);
+                    add(code, magnitude, x, y, z, past || magnitude > CELL_TO ? mapShare(magnitude) : 1);
                     if (withSide) {
                         if (magnitude <= CATALOG_FAINTEST) {
                             const colorIndex = (part.side[s + 3] ?? 0) / 100;

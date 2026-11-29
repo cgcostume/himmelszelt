@@ -29,12 +29,8 @@ const { data: bytes, info } = await sharp(fileURLToPath(data("milkyway-4k.webp")
     .raw()
     .toBuffer({ resolveWithObject: true });
 const image = { width: info.width, height: info.height, data: new Uint8Array(bytes.buffer, bytes.byteOffset) };
-const milkyWay = sh.createMilkyWay(
-    device,
-    image,
-    undefined,
-    new Uint8Array(readFileSync(data("milkyway-cells.bin"))).buffer,
-);
+const cells = new Uint8Array(readFileSync(data("milkyway-cells.bin"))).buffer;
+const milkyWay = old ? sh.createMilkyWay(device, image, undefined, cells) : sh.createMilkyWay(device, image, { cells });
 const table = airTable(DEFAULT_ATMOSPHERE_MODEL, 1);
 const air = { texture: createAirTexture(device, table), horizon: table.horizon };
 const time = { year: 2026, month: 1, day: 18, hour: 22, minute: 0, second: 0, utcOffsetSeconds: 0 };

@@ -27,6 +27,7 @@ import {
     packCells,
     upToDate,
     writePlanes,
+    ZENITH_STARLIGHT,
 } from "./common.mjs";
 
 const HEASARC = "https://heasarc.gsfc.nasa.gov/FTP/heasarc/dbase/tdat_files/heasarc_tycho2.tdat.gz";
@@ -35,7 +36,7 @@ const HEASARC = "https://heasarc.gsfc.nasa.gov/FTP/heasarc/dbase/tdat_files/heas
 const SAME_STAR = 5 / 3600;
 // The color index of a star measured in one band only, the typical star's, as for the Hipparcos stars.
 const TYPICAL_BV = 0.65;
-// As `scripts/milkyway.mjs`: the band the Milky Way's map is calibrated over.
+// The band the zenith of 40° N sweeps, which the stars' light is printed for.
 const BAND = [35, 45];
 const RAD = Math.PI / 180;
 
@@ -168,25 +169,23 @@ console.log(
         `compact ${((100 * written[1]) / written[0]).toFixed(0)}% of full`,
 );
 
-// What the stars add to the light the Milky Way's map was calibrated with, over the band of its calibration.
+// The stars' light over a band of declinations against a yardstick, the zenith's starlight under Masana's air.
 const inBand = (de) => de >= BAND[0] && de <= BAND[1];
 const lux = (vmag) => MAGNITUDE_ZERO_LUX * 10 ** (-0.4 * vmag);
 const bandSolidAngle = 2 * Math.PI * (Math.sin(BAND[1] * RAD) - Math.sin(BAND[0] * RAD));
 const bandMean = (rows) => rows.reduce((sum, [vmag, , de]) => sum + (inBand(de) ? lux(vmag) : 0), 0) / bandSolidAngle;
-const calibration = JSON.parse(readFileSync(new URL("../data/milkyway.json", import.meta.url), "utf8"));
-const starlight = (MAGNITUDE_ZERO_LUX * 10 ** (-0.4 * calibration.magnitudesPerArcsecond)) / (RAD / 3600) ** 2;
+const starlight = (MAGNITUDE_ZERO_LUX * 10 ** (-0.4 * ZENITH_STARLIGHT)) / (RAD / 3600) ** 2;
 const [brightMean, faintMean] = [bandMean(bright), bandMean(faint)];
-const map = starlight - brightMean - faintMean;
 console.log(
-    `over declination ${BAND[0]}° to ${BAND[1]}° the integrated starlight is ${starlight.toExponential(3)} cd/m²: ` +
-        `the catalog gives ${brightMean.toExponential(3)}, Hipparcos ${faintMean.toExponential(3)}, which leaves the map ${map.toExponential(3)}`,
+    `over declination ${BAND[0]}° to ${BAND[1]}° the zenith's starlight under Masana's air is ${starlight.toExponential(3)} cd/m²: ` +
+        `the catalog gives ${brightMean.toExponential(3)}, Hipparcos ${faintMean.toExponential(3)}`,
 );
-console.log("to magnitude   stars       cd/m² over the band   of the starlight   of the map's light");
+console.log("to magnitude   stars       cd/m² over the band   of that starlight");
 for (const to of [8, 9, 10, 10.5, 11, 11.5, 12, 99]) {
     const upTo = stars.filter(({ vmag }) => vmag <= to);
     const mean = bandMean(upTo.map(({ vmag, de }) => [vmag, 0, de]));
     console.log(
         `${(to === 99 ? "all" : to.toFixed(1)).padStart(12)}   ${upTo.length.toLocaleString().padStart(9)}   ${mean.toExponential(3).padStart(19)}   ` +
-            `${((100 * mean) / starlight).toFixed(1).padStart(15)}%   ${((100 * mean) / map).toFixed(1).padStart(17)}%`,
+            `${((100 * mean) / starlight).toFixed(1).padStart(15)}%`,
     );
 }

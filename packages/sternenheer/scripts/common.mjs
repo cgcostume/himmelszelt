@@ -10,6 +10,16 @@ import { fetchSource } from "./mirror.mjs";
  *  test holds it to: the scripts run before the package is built, and from npm without its sources. */
 export const MAGNITUDE_ZERO_LUX = 128_000 * 10 ** (0.4 * -26.74);
 
+/** A texel of value 1 of the Milky Way's maps, in cd/m², as `MILKY_WAY_LUMINANCE` in src/milkyway.ts, which a test holds
+ *  it to and whose comment says how it is known. */
+export const MILKY_WAY_LUMINANCE = 1.1554e-3;
+
+/** The starlight at the zenith of 40° N as Masana et al. (2021, table 4) model it under their air, aerosol optical depth
+ *  0.2, a yearly mean of 75 nW/m²/sr in V against their 143.1685 W/m²/sr for magnitude 0 a square arcsecond: in
+ *  magnitudes per square arcsecond. A yardstick the tiers' manifest lists their light against, less than the sky holds
+ *  above the air. */
+export const ZENITH_STARLIGHT = -2.5 * Math.log10(75e-9 / 143.1685);
+
 /** The package's own data directory, next to the scripts, wherever the package is installed. */
 export const DATA = fileURLToPath(new URL("../data/", import.meta.url));
 
@@ -141,6 +151,16 @@ export function cellOf(direction) {
     const [u, v] = [at(1), at(2)];
     const [iu, iv] = [Math.min(Math.floor(u), GRID - 1), Math.min(Math.floor(v), GRID - 1)];
     return { cell: ((axis * 2 + (major < 0 ? 1 : 0)) * GRID + iv) * GRID + iu, local: [u - iu, v - iv] };
+}
+
+/** The direction through a place in a cell, 0 to 1 across and up: `cellOf` the other way, as src/catalog.ts has it. */
+export function cellDirection(cell, across, up) {
+    const face = Math.floor(cell / (GRID * GRID));
+    const u = (((cell % GRID) + across) * 2) / GRID - 1;
+    const v = (((Math.floor(cell / GRID) % GRID) + up) * 2) / GRID - 1;
+    const n = Math.hypot(1, u, v);
+    const [a, b, c] = [(face % 2 === 1 ? -1 : 1) / n, u / n, v / n];
+    return face < 2 ? [a, b, c] : face < 4 ? [c, a, b] : [b, c, a];
 }
 
 const clampRound = (value, top) => Math.min(Math.max(Math.round(value), 0), top);
