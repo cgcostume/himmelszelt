@@ -290,7 +290,7 @@
         "sternzeit": {
             "api": {
                 "state": "wip",
-                "note": "Second pass done 2026-11-29: the renames, the event functions in both entries. Open: the solar eclipse angle's name (sz-050), a few choices (sz-053). Not frozen until the site uses the new functions (sz-040)."
+                "note": "Second pass done 2026-11-29: the renames, the event functions in both entries; the site uses them. Open: Q-29 to Q-31. Not frozen before."
             },
             "quality": {
                 "state": "wip",
@@ -302,7 +302,7 @@
             },
             "correct": {
                 "state": "wip",
-                "note": "Second pass 2026-11-29 against JPL, NASA and IMCCE: the Sun within 0.55\", every lunar eclipse of the century of the right kind, refraction and dip hold to 408 km within 2.6'. The chapter's text and figures are behind the library (sz-040, sz-041)."
+                "note": "Second pass 2026-11-29 against JPL, NASA and IMCCE: the Sun within 0.55\", every lunar eclipse of the century of the right kind, refraction and dip hold to 408 km within 2.6'. The chapter follows: its figures and events take the height, every number recomputed. Open: the API tables (Q-23)."
             },
             "compose": {
                 "state": "wip",
@@ -333,16 +333,16 @@
                 "note": "A one-function import is 1.2 kB, 5.3 before (942f7d8); declarations typecheck for a strict consumer (551cacb). No changelog."
             },
             "figures": {
-                "state": "check",
-                "note": "11 built, none planned; no end showcase, decided (Q-14)."
+                "state": "wip",
+                "note": "11 built, none planned; they hold from the ground to 408 km since 2026-11-29. Open: the API tables (Q-23), three choices (Q-24 to Q-26)."
             },
             "bench": {
                 "state": "todo",
                 "note": "A 'What it costs' section is decided: a simple benchmark by body (szc-005)."
             },
             "text": {
-                "state": "check",
-                "note": "Published; the blueprint for the others."
+                "state": "wip",
+                "note": "Published; the blueprint for the others. Corrected after the audit and the second pass 2026-11-29 (sz-041); two sources in `FACTS.md` not seen yet."
             },
             "design": {
                 "state": "wip",
@@ -524,7 +524,7 @@
             },
             "scale": {
                 "state": "wip",
-                "note": "Study 2026-11-29: a floor of 0.33 ms whatever the stars' number, taken apart; quads reach 0.05 ms with an equal picture; deep stars open (sh-073 to sh-078)."
+                "note": "Study 2026-11-29: a floor of 0.33 ms whatever the stars' number, taken apart; quads reach 0.05 ms with an equal picture on four views, their check against the 21 reference pictures runs (Q-35); the limit is the camera's, so the deep stars count at night (sh-077)."
             },
             "tests": {
                 "state": "wip",

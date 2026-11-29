@@ -123,11 +123,13 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       Prototypes kept in `~/.claude/projects/-mnt-data-Development-himmel/keep/stars-cost-prototypes.tar.gz`.
 - [ ] **sh-073** [P0] A limiting magnitude that moves continuously with zoom and exposure, the last half magnitude faded in, the Milky Way scaled by the same limit
       Cures the pop-in; needs tiers 2 and 3 already at 85 deg at night (7.6 MB, 1.1 ms today). A wanted change against the 85 deg reference: Daniel decides.
+      Decided 2026-11-29: the limit is always the camera's, with night vision on or off.
 - [ ] **sh-074** [P1] The Milky Way sampled by the pass that fills the sky anyway: a snippet the sky's stage calls, or a cube map of the map
       Equal picture in the prototype; 0.05 to 0.06 ms less here for about 0.04 there. Its real cost inside dunstkreis' sky pass is estimated. A compose question (M3).
 - [ ] **sh-075** [P1] Each star's skirt drawn exactly instead of the spread grid: equal picture, 25 MiB and 0.067 ms of fixed cost less
 - [ ] **sh-076** [P1] Tile-path stars as additive quads in one render pass: 0.05 ms at naked-eye depth, 27 MiB instead of 40; to decide, the library is compute-first
       Before any decision: the 21 reference pictures, and the limit of 8 storage buffers a stage (the prototype asks for 16).
+      2026-11-29: Daniel likes the quads and waits for the reference pictures (Q-35); the check runs, with fill rate at its worst cases and the deep stars as quads (sh-077).
 - [ ] **sh-077** [P1] The deep stars' cost, 0.58 ms at 85 deg in every variant: quads for them, or their light below the limit handed to the map; untried
 - [ ] **sh-078** [P2] Streaming: each cell's block runs compressed on their own with an index, so a prefix can be fetched; the cluster encoding (9 % smaller) can wait
 

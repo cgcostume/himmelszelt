@@ -2,6 +2,16 @@
 
 Decided by Daniel, newest first, with the date and the reason. A lasting rule moves on into `CLAUDE.md`.
 
+## 2026-11-29
+
+- **The stars' limiting magnitude is always the camera's**, from its exposure and field, with night vision on or off:
+  a camera set up like the eye is the eye, and one rule is enough (sh-073). At night at wide fields the deep tiers
+  show, so their cost matters (sh-077).
+- **Stars as quads wait for the reference pictures** (Q-35). Daniel likes the quads and doubts their fill rate and
+  blending. Until the check is in, the compute path stays, and the Milky Way stays in the stars' pass: moving it into
+  the sky's pass (sh-074) only pays once the stars no longer run per pixel.
+- **Open questions get a number** in `REVIEW-QUEUE.md` the moment they come up, so Daniel can answer by number.
+
 ## 2026-11-28
 
 - **Stars, the last two choices of the design** (Q-21): variable stars stand at their catalog median, real

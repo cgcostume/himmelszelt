@@ -134,14 +134,17 @@ book itself was not at hand: its example values are from memory, the library rep
       `tables.ts` needs calls for the event and stars functions: their rows show garbage. Blocks the push of the second pass.
       At 408 km the Sun path diagram draws every body 20° too high, and the sunrise example reads the same time at
       every height, 119 minutes off.
-- [ ] **sz-041** [P0] The chapter's twenty corrections, and `FACTS.md` lines 34, 56 and 66 reopened (11)
+      Figures and events done 2026-11-29: bodies at `earth.apparentAltitude`, the horizon lowered by `refractedHorizonDip`, sunrise at 52.39° N on 2026-03-20 at 05:10 (1 m), 04:47 (10 km), 02:50 UTC (408 km); `eclipsesearch.ts` is gone. Left: `tables.ts` (Q-23) and the choices Q-24 to Q-27.
+- [x] **sz-041** [P0] The chapter's twenty corrections, and `FACTS.md` lines 34, 56 and 66 reopened (11)
       Made wrong by the second pass too: `sternzeit.mdx` lines 173-177, 233-235, 267, 279, 310-312, 516-517, 357-359, 436, 498, 564, 586, 590; `sternenheer.mdx` 389.
+      Done 2026-11-29: every number computed with the library, the examples use the event functions, `FACTS.md` rechecked with six new rows. Open in `FACTS.md`: whether van de Hulst's book holds the Lambert sphere's phase law; Meeus' -0.8333° is recalled, not seen.
 - [x] **sz-042** [P0] Rise, set, transit and twilight, lunar phases, eclipse search as library functions, after the audit's section 6 (17)
       Done 2026-11-29. `sun.rising/setting/transit/altitudeCrossing`, `moon.` the same plus `nextPhase` and `lunation`, `eclipse.nextLunar/previousLunar/nextSolar/previousSolar`, in both entries. Within 1 s of IMCCE at mid-latitudes, phases within 49 s of NASA, every eclipse of the century found. The site still uses its own (sz-040).
       Decided by Daniel (D6). They need sz-034's numbers.
-- [ ] **sz-043** [P1] The frame rule in the README, each geocentric docstring opening with "Geocentric" and naming its twin; sternenheer's renderer and the calendar example use the observer's librations (14)
+- [x] **sz-043** [P1] The frame rule in the README, each geocentric docstring opening with "Geocentric" and naming its twin; sternenheer's renderer and the calendar example use the observer's librations (14)
       Package part done 2026-11-29: the rule is in the README and the docstrings. Left: sternenheer's renderer and the calendar example.
       Decided with D5: Meeus' names stay, the short name is geocentric, the observer's is `topocentric*`.
+      Done 2026-11-29: the renderer and the calendar (figure and example) use `topocentricLibrations` and `topocentricPositionAngleOfAxis`.
 - [x] **sz-044** [P1] Say UT1 where UT is meant, and that a `Date` is UTC, within 0.9 s of it (15)
       Done 2026-11-29. Done in docstrings and the README.
 - [x] **sz-045** [P1] State the approx entry's range: an arc minute of the Sun and 7' of the Moon within two centuries of 2000 (16)
