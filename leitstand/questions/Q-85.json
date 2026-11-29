@@ -1,0 +1,27 @@
+{
+    "id": "Q-85",
+    "title": "The Milky Way is too faint: its light was counted wrong",
+    "kind": "look",
+    "state": "ready",
+    "ask": "The check of sternenheer found the reason why the map goes black in half the sky under the tiers. NASA's map holds only the stars fainter than 11.5. Our calibration treated it as if it also held Tycho-2's stars from about 8 to 11.5, so the swap takes their light out of a map that never had it. Each picture: today on the left, the corrected count on the right. Fix it?",
+    "recommend": "Yes. Three independent lines agree within a tenth: star counts from Gaia give 105 units of starlight over the sky, the fix gives 100, today's package 75. The source we cite (Masana 2021) was also read wrongly: its number is measured under a hazy air, not above it. With the fix the Milky Way is about a third brighter with the tiers, twice as bright with tier 1 alone, and no patch of sky goes black. No API changes; the 21 reference pictures do not move, because they draw the old catalogs.",
+    "options": ["Fix it: the corrected count (recommended)", "Keep today's fainter band", "Fix it, but show me more views first"],
+    "look": [
+        "The winter band at a long exposure is the plainest: today a thinning of stars, with the fix a band.",
+        "What changes with it: three paragraphs of the chapter and the numbers they quote; the black cells of sh-085 go away.",
+        "Still not drawn after the fix: the diffuse glow of the galaxy's dust, 13 % of the starlight, and the night sky's own floor (airglow, zodiacal light), which is four fifths of a natural dark sky. Without that floor the stars reach 4.6 magnitudes deeper than a real sky allows; filed as dk-062, raised to P1."
+    ],
+    "pictures": [
+        { "file": "Q-85/swap-winter-85-ev-9-tiers123.png", "caption": "The winter Milky Way, 85°, EV100 -9, tiers 1 to 3: today, fixed" },
+        { "file": "Q-85/swap-cygnus-85-ev-6.5-tiers123.png", "caption": "Cygnus, 85°, EV100 -6.5" },
+        { "file": "Q-85/swap-center-60-ev-9-tiers123.png", "caption": "The galactic center, 60°, EV100 -9" },
+        { "file": "Q-85/swap-pole-85-ev-9-tier1.png", "caption": "The galactic pole with tier 1 alone" }
+    ],
+    "numbers": [
+        ["Starlight over the whole sky", "Units (S10)"],
+        ["Star counts from Gaia", "105"],
+        ["Package today", "75"],
+        ["Package with the fix", "100"]
+    ],
+    "report": "leitstand/reviews/2026-11-29-sternenheer-sota.md"
+}

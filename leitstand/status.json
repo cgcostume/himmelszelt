@@ -534,11 +534,12 @@
                 "state": "todo"
             },
             "sota": {
-                "state": "todo"
+                "state": "wip",
+                "note": "Checked 2026-11-29 (`reviews/2026-11-29-sternenheer-sota.md`): the architecture is the 2025 star paper's; missing the night sky's floor (dk-062)."
             },
             "correct": {
                 "state": "wip",
-                "note": "Night vision checked 2026-11-29: the rods' blue is the strongest its source offers, the figure's white balance doubles it, and bright stars lose their color at long exposures. Fixes to decide. A moonless night meters at EV100 -6.5, decided."
+                "note": "Checked 2026-11-29: zero point, counts, colors and extinction hold; the Milky Way's ledger is wrong (sh-086, Q-85)."
             },
             "compose": {
                 "state": "todo",
@@ -554,7 +555,7 @@
             },
             "sources": {
                 "state": "wip",
-                "note": "Audit 2026-11-28: gaps."
+                "note": "Checked 2026-11-29: Masana 2021 misread, two credits missing (sh-088)."
             },
             "docs": {
                 "state": "wip",
