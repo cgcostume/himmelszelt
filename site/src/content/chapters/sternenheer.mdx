@@ -19,6 +19,7 @@ references:
     - osborn2015
     - svs4851
     - masana2021
+    - kleijn2023
     - mueller2012thesis
     - esa1997
     - hog2000
@@ -57,8 +58,8 @@ millionths of a lux, the faintest you can see with a four hundredth of that <Cit
 stars from that number: the 2.5 million of the Tycho-2 catalogue <Cite id="hog2000" />, in tiers by magnitude, the nine
 thousand the naked eye sees in the first and the fainter ones as a view comes to need them, each at its light in lux,
 spread over the image the eye or a camera makes of a point. Behind them lies the Milky Way, from NASA's map of the stars
-too faint for Tycho-2 <Cite id="svs4851" />, calibrated to the measured light of all the stars together <Cite
-id="masana2021" />. Where the stars stand tonight comes from [sternzeit](../sternzeit/) as one rotation; the air that
+too faint for Tycho-2 <Cite id="svs4851" />, in cd/m², so that stars and glow add up to the starlight the sky holds.
+Where the stars stand tonight comes from [sternzeit](../sternzeit/) as one rotation; the air that
 lifts them near the horizon, dims them and makes them twinkle, and the sky they shine through, from
 [dunstkreis](../dunstkreis/); the Moon over them from [nachtgestirn](../nachtgestirn/). osgHimmel drew the Yale catalog
 as points of a size set by hand <Cite id="mueller2012thesis" />; here the light is in lux and the pixels in cd/m², so
@@ -501,7 +502,7 @@ the picture, 5 arcminutes in the large map and 10 in the small, a sixth and a th
 And the baked one behaves like a patch of sky, not like a star. Its light is a luminance, so it does not brighten as the
 view zooms in; it spreads into a blur. It never twinkles, has neither knee nor spread light, and stays when the stars
 are switched off. The air does treat it as it treats the whole map, pixel by pixel, so it rises and reddens near the
-horizon as it should. But its light is counted twice, which undoes the calibration that follows.
+horizon as it should. But its light is counted twice, which undoes the ledger that follows.
 
 Even the background has points left, the brightest of the stars it does hold, and the script that makes the shipped maps
 takes those out too. Every texel more than 2.5 times as bright as the median of the 5 by 5 around it comes down to that
@@ -519,29 +520,39 @@ for looks and spread each star over a texel.
 
 <Starred />
 
-A picture needs a unit before it can stand next to stars in lux. Masana and colleagues measured the light of all the
-stars together, the <Term of="Integrated starlight">integrated starlight</Term>, from the same Gaia data: at the zenith
-of a place at 40° north it averages a <Term of="Surface brightness">surface brightness</Term> of 23.2 magnitudes per
-square arcsecond over a year, a fifth of the natural night sky's light <Cite id="masana2021" />. That zenith sweeps the
-sky around declination 40°, and along the band from 35° to 45° the script adds up what the package draws: the catalog
-gives a third of Masana's light, the Hipparcos stars a quarter, and the map is scaled to give the rest. A texel of value
-1 then stands for 0.0012 cd/m², `MILKY_WAY_LUMINANCE`. That puts the map's brightest patch, in Sagittarius, a few
-degrees from the galactic center, at 20.3 magnitudes per square arcsecond, three times as bright as a dark sky's 21.5,
-and the galactic poles near 26, two hundred times fainter than the patch. A renderer that leaves the Hipparcos stars out
-draws that band a quarter short. A sky designed rather than measured can brighten or dim the map by stops,
-`drawMilkyWay`, whose 0 is the calibrated light.
+A picture needs a unit before it can stand next to stars in lux, and a ledger: which stars it holds decides whose light
+it may show. NASA drew the background from Gaia's stars past magnitude 11.5 and left out every star of Hipparcos and
+Tycho, so the map is the light of the stars fainter than that and of no other. A texel of value 1 stands for
+0.0012 cd/m², `MILKY_WAY_LUMINANCE`. That puts the map's brightest patch, in Sagittarius, a few degrees from the
+galactic center, at a <Term of="Surface brightness">surface brightness</Term> of 20.3 magnitudes per square arcsecond,
+three times as bright as a dark sky's 21.5, and the galactic poles near 26, two hundred times fainter than the patch. A
+sky designed rather than measured can brighten or dim the map by stops, `drawMilkyWay`, whose 0 is this light.
 
-Deeper catalogs break that bargain, and the obvious fix breaks the Milky Way. Tycho-2's stars down to 11.5 hold nineteen
-twentieths of Masana's light along the band, so a map scaled down by one factor for the whole sky, to keep the total,
-keeps a fifth of its light everywhere: the galactic center fades with the dark between the stars, and its lanes go with
-it. The light belongs somewhere, though, and it is the stars' own. So the pass swaps it direction by direction: the sky
-is cut into 1,024 cells of 40 square degrees, each about as large as the bowl of the Big Dipper, and in each the map gives up
-the light of the stars the frame draws there and keeps what the calibration's stars held there and the frame leaves
-out. Each patch of sky keeps the light map and stars showed at the calibration, the core its clouds and lanes, and
-as the exposure deepens a star's light moves from the glow into its point over the half magnitude it takes to fade in.
-Where the deep stars outshine everything the patch held, far from the Milky Way, the map goes black and the stars keep
-their own light. Draw Yale's nine thousand alone and the map is brighter than ever: it carries the Hipparcos stars'
-light as glow, where a camera that cannot resolve them would see it too.
+Added up over the whole sky, the light of all the stars together, the <Term of="Integrated starlight">integrated
+starlight</Term>, comes in three parts. The stars the eye can tell apart, down to magnitude 6.5, give under a quarter of
+it and the map three eighths. The stars between, too faint to see and too bright for the map, give two fifths: a
+renderer that draws the eye's nine thousand over a picture of the Milky Way leaves out the largest part. Two sums from
+outside agree with this one. Han Kleijn counted Gaia's stars magnitude by magnitude, and their light comes to about a
+twentieth more <Cite id="kleijn2023" />. Masana and colleagues model the starlight at the zenith of a place at 40°
+north, seen through a hazy air and averaged over a year, as 23.2 magnitudes per square arcsecond, a fifth of the natural
+night sky's light <Cite id="masana2021" />. Above that air the same sky is a sixth to a third brighter, 22.9 to 23.0,
+and the band of sky that zenith sweeps comes out here at 22.8.
+
+The stars between are Tycho-2's, and how many of them a frame draws depends on its exposure and its tiers, so their
+light needs a place while they are not drawn. The pass keeps it in the map, direction by direction: the sky is cut into
+1,024 cells of 40 square degrees, each about as large as the bowl of the Big Dipper, and a small file beside the map
+holds for each cell the light of Tycho-2's stars from magnitude 6.5 to 11.5. In each cell the map shows its own light
+and that of those stars the frame leaves out. With the first tier alone the glow is twice the map's own; with the tiers
+down to 11.5 it is the map's, the core with its clouds and lanes, and no patch of the sky goes dark. As the exposure
+deepens a star's light moves from the glow into its point over the half magnitude it takes to fade in, and the sky's
+light stays what it was. Draw the Yale catalog alone and the glow carries every star past its own, as a camera that
+cannot resolve them would see it too.
+
+Past 11.5 map and catalog overlap, since NASA cut its layers by Gaia's magnitudes and not Tycho-2's, and a star's two
+magnitudes differ by its color. The map holds three tenths of the light of the tiers' stars just past 11.5, six tenths
+a quarter magnitude on, and all of it from 12.75. A star of the fourth tier takes that share out of the map as it is
+drawn, and the rest was in neither picture. What stays missing are the stars in that gap that no frame draws, 3% of
+the starlight at most.
 
 The band you see in <Fig id="stars" /> is the band you see on a dark night, at the light the sky gives it: zoom out and
 dim the exposure, and it fades into the sky before the stars do.
@@ -555,13 +566,14 @@ baked ones.
 
 <Planned
     title="Where the starlight comes from"
-    plan="cheap, on the CPU: the two catalogs' magnitudes binned ahead into a small JSON, and the numbers of
-    milkyway.json; for the band's shares the map's script would have to write out the three sums it prints."
+    plan="cheap, on the CPU: the tiers' light per quarter magnitude is in stars.json, the map's and the cells' sums in
+    milkyway-cells.bin; both binned ahead into a small JSON, since the tiers are not in the published site's build."
 >
-The light of the stars sorted by magnitude, as bars: the nine thousand of the catalog, the Hipparcos stars after them,
-and the map's stars as one block, with a switch from counting stars to adding up their light. The count climbs steeply
-with every magnitude, the light per magnitude rises only slowly, and the block of stars nobody sees one by one outweighs
-each of the others. The reader sees why a sky of nine thousand points is not yet a night sky.
+The light of the stars sorted by magnitude, as bars: the eye's nine thousand, the tiers' stars from 6.5 to 11.5 after
+them, and the map's stars as one block, with a switch from counting stars to adding up their light. The count climbs
+steeply with every magnitude, the light per magnitude rises only slowly, and the stars nobody sees one by one, bars and
+block together, outweigh the visible ones three to one. The reader sees why a sky of nine thousand points is not yet a
+night sky.
 </Planned>
 
 A sky drawn from numbers can be held against the sky itself, as cameras record it. Six photographs carry all the check
@@ -580,7 +592,7 @@ camera, no more than a camera's ISO rating leaves open, within a stop for three 
 <Photos />
 
 Past the stars' places, the script measures both pictures alike, and three things hold. A star's light in lux lands on
-the pixels as a sensor records it. The Milky Way, calibrated to the measured starlight and never to a photograph, adds
+the pixels as a sensor records it. The Milky Way, whose light was never fitted to a photograph, adds
 within 0.4 magnitudes of what two of the photographs show against their own stars, and a magnitude more than the
 Watzmann's. And moonlit air comes out blue, as in the photograph, from nothing but the Moon's light and the air. Three
 things do not hold. The sky between the stars is 4 to 65 times darker than in three of the photographs: the air glows by
@@ -789,8 +801,8 @@ magnitude, the place and the motions as the catalog lists them, the color index 
 the typical index of their spectral type <Cite id="hoffleit1991" />. Its distribution asks that the files be passed on
 unaltered, so nothing derived from it is written: the 27 variable stars the loader sets to their usual light, or leaves
 out where that is fainter than the catalog reaches, are set as it reads them. The files the published site and the
-reference pictures still draw, `brightstars.csv` and `hipparcos.csv` with their scripts, go once the Milky Way's
-calibration reads the tiers.
+reference pictures still draw, `brightstars.csv` and `hipparcos.csv` with their scripts, go once those are remade on
+the tiers.
 
 `pnpm data:constellations` reads `data/constellations.csv`, 743 lines in 28 KB: a constellation's abbreviation and the
 places of the two stars its line joins, as d3-celestial has them, after the IAU's charts. The script writes four 32-bit
@@ -798,12 +810,12 @@ floats a line, 13 KB, and the pass moves each end onto the star it holds withi
 magnitude of the brightest, so the lines fit any catalog: every end finds its star in the Yale catalog and in the first
 tier.
 
-`pnpm data:milkyway` is the one that works for its result, and the one with needs: ImageMagick with OpenEXR and WebP, and a
-download of 36 MB, once, into a cache. It fetches NASA's background layer, reads it as floats, takes the stars out and
-spreads their light, adds up the two catalogs along the calibration's band and prints the scale, as [the Milky
-Way](#the-milky-way) describes. Then it writes the two maps as WebP, with [the logarithm in 8
-bits](#twelve-stops-in-eight-bits), the small one averaged down from the large in linear light, and `milkyway.json` with
-the scale and what it was matched against. NASA's Scientific Visualization Studio asks for its credit, and for Gaia's.
+`pnpm data:milkyway` is the one that works for its result, and the one with needs: sharp for the WebP, and a download
+of 36 MB, once, into a cache. It fetches NASA's background layer, reads it as floats, takes the stars out and spreads
+their light, and prints the map's light over the whole sky as a check of its unit, as [the Milky Way](#the-milky-way)
+describes. Then it writes the two maps as WebP, with [the logarithm in 8 bits](#twelve-stops-in-eight-bits), the small
+one averaged down from the large in linear light, `milkyway.json` with the unit, and, from the tiers, the cells' file
+of the stars the map lacks. NASA's Scientific Visualization Studio asks for its credit, and for Gaia's.
 With `--size 8k` it makes a larger map from NASA's own larger file, 137 MB, which the package does not ship: 19 MB, a
 texel 2.6 arcminutes.
 
@@ -885,5 +897,7 @@ Andrew Young worked out how the twinkling scales with the air, which Dainis Drav
 three papers in the nineties <Cite id="dravins1998" />. The constellations' figures come by way of Olaf Frohn's
 d3-celestial from the charts Alan MacRobert, Roger Sinnott and Rick Fienberg of Sky & Telescope drew for the IAU. The
 Milky Way's map is Ernie Wright's, of NASA's Scientific Visualization Studio, from Gaia's second release <Cite
-id="svs4851" />, and its calibration rests on Eduard Masana and colleagues' map of the natural night sky, which summed
-the light of Gaia's stars <Cite id="masana2021" />.
+id="svs4851" />. Han Kleijn, the author of the planetarium program HNSKY, counted Gaia's stars down to each magnitude
+<Cite id="kleijn2023" />, the count the sky's starlight is checked against here, and Eduard Masana and colleagues
+modeled the natural night sky from the same stars, the airglow and the zodiacal light <Cite id="masana2021" />, which
+tells how small a part of a dark sky the starlight is.

@@ -20,7 +20,7 @@ export interface MilkyWayFiles {
  * its texels' area. With it the maps' mean over the sky is 37.5 S10, the light of the stars they hold, Gaia's from G
  * 11.5 on. Known to about a tenth, and more likely low than high: counts of Gaia's stars per magnitude give those stars
  * 39 S10, between 32 and 42 by how the counts run on past magnitude 17, and the map shows its own stars of G 11.5 to
- * 14 at 0.85 of their light in V. A number of the maps shipped, which a recalibrated map changes with its file.
+ * 14 at 0.84 of their light in V. A number of the maps shipped, which a recalibrated map changes with its file.
  */
 export const MILKY_WAY_LUMINANCE = 1.1554e-3;
 /** The stops below 1 the package's maps' 8 bits span: 255 steps of 3.3% each, so the dark sky between the clouds
@@ -45,7 +45,7 @@ export const CELL_LEVELS = 60;
  *  of the map's, so the map carries its light until the pass draws it. */
 export const CELL_TO = 11.5;
 /** What the map holds of the light of a star past `CELL_TO`, per quarter magnitude of the tiers' V, all of it from
- *  12.75 on: NASA's layer begins at Gaia's G 11.5, V 11.7 for a star of the Sun's color, so a fainter star by Tycho-2
+ *  12.75 on: NASA's layer begins at Gaia's G 11.5, a little past V 11.5 for most stars, so a fainter star by Tycho-2
  *  is in it or not by its color and the error of its magnitude. Measured on the tiers' stars away from the Milky Way
  *  against the map at `MILKY_WAY_LUMINANCE`, `pnpm data:cells --shares`. Drawn, such a star takes this share of its
  *  light from the map; the rest was in neither. */

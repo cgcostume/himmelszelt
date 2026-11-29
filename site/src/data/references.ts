@@ -739,7 +739,15 @@ export const references: Record<string, Reference> = {
         venue: "Monthly Notices of the Royal Astronomical Society 501(4)",
         year: 2021,
         url: "https://doi.org/10.1093/mnras/staa4005",
-        note: "The integrated starlight the Milky Way's map is calibrated to: 75 nW/m²/sr at the zenith of 40° N over a year, a fifth of the natural sky.",
+        note: "The starlight at the zenith of 40° N as their model has it under the air, aerosol optical depth 0.2: 75 nW/m²/sr over a year, a fifth of the natural sky. A check of the sky's starlight here, not its calibration.",
+    },
+    kleijn2023: {
+        authors: "Han Kleijn",
+        title: "The average number of stars in an area of the sky up to a specified magnitude",
+        venue: "hnsky.org",
+        year: 2023,
+        url: "https://www.hnsky.org/star_count.htm",
+        note: "The count of stars down to each magnitude, Gaia EDR3 with Tycho-2 for the brightest, in Johnson V: summed up, the light of all the stars the sky's starlight is checked against.",
     },
     esa1997: {
         authors: "European Space Agency",
