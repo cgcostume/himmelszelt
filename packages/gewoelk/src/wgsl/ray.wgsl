@@ -128,6 +128,14 @@ fn gwVolumeCoordinate(x: GwPoint) -> vec3f {
     return vec3f(fract((x.ground - volume.drift) / volume.extent), x.height / volume.height);
 }
 
+// The same point in the volume's second reading, of a pass that reads it twice: `GW_SECOND_SCALE` times larger in
+// every length, so its slab reaches as much higher, and shifted.
+fn gwSecondCoordinate(x: GwPoint) -> vec3f {
+    let volume = gwParams.cloudscape;
+    let tile = volume.extent * GW_SECOND_SCALE;
+    return vec3f(fract((x.ground - volume.drift) / tile + GW_SECOND_SHIFT), x.height / (volume.height * GW_SECOND_SCALE));
+}
+
 // The sun's share of the light on the ground where `up` points up, by illuminance; the rest is the sky's.
 fn gwSunShare(up: vec3f, sun: vec3f) -> f32 {
     let weights = vec3f(0.2126, 0.7152, 0.0722);
@@ -161,7 +169,12 @@ fn gwGroundShadow(g: vec3f, sun: vec3f) -> f32 {
         let q = gwVolumeCoordinate(x);
         let span = volume.lightElevations;
         let slice = clamp((gwElevation(sun, b / length(b)) - span.x) / max(span.y - span.x, 1e-6), 0.0, 1.0) * 3.0;
-        let summed = dot(textureSampleLevel(gwLight, gwVolumeSampler, vec3f(q.xy, 0.0), 0.0), max(1.0 - abs(slice - vec4f(0.0, 1.0, 2.0, 3.0)), vec4f(0.0)));
+        let slices = max(1.0 - abs(slice - vec4f(0.0, 1.0, 2.0, 3.0)), vec4f(0.0));
+        var summed = dot(textureSampleLevel(gwLight, gwVolumeSampler, vec3f(q.xy, 0.0), 0.0), slices);
+        if (GW_READINGS > 1u) {
+            let q2 = gwSecondCoordinate(x);
+            summed = summed + GW_SECOND_SCALE * dot(textureSampleLevel(gwLight, gwVolumeSampler, vec3f(q2.xy, 0.0), 0.0), slices);
+        }
         through = gwDiffused(volume.extinction * summed * gwClearingOver(x.ground), volume.forwardG);
     }
     let share = gwSunShare(up, sun);

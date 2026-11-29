@@ -33,8 +33,9 @@ override GW_DITHER: bool = true;
 // Whether a background is bound; without one the clouds alone are written, premultiplied, with their transmittance.
 override GW_BACKGROUND: bool = true;
 
-// How far apart two layers have to be, as a share of the nearer one's distance, for one to lie wholly in front.
-const GW_ORDER_APART: f32 = 0.5;
+// How far apart two layers have to be, as a share of the nearer one's distance, for one to lie wholly in front: no more
+// than a mean distance is sure of, or a cloud in front lets the one behind show through it.
+const GW_ORDER_APART: f32 = 0.1;
 
 // The mean distance in km of what a layer shows, from its distances summed by their shares of a pixel and those shares:
 // far beyond everything where it shows nothing.

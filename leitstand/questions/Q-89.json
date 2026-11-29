@@ -1,0 +1,10 @@
+{
+    "id": "Q-89",
+    "title": "Earthshine: Earth's albedo again (Q-28)",
+    "kind": "look",
+    "state": "preparing",
+    "ask": "You set Earth's geometric albedo to 0.434, NASA's fact sheet value (Q-28). The check found that this number is an extrapolation to full phase from one spacecraft's view at 58°, and that a 2026 paper (Robinson) measures 0.24 and names 0.434 as a model's error. With 0.24 the earthshine on a thin crescent halves. Which value?",
+    "recommend": "Wait for the pictures at both values, and for the paper to be read at its source: the number reached us through a summary. If it holds, 0.24: it is a measurement, and the fact sheet's own Bond albedo of 0.294 cannot be had with 0.434 under Lambert's law.",
+    "options": ["0.24, by the 2026 measurement", "0.434, by NASA's fact sheet, as decided in Q-28"],
+    "report": "leitstand/reviews/2026-11-29-nachtgestirn-sota.md"
+}

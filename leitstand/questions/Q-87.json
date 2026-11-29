@@ -1,0 +1,30 @@
+{
+    "id": "Q-87",
+    "title": "The cloud tile as built",
+    "kind": "look",
+    "state": "ready",
+    "ask": "Q-77 is built and on main: the tile is 32 km by default and can be set from 16 to 64 km; \"read twice\" is on from quality \"high\"; the old variation is gone. Each sheet: main before, the build at medium, at high, and at high on a 16 km tile. Does the sky at \"high\", a mix of two cloud sizes, read as natural?",
+    "recommend": "Yes, and keep the three points below as built. At medium the cost is unchanged; at high it is about 1.4 times (1.0 to 1.5 ms at 1280 by 720), with no extra memory.",
+    "options": ["Good as built", "Change something: say what"],
+    "look": [
+        "built-above.png and built-deck.png: the mixed sky at \"high\".",
+        "built-low.png: quality \"low\" has voxels of 250 m on the 32 km tile. It hardly shows at low's third of the frame. I keep it; 192 voxels a side would halve them for 31 MiB in place of 15.",
+        "built-fray.png: near clouds hold down to voxels of 156 m and fray from 188 m, which is why the range ends at 64 km.",
+        "The 14 voxel reference pictures were remade, since the tile changed; the 18 layered ones did not move by a bit."
+    ],
+    "pictures": [
+        { "file": "Q-77/built-above.png", "caption": "From 10 km up" },
+        { "file": "Q-77/built-horizon.png", "caption": "From the ground" },
+        { "file": "Q-77/built-deck.png", "caption": "A deck" },
+        { "file": "Q-77/built-sunset.png", "caption": "Sunset" },
+        { "file": "Q-77/built-low.png", "caption": "Quality low" },
+        { "file": "Q-77/built-fray.png", "caption": "Where near clouds fray" }
+    ],
+    "numbers": [
+        ["Quality", "Voxel at 16 / 32 / 64 km", "Cost against before"],
+        ["low", "125 / 250 / 500 m", "same"],
+        ["medium", "62 / 125 / 250 m", "same"],
+        ["high, read twice", "62 / 125 / 250 m", "x 1.34 to 1.56"]
+    ],
+    "report": "leitstand/reviews/2026-11-29-cloud-repetition.md"
+}

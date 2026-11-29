@@ -177,8 +177,17 @@ fn gwDeck(@builtin(local_invocation_index) index: u32) {
     var sky = 0.0;
     for (var i = index; i < size.x * size.y; i = i + 256u) {
         let at = vec3u(i % size.x, i / size.x, 0u);
-        sun = sun + gwDiffused(volume.extinction * dot(textureLoad(gwLightIn, at, 0), weights), volume.forwardG);
-        sky = sky + textureLoad(gwAmbientIn, at * textureDimensions(gwAmbientIn) / size, 0).r;
+        var summed = dot(textureLoad(gwLightIn, at, 0), weights);
+        var open = textureLoad(gwAmbientIn, at * textureDimensions(gwAmbientIn) / size, 0).r;
+        if (GW_READINGS > 1u) {
+            // Under a pass that reads the volume twice, the column the second reading has over this one's place.
+            let second = (vec2f(at.xy) + 0.5) / vec2f(size.xy) / GW_SECOND_SCALE + GW_SECOND_SHIFT;
+            let other = vec3u(vec2u(fract(second) * vec2f(size.xy)), 0u);
+            summed = summed + GW_SECOND_SCALE * dot(textureLoad(gwLightIn, other, 0), weights);
+            open = open * textureLoad(gwAmbientIn, other * textureDimensions(gwAmbientIn) / size, 0).r;
+        }
+        sun = sun + gwDiffused(volume.extinction * summed, volume.forwardG);
+        sky = sky + open;
     }
     gwPartial[index] = sun;
     gwPartialSky[index] = sky;

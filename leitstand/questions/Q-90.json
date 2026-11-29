@@ -1,0 +1,10 @@
+{
+    "id": "Q-90",
+    "title": "How dark is the eclipsed Moon by default",
+    "kind": "look",
+    "state": "preparing",
+    "ask": "The umbra's light comes through Earth's air. Today's default assumes clear air above 2 km, which puts the totally eclipsed Moon at the bright end of what is observed, 1.1 to 1.5 magnitudes brighter than two observed eclipses. Keep the clear default, or make it one to two stops darker?",
+    "recommend": "Wait for pictures of both, and for the two observed magnitudes to be read in their papers.",
+    "options": ["Clear air, as now: a bright copper eclipse", "One to two stops darker: a typical eclipse"],
+    "report": "leitstand/reviews/2026-11-29-nachtgestirn-sota.md"
+}

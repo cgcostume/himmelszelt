@@ -462,11 +462,12 @@
                 "state": "todo"
             },
             "sota": {
-                "state": "todo"
+                "state": "wip",
+                "note": "Checked 2026-11-29 (`reviews/2026-11-29-nachtgestirn-sota.md`)."
             },
             "correct": {
-                "state": "todo",
-                "note": "Earth's albedo is 0.434 since 2026-11-29 (Q-28)."
+                "state": "wip",
+                "note": "Checked 2026-11-29: the law's constants, color, orientation and air hold from 0 to 408 km; the disc is 22 % dark (ng-047), sky and disc follow two laws (ng-048), earthshine and the umbra are open (Q-89, Q-90)."
             },
             "compose": {
                 "state": "todo",
@@ -474,11 +475,11 @@
             },
             "scale": {
                 "state": "wip",
-                "note": "0.057 ms for a small disc at 1080p, but the pass dispatches the whole target."
+                "note": "Measured 2026-11-29: 0.033 ms for a Moon in a sky at 1080p, 0.96 ms filling 2160p; the whole-target dispatch and a 1303 px anomaly (ng-053)."
             },
             "tests": {
                 "state": "wip",
-                "note": "Non-GPU tests pass; GPU tests run nowhere in CI, no image comparisons."
+                "note": "No reference pictures, no test with maps, shadows, eclipse or background (ng-052)."
             },
             "sources": {
                 "state": "wip",
@@ -534,11 +535,12 @@
                 "state": "todo"
             },
             "sota": {
-                "state": "todo"
+                "state": "wip",
+                "note": "Checked 2026-11-29 (`reviews/2026-11-29-sternenheer-sota.md`): the architecture is the 2025 star paper's; missing the night sky's floor (dk-062)."
             },
             "correct": {
                 "state": "wip",
-                "note": "Night vision checked 2026-11-29: the rods' blue is the strongest its source offers, the figure's white balance doubles it, and bright stars lose their color at long exposures. Fixes to decide. A moonless night meters at EV100 -6.5, decided."
+                "note": "Checked 2026-11-29: zero point, counts, colors and extinction hold; the Milky Way's ledger is wrong (sh-086, Q-85)."
             },
             "compose": {
                 "state": "todo",
@@ -554,7 +556,7 @@
             },
             "sources": {
                 "state": "wip",
-                "note": "Audit 2026-11-28: gaps."
+                "note": "Checked 2026-11-29: Masana 2021 misread, two credits missing (sh-088)."
             },
             "docs": {
                 "state": "wip",

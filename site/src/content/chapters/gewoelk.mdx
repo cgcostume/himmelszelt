@@ -100,7 +100,7 @@ value, the offset, while the tops rise by the rest, so the bottoms stay nearly f
 <Cite id="mueller2012thesis" />. Real cumulus are flat below for a reason: that is the height where rising air has
 cooled enough for its water to condense, the same for the whole sky that day.
 
-gewoelk keeps the map and the trick, and voxelizes the result: a grid of 256 by 256 by 32 voxels over a slab 16 km
+gewoelk keeps the map and the trick, and voxelizes the result: a grid of 256 by 256 by 32 voxels over a slab 32 km
 across and 2.4 km tall, which repeats east and north so it reaches the horizon, each voxel inside or outside the
 height field. From that grid a <Term of="Jump flooding">jump flood</Term> finds, for every voxel, the nearest voxel of
 the clouds' surface, in six passes, and the distance to it becomes Nubis³'s modeling data: outside the clouds the
@@ -109,6 +109,12 @@ signed distance, stored in 8 bits and rounded down so no step ever overshoots; i
 is both the shape the detail noise erodes and, later, the chance that light scatters there. All of it is rebuilt on the
 GPU whenever the map evolves, which is what Nubis³ left for the future: its distance fields were baked
 <Cite id="schneider2023" />.
+
+A slab that repeats can be found again: from an airliner's window the same cloud would stand in rows to the horizon.
+Nubis³ never meets the problem, as its voxels are one box 4 km across with other clouds drawn behind it. Here the march
+can read the volume twice, the second time 1.37 times larger and shifted, the two skies laid through each other.
+Their densities add, so the light summed for one holds for both, and the two lattices line up again only after
+137 tiles, some 4400 km. `readTwice` turns it on, and `cloudQuality` does from "high" on.
 
 <Planned title="The map, the voxels and the distance field">
 The cloud map as a texture beside a cross section through the voxel grid: the profile inside, the distance outside,
@@ -126,8 +132,8 @@ from Houdini <Cite id="sidefx2023" />: one random point in each cell, a smooth b
 less the second largest, which draws ridges between the cells. As it is, it makes billows; inverted and swirled by a
 curl field, wisps. Each at a low and a high frequency, blended by the profile so the core stays coarse and the surface
 fine, and the two kinds blended by a type field from the map, so one cloud is billowy and its neighbor frayed. A power
-at the end sharpens the thin parts. gewoelk's voxels are some 60 m across, eight times Nubis³'s, and the same erosion
-has to carry correspondingly more.
+at the end sharpens the thin parts. gewoelk's voxels are 125 m across, some sixteen times Nubis³'s, and the same
+erosion has to carry correspondingly more.
 
 <Planned title="Billows, wisps and the erosion">
 The four channels of the detail texture as slices, and one cloud rendered with the profile alone, with wispy noise,

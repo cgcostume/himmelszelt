@@ -473,7 +473,9 @@ export declare const DEFAULT_LAYERED_PARAMS: LayeredParams;
 /** The voxel volume the low clouds live in: a slab repeating east and north, modeled from the cloud map. */
 interface CloudscapeParams {
   enabled: boolean;
-  /** The slab repeats every `extentKm` east and north, lies `baseKm` above the ground and is `heightKm` tall, its ordinary clouds' layer. */
+  /** The slab repeats every `extentKm` east and north, 16 to 64, lies `baseKm` above the ground and is `heightKm`
+   *  tall, its ordinary clouds' layer. The grid's voxels are `extentKm` over its size across: a smaller tile is
+   *  finer, a larger one shows fewer copies of itself. */
   extentKm: number;
   baseKm: number;
   heightKm: number;
@@ -488,7 +490,9 @@ interface CloudscapeParams {
   evolutionOffset?: number;
   seed: number;
   octaves: number;
-  cells: number;
+  /** A lattice cell of the map's first octave, in km: the clouds' size across, whatever the tile's. A tile holds a
+   *  whole number of cells, `extentKm / cellKm` rounded. */
+  cellKm: number;
   /** Extinction per km of full density, 20 to 100 for water clouds, and the single scattering albedo, near 1. */
   extinction: number;
   albedo: number;
@@ -525,11 +529,6 @@ interface CloudscapeParams {
   billowKm?: number;
   /** How many times taller than `heightKm` the towers may grow, 1 to 4: the slab grows with them, its voxels coarser. */
   towerScale?: number;
-  /** How far a broad field of noise thins the clouds out in places, 0 to 1, and its size in km: the volume repeats
-   *  every `extentKm`, the gaps the field leaves do not, so the repetition hides towards the horizon. It wanes as
-   *  the coverage rises past a half and is gone at full coverage, which stays a closed deck. */
-  variation?: number;
-  variationKm?: number;
   /** How much larger the clouds are, every length of them but the base's height: 1 as given. Their extinction
    *  falls by as much, so a cloud as a whole lets as much light through. */
   size?: number;
@@ -1069,6 +1068,11 @@ interface CloudPassOptions {
   mapSize?: number;
   /** The cloudscape's voxel grid, 256 x 256 x 32 by default. */
   grid?: GridOptions;
+  /** Whether the march reads the cloudscape's volume twice, false by default: a second time 1.37 times larger and
+   *  shifted, its clouds among the first's, so that no two tiles of the sky hold the same clouds and the eye finds
+   *  no rows towards the horizon. The same memory, a third to a half more of the march's time. The cloudscape's
+   *  `coverage` still means the same amount of cloud: each reading is built with less. */
+  readTwice?: boolean;
   /** Texels on a side of the detail noise, 128 by default. */
   detailSize?: number;
   /** The cloud layer's size as a share of the target's, 1 by default: at 0.5, a quarter of the rays. */
@@ -1335,7 +1339,7 @@ interface CloudQuality {
 /** What a quality comes to, for either model. */
 interface ResolvedQuality {
   /** Options for `createCloudPass`. */
-  voxel: Pick<CloudPassOptions, "scale" | "maxSteps" | "nearLightSamples" | "nearDetailKm" | "grid" | "detailSize" | "mapSize" | "keyframes">;
+  voxel: Pick<CloudPassOptions, "scale" | "maxSteps" | "nearLightSamples" | "nearDetailKm" | "grid" | "detailSize" | "mapSize" | "keyframes" | "readTwice">;
   /** The `quality` of `createLayeredCloudPass`, and its march's reach. */
   layered: LayeredQuality;
   march: Pick<LayerMarchSettings, "reachKm">;
