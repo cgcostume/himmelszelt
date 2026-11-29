@@ -21,6 +21,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-76** What "elongation" means, for the Moon and the planets: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-76)
 - [ ] **Q-77** Clouds that repeat: what to build: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-77)
 - [ ] **Q-80** The site's ramp over the day: off by default?: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-80)
+- [ ] **Q-81** The clear day's haze: which particles: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-81)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
