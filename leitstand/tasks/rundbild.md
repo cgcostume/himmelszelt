@@ -152,3 +152,12 @@ rule for every package, the snippet's parameter saying so (fam-008).
 
 - [ ] **rb-036** [P2] The BC6H encoder is 18.7 KB of a 55.7 KB dist and one figure uses it: its own subpath or a lab module
       Audit: `reviews/2026-11-28-illustration-only-features.md`.
+
+## Hardening (2026-11-29)
+
+State of the art check: `reviews/2026-11-29-rundbild-sota.md`. At the state of the art, ahead on refresh cost, the convolved irradiance, BC6H and the ground.
+
+- [ ] **rb-045** [P0] Words only: `half: true` clips a Sun at 65504 and says so; the levels' roughness and the table's axes read only through `rbSpecularLevel` and `rbSplitSum`; worst cases beside the README's means (given to the hardening pass)
+- [ ] **rb-046** [P1] A Sun in an HDRI: extracted as a directional light by one helper, which cures the clipping, the ghost Suns of the prefilter (1.55 stops at roughness 0.125 with 32 samples) and the ringing; additive, after 1.0 unless cheap
+- [ ] **rb-047** [P2] The roughness of each level: a point light's peak is up to 1.24 stops high between levels with halving, 0.89 with Unreal's spacing; only a small strong light shows it
+- [ ] **rb-048** [P2] Ultra HDR, gain maps and KTX2 as inputs; the missing lobes (clear coat, sheen, anisotropy); all additive
