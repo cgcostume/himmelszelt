@@ -23,19 +23,7 @@ export {
 export type { Seeing } from "@himmelszelt/dunstkreis";
 export type { DisplayFormat, DisplayOptions } from "@himmelszelt/helldunkel";
 
-export type { CatalogVariant, DeepStars, FaintStar, PackedStars, Star, StarCatalog } from "./catalog.js";
-export {
-    BRIGHT_STARS,
-    catalogFromBuffer,
-    deepStarsFromBuffer,
-    HIPPARCOS,
-    loadCatalog,
-    loadDeepStars,
-    loadFaintStars,
-    packedStarsFromBuffer,
-    packStars,
-    TYCHO,
-} from "./catalog.js";
+export type { Star } from "./catalog.js";
 
 export type { QualityLevel, StarsQuality, StarTier } from "./quality.js";
 export { STARS_QUALITY } from "./quality.js";

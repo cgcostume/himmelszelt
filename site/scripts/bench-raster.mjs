@@ -315,7 +315,8 @@ if (!args.only) {
     const [width, height] = [2560, 1440];
     frame.resize(width, height);
     const { catalog, milkyWay } = await frame.starsInputs();
-    const debug = await createStarsPassWith(device, { output: "scene", catalog, milkyWay }, { debug: true });
+    const set = { catalog, faint: null, deep: null, depth: null };
+    const debug = await createStarsPassWith(device, { output: "scene", milkyWay }, { debug: true, set });
     const target = device.createTexture({
         size: [width, height],
         format: "rgba16float",

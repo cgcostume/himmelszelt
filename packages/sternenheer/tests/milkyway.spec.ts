@@ -5,6 +5,7 @@ import sharp from "sharp";
 import {
     createMilkyWay,
     createStarsPass,
+    createStarsPassWith,
     MILKY_WAY_LUMINANCE,
     MILKY_WAY_MAPS,
     MILKY_WAY_STOPS,
@@ -50,12 +51,9 @@ async function drawMilkyWay(
     size: number,
 ) {
     // One star, too faint to show.
-    const pass = await createStarsPass(device, {
-        output: "scene",
-        format: "rgba32float",
-        catalog: { count: 1, data: new Float32Array([30, 0, -89, 0, 0, 1, 1, 1]), compact: false },
-        milkyWay,
-    });
+    const catalog = { count: 1, data: new Float32Array([30, 0, -89, 0, 0, 1, 1, 1]), compact: false };
+    const set = { catalog, faint: null, deep: null, depth: null };
+    const pass = await createStarsPassWith(device, { output: "scene", format: "rgba32float", milkyWay }, { set });
     pass.update({ spread: 0, camera: view(camera(forward, fov), size) });
     const target = device.createTexture({
         size: [size, size],

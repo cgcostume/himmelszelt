@@ -24,7 +24,8 @@ import {
     SUN_ILLUMINANCE,
 } from "@himmelszelt/nachtgestirn";
 import { createCubeTexture, createIrradiancePass } from "@himmelszelt/rundbild";
-import { createMilkyWay, createStarsPass, loadCatalog, MILKY_WAY_MAPS } from "@himmelszelt/sternenheer";
+import { createMilkyWay, MILKY_WAY_MAPS } from "@himmelszelt/sternenheer";
+import { createStarsPassWith, loadCatalog } from "../../../packages/sternenheer/dist-internal/internal.js";
 import { direction, moonInView, NEAR_M } from "./camera.mjs";
 import { decodeImage, textureBytes, tracked } from "./gpu.mjs";
 import { createSkip } from "./skip.mjs";
@@ -100,11 +101,13 @@ export async function createFrame(device) {
         const d = (name) => tracked(device, skipping ? { live: 0 } : account(name), skipping ? skip : null);
         const sky = await createSkyPass(d("dunstkreis sky"), skyOptions);
         const aerial = await sky.createAerialPerspectivePass();
-        const starsPass = await createStarsPass(d("sternenheer stars"), {
-            output: "scene",
-            catalog: stars.catalog,
-            milkyWay: stars.milkyWay,
-        });
+        // The Yale catalog as the loader before the tiers gave it, through the internal entry.
+        const set = { catalog: stars.catalog, faint: null, deep: null, depth: null };
+        const starsPass = await createStarsPassWith(
+            d("sternenheer stars"),
+            { output: "scene", milkyWay: stars.milkyWay },
+            { set },
+        );
         const moon = await createMoonPass(d("nachtgestirn moon"), {
             format: "rgba16float",
             toneMap: false,

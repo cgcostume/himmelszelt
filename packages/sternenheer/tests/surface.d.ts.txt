@@ -103,51 +103,6 @@ interface Star {
   color: Rgb;
   colorIndex?: number;
 }
-type CatalogVariant = "compact" | "full";
-interface StarCatalog {
-  readonly count: number;
-  readonly data: Float32Array | Uint32Array;
-  readonly compact: boolean;
-}
-export declare function catalogFromBuffer(buffer: ArrayBuffer, variant?: CatalogVariant): StarCatalog;
-export declare const BRIGHT_STARS: {
-  readonly compact: any;
-  readonly full: any;
-};
-export declare function loadCatalog(from?: CatalogVariant | string | URL): Promise<StarCatalog>;
-interface PackedStars {
-  readonly count: number;
-  readonly data: Uint32Array;
-}
-interface FaintStar {
-  magnitude: number;
-  rightAscension: number;
-  declination: number;
-  colorIndex: number;
-}
-export declare function packStars(stars: readonly FaintStar[]): PackedStars;
-export declare function packedStarsFromBuffer(buffer: ArrayBuffer): PackedStars;
-export declare const HIPPARCOS: {
-  readonly compact: any;
-  readonly full: any;
-};
-export declare function loadFaintStars(from?: CatalogVariant | string | URL): Promise<PackedStars>;
-interface DeepStars extends PackedStars {
-  readonly compact: boolean;
-  readonly blockSize: number;
-  readonly blocks: number;
-  readonly cellBlocks: Uint32Array;
-  readonly cellCones: Float32Array;
-  readonly cellDepths: Uint32Array;
-  readonly brightest: number;
-  readonly luminance: number;
-}
-export declare function deepStarsFromBuffer(buffer: ArrayBuffer): DeepStars;
-export declare const TYCHO: {
-  readonly compact: any;
-  readonly full: any;
-};
-export declare function loadDeepStars(from?: CatalogVariant | string | URL): Promise<DeepStars>;
 type StarTier = 1 | 2 | 3 | 4;
 type QualityLevel = "low" | "medium" | "high" | "ultra";
 interface StarsQuality {
@@ -290,9 +245,6 @@ interface StarsPassOptions {
   tileSize?: number;
   capacity?: number;
   threshold?: number;
-  catalog?: StarCatalog | null;
-  faintStars?: PackedStars | null;
-  deepStars?: DeepStars | null;
 }
 interface StarPoint {
   direction: Vec3;
@@ -366,4 +318,4 @@ interface DeviceRequirements {
   requiredLimits: Record<string, number>;
 }
 export declare function sternenheerRequirements(options?: StarsRequirementOptions, _adapter?: GPUAdapter): DeviceRequirements;
-export type { Camera, CatalogVariant, ConstellationLines, ConstellationStyle, DeepStars, DeviceRequirements, DisplayFormat, DisplayOptions, FaintStar, Lights, MilkyWay, MilkyWayFiles, MilkyWayImage, MilkyWayOptions, PackedStars, QualityLevel, Rgb, Seeing, SkyView, Star, StarCatalog, StarPoint, StarTier, StarView, Stars, StarsEncodeOptions, StarsParams, StarsPass, StarsPassOptions, StarsQuality, StarsReport, StarsRequirementOptions, StarsTexture, Vec3, YaleStar };
+export type { Camera, ConstellationLines, ConstellationStyle, DeviceRequirements, DisplayFormat, DisplayOptions, Lights, MilkyWay, MilkyWayFiles, MilkyWayImage, MilkyWayOptions, QualityLevel, Rgb, Seeing, SkyView, Star, StarPoint, StarTier, StarView, Stars, StarsEncodeOptions, StarsParams, StarsPass, StarsPassOptions, StarsQuality, StarsReport, StarsRequirementOptions, StarsTexture, Vec3, YaleStar };

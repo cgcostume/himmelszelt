@@ -1,6 +1,7 @@
-// The stars pass timed at 2560x1440 under Dawn: `node tests/bench.mjs [dist] [--old]`, GPU milliseconds between two
-// empty passes around the stars' own and the CPU's time for `update` and `encode` with the camera turning. `--old`
-// drives a build from before the freeze. Run under the GPU lock, after `pnpm build`.
+// The stars pass timed at 2560x1440 under Dawn: `node tests/bench.mjs [dist] [--old] [--quality]`, GPU milliseconds
+// between two empty passes around the stars' own and the CPU's time for `update` and `encode` with the camera turning.
+// `--old` drives a build from before the freeze; `--quality` times the four levels, each with the tiers it stops at.
+// Run under the GPU lock, after `pnpm build`.
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { airTable, createAirTexture, DEFAULT_ATMOSPHERE_MODEL } from "@himmelszelt/dunstkreis";
@@ -60,7 +61,7 @@ const target = device.createTexture({
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 const UNIT = -Math.log2(1.2);
 
-async function run(name, stars, fov, ev100) {
+async function run(name, stars, fov, ev100, quality = "high") {
     const pass = old
         ? await sh.createStarsPass(device, {
               format: "rgba32float",
@@ -70,7 +71,7 @@ async function run(name, stars, fov, ev100) {
               milkyWay,
               capacity: 256,
           })
-        : await sh.createStarsPass(device, { output: "scene", format: "rgba32float", stars, milkyWay, capacity: 256 });
+        : await sh.createStarsPass(device, { output: "scene", format: "rgba32float", stars, milkyWay, quality });
     const [gpuMs, cpuMs] = [[], []];
     for (let frame = 0; frame < 72; frame++) {
         const inverseViewProjection = matrix(fov, (205 + frame * 0.05) * DEG);
@@ -108,6 +109,20 @@ async function run(name, stars, fov, ev100) {
     );
 }
 
+if (args.includes("--quality")) {
+    const two = one.with(await tier(2));
+    const four = all.with(await tier(4));
+    const levels = [
+        ["low", one],
+        ["medium", two],
+        ["high", all],
+        ["ultra", four],
+    ];
+    for (const round of [1, 2])
+        for (const [quality, stars] of levels)
+            for (const fov of [85, 30]) await run(`${round} ${quality}`, stars, fov, -6.5, quality);
+    process.exit(0);
+}
 for (const round of [1, 2])
     for (const [name, stars] of [
         ["tier 1", one],

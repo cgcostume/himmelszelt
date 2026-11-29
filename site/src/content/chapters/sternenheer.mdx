@@ -105,13 +105,13 @@ import {
     airTable, createAirTexture, DEFAULT_ATMOSPHERE_MODEL,
 } from "@himmelszelt/dunstkreis";
 import {
-    createStarsPass, loadCatalog, loadMilkyWay,
+    createStarsPass, loadMilkyWay, loadStars,
 } from "@himmelszelt/sternenheer";
-import { fromDate, stars } from "@himmelszelt/sternzeit";
+import { fromDate, stars as sky } from "@himmelszelt/sternzeit";
 
-const catalog = await loadCatalog();
+const stars = await loadStars(); // tier 1: the stars to magnitude 7
 const milkyWay = await loadMilkyWay(device);
-const pass = await createStarsPass(device, { catalog, milkyWay });
+const pass = await createStarsPass(device, { stars, milkyWay });
 // The air seen from the ground, made anew only when the height changes.
 const table = airTable(DEFAULT_ATMOSPHERE_MODEL, 0);
 const air = {
@@ -122,7 +122,7 @@ const air = {
 // with its exposure, and the air.
 const observer = { latitude, longitude };
 pass.update({
-    skyRotation: stars.horizontalMatrix(fromDate(new Date()), observer),
+    skyRotation: sky.horizontalMatrix(fromDate(new Date()), observer),
     // Your camera, as dunstkreis' sky pass takes it, at a moonless night.
     camera: { inverseViewProjection, size: [width, height], ev100: -9 },
     air,
@@ -175,15 +175,15 @@ deeper.
 
 ```ts
 import {
-    createStarsPass, illuminanceFromMagnitude, loadCatalog, loadFaintStars,
+    createStarsPass, illuminanceFromMagnitude, loadStars,
 } from "@himmelszelt/sternenheer";
 
 illuminanceFromMagnitude(-1.46); // 9.89e-6 lux: Sirius
 illuminanceFromMagnitude(6.5); // 6.47e-9 lux: the naked eye's limit
-const catalog = await loadCatalog(); // 9,093 stars, 89 KB
-const faintStars = await loadFaintStars(); // 108,883 more, 579 KB
-const pass = await createStarsPass(device, { catalog, faintStars });
-pass.update({ magnitudeLimit: 7.6 }); // the brightest 20,000 of them
+const one = await loadStars(); // tier 1: 27,840 stars to magnitude 7
+const two = await loadStars({ tier: 2 }); // 203,008 more, to 9.5
+const pass = await createStarsPass(device, { stars: one.with(two) });
+pass.update({ magnitudeLimit: 6.5 }); // only those the naked eye sees
 ```
 
 ## The colors of the stars
@@ -367,7 +367,7 @@ const blue = nightVision([0.0003, 0.0003, 0.00025], "jensen");
 const gray = nightVision([0.0003, 0.0003, 0.00025]);
 // In the pass: each star by its own light, the rest by each pixel's.
 const pass = await createStarsPass(device, {
-    catalog, display: { nightVision: true },
+    stars, display: { nightVision: true },
 });
 ```
 
@@ -474,7 +474,7 @@ import {
 } from "@himmelszelt/sternenheer";
 
 const constellations = await loadConstellations();
-const pass = await createStarsPass(device, { catalog, constellations });
+const pass = await createStarsPass(device, { stars, constellations });
 // By abbreviation: Orion and the Great Bear, the zodiac, or null for all.
 pass.update({ constellations: { names: ["Ori", "UMa"] } });
 pass.update({ constellations: { names: ZODIAC, opacity: 0.2 } });
@@ -705,7 +705,7 @@ passes `sky` and `moon` are made as their chapters show:
 // An exposure of 1: the pass writes cd/m².
 const UNIT_EV100 = -Math.log2(1.2);
 const starsPass = await createStarsPass(device, {
-    output: "scene", format: "rgba32float", catalog, milkyWay,
+    output: "scene", format: "rgba32float", stars, milkyWay,
 });
 
 // Per frame: the stars linear, their knee and spread by the display's EV100.
@@ -847,15 +847,15 @@ by default and compact on request, and `packStars` the faint stars' full layout.
 
 ```ts
 import {
-    catalogFromStars, colorFromColorIndex,
+    colorFromColorIndex, starsFromList,
 } from "@himmelszelt/sternenheer";
 
-// A catalog of your own, here of Vega alone: degrees, arcseconds a year,
-// and a color.
-const catalog = catalogFromStars([{
+// Stars of your own, here Vega alone: degrees, arcseconds a year, and a
+// color with the index it comes from.
+const stars = starsFromList([{
     magnitude: 0.03, rightAscension: 279.2346, declination: 38.7836,
     properMotionRightAscension: 0.202, properMotionDeclination: 0.286,
-    color: colorFromColorIndex(0),
+    color: colorFromColorIndex(0), colorIndex: 0,
 }]);
 ```
 

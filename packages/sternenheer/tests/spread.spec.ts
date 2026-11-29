@@ -25,11 +25,8 @@ function eastward(fov: number): Float32Array {
  *  and read back, with what the pass says of its light and what it left between its passes. */
 async function drawOne(device: GPUDevice, size: number, fov: number, magnitude: number, params: Partial<StarsParams>) {
     const catalog = { count: 1, data: new Float32Array([magnitude, 0, 0, 0, 0, 1, 1, 1]), compact: false };
-    const pass = await createStarsPassWith(
-        device,
-        { output: "scene", format: "rgba32float", catalog },
-        { debug: true },
-    );
+    const set = { catalog, faint: null, deep: null, depth: null };
+    const pass = await createStarsPassWith(device, { output: "scene", format: "rgba32float" }, { debug: true, set });
     const displayEV100 = -9;
     const camera = { inverseViewProjection: eastward(fov), size: [size, size] as const, ev100: UNIT_EV100 };
     pass.update({ camera, displayEV100, ...params });
@@ -160,7 +157,8 @@ test("without spread light nothing of it is made or run", async () => {
         },
     });
     const catalog = { count: 1, data: new Float32Array([-1.5, 0, 0, 0, 0, 1, 1, 1]), compact: false };
-    const pass = await createStarsPassWith(counting, { output: "scene", format: "rgba32float", catalog });
+    const set = { catalog, faint: null, deep: null, depth: null };
+    const pass = await createStarsPassWith(counting, { output: "scene", format: "rgba32float" }, { set });
     const target = device.createTexture({
         size: [256, 256],
         format: "rgba32float",

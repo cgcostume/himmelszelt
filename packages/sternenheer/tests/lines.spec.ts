@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { createStarsPass, loadCatalog, loadConstellations, type StarsParams } from "../dist-internal/internal.js";
+import { createStarsPassWith, loadCatalog, loadConstellations, type StarsParams } from "../dist-internal/internal.js";
 import { gpuDevice } from "./gpu.js";
 
 // The loaders fetch; here the package's files come off the disk.
@@ -80,7 +80,7 @@ function apart(a: Float32Array, b: Float32Array): number {
 }
 
 /** Draws a frame of `pass` into a float target and returns its pixels and the passes it began. */
-async function frame(device: GPUDevice, pass: Awaited<ReturnType<typeof createStarsPass>>) {
+async function frame(device: GPUDevice, pass: Awaited<ReturnType<typeof createStarsPassWith>>) {
     const target = device.createTexture({
         size: [SIZE, SIZE],
         format: "rgba32float",
@@ -120,9 +120,10 @@ test("switched off, the lines make no buffer and no pipeline, and the compose pa
     if (!device) return;
     const [catalog, constellations] = [await loadCatalog(), await loadConstellations()];
     const made = recording(device);
-    const options = { output: "scene", format: "rgba32float", catalog } as const;
-    const pass = await createStarsPass(made.counting, { ...options, constellations });
-    const plain = await createStarsPass(device, options);
+    const options = { output: "scene", format: "rgba32float" } as const;
+    const set = { catalog, faint: null, deep: null, depth: null };
+    const pass = await createStarsPassWith(made.counting, { ...options, constellations }, { set });
+    const plain = await createStarsPassWith(device, options, { set });
     pass.update(orion());
     plain.update(orion());
     const lineBuffers = /line/i;

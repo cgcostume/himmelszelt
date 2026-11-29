@@ -1,22 +1,20 @@
 import { airTable, createAirTexture, DEFAULT_ATMOSPHERE_MODEL } from "@himmelszelt/dunstkreis";
-import type { CatalogVariant, MilkyWay, StarsPass } from "@himmelszelt/sternenheer";
-import {
-    BRIGHT_STARS,
-    CONSTELLATION_LINES,
-    createStarsPass,
-    HIPPARCOS,
-    loadCatalog,
-    loadConstellations,
-    loadDeepStars,
-    loadFaintStars,
-    loadMilkyWay,
-    MILKY_WAY_MAPS,
-    TYCHO,
-} from "@himmelszelt/sternenheer";
+import type { MilkyWay, StarsPass } from "@himmelszelt/sternenheer";
+import { CONSTELLATION_LINES, loadConstellations, loadMilkyWay, MILKY_WAY_MAPS } from "@himmelszelt/sternenheer";
 import { fromDate, julianEphemerisDay, stars } from "@himmelszelt/sternzeit";
 import { cameraBasis } from "../dunstkreis/skycamera";
 import type { BudgetMeasure, BudgetRow, FileName, RowMeasure } from "./budget-rows";
 import { inverseViewProjection } from "./renderer";
+import {
+    BRIGHT_STARS,
+    type CatalogVariant,
+    createTodayPass,
+    HIPPARCOS,
+    loadCatalog,
+    loadDeepStars,
+    loadFaintStars,
+    TYCHO,
+} from "./today";
 
 // The benchmark behind the chapter's costs (bench.ts): every row's pass drawn into an offscreen target, timed pass by
 // pass on the GPU's clock.
@@ -225,7 +223,7 @@ export async function measureBudget(
             const texture = milkyWay?.texture;
             if (texture)
                 memory.milkyway = textureBytes(texture.width, texture.height, texture.format, texture.mipLevelCount);
-            const pass = await createStarsPass(counting(device, memory), {
+            const pass = await createTodayPass(counting(device, memory), {
                 format: "rgba8unorm",
                 display: { dither: false },
                 catalog,

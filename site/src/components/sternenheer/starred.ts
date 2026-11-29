@@ -1,12 +1,6 @@
 import { airTable, createAirTexture, DEFAULT_ATMOSPHERE_MODEL, liftedDirection } from "@himmelszelt/dunstkreis";
-import type { DeepStars, MilkyWay, PackedStars, StarCatalog, StarsPass } from "@himmelszelt/sternenheer";
-import {
-    createStarsPass,
-    loadCatalog,
-    loadFaintStars,
-    loadMilkyWay,
-    MILKY_WAY_LUMINANCE,
-} from "@himmelszelt/sternenheer";
+import type { MilkyWay, StarsPass } from "@himmelszelt/sternenheer";
+import { loadMilkyWay, MILKY_WAY_LUMINANCE } from "@himmelszelt/sternenheer";
 import { equatorialToVector, fromDate, julianEphemerisDay, stars } from "@himmelszelt/sternzeit";
 import { find } from "../dom";
 import { configureCanvas, display, gpuDevice, onDisplay, SDR, gpu as shared } from "../dunstkreis/atmosphere";
@@ -17,6 +11,14 @@ import { GPU_MISSING } from "../webgpu";
 import { deepStarsOnce, mapForPixel, milkyWayOnce, pixelAngle } from "./renderer";
 import { bindStarGroups, offsetOf, picked } from "./stargroups";
 import STARMAP from "./starmap.json";
+import {
+    createTodayPass,
+    type DeepStars,
+    loadCatalog,
+    loadFaintStars,
+    type PackedStars,
+    type StarCatalog,
+} from "./today";
 
 type Vec3 = [number, number, number];
 const DEG = Math.PI / 180;
@@ -143,7 +145,7 @@ export function starredFigure(root: HTMLElement) {
         const key = `${needsSharp && sharp ? "8k" : "4k"} ${picked(root, "catalog")} ${deepStars ? "deep" : ""} ${display.toneCurve}`;
         if (pair.made === key || pair.making === key) return;
         pair.making = key;
-        createStarsPass(device, { ...options(), milkyWay }).then((pass) => {
+        createTodayPass(device, { ...options(), milkyWay }).then((pass) => {
             if (pair.making !== key) return pass.destroy();
             pair.drawn?.destroy();
             Object.assign(pair, { drawn: pass, made: key, making: "" });
@@ -163,7 +165,7 @@ export function starredFigure(root: HTMLElement) {
         const key = `${map} ${picked(root, "catalog")} ${deepStars ? "deep" : "plain"} ${display.toneCurve}`;
         if (state.made === key || state.making === key) return;
         state.making = key;
-        createStarsPass(device, { ...options(), milkyWay }).then((pass) => {
+        createTodayPass(device, { ...options(), milkyWay }).then((pass) => {
             if (state.making !== key) return pass.destroy();
             pair.backdrop?.destroy();
             pair.backdrop = pass;

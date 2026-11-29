@@ -31,22 +31,8 @@ import {
     refractionTable,
     SUN_ILLUMINANCE,
 } from "@himmelszelt/nachtgestirn";
-import type {
-    ConstellationLines,
-    DeepStars,
-    MilkyWay,
-    PackedStars,
-    StarCatalog,
-    StarsPass,
-} from "@himmelszelt/sternenheer";
-import {
-    loadCatalog,
-    loadConstellations,
-    loadDeepStars,
-    loadFaintStars,
-    loadMilkyWay,
-    MILKY_WAY_MAPS,
-} from "@himmelszelt/sternenheer";
+import type { ConstellationLines, MilkyWay, StarsPass } from "@himmelszelt/sternenheer";
+import { loadConstellations, loadMilkyWay, MILKY_WAY_MAPS } from "@himmelszelt/sternenheer";
 import {
     apparentSiderealTime,
     equatorialToVector,
@@ -64,6 +50,15 @@ import { clampObserverHeight } from "../dunstkreis/height";
 import { groundGridPass } from "../groundgrid";
 import { createGridPass } from "./grid";
 import { type PassStars, STAR_TIERS, type StarSource, starsOf, wantTierFor } from "./tiers";
+import {
+    createTodayPass,
+    type DeepStars,
+    loadCatalog,
+    loadDeepStars,
+    loadFaintStars,
+    type PackedStars,
+    type StarCatalog,
+} from "./today";
 
 /** The level a moonless night meters at, EV100, so the Milky Way shows as it does to an eye adapted to the dark: a
  *  natural dark sky, some 2e-4 cd/m², metered and lowered by Krawczyk et al.'s key gives -6.7. */
@@ -428,19 +423,24 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
         if (starsBuilding === key) return;
         starsBuilding = key;
         const on = frame.starTiers ?? [true, true, true];
-        const stars = from
-            ? { stars: from.stars, constellations: on[0] ? from.lines : null }
-            : {
+        // In cd/m², the camera's exposure at 1, as the sky pass before it; "high" for tiles that hold the faint stars
+        // crowding the Milky Way in a wide view.
+        const shared = { output: "scene", format: "rgba32float", quality: "high", milkyWay } as const;
+        const tiers = from?.stars.tiers.filter((tier) => on[tier - 1] ?? true);
+        const made = from
+            ? createStarsPassWith(
+                  device,
+                  { ...shared, stars: from.stars, constellations: on[0] ? from.lines : null },
+                  tiers ? { tiers } : {},
+              )
+            : createTodayPass(device, {
+                  ...shared,
                   catalog,
                   constellations,
                   faintStars: frame.faintStars ? faintStars : null,
                   deepStars: frame.deepStars ? deepStars : null,
-              };
-        // In cd/m², the camera's exposure at 1, as the sky pass before it; "high" for tiles that hold the faint stars
-        // crowding the Milky Way in a wide view.
-        const options = { output: "scene", format: "rgba32float", ...stars, quality: "high", milkyWay } as const;
-        const tiers = from?.stars.tiers.filter((tier) => on[tier - 1] ?? true);
-        createStarsPassWith(device, options, tiers ? { tiers } : {}).then((pass) => {
+              });
+        made.then((pass) => {
             if (starsBuilding !== key) return pass.destroy();
             starsPass?.pass.destroy();
             starsPass = { pass, key };

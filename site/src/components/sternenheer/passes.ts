@@ -23,26 +23,9 @@ import {
     refractionTable,
     SUN_ILLUMINANCE,
 } from "@himmelszelt/nachtgestirn";
-import type {
-    ConstellationLines,
-    DeepStars,
-    MilkyWay,
-    PackedStars,
-    StarCatalog,
-    StarsPass,
-} from "@himmelszelt/sternenheer";
-import {
-    loadCatalog,
-    loadConstellations,
-    loadFaintStars,
-    loadMilkyWay,
-    MILKY_WAY_MAPS,
-} from "@himmelszelt/sternenheer";
-import {
-    createStarsPassWith,
-    type StarsDebug,
-    type StarsInspection,
-} from "../../../../packages/sternenheer/src/internal.js";
+import type { ConstellationLines, MilkyWay, StarsPass } from "@himmelszelt/sternenheer";
+import { loadConstellations, loadMilkyWay, MILKY_WAY_MAPS } from "@himmelszelt/sternenheer";
+import type { StarsDebug, StarsInspection } from "../../../../packages/sternenheer/src/internal.js";
 import { find } from "../dom";
 import { display, gpu, onDisplay, onTables, quality, tables } from "../dunstkreis/atmosphere";
 import { cameraBasis } from "../dunstkreis/skycamera";
@@ -54,6 +37,14 @@ import { GPU_MISSING } from "../webgpu";
 import { type GraphState, graphSvg, type Thumb } from "./passes-graph";
 import { deepStarsOnce, inverseViewProjection, skyAt } from "./renderer";
 import { bindStarGroups, picked } from "./stargroups";
+import {
+    createTodayPass,
+    type DeepStars,
+    loadCatalog,
+    loadFaintStars,
+    type PackedStars,
+    type StarCatalog,
+} from "./today";
 
 // The frame: the budget figure's view, at half its size, at a moonless night's exposure.
 const [WIDTH, HEIGHT] = [960, 540];
@@ -197,7 +188,7 @@ export function passesFigure(root: HTMLElement) {
             tileSize: tileSize(),
             capacity: capacity(),
         };
-        const made = await createStarsPassWith(device, options, { debug: true });
+        const made = await createTodayPass(device, options, { debug: true });
         pass = { key, pass: made };
         return made;
     }

@@ -187,12 +187,11 @@ async function drawStars(
     for (const [i, [magnitude, ra, de]] of stars.entries()) data.set([magnitude, ra, de, 0, 0, 1, 1, 1], i * 8);
     const pass = await createStarsPassWith(
         device,
+        { output: options.display ? "display" : "scene", ...options },
         {
-            output: options.display ? "display" : "scene",
-            catalog: { count: stars.length, data, compact: false },
-            ...options,
+            format: "rgba32float",
+            set: { catalog: { count: stars.length, data, compact: false }, faint: null, deep: null, depth: null },
         },
-        { format: "rgba32float" },
     );
     // Written in cd/m², an exposure of 1, unless the frame names one; no spread light.
     const { view, ev100 = -Math.log2(1.2), ...rest } = params;

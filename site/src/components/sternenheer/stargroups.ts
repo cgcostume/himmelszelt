@@ -1,5 +1,5 @@
-import { HIPPARCOS, TYCHO } from "@himmelszelt/sternenheer";
 import { follow, settings } from "../settings";
+import { HIPPARCOS, TYCHO } from "./today";
 
 /** The pick of `group` in `root`, a `data-pick` of StarGroups.astro. */
 export const picked = (root: HTMLElement, group: string) =>

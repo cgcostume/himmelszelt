@@ -177,18 +177,18 @@ seconds, `timeS`; the stars' epoch in years since J2000.0.
 
 ## Quality and cost
 
-| Level | Deepest tier | A tile holds | Besides |
-|---|---|---|---|
-| `"low"` | 1, to V 7 | 64 stars | no spread grid: the light beyond the knee is not drawn |
-| `"medium"` | 2, to V 9.5 | 64 | |
-| `"high"` | 3, to V 11.5 | 256 | |
-| `"ultra"` | 4, all of Tycho-2 | 256 | images drawn out to half the threshold |
+| Level | Deepest tier | A tile holds | Besides | GPU ms at 85° | at 30° |
+|---|---|---|---|---|---|
+| `"low"` | 1, to V 7 | 64 stars | no spread grid: the light beyond the knee is not drawn | 0.16 | 0.19 |
+| `"medium"` | 2, to V 9.5 | 64 | | 0.43 | 0.37 |
+| `"high"` | 3, to V 11.5 | 256 | | 0.74 | 0.53 |
+| `"ultra"` | 4, all of Tycho-2 | 256 | images drawn out to half the threshold | 1.01 | 0.65 |
 
-The stars pass at 2560 by 1440, GPU milliseconds on a Radeon RX 7900 XT, a moonless night at EV100 -6.5, rgba32float,
-quality "high": tier 1 alone 0.25 at a field of view of 85°, 0.28 at 30° and 10°; tiers 1 to 3 0.74, 0.53 and 0.36.
-`update` and `encode` together take 0.2 to 0.3 ms of the CPU with the camera turning. On the GPU the pass holds the
-stars (12 bytes a bright star, 6 a faint one), 48 bytes a star for its image, the tiles, the spread grid of some
-25 MiB at that size, and with deep stars 12 bytes a pixel.
+Measured at 2560 by 1440 on a Radeon RX 7900 XT, a moonless night at EV100 -6.5, each level with the tiers it stops
+at, the Milky Way's 4K map and the air, into an rgba32float layer. Tier 1 alone at "high" takes 0.25 ms at 85° and 0.28
+at 30° and 10°; tiers 1 to 3 0.36 at 10°. `update` and `encode` together take 0.13 to 0.27 ms of the CPU with the camera
+turning. On the GPU the pass holds the stars (12 bytes a bright star, 6 a faint one), 48 bytes a star for its image, the
+tiles, the spread grid of some 25 MiB at that size, and with deep stars 12 bytes a pixel.
 
 ## Device requirements
 

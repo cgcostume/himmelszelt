@@ -2,14 +2,14 @@ import type { AirTable, AtmosphereLUTs, SkyPass } from "@himmelszelt/dunstkreis"
 import { airTable, createAirTexture, createSkyPass, LENS_VEIL } from "@himmelszelt/dunstkreis";
 import { ev100FromLuminance } from "@himmelszelt/helldunkel";
 import { horizonZ } from "@himmelszelt/nachtgestirn";
-import type { MilkyWay, StarCatalog, StarsPass } from "@himmelszelt/sternenheer";
-import { createStarsPass, loadCatalog } from "@himmelszelt/sternenheer";
+import type { MilkyWay, StarsPass } from "@himmelszelt/sternenheer";
 import { fromDate, julianEphemerisDay, stars } from "@himmelszelt/sternzeit";
 import { showCode } from "../code";
 import { find } from "../dom";
 import { figureInfo } from "../figure-info";
 import { onDemand } from "../frame";
 import { milkyWayOnce } from "../sternenheer/renderer";
+import { createTodayPass, loadCatalog, type StarCatalog } from "../sternenheer/today";
 import { drawSvg, svgText } from "../sternzeit/figure";
 import { gpuMissing } from "../webgpu";
 import { skyWhite } from "../white";
@@ -337,7 +337,7 @@ function drawTiles() {
     if (!starsPass || starsKey !== nextStarsKey) {
         if (starsBuilding === nextStarsKey) return;
         starsBuilding = nextStarsKey;
-        createStarsPass(device, {
+        createTodayPass(device, {
             format: format as "rgba8unorm" | "rgba16float",
             display: { toneMap: display.toneCurve, headroom, dither: format === SDR },
             catalog,

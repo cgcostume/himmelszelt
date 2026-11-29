@@ -335,16 +335,22 @@ export async function renderPicture(device: GPUDevice, picture: Picture, map?: M
     const ratio = radius / (radius + FIXED.place.heightM / 1000);
     const ev100 = FIXED.exposures[picture.exposure];
     const made = {
-        ...(tiered
-            ? { stars: tiered }
-            : {
-                  catalog: data.catalog,
-                  faintStars: picture.sets.includes("H") ? faint : null,
-                  deepStars: picture.sets.includes("T") ? deep : null,
-              }),
+        ...(tiered && { stars: tiered }),
         milkyWay: map ?? maps.get(mapFor(picture)) ?? null,
         ...FIXED.options,
     };
+    // The references' stars: Yale's catalog, Hipparcos' faint and Tycho-2's deep stars as the loaders before the tiers
+    // gave them, which the internal entry still reads.
+    const set = tiered
+        ? {}
+        : {
+              set: {
+                  catalog: data.catalog,
+                  faint: picture.sets.includes("H") ? faint : null,
+                  deep: picture.sets.includes("T") ? deep : null,
+                  depth: null,
+              },
+          };
     const camera = (at: number) => ({
         inverseViewProjection: view.inverseViewProjection,
         projectionDistance: view.d,
@@ -353,6 +359,8 @@ export async function renderPicture(device: GPUDevice, picture: Picture, map?: M
     });
     const params: Partial<StarsParams> = {
         ...FIXED.params,
+        // `STERNENHEER_PSF` draws with another core width, for a comparison beside the references.
+        psfPixels: Number(process.env.STERNENHEER_PSF ?? FIXED.params.psfPixels),
         skyRotation: view.skyRotation,
         years: view.years,
         horizonZ: table ? -Math.sqrt(Math.max(1 - ratio * ratio, 0)) : -1,
@@ -379,7 +387,7 @@ export async function renderPicture(device: GPUDevice, picture: Picture, map?: M
         read.unmap();
         return pixels;
     }
-    const linearPass = await createStarsPassWith(device, { ...made, output: "scene", format: "rgba32float" });
+    const linearPass = await createStarsPassWith(device, { ...made, output: "scene", format: "rgba32float" }, set);
     // Written in cd/m², the cut-off, the knee and the spread at the display's exposure, as the site has it.
     const linear = { camera: camera(-Math.log2(1.2)), displayEV100: ev100 };
     const all = await frame(linearPass, { ...linear, drawStars: true, drawMilkyWay: true });
@@ -404,7 +412,7 @@ export async function renderPicture(device: GPUDevice, picture: Picture, map?: M
                 dither: false,
             },
         },
-        { format: "rgba32float" },
+        { format: "rgba32float", ...set },
     );
     const display = rgb(await frame(displayPass, { camera: camera(ev100), drawStars: true, drawMilkyWay: true }));
     displayPass.destroy();

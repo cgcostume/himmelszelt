@@ -14,7 +14,6 @@ import {
     DEEP_STEPS,
     type DeepStars,
     isCompact,
-    type PackedStars,
     packedStarColors,
     STAR_FIELDS,
     type StarCatalog,
@@ -80,13 +79,6 @@ export interface StarsPassOptions {
     tileSize?: number;
     capacity?: number;
     threshold?: number;
-    /** @deprecated Until the tiers are published: the catalogs of `loadCatalog`, `loadFaintStars` and `loadDeepStars`
-     *  in place of `stars`. */
-    catalog?: StarCatalog | null;
-    /** @deprecated See `catalog`. */
-    faintStars?: PackedStars | null;
-    /** @deprecated See `catalog`. */
-    deepStars?: DeepStars | null;
 }
 
 /** A point of light of the frame's own, drawn as the stars are: a planet, a satellite. */
@@ -716,20 +708,7 @@ export async function createStarsPassWith(
         throw new Error(
             `sternenheer: a camera buffer of ${sharedCamera.size} bytes; ${CAMERA_SIZE} with UNIFORM usage`,
         );
-    const old = options.catalog !== undefined || options.faintStars !== undefined || options.deepStars !== undefined;
-    if (old && options.stars) throw new Error("sternenheer: `stars` and a catalog of the old loaders; one of them");
-    const initial: StarSet | null = internals.set
-        ? internals.set
-        : old
-          ? {
-                catalog: options.catalog ?? null,
-                faint: options.catalog ? (options.faintStars ?? null) : null,
-                deep: options.catalog ? (options.deepStars ?? null) : null,
-                depth: null,
-            }
-          : options.stars
-            ? starSet(options.stars, internals.tiers)
-            : null;
+    const initial: StarSet | null = internals.set ?? (options.stars ? starSet(options.stars, internals.tiers) : null);
     if (initial?.deep && initial.deep.blockSize !== 64) throw new Error("sternenheer: deep stars come in blocks of 64");
     // Bound whatever `dither` says: the binding stays in the layout.
     const blueNoise = options.blueNoise ?? blueNoiseTexture(device);
@@ -755,7 +734,7 @@ export async function createStarsPassWith(
         code: [wgsl.air, wgsl.seeing, wgsl.params, wgsl.hz, wgsl.spread].join("\n"),
     });
     // Each catalog's layout, decoded by the branch its constant picks, the other folded away: compact for the stars of
-    // `loadStars`, as given for the old loaders'.
+    // `loadStars`, as given for a set of the internal entry's.
     const compactCatalog = initial?.catalog?.compact ?? true;
     const compactFaint = initial?.faint ? isCompact(initial.faint) : true;
     const compactDeep = initial?.deep?.compact !== false;
