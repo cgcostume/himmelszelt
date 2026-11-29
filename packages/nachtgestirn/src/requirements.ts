@@ -12,7 +12,9 @@ export interface MoonRequirementOptions {
 /** Features and limits to request a device with, as `adapter.requestDevice(nachtgestirnRequirements(options))` takes
  *  them. */
 export interface DeviceRequirements {
+    /** The features to ask for. */
     requiredFeatures: GPUFeatureName[];
+    /** The limits to ask for, each within WebGPU's defaults. */
     requiredLimits: Record<string, number>;
 }
 

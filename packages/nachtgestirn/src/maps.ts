@@ -6,8 +6,11 @@ import * as wgsl from "./wgsl/internal.js";
  *  relief, its height in km and slopes towards east and north in an rgba16float texture with mip levels, or null; and
  *  the sampler to read them with. */
 export interface MoonMaps {
+    /** The color map, sRGB-encoded, with mip levels. */
     readonly color: GPUTexture;
+    /** The relief, rgba16float with mip levels: height in km, slopes east and north, and the highest within a texel. */
     readonly relief: GPUTexture | null;
+    /** The sampler the pass reads both with: linear, anisotropic, repeating around the Moon. */
     readonly sampler: GPUSampler;
     /** What the color map is multiplied by to read as normal albedo: the albedo asked for over the map's mean. */
     readonly albedoScale: number;
@@ -162,6 +165,7 @@ export interface MoonMapFiles {
 
 /** `loadMoonMaps`' options besides the maps': how far the files have come, in bytes, as they come. */
 export interface LoadMoonMapsOptions extends Omit<MoonMapsOptions, "color" | "heights"> {
+    /** Hears how many bytes of all the files have come, of how many, once every file has said its size. */
     onProgress?: (loaded: number, total: number) => void;
 }
 

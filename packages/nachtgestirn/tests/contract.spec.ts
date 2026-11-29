@@ -237,6 +237,52 @@ test("the pass composes over(background, over(moon, behind)): the sky's light wh
     reader.destroy();
 });
 
+test("display output is helldunkel's finish of the frame's layer: the same picture through both", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const { createDisplayPass, MOON_WHITE, whiteBalance } = await import("@himmelszelt/helldunkel");
+    const usage = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC;
+    const eight = () => device.createTexture({ size: [SIZE, SIZE], format: "rgba8unorm", usage });
+    const [direct, finished, layer] = [eight(), eight(), textureOf(device, TARGET)];
+    // A gibbous Moon over a sky of 300 cd/m², balanced on the Moon's white, exposed for the Moon.
+    const balance = whiteBalance(MOON_WHITE);
+    const frame = { ...FULL, sunDirection: [0.6, -0.8, 0], camera: cameraAt(NORTH, 1, 13) } as const;
+    const exposure = 1 / (1.2 * 2 ** 13);
+    const sky = filled(device, [300 * exposure, 400 * exposure, 600 * exposure, 1]);
+    const display = await createMoonPass(device, { display: { toneMap: "neutral", dither: false } });
+    const scene = await createMoonPass(device, { output: "scene", format: "rgba32float" });
+    const finish = await createDisplayPass(device, { format: "rgba8unorm" });
+    display.update({ ...frame, whiteBalance: balance });
+    scene.update(frame);
+    const encoder = device.createCommandEncoder();
+    display.encode(encoder, direct, { background: sky });
+    scene.encode(encoder, layer, { background: sky });
+    finish.encode(encoder, layer, finished, { toneMap: "neutral", dither: false, whiteBalance: balance });
+    const read = device.createBuffer({
+        size: SIZE * SIZE * 8,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    });
+    for (const [i, texture] of [direct, finished].entries())
+        encoder.copyTextureToBuffer({ texture }, { buffer: read, offset: i * SIZE * SIZE * 4, bytesPerRow: SIZE * 4 }, [
+            SIZE,
+            SIZE,
+        ]);
+    device.queue.submit([encoder.finish()]);
+    await read.mapAsync(GPUMapMode.READ);
+    const bytes = new Uint8Array(read.getMappedRange().slice(0));
+    let [apart, lit] = [0, 0];
+    for (let i = 0; i < SIZE * SIZE * 4; i++) {
+        apart = Math.max(apart, Math.abs((bytes[i] as number) - (bytes[SIZE * SIZE * 4 + i] as number)));
+        if (i % 4 === 0 && (bytes[i] as number) > 100) lit++;
+    }
+    // The same to a step of 255, and a picture with the Moon in it.
+    expect(apart).toBeLessThanOrEqual(1);
+    expect(lit).toBeGreaterThan(300);
+    for (const resource of [direct, finished, layer, sky, read]) resource.destroy();
+    for (const pass of [display, scene, finish]) pass.destroy();
+});
+
 test("without layers scene output writes the disc's box alone and reports it; with one, every pixel", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
