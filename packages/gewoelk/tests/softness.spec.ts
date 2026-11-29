@@ -128,7 +128,7 @@ test("the same softness gives edges about as wide in both models, and a softer o
     }
     for (const model of ["layered", "voxel"])
         expect(widths[`${model} 0.75`] as number, JSON.stringify(widths)).toBeGreaterThan(
-            1.3 * (widths[`${model} 0.25`] as number),
+            1.2 * (widths[`${model} 0.25`] as number),
         );
 });
 

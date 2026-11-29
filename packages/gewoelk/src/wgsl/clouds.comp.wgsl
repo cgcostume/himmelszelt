@@ -90,6 +90,9 @@ override GW_BACKGROUND: bool = true;
 // two, whose remaining light comes from the summed grid.
 override GW_MAX_STEPS: u32 = 256u;
 override GW_NEAR_LIGHT_SAMPLES: u32 = 2u;
+// The optical depth a step through thin cloud takes at least, stretched up to this many steps.
+const GW_THIN: f32 = 0.25;
+const GW_THIN_STRETCH: f32 = 3.0;
 // The distance within which the detail noise is read a second time, `GW_NEAR_DETAIL_FINER` times finer, in km, 0 for
 // never: detail for an observer among the clouds, where the noise's texels would show, at one more read a sample there.
 override GW_NEAR_DETAIL: f32 = 0.0;
@@ -281,6 +284,9 @@ fn gwCloudscape(o: vec3f, v: vec3f, sun: vec3f, t0: f32, t1: f32, jitter: f32, u
             if ((sdf >= 0.0 || thinning.x <= 0.0) && (sdf2 >= 0.0 || thinning2.x <= 0.0)) {
                 within = false;
             }
+            if (sample.full <= 1e-4) {
+                step = GW_THIN_STRETCH * step;
+            }
             if (sample.full > 1e-4) {
                 // The light grid's slices interpolated at the sun's elevation over this point.
                 let up = p / length(p);
@@ -372,6 +378,8 @@ fn gwCloudscape(o: vec3f, v: vec3f, sun: vec3f, t0: f32, t1: f32, jitter: f32, u
                 let fromGround = gwParams.groundIrradiance * groundShade * open.g * passed;
                 let ambient = (fromSky + fromGround) / (2.0 * GW_PI);
                 let sigmaT = extinction * sample.full;
+                // Through a soft edge's thin fringe the step stretches, so as many steps cross it as cross a crisp one.
+                step = min(max(step, GW_THIN / sigmaT), GW_THIN_STRETCH * step);
                 let sigmaS = sigmaT * volume.albedo;
                 let scattered = sigmaS * (direct + ambient);
                 let through = exp(-sigmaT * step);

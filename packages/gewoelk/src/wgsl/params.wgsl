@@ -14,12 +14,13 @@ const GW_SECOND_SCALE: f32 = 1.37;
 const GW_SECOND_SHIFT: vec2f = vec2f(0.37, 0.61);
 
 // A soft edge `edgeScale` times as wide as the crispest: how far it reaches out beyond a cloud's surface, as a share of
-// its width, half of what it adds, so a softer cloud keeps its size; and the power its rise from the outside in takes,
-// one more by `GW_SOFT_CURVE` for every doubling, so the fringe stays thin in sight over more of its width.
-const GW_SOFT_CURVE: f32 = 0.5;
+// its width, `GW_SOFT_GROWTH` of what it adds, so a softer cloud keeps its size; and the power its rise from the
+// outside in takes, `GW_SOFT_CURVE` more for every doubling, so the fringe stays thin in sight over more of it.
+const GW_SOFT_GROWTH: f32 = 0.4;
+const GW_SOFT_CURVE: f32 = 0.25;
 
 fn gwSoftGrowth(edgeScale: f32) -> f32 {
-    return 0.5 * (1.0 - 1.0 / max(edgeScale, 1.0));
+    return GW_SOFT_GROWTH * (1.0 - 1.0 / max(edgeScale, 1.0));
 }
 
 fn gwSoftCurve(edgeScale: f32) -> f32 {

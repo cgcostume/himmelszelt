@@ -8,12 +8,12 @@
 
 /** The soft edge's width over the dial's quarters, as a multiple of the model's crispest: the layered model's edge,
  *  which grows with a layer's depth, and the voxel profile's `PROFILE_KM`. Fitted so the edges' widths agree between
- *  the models and grow by even ratios along the dial, from 0.14° to 0.5°: fair heaps at medium sampling, 2560 x 1440
+ *  the models and grow by about even ratios along the dial, from 0.17° to 0.49°: fair heaps at medium sampling, 2560 x 1440
  *  under a vertical fov of 50°, the 10 to 90 % rise across their strongest edges against clear sky, as in
  *  `leitstand/reviews/2026-11-29-clouds-against-references.md`, above 8° of elevation. */
 const EDGE_SCALE = {
-    layered: [1, 2.3, 4.1, 6.1, 8],
-    voxel: [1.4, 2, 2.5, 3, 3.6],
+    layered: [1, 2, 4.33, 7.2, 9.37],
+    voxel: [1.76, 2.05, 2.54, 2.8, 3.3],
 } as const;
 
 /** The voxel profile's crispest soft edge, in km, at a cloudscape's `size` of 1. */

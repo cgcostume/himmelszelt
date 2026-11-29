@@ -122,27 +122,34 @@ export interface SizedCloudscape extends CloudscapeParams {
     profileDepthKm: number;
 }
 
+// The cloudscapes `sizedCloudscape` made, handed back as they are when sized again.
+const SIZED = new WeakSet<object>();
+
 /** The cloudscape with every length of its clouds times its `size`, its base and the distances in sight kept, and
  *  its extinction divided by it, so each cloud lets as much light through as before. */
 export function sizedCloudscape(c: CloudscapeParams | SizedCloudscape): SizedCloudscape {
-    if ("edgeScale" in c) return c;
+    if (SIZED.has(c)) return c as SizedCloudscape;
     const s = c.size ?? 1;
     const scale = edgeScale("voxel", c.softness);
     const soft = { edgeScale: scale, profileDepthKm: PROFILE_KM * scale * s };
-    if (s === 1) return { ...c, ...soft };
-    return {
-        ...c,
-        ...soft,
-        size: 1,
-        extentKm: c.extentKm * s,
-        cellKm: c.cellKm * s,
-        heightKm: c.heightKm * s,
-        noiseScaleKm: c.noiseScaleKm * s,
-        sdfRangeKm: c.sdfRangeKm * s,
-        stepMinKm: c.stepMinKm * s,
-        billowKm: (c.billowKm ?? 0.5) * s,
-        extinction: c.extinction / s,
-    };
+    const sized: SizedCloudscape =
+        s === 1
+            ? { ...c, ...soft }
+            : {
+                  ...c,
+                  ...soft,
+                  size: 1,
+                  extentKm: c.extentKm * s,
+                  cellKm: c.cellKm * s,
+                  heightKm: c.heightKm * s,
+                  noiseScaleKm: c.noiseScaleKm * s,
+                  sdfRangeKm: c.sdfRangeKm * s,
+                  stepMinKm: c.stepMinKm * s,
+                  billowKm: (c.billowKm ?? 0.5) * s,
+                  extinction: c.extinction / s,
+              };
+    SIZED.add(sized);
+    return sized;
 }
 
 type Rgb = readonly [number, number, number];
@@ -219,7 +226,7 @@ export const DEFAULT_CLOUDSCAPE: CloudscapeParams = {
     baseKm: 1.2,
     heightKm: 2.4,
     coverage: 0.42,
-    softness: 0.5,
+    softness: 0.4,
     sharpness: 0.35,
     offset: 0.25,
     wind: [8, 2],
