@@ -2,7 +2,11 @@
 import observedDeltaT from "./data/deltat.json" with { type: "json" };
 import { dayFraction, polynomial } from "./math.js";
 
-/** A calendar date and time with its offset from UTC. Its moment is taken as UT1, which UTC keeps within 0.9 s of. */
+/**
+ * A calendar date and time with its offset from UTC. Before 20 May 2027 its moment is taken as UT1, which UTC keeps
+ * within 0.9 s of until then. From that day on UTC runs without leap seconds (CGPM Resolution 5, 2026) and the moment is
+ * UTC: TT is 69.184 s ahead of it, and UT1 is TT less {@link deltaT}. A JavaScript `Date` is read the same way.
+ */
 export interface AstronomicalTime {
     year: number;
     /** 1-12 */
@@ -15,8 +19,9 @@ export interface AstronomicalTime {
     utcOffsetSeconds: number;
 }
 
-/** A Julian Day in UT (UT1, a `Date` or a UTC time being within 0.9 s of it), days since 4713 BC January 1, 12:00, as
- *  the time conversions take and return it, per Meeus ch. 7. */
+/** A Julian Day in UT (UT1), days since 4713 BC January 1, 12:00, as the time conversions take and return it, per Meeus
+ *  ch. 7. Before 20 May 2027 it is the day count of a `Date` as it stands, UTC being within 0.9 s of UT1; from then on
+ *  the two drift apart by 69.184 s - ΔT, as {@link julianDay} has it. */
 export type JulianDay = number;
 /** A Julian Ephemeris Day (JDE): a Julian Day in TT, the uniform time every function of a bare day number takes. */
 export type JulianEphemerisDay = number;
@@ -25,6 +30,34 @@ export type JulianCenturies = number;
 
 /** The J2000.0 epoch, 2000 January 1, 12:00 TT, as a Julian Ephemeris Day. */
 export const J2000: JulianEphemerisDay = 2451545.0;
+
+// 2027 May 20, 0h UTC, from when UTC is continuous (CGPM Resolution 5, 2026), and TT - UTC from then on: 32.184 s plus
+// the 37 s of TAI - UTC that hold since 2017.
+const CONTINUOUS_UTC = 2461545.5;
+const TT_MINUS_UTC = 69.184;
+// The Julian Day of 1970-01-01T00:00Z, where a JavaScript Date counts its milliseconds from.
+const UNIX_EPOCH_JD = 2440587.5;
+
+/** The day count of a moment as its clock reads it, offset applied: UT1 before {@link CONTINUOUS_UTC}, UTC from it. */
+function clockJulianDay(time: AstronomicalTime | Date): number {
+    if (time instanceof Date) return UNIX_EPOCH_JD + time.getTime() / 86_400_000;
+    return calendarJulianDay(time) - time.utcOffsetSeconds / 86_400;
+}
+
+/** The Julian Day in UT of a day count in continuous UTC: ΔT taken at the UT moment, which a second round finds. */
+function universalOf(clock: number): JulianDay {
+    const jde = clock + TT_MINUS_UTC / 86_400;
+    return jde - deltaT(jde - deltaT(clock) / 86_400) / 86_400;
+}
+
+// Where UT1 begins under continuous UTC: a step from CONTINUOUS_UTC by the UT1 - UTC that ΔT has for that day.
+const CONTINUOUS_UT1 = /* @__PURE__ */ universalOf(CONTINUOUS_UTC);
+
+/** Inverse of {@link julianDay} as a day count on the clock. Across a step forward of UT1, the clock stays on it. */
+function clockOf(jd: JulianDay): number {
+    if (jd >= CONTINUOUS_UT1) return jd + (deltaT(jd) - TT_MINUS_UTC) / 86_400;
+    return Math.min(jd, CONTINUOUS_UTC);
+}
 
 /** The Julian Day of the calendar fields as they stand, `utcOffsetSeconds` not applied, per Meeus 7.1. Meeus' INT is
  *  taken as the floor, which is the same for his positive arguments and keeps the formula valid before -4712. */
@@ -56,11 +89,13 @@ export function calendarJulianDay(time: AstronomicalTime): JulianDay {
  * The Julian Day (UT) of a date and time, its `utcOffsetSeconds` applied, per Meeus ch. 7. Dates from 1582-10-15 on
  * are Gregorian, earlier ones Julian, as in Meeus; the ten days the reform skipped, 1582 October 5 to 14, never
  * happened and give NaN. Any year, astronomically numbered (0 is 1 BC). A JavaScript `Date` gives the Julian Day of its
- * instant.
+ * instant. Before 20 May 2027 the moment is read as UT1 and this is its day count as it stands, at any date back to
+ * antiquity. From that day on it is read as UTC, which no longer follows Earth's turn, and UT1 = UTC + 69.184 s - ΔT:
+ * as good as {@link deltaT}'s forecast, and UTC as if it ran on without a correction for good.
  */
 export function julianDay(time: AstronomicalTime | Date): JulianDay {
-    if (time instanceof Date) return julianDayFromDate(time);
-    return calendarJulianDay(time) - time.utcOffsetSeconds / 86_400;
+    const clock = clockJulianDay(time);
+    return clock < CONTINUOUS_UTC ? clock : universalOf(clock);
 }
 
 /**
@@ -114,11 +149,12 @@ function polynomialDeltaT(y: number): number {
 /**
  * Julian Ephemeris Day (JDE): the Julian Day in UT moved on by {@link deltaT}, the uniform time the orbits are computed
  * in. Takes a date and time, a JavaScript `Date`, or a Julian Day in UT. Sidereal time keeps to UT, as it follows
- * Earth's actual rotation.
+ * Earth's actual rotation. A date and time or a `Date` from 20 May 2027 on is UTC, and TT exactly 69.184 s ahead of it.
  */
 export function julianEphemerisDay(time: AstronomicalTime | Date | JulianDay): JulianEphemerisDay {
-    const jd = typeof time === "number" ? time : julianDay(time);
-    return jd + deltaT(jd) / 86_400;
+    if (typeof time === "number") return time + deltaT(time) / 86_400;
+    const clock = clockJulianDay(time);
+    return clock + (clock < CONTINUOUS_UTC ? deltaT(clock) : TT_MINUS_UTC) / 86_400;
 }
 
 /** Julian Day at 0h UT of the UT date `time` falls on, Meeus' JD0 (ch. 12): always ending in .5. */
@@ -126,7 +162,8 @@ export function julianDay0UT(time: AstronomicalTime): JulianDay {
     return Math.floor(julianDay(time) - 0.5) + 0.5;
 }
 
-/** Modified Julian Day (JD - 2400000.5) of `time` converted to UT first. */
+/** Modified Julian Day (JD - 2400000.5) of `time` converted to UT first: from 20 May 2027 on not the MJD in UTC that
+ *  the IERS prints, which is the clock's. */
 export function modifiedJulianDay(time: AstronomicalTime): JulianDay {
     return julianDay(time) - 2_400_000.5;
 }
@@ -134,7 +171,12 @@ export function modifiedJulianDay(time: AstronomicalTime): JulianDay {
 /** Inverse of {@link julianDay}: the instant `jd` (UT) as a calendar date/time in the zone `utcOffsetSeconds`, to the
  *  millisecond, per Meeus ch. 7 with INT as the floor, so that negative Julian Days work too. */
 export function fromJulianDay(jd: JulianDay, utcOffsetSeconds = 0): AstronomicalTime {
-    const shifted = jd + 0.5 + utcOffsetSeconds / 86_400;
+    return calendarOf(clockOf(jd), utcOffsetSeconds);
+}
+
+/** The calendar date and time of a day count on the clock, in the zone `utcOffsetSeconds`. */
+function calendarOf(clock: number, utcOffsetSeconds: number): AstronomicalTime {
+    const shifted = clock + 0.5 + utcOffsetSeconds / 86_400;
     let z = Math.floor(shifted);
     // Rounded to whole milliseconds, so a round trip does not come back a hair short, e.g. at 11:59:59.999999.
     let ms = Math.round((shifted - z) * 86_400_000);
@@ -179,31 +221,30 @@ export function fromDate(date: Date): AstronomicalTime {
     wall.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate());
     wall.setUTCHours(date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds());
     const utcOffsetSeconds = Math.round((wall.getTime() - date.getTime()) / 1000);
-    return fromJulianDay(julianDayFromDate(date), utcOffsetSeconds);
+    return calendarOf(clockJulianDay(date), utcOffsetSeconds);
 }
 
-// The Julian Day of 1970-01-01T00:00Z, where a JavaScript Date counts its milliseconds from.
-const UNIX_EPOCH_JD = 2440587.5;
+const dateOf = (clock: number) => new Date(Math.round((clock - UNIX_EPOCH_JD) * 86_400_000));
 
-/** The Julian Day (UT) of the instant a JavaScript Date stands for. */
+/** The Julian Day (UT) of the instant a JavaScript Date stands for, as {@link julianDay} reads it. */
 export function julianDayFromDate(date: Date): JulianDay {
-    return UNIX_EPOCH_JD + date.getTime() / 86_400_000;
+    return julianDay(date);
 }
 
-/** The JavaScript Date of a Julian Day (UT), to the millisecond. */
+/** The JavaScript Date of a Julian Day (UT), to the millisecond: the inverse of {@link julianDayFromDate}. */
 export function dateFromJulianDay(jd: JulianDay): Date {
-    return new Date(Math.round((jd - UNIX_EPOCH_JD) * 86_400_000));
+    return dateOf(clockOf(jd));
 }
 
 /** Inverse of {@link fromDate}: the same instant as a JavaScript `Date`, its fields read as Meeus reads them. */
 export function toDate(time: AstronomicalTime): Date {
-    return dateFromJulianDay(julianDay(time));
+    return dateOf(clockJulianDay(time));
 }
 
-/** `time` converted to UT (utcOffsetSeconds = 0). */
+/** `time` at utcOffsetSeconds = 0: in UT before 20 May 2027, in UTC from then on. */
 export function toUT(time: AstronomicalTime): AstronomicalTime {
     if (time.utcOffsetSeconds === 0) return time;
-    return fromJulianDay(julianDay(time), 0);
+    return calendarOf(clockJulianDay(time), 0);
 }
 
 /** Julian centuries since J2000.0, Meeus' `T` (12.1). */

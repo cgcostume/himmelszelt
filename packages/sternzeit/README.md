@@ -107,8 +107,12 @@ it is [`@himmelszelt/sternenheer`](../sternenheer)'s.
   (`horizontalPosition`, `direction`, `parallacticAngle`, `brightLimbAngle`, `eclipse.solar`) is unprefixed, and a
   geocentric value in that frame is prefixed `geocentric` (`moon.geocentricDirection`). For the Moon on a renderer's
   disc, take the `topocentric` twins: the geocentric librations are up to 0.96° off.
-- A moment is an `AstronomicalTime` (a date and time with its offset from UTC) or a JavaScript `Date`, read as UT1,
-  which UTC keeps within 0.9 s of: 13.5" of Earth's turn, half an arc second of the Moon. A bare Julian Day is
+- A moment is an `AstronomicalTime` (a date and time with its offset from UTC) or a JavaScript `Date`. Before
+  20 May 2027 it is read as UT1, which UTC keeps within 0.9 s of until then: 13.5" of Earth's turn, half an arc second
+  of the Moon. From that day on UTC runs without leap seconds (CGPM Resolution 5, 2026), and the moment is read as UTC:
+  TT is exactly 69.184 s ahead of it, and UT1 is TT less `deltaT`, as good as its forecast, which has UT1 - UTC at
+  -0.6 s in 2035, -5 s in 2050 and -98 s in 2100. Moments before that day, back to antiquity, are read as before.
+  A bare Julian Day is
   ephemeris time (TT, a `JulianEphemerisDay`, named `jde`), except in the time conversions (`deltaT`,
   `julianEphemerisDay`, `fromJulianDay`, `dateFromJulianDay`), which take one in UT. `julianEphemerisDay` converts
   either to TT. Events return a `Date`.
@@ -163,6 +167,10 @@ chapter 53 and `Meeus table 22.A` a table of the 2nd edition; `Jensen et al. 200
 - F. Espenak, J. Meeus, [*Five Millennium Canon of Solar Eclipses*](https://eclipse.gsfc.nasa.gov/SEpubs/5MCSE.html)
   (NASA TP-2006-214141), fitted to L. V. Morrison, F. R. Stephenson (2004): ΔT before 1962 and after the last
   observation; since 1962 the IERS' observed values (`src/data/deltat.json`).
+- General Conference on Weights and Measures, [Resolution 5 of the 28th CGPM](https://doi.org/10.59161/CGPM2026RES5E)
+  (2026), "On the technical actions needed to ensure the continuity of UTC": continuous UTC from 20 May 2027 and
+  |UT1 - UTC| up to 3,600 s, from when a moment is read as UTC. TAI - UTC = 37 s until then by the IERS'
+  [Bulletin C 72](https://datacenter.iers.org/data/latestVersion/bulletinC.txt), so TT - UTC = 69.184 s.
 - [NSSDC's Earth fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html): Earth's geometric
   albedo, 0.434, for the earthshine of a Lambert sphere.
 - Daniel Müller (now Limberger), Juri Engel, Jürgen Döllner,

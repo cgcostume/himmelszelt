@@ -116,6 +116,10 @@ confirmed yet.
 | L1 and L2 about 1.5 million km from Earth | Lagrange points | derived | (μ/3)^(1/3) AU with μ = 1/328,900: 1.50 million km | ok | 2026-10-15 |
 | Sternzeit: sidereal time, kept by the stars; German for Star Trek's stardate. "Since 1799" and "one culmination of a star to the next" (the stellar day, not the sidereal) removed | sternzeit | web | German dub: "Sternzeit" | fixed | 2026-10-11 |
 | In orbit the horizon lies 20° lower and the Sun rises an hour or more before civil dawn | The Sun | lib | `refractedHorizonDip` 19.9° at 408 km; `sun.rising` 61 to 190 min before `altitudeCrossing(CIVIL_TWILIGHT)` over latitudes 0° to 60° and five months of 2026 | ok | 2026-11-29 |
+| UTC within 0.9 seconds of Earth's turn until May 20, 2027, then continuous, up to an hour apart | Counting time | src, web | cgpm2026, read at bipm.org on 2026-11-29: "continuous UTC will become effective on 20 May 2027", "the maximum value for the difference \|UT1-UTC\| will be 3 600 seconds (1 hour)"; the 0.9 s in its recalled Resolution 4 (2022) and IERS Bulletin C 72 | ok | 2026-11-29 |
+| In 0.9 seconds the sky turns by less than a hundredth of the Moon's width | Counting time | derived | 0.9 s × 15.04″ = 13.5″ of 1,865″: a 138th | ok | 2026-11-29 |
+| Ephemeris time exactly 69.184 seconds ahead of UTC from that day | Counting time | src, web | 32.184 s + TAI - UTC of 37 s; IERS Bulletin C 72 (July 6, 2026): no leap second at the end of December 2026, the last date before the switch; JPL Horizons gives TDB - UT 69.185 s for 2027 to 2030 | ok | 2026-11-29 |
+| The forecast has UT and UTC half a second apart in 2035, five seconds in 2050 | Counting time | lib | 69.184 s - `deltaT`: -0.59 s at 2035.0, -4.75 s at 2050.0, with the table ending January 2026; recheck when `pnpm data:deltat` is run | ok | 2026-11-29 |
 
 ## helldunkel
 
