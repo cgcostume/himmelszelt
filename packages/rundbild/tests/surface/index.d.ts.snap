@@ -74,7 +74,7 @@ interface IrradiancePassOptions {
   size?: number;
   convolve?: boolean;
   cubified?: boolean;
-  sourceFormat?: GPUTextureFormat;
+  sourceFormat?: "rgba16float" | "rgba32float";
 }
 interface IrradiancePass {
   readonly sh: GPUBuffer;

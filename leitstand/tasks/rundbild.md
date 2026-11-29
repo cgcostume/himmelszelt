@@ -163,5 +163,5 @@ State of the art check: `reviews/2026-11-29-rundbild-sota.md`. At the state of t
 - [ ] **rb-048** [P2] Ultra HDR, gain maps and KTX2 as inputs; the missing lobes (clear coat, sheen, anisotropy); all additive
 - [x] **rb-049** [P0] Hardening pass: the mip pass no longer drops the last row and column below an odd level, the split-sum table's edge column 2.5e-3 from the closed form (1.06e-2 before), the cube mapping's credits the right way round, silent failures throw, a surface snapshot, the README's quick start as a test; 79 GPU tests
       Done 2026-11-29. Report: `reviews/2026-11-29-rundbild-hardening.md`. Power-of-two cubes, dunstkreis' included, are bitwise as before.
-- [ ] **rb-050** [P1] `IrradiancePassOptions.sourceFormat` narrowed to the two formats the other passes take (changes the d.ts; before 1.0)
+- [x] **rb-050** [P1] `IrradiancePassOptions.sourceFormat` narrowed to the two formats the other passes take (changes the d.ts; before 1.0)
 - [ ] **rb-051** [P2] Radiance's old run-length scheme decodes wrong without an error; the blend aliases when its source is much larger than its target

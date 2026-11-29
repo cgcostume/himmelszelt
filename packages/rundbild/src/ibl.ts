@@ -22,7 +22,7 @@ export interface IrradiancePassOptions {
      * The source cube maps' format, rgba16float by default. rgba32float is read through a nearest sampler unless the
      * device has the "float32-filterable" feature.
      */
-    sourceFormat?: GPUTextureFormat;
+    sourceFormat?: "rgba16float" | "rgba32float";
 }
 
 /**
@@ -111,6 +111,9 @@ export async function createIrradiancePass(
 ): Promise<IrradiancePass> {
     const { size = 32, convolve = false, cubified = false, sourceFormat = "rgba16float" } = options;
     if (!Number.isInteger(size) || size < 1) throw new Error(`rundbild: an irradiance cube face of ${size} texels`);
+    if (sourceFormat !== "rgba16float" && sourceFormat !== "rgba32float") {
+        throw new Error(`rundbild: the irradiance pass reads rgba16float or rgba32float, not ${sourceFormat}`);
+    }
     const filterable = sourceFormat !== "rgba32float" || device.features.has("float32-filterable");
     const reduce = wgsl.workgroupSum(64, device.features.has("subgroups"));
     const module = device.createShaderModule({
