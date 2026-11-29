@@ -17,7 +17,15 @@ The API frozen for 1.0: one stars pass under the family's frame contract. Breaki
 - `StarsPass`: `update(params, encoder?)` returns a boolean; `encode(encoder, target, { background, timestampWrites })`
   takes a texture or a view; `setStars` for `setCatalog`; `report()` for `depth()`; `destroy()` idempotent, every
   later call throws. `readStars`, `inspect` and `timings` are gone.
-- `createMilkyWay(device, image, { luminance, stops, cells })`; `MILKY_WAY_MAPS` keyed "2k", "4k", "8k".
+- `createMilkyWay(device, image, { luminance, stops, cells })`; `MILKY_WAY_MAPS` keyed "2k", "4k", "8k", a URL each.
+- The Milky Way's maps and `milkyway-cells.bin` no longer ship: NASA's maps are made from Gaia DR2 and the cells hold
+  sums of ESA's stars, so they come as the star tiers do, by `npx @himmelszelt/sternenheer data milkyway`, with
+  `milkyway-LICENSE.txt`. Out of the box the package draws the Yale catalog's stars and no Milky Way.
+- `loadMilkyWay(device, { size, from, cells, luminance, stops })`, the shape of `loadStars`: the package's map of
+  `size` with its cells, or one in place of it, `from`; a missing file throws as `loadStars` does. `MilkyWayFiles` is
+  gone.
+- `StarsParams.air` is `{ texture, table }`, dunstkreis' air texture and its `AirTable`, the object nachtgestirn takes,
+  in place of `{ texture, horizon }`; `AirTable` is exported as a type.
 - `starTierFor(view, { margin, quality })`; `StarView.starCompensation` for `starLight`.
 - `ConstellationLines` holds places, not catalog rows; `loadConstellations(from)` takes bytes too.
 - `limitingMagnitude` is `cutoffMagnitude`, documented as the drawing's cut-off with no sky floor under it.
@@ -45,5 +53,6 @@ The API frozen for 1.0: one stars pass under the family's frame contract. Breaki
   longer names Masana's zenith starlight, which is under the air, as what the map was matched to.
 - The Yale catalog's large-amplitude variables listed near a maximum (Mira at 3.04, T CrB at its outburst, 2.0): 13
   at Hipparcos' V, their usual brightness, 14 fainter than the catalog's faintest left out; 9,082 stars.
-- The Yale catalog's unaltered file ships as `files` meant: `data/.gitignore` had kept it out of the tarball.
+- The Yale catalog's unaltered file ships as `files` meant: `data/.gitignore` had kept it out of the tarball. Packing
+  without it fails.
 - Credits: "Gaia DR2: ESA/Gaia/DPAC" for the Milky Way's map, the IAU's charts for the constellations' lines.

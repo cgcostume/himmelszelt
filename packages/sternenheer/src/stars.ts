@@ -1,4 +1,4 @@
-import { type Seeing, seeingUniformData } from "@himmelszelt/dunstkreis";
+import { type AirTable, type Seeing, seeingUniformData } from "@himmelszelt/dunstkreis";
 import {
     blueNoiseTexture,
     type DisplayFormat,
@@ -131,11 +131,12 @@ export interface StarsParams {
     whiteBalance: WhiteBalance;
     /** The z below which a ray hits the ground; -1 by default, the whole sphere. */
     horizonZ: number;
-    /** The air: `@himmelszelt/dunstkreis`' air table for the observer's height, as `createAirTexture` makes it, and the
-     *  table's `horizon` in degrees, the lowest ray that still reaches space. It lifts every star near the horizon,
-     *  dims and reddens it and thins a point's light where it squeezes the sky, looks the Milky Way up along the
-     *  unbent ray, dimmed alone, and hides what lies below that horizon. Null by default, no air. */
-    air: { texture: GPUTexture; horizon: number } | null;
+    /** The air: `@himmelszelt/dunstkreis`' air table for the observer's height, on the GPU as `createAirTexture`
+     *  makes it and the same table on the CPU, `airTable`, whose `horizon` is the lowest ray that still reaches space;
+     *  the same object as nachtgestirn's `air`. It lifts every star near the horizon, dims and reddens it and thins a point's
+     *  light where it squeezes the sky, looks the Milky Way up along the unbent ray, dimmed alone, and hides what lies
+     *  below that horizon. Null by default, no air. */
+    air: { texture: GPUTexture; table: AirTable } | null;
     /** The width of a star's core on the target, in device pixels: the standard deviation of its Gaussian point spread,
      *  0.7 by default. Never under 0.6, so no star falls between pixels. On the sky the core narrows as the view zooms
      *  in, and the star brightens, as it does in a telescope. */
@@ -532,7 +533,7 @@ export function deepStarBlocks(
     const margin = params.air ? 0.035 : 0.01;
     const cone = view.angle + margin;
     const lowest = Math.asin(Math.max(-1, Math.min(1, params.horizonZ)));
-    const horizon = params.air ? Math.min(lowest, (params.air.horizon * Math.PI) / 180) - margin : lowest;
+    const horizon = params.air ? Math.min(lowest, (params.air.table.horizon * Math.PI) / 180) - margin : lowest;
     const step = Math.floor((limit + 2) * 4);
     const [r, cones, [ax, ay, az]] = [params.skyRotation, stars.cellCones, view.axis];
     const at = (array: ArrayLike<number>, i: number) => array[i] ?? 0;

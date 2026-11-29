@@ -17,8 +17,8 @@ const { id = "store-dark" } = Astro.props;
 
 const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/milkyway`;
 const megabytes = (bytes: number) => `${(bytes / 1e6).toFixed(bytes < 5e6 ? 1 : 0)} MB`;
-// The whole map's bytes at 2048 texels around: the shipped 2K WebP, sRGB encoded the same way from the floats averaged
-// down, and the half floats as an EXR compressed as NASA's 4K one, which NASA does not publish at 2K.
+// The whole map's bytes at 2048 texels around: the package's 2K WebP, sRGB encoded the same way from the floats
+// averaged down, and the half floats as an EXR compressed as NASA's 4K one, which NASA does not publish at 2K.
 const PANELS = [
     { kind: "float", title: "half floats", small: 8906134, large: data.sizes.exr },
     { kind: "srgb", title: "8-bit sRGB", small: 605850, large: data.sizes.srgb },
@@ -57,7 +57,7 @@ const DEGREES_PER_TEXEL = 360 / 4096;
                 </label>
             ))}
         </span>
-        <button type="button" class="view-toggle" data-field="webp" aria-pressed="true" title="The 8-bit patches as the whole map's WebP at quality 95 decodes, as the package ships it; off, their bytes rounded from the floats, before the compression">WebP</button>
+        <button type="button" class="view-toggle" data-field="webp" aria-pressed="true" title="The 8-bit patches as the whole map's WebP at quality 95 decodes, as the package's maps hold it; off, their bytes rounded from the floats, before the compression">WebP</button>
         <button type="button" class="view-toggle" data-field="bright" aria-pressed="false" title="The patches eight times as bright as their meter reading, three stops, so the steps in the dark can be seen">8 × as bright</button>
         <button type="button" class="view-toggle" data-field="zoom" aria-pressed="true" title="The middle of each patch four times as large, a texel four times as wide, filtered as the package filters it">4 × as large</button>
     </p>

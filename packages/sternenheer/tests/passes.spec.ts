@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import {
+    type AirTable,
     airAt,
     airTable,
     createAirTexture,
@@ -91,7 +92,7 @@ test("the params pack to the uniform's size with the flags, the tiles' index bit
         displayEV100: null,
         horizonZ: -0.01,
         // The texture is bound by the pass, not packed.
-        air: { texture: {} as GPUTexture, horizon: -0.5 },
+        air: { texture: {} as GPUTexture, table: { horizon: -0.5 } as AirTable },
         psfPixels: 0.8,
         knee: 1,
         spread: 1,
@@ -255,7 +256,7 @@ test("a star low over the horizon lands where dunstkreis' table lifts it, dimmed
         { threshold: 1e-9 },
         {
             view: camera(shown, fov),
-            air: { texture, horizon: table.horizon },
+            air: { texture, table },
             // Every core whole, none of its light given to spread light.
             knee: 1e30,
         },

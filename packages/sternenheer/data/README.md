@@ -62,8 +62,10 @@ data:constellations`: a tag, a version and the count, the constellations' indice
 byte each, then four Float32 a line.
 d3-celestial's license is in `LICENSE-d3-celestial.txt`.
 
-`milkyway-4k.webp` and `milkyway-2k.webp` are made by `pnpm data:milkyway` from NASA's Deep Star Maps 2020
-(https://svs.gsfc.nasa.gov/4851), credit "NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2:
+`milkyway-4k.webp`, `milkyway-2k.webp`, `milkyway.json`, `milkyway-cells.bin` and their notice `milkyway-LICENSE.txt`
+are checked in here and not in the npm package: the maps are pictures of Gaia DR2, the cells sum ESA's stars, so they
+come as the star tiers do, from the asset mirror by `npx @himmelszelt/sternenheer data milkyway`. The maps are made
+by `pnpm data:milkyway` from NASA's Deep Star Maps 2020 (https://svs.gsfc.nasa.gov/4851), credit "NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2:
 ESA/Gaia/DPAC." as the page asks: its Milky Way background layer, the
 light of the stars of Gaia DR2 from G 11.5 on, without the Hipparcos and Tycho stars, in J2000 equatorial coordinates,
 plate carrée with right ascension increasing to the left. Each channel holds its logarithm in 8 bits, 12 stops below 1, so
@@ -79,7 +81,7 @@ which is their model's value under the air and no measure of the sky above it; t
 stands on now.
 
 `milkyway-cells.bin` (8,212 bytes) is made by `pnpm data:cells` from the 4K map, `milkyway.json` and the star tiers
-`stars-1.bin.gz` to `stars-3.bin.gz`, and by `pnpm data:milkyway` after the maps; without the tiers the shipped file
+`stars-1.bin.gz` to `stars-3.bin.gz`, and by `pnpm data:milkyway` after the maps; without the tiers the file there
 is kept. For each of 32 by 32 cells of pbrt's octahedral equal-area square over J2000 equatorial coordinates, 40
 square degrees each, it holds the map's mean luminance and the light of the stars the map lacks and a frame may leave
 out, all the tiers' stars from V 6.5 to 11.5, both in cd/m², 32-bit floats after a header of "SHMW", version 2, the

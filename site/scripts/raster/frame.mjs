@@ -74,10 +74,7 @@ export async function createFrame(device) {
     };
     const stars = {
         catalog: await loadCatalog(),
-        milkyWay: createMilkyWay(
-            tracked(device, account("sternenheer maps")),
-            await decodeImage(MILKY_WAY_MAPS["2k"].url),
-        ),
+        milkyWay: createMilkyWay(tracked(device, account("sternenheer maps")), await decodeImage(MILKY_WAY_MAPS["2k"])),
     };
     const moonFiles = MOON_MAPS["512"];
     const moonMaps = createMoonMaps(tracked(device, account("nachtgestirn maps")), {
@@ -376,7 +373,7 @@ export async function createFrame(device) {
                 skyRotation: c.skyRotation,
                 years: 26.9,
                 horizonZ: ground,
-                air: { texture: air.texture, horizon: air.table.horizon },
+                air: { texture: air.texture, table: air.table },
             });
             passes.stars.encode(encoder, targets.stars);
         }

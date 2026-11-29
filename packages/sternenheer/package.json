@@ -44,10 +44,6 @@
         "assets.json",
         "data/constellations.bin",
         "data/constellations.csv",
-        "data/milkyway-2k.webp",
-        "data/milkyway-4k.webp",
-        "data/milkyway.json",
-        "data/milkyway-cells.bin",
         "data/yale/catalog.gz",
         "data/yale/ReadMe",
         "data/LICENSE.md",
@@ -60,6 +56,7 @@
     },
     "scripts": {
         "build": "rolldown -c rolldown.config.ts",
+        "prepack": "node -e \"for (const f of ['catalog.gz', 'ReadMe']) if (!require('node:fs').existsSync('data/yale/' + f)) throw new Error('data/yale/' + f + ' missing, which ships: pnpm data:yale')\"",
         "typecheck": "tsc --noEmit",
         "test": "pnpm build && playwright test",
         "test:gpu": "pnpm build && STERNENHEER_GPU=1 playwright test",

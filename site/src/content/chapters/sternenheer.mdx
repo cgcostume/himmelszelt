@@ -111,14 +111,13 @@ import {
 } from "@himmelszelt/sternenheer";
 import { fromDate, stars as sky } from "@himmelszelt/sternzeit";
 
+// Both fetched first: npx @himmelszelt/sternenheer data stars milkyway
 const stars = await loadStars(); // tier 1: the stars to magnitude 7
-const milkyWay = await loadMilkyWay(device);
+const milkyWay = await loadMilkyWay(device); // the 2K map, its cells
 const pass = await createStarsPass(device, { stars, milkyWay });
 // The air seen from the ground, made anew only when the height changes.
 const table = airTable(DEFAULT_ATMOSPHERE_MODEL, 0);
-const air = {
-    texture: createAirTexture(device, table), horizon: table.horizon,
-};
+const air = { texture: createAirTexture(device, table), table };
 
 // Per frame: the sky's rotation for the moment and the place, the camera
 // with its exposure, and the air.
@@ -504,10 +503,10 @@ view zooms in; it spreads into a blur. It never twinkles, has neither knee nor s
 are switched off. The air does treat it as it treats the whole map, pixel by pixel, so it rises and reddens near the
 horizon as it should. But its light is counted twice, which undoes the ledger that follows.
 
-Even the background has points left, the brightest of the stars it does hold, and the script that makes the shipped maps
-takes those out too. Every texel more than 2.5 times as bright as the median of the 5 by 5 around it comes down to that
-median, 487,205 of the map's 8.4 million, one in seventeen. What it lost is spread around it, over half a degree, so the
-map keeps its light and loses its points.
+Even the background has points left, the brightest of the stars it does hold, and the script that makes the package's
+maps takes those out too. Every texel more than 2.5 times as bright as the median of the 5 by 5 around it comes down to
+that median, 487,205 of the map's 8.4 million, one in seventeen. What it lost is spread around it, over half a degree,
+so the map keeps its light and loses its points.
 
 Drawn under the same stars, either side of a line, sternenheer's map and NASA's show the difference: over the starred
 layer every bright star appears twice, a point over a blur, and the band carries the stars' light once more (<Fig
@@ -636,21 +635,19 @@ it comes to 39 MB. On the GPU the gap is smaller: half floats take 8 bytes a t
 logarithm's bytes 4, 34 MB.
 
 ```ts
-import {
-    createMilkyWay, loadMilkyWay, MILKY_WAY_MAPS,
-} from "@himmelszelt/sternenheer";
+import { createMilkyWay, loadMilkyWay } from "@himmelszelt/sternenheer";
 
 // The large map, for zooming in: 4096 texels around, 4 MB.
-const milkyWay = await loadMilkyWay(device, MILKY_WAY_MAPS.large);
+const milkyWay = await loadMilkyWay(device, { size: "4k" });
 // Or a map of your own in sRGB, stops 0, and what its white is in cd/m².
 const own = createMilkyWay(device, bitmap, { luminance: 1e-3, stops: 0 });
 ```
 
-Cut from the whole map three ways, the floats as the reference and the two 8-bit files as the package ships them, WebPs
-at quality 95 decoded as `createMilkyWay` reads them, a patch around the north galactic pole shows the difference. At
-its meter reading, magnified, the sRGB patch breaks into blotches of color, while the logarithm's stays as smooth. Make
-it eight times as bright, and the steps stand out; switch the `WebP` off, and the sRGB patch, rounded alone, shows how
-little of it is the rounding (<Fig id="store-dark" />). The sizes under the patches are the whole map's, at 2048 and
+Cut from the whole map three ways, the floats as the reference and the two 8-bit files as the package's maps hold them,
+WebPs at quality 95 decoded as `createMilkyWay` reads them, a patch around the north galactic pole shows the difference.
+At its meter reading, magnified, the sRGB patch breaks into blotches of color, while the logarithm's stays as smooth.
+Make it eight times as bright, and the steps stand out; switch the `WebP` off, and the sRGB patch, rounded alone, shows
+how little of it is the rounding (<Fig id="store-dark" />). The sizes under the patches are the whole map's, at 2048 and
 4096 texels around; NASA publishes no EXR at 2048, so that one is computed.
 
 <StoreDark />
@@ -810,30 +807,31 @@ floats a line, 13 KB, and the pass moves each end onto the star it holds withi
 magnitude of the brightest, so the lines fit any catalog: every end finds its star in the Yale catalog and in the first
 tier.
 
-`pnpm data:milkyway` is the one that works for its result, and the one with needs: sharp for the WebP, and a download
-of 36 MB, once, into a cache. It fetches NASA's background layer, reads it as floats, takes the stars out and spreads
-their light, and prints the map's light over the whole sky as a check of its unit, as [the Milky Way](#the-milky-way)
+`pnpm data:milkyway` is the one that works for its result, and the one with needs: sharp for the WebP, and a download of
+36 MB, once, into a cache. It fetches NASA's background layer, reads it as floats, takes the stars out and spreads their
+light, and prints the map's light over the whole sky as a check of its unit, as [the Milky Way](#the-milky-way)
 describes. Then it writes the two maps as WebP, with [the logarithm in 8 bits](#twelve-stops-in-eight-bits), the small
-one averaged down from the large in linear light, `milkyway.json` with the unit, and, from the tiers, the cells' file
-of the stars the map lacks. NASA's Scientific Visualization Studio asks for its credit, and for Gaia's.
-With `--size 8k` it makes a larger map from NASA's own larger file, 137 MB, which the package does not ship: 19 MB, a
-texel 2.6 arcminutes.
+one averaged down from the large in linear light, `milkyway.json` with the unit, and, from the tiers, the cells' file of
+the stars the map lacks. NASA's Scientific Visualization Studio asks for its credit, and for Gaia's. With `--size 8k` it
+makes a larger map from NASA's own larger file, 137 MB: 19 MB, a texel 2.6 arcminutes. None of the maps is in the npm
+package, nor the cells, which sum ESA's stars: they come as the tiers do, with `milkyway-LICENSE.txt`, which gives
+NASA's credit and the terms.
 
 `pnpm assets` runs the scripts whose files are not in the repository, the tiers and the 8K map, and with `--all` the
 others too; at the repository's root it does so for every package, as the site's build does before it starts. An npm
 package has no `pnpm` scripts, so the package brings the same as a command, which writes into the installed package's
-`data` folder, where `loadStars` looks:
+`data` folder, where `loadStars` and `loadMilkyWay` look:
 
 ```sh
 cd packages/sternenheer
 pnpm assets               # the tiers and the 8K map
-pnpm assets --all         # every file, the shipped ones too
+pnpm assets --all         # every file, the checked-in ones too
 pnpm data:stars           # the catalogues to stars-1 to stars-4.bin.gz
 pnpm data:constellations  # constellations.csv to constellations.bin
 pnpm data:milkyway        # NASA's EXR to the two maps and milkyway.json
 
 # Where the package is installed from npm, accepting ESA's terms:
-npx @himmelszelt/sternenheer data stars --tier all
+npx @himmelszelt/sternenheer data stars milkyway --tier all
 ```
 
 To bring a catalog of your own, skip the files altogether: `starsFromList` takes stars in memory, each with its place,

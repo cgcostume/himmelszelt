@@ -6,11 +6,12 @@ import {
     createMilkyWay,
     createStarsPass,
     createStarsPassWith,
+    loadMilkyWay,
+    MILKY_WAY_CELLS,
     MILKY_WAY_LUMINANCE,
     MILKY_WAY_MAPS,
     MILKY_WAY_STOPS,
     type MilkyWay,
-    type MilkyWayFiles,
     type MilkyWayImage,
     S10_LUMINANCE,
     type StarDepth,
@@ -114,8 +115,8 @@ test("a view of a wide sky reads the mean of the light from the mipmaps, not the
 });
 
 /** A built map's file decoded by sharp into RGBA bytes, null where it is not built. */
-async function decode(files: MilkyWayFiles): Promise<MilkyWayImage | null> {
-    const path = fileURLToPath(files.url);
+async function decode(file: URL): Promise<MilkyWayImage | null> {
+    const path = fileURLToPath(file);
     if (!existsSync(path)) return null;
     const { data, info } = await sharp(path, { limitInputPixels: false })
         .ensureAlpha()
@@ -129,13 +130,12 @@ test("the 8K map, where built, shows the sky the 4K map does, on both sides of i
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
-    const files = MILKY_WAY_MAPS["8k"];
-    const image = await decode(files);
-    test.skip(image === null, `not built: ${files.build}`);
+    const image = await decode(MILKY_WAY_MAPS["8k"]);
+    test.skip(image === null, "not built: pnpm data:milkyway --size 8k");
     const reference = await decode(MILKY_WAY_MAPS["4k"]);
     if (!image || !reference) return;
     const [large, map] = [createMilkyWay(device, reference), createMilkyWay(device, image)];
-    expect([map.stops, map.texture.width, map.texture.mipLevelCount]).toEqual([MILKY_WAY_STOPS, files.width, 14]);
+    expect([map.stops, map.texture.width, map.texture.mipLevelCount]).toEqual([MILKY_WAY_STOPS, 8192, 14]);
     // Around Deneb in the right half, around Canopus' Milky Way in the left, both 4° across at 64 pixels: a pixel
     // spans 3.75 arcminutes, the 4K map's level 0, so both maps blur the same stars away.
     for (const [ra, de] of [
@@ -179,11 +179,11 @@ function cellsFile(map: number, stars: number): ArrayBuffer {
     return bytes;
 }
 
-test("the shipped cells: the map 37.5 S10 over the sky at the scripts' unit, the stars from V 6.5 to 11.5 39.4", async () => {
+test("the cells: the map 37.5 S10 over the sky at the scripts' unit, the stars from V 6.5 to 11.5 39.4", async () => {
     const { readFileSync } = await import("node:fs");
     const scripts: string = "../scripts/common.mjs";
     expect(((await import(scripts)) as { MILKY_WAY_LUMINANCE: number }).MILKY_WAY_LUMINANCE).toBe(MILKY_WAY_LUMINANCE);
-    const bytes = new Uint8Array(readFileSync(MILKY_WAY_MAPS["2k"].cells as URL)).buffer;
+    const bytes = new Uint8Array(readFileSync(MILKY_WAY_CELLS)).buffer;
     expect(bytes.byteLength).toBe(20 + CELLS * CELLS * 8);
     expect([...new Uint32Array(bytes, 0, 3), ...new Float32Array(bytes, 12, 2)]).toEqual([
         0x574d4853,
@@ -333,4 +333,25 @@ test("the swap rule on the GPU: the map gives up the drawn stars' light, never b
     for (const m of [milkyWay, dark]) m.destroy();
     target.destroy();
     read.destroy();
+});
+
+test("loadMilkyWay names a missing file as loadStars does, and fetches no cells for a map of one's own", async () => {
+    const realFetch = globalThis.fetch;
+    const asked: string[] = [];
+    globalThis.fetch = (async (url: string | URL) => {
+        asked.push(String(url));
+        return new Response(null, { status: 404 });
+    }) as typeof fetch;
+    try {
+        const device = {} as GPUDevice;
+        await expect(loadMilkyWay(device)).rejects.toThrow(
+            `sternenheer: 404 fetching ${MILKY_WAY_MAPS["2k"]}; the Milky Way's map`,
+        );
+        expect(asked).toEqual([String(MILKY_WAY_MAPS["2k"]), String(MILKY_WAY_CELLS)]);
+        asked.length = 0;
+        await expect(loadMilkyWay(device, { from: "https://example.invalid/map.webp" })).rejects.toThrow(/404/);
+        expect(asked).toEqual(["https://example.invalid/map.webp"]);
+    } finally {
+        globalThis.fetch = realFetch;
+    }
 });
