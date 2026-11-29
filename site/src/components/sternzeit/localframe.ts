@@ -3,16 +3,7 @@ import * as precise from "@himmelszelt/sternzeit";
 import Zdog from "zdog";
 import { find } from "../dom";
 import { onDemand } from "../frame";
-import {
-    ARROWHEAD_PX,
-    apparentHorizontal,
-    COMPASS,
-    SUN_SYMBOL,
-    sunRays,
-    themeColor,
-    themeColors,
-    visibleHorizonAltitude,
-} from "./figure";
+import { ARROWHEAD_PX, COMPASS, SUN_SYMBOL, sunRays, themeColor, themeColors } from "./figure";
 import { onChange, state } from "./state";
 import { zdogMoon, zdogSun } from "./zdogmoon";
 
@@ -123,25 +114,9 @@ function turnArrowheads() {
     }
 }
 
-// Fixed: the ground and the horizon, the dotted meridian from north over the zenith to south, and the ENU axes. The
-// ground lies at the visible horizon, below the axes by the dip at the observer's height (see placeHorizon).
-const groundDisc = new Ellipse({
-    addTo: ground,
-    rotate: { x: Math.PI / 2 },
-    color: SURFACE,
-    fill: true,
-    stroke: false,
-});
-const horizonRing = styled(new Ellipse({ addTo: ground, rotate: { x: Math.PI / 2 }, color: MUTED }), 1);
-let horizon = visibleHorizonAltitude(state.heightM);
-function placeHorizon() {
-    horizon = visibleHorizonAltitude(state.heightM);
-    for (const disc of [groundDisc, horizonRing]) {
-        disc.diameter = 2 * R * Math.cos(horizon * DEG);
-        disc.translate.y = -R * Math.sin(horizon * DEG);
-        disc.updatePath();
-    }
-}
+// Fixed: the ground and the horizon, the dotted meridian from north over the zenith to south, and the ENU axes.
+new Ellipse({ addTo: ground, diameter: 2 * R, rotate: { x: Math.PI / 2 }, color: SURFACE, fill: true, stroke: false });
+styled(new Ellipse({ addTo: ground, diameter: 2 * R, rotate: { x: Math.PI / 2 }, color: MUTED }), 1);
 const meridian = Array.from({ length: 37 }, (_, i) =>
     skyPoint(i <= 18 ? { azimuth: 0, altitude: i * 5 } : { azimuth: 180, altitude: 180 - i * 5 }),
 );
@@ -173,7 +148,7 @@ label("z / up", enu([0, 0, 1], AXIS), "frame-axis");
 
 // Rebuilt whenever the moment or place changes: the pole and the equator for the place, the Sun with its angles.
 const dynamic = [new Anchor({ addTo: below }), new Anchor({ addTo: above })];
-const anchorFor = (altitude: number) => dynamic[altitude >= horizon ? 1 : 0];
+const anchorFor = (altitude: number) => dynamic[altitude >= 0 ? 1 : 0];
 const poleLabel = label("celestial pole", { x: 0, y: 0, z: 0 });
 const latitudeLabel = label("", { x: 0, y: 0, z: 0 }, "frame-angle", 0);
 const equatorLabel = label("celestial equator", { x: 0, y: 0, z: 0 });
@@ -196,14 +171,18 @@ function addCurve(samples: HorizontalCoords[], color: string, strokePx: number, 
     let run: HorizontalCoords[] = [];
     const flush = () => {
         if (run.length > 1) {
-            const up = run[Math.floor(run.length / 2)].altitude >= horizon;
+            const up = run[Math.floor(run.length / 2)].altitude >= 0;
             const path = run.map((s) => skyPoint(s, radius));
-            styled(new Shape({ addTo: dynamic[up ? 1 : 0], path, closed: false, color }), strokePx, up ? null : DASHED);
+            styled(
+                new Shape({ addTo: anchorFor(up ? 0 : -1), path, closed: false, color }),
+                strokePx,
+                up ? null : DASHED,
+            );
         }
     };
     for (const sample of samples) {
         const last = run.at(-1);
-        if (last && last.altitude >= horizon !== sample.altitude >= horizon) {
+        if (last && last.altitude >= 0 !== sample.altitude >= 0) {
             flush();
             run = [last];
         }
@@ -213,8 +192,7 @@ function addCurve(samples: HorizontalCoords[], color: string, strokePx: number, 
 }
 
 function rebuild() {
-    const { jd, latitude, longitude, heightM } = state;
-    placeHorizon();
+    const { jd, latitude, longitude } = state;
     billboards.length = 0;
     arrowheads.length = STATIC_ARROWHEADS;
     for (const anchor of dynamic) {
@@ -247,21 +225,20 @@ function rebuild() {
     addCurve(equator, MUTED, 1);
     equatorLabel.point = skyPoint({ azimuth: latitude >= 0 ? 180 : 0, altitude: 90 - phi });
 
-    // The Sun and the Moon as the sun path diagram shows them, at their apparent altitudes, the same size, the Sun told
-    // apart by its rays.
+    // The Sun and the Moon where they truly stand over the horizontal, for an observer on the ground: the frame alone,
+    // without refraction and the dip of a height, which the sun path diagram adds. The same size, the Sun told apart by
+    // its rays.
     const time = precise.fromJulianDay(jd);
-    const observer = { latitude, longitude, heightM };
-    const seen = (body: typeof precise.sun | typeof precise.moon): HorizontalCoords =>
-        apparentHorizontal(body.horizontalPosition(time, observer), heightM);
-    const sun = seen(precise.sun);
-    const moon = seen(precise.moon);
+    const observer = { latitude, longitude };
+    const sun = precise.sun.horizontalPosition(time, observer);
+    const moon = precise.moon.horizontalPosition(time, observer);
     const sunPoint = skyPoint(sun);
     bodyPoints.sun = sunPoint;
     bodyPoints.moon = skyPoint(moon);
     styled(
         zdogSun(anchorFor(sun.altitude), sunPoint),
         2 * SUN_SYMBOL.radius,
-        sun.altitude > horizon ? "figure-sun-glow" : null,
+        sun.altitude > 0 ? "figure-sun-glow" : null,
     );
     const at = new Anchor({ addTo: anchorFor(sun.altitude), translate: sunPoint });
     const yaw = new Anchor({ addTo: at });
@@ -292,7 +269,7 @@ function rebuild() {
     altitudeLabel.element.textContent = `h ${degrees(body.altitude)}`;
     const [x, y, z] = precise.horizontalToDirection(body);
     directionLabel.point = skyPoint(body);
-    bodyUp = body.altitude >= horizon;
+    bodyUp = body.altitude >= 0;
     directionLabel.element.textContent = `(${signed(x)}, ${signed(y)}, ${signed(z)})`;
 }
 

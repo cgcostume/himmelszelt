@@ -40,7 +40,9 @@ const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 const horizonTrueAltitude = () => precise.earth.visibleHorizonTrueAltitude(state);
 const moonSemidiameter = (ms: number) => precise.moon.topocentricAngularDiameter(timeOf(ms), state) / 2;
 const sunSemidiameter = (ms: number) => precise.sun.angularDiameter(precise.julianEphemerisDay(timeOf(ms))) / 2;
-const apparent = (trueAltitude: number) => precise.earth.apparentAltitude(trueAltitude, state);
+// How high it is seen over the visible horizon, never below it while its upper limb still shows.
+const overHorizon = (trueAltitude: number) =>
+    Math.max(0, precise.earth.altitudeAboveVisibleHorizon(trueAltitude, state));
 
 const pageMs = () => precise.dateFromJulianDay(state.jd).getTime();
 // The month shown, as year and month on the page's clock; it starts at the page's moment and then keeps to itself.
@@ -93,7 +95,7 @@ function dayLanes(wallDay: number) {
     const horizon = horizonTrueAltitude();
     if (events.transit !== null) {
         const altitude = moonAltitude(events.transit);
-        events.transitAltitude = apparent(altitude);
+        events.transitAltitude = overHorizon(altitude);
         events.transitUp = altitude + moonSemidiameter(events.transit) > horizon;
     }
     const moonUp = horizon - moonSemidiameter(start + DAY_MS / 2);
@@ -146,7 +148,7 @@ function disc(ms: number) {
     const libration = precise.moon.topocentricLibrations(time, state);
     const tilt = precise.moon.topocentricPositionAngleOfAxis(time, state) - precise.moon.parallacticAngle(time, state);
     const { altitude: trueAltitude, azimuth } = precise.moon.horizontalPosition(time, state);
-    const altitude = apparent(trueAltitude);
+    const altitude = overHorizon(trueAltitude);
     const graticule = { ...libration, tilt };
     const symbol = moonSymbol(0, 0, DISC_RADIUS, lit, toSun.right, -toSun.up, earthshine, graticule);
     const below = trueAltitude + moonSemidiameter(ms) <= horizonTrueAltitude();
