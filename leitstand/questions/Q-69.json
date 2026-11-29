@@ -1,0 +1,41 @@
+{
+    "id": "Q-69",
+    "title": "Deep twilight is too dark: the fix",
+    "kind": "look",
+    "state": "ready",
+    "ask": "From a Sun of about -6° on, the sky is darker than the model itself says: 1.6 stops at -9°, 2.8 at -12°. A table of scattered light sums over too few directions and misses the thin lit band on the horizon (the count is Hillaire's own). Four variants were built and checked against a reference calculation. The fix changes every twilight picture after -6° and nothing visible by day.",
+    "recommend": "The fourth column: 8 by 16 directions with the rings bunched at the horizon. It is as right as the costliest variant at a quarter of its cost, and it stays smooth as the Sun sinks. The table is built once per air, never per frame.",
+    "options": ["8 by 16 at the horizon (recommended)", "24 by 24", "Leave it as it is"],
+    "look": [
+        "Sheet 1, at a fixed exposure per row: the brightening itself. Compare the first column (today) with the last.",
+        "Sheet 2, metered as the reader sees dk Fig. 1: the rows at -9° and -12° are nearly black in every column, because a lone sky's exposure stops at EV100 4 today. That floor is a separate point (dk-012)."
+    ],
+    "pictures": [
+        {
+            "file": "Q-69/twilight-fixed.png",
+            "caption": "Fixed exposure per row"
+        },
+        {
+            "file": "Q-69/twilight-metered.png",
+            "caption": "Metered, as on the page"
+        }
+    ],
+    "numbers": [
+        ["Zenith against the reference", "Sun -9°", "Sun -12°", "Table, once"],
+        ["8 by 8, today", "-1.56 stops", "-2.84 stops", "0.5 to 1.1 ms"],
+        ["16 by 16", "-0.29", "-0.30", "1.7 to 3.0 ms"],
+        ["24 by 24", "-0.18", "-0.24", "3.9 to 6.1 ms"],
+        ["8 by 16 at the horizon", "-0.18", "-0.23", "0.9 to 1.7 ms"]
+    ],
+    "asked": [
+        {
+            "question": "What is left after the fix?",
+            "answer": "0.2 to 0.3 stops overhead and a stop or more inside Earth's shadow opposite the Sun: the limit of Hillaire's method at any count."
+        },
+        {
+            "question": "What else moves?",
+            "answer": "The sky's light on the ground rises by 0.1 stops at -6°, 0.6 at -9°, 1.5 at -12°. gewoelk's 32 reference pictures move by 2 to 3 of 255; the stars' do not."
+        }
+    ],
+    "report": "leitstand/reviews/2026-11-29-twilight-and-haze.md"
+}
