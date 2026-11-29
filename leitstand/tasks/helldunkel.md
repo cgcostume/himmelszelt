@@ -43,6 +43,12 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 - [ ] **hd-014** [P2] Set the meter's `lowLight` default to the chosen camera or eye convention (`meter.ts:113`) (sec. 5)
       Off is right for a camera, wrong for the "night stays dark" goal the README sells. Needs decision D5.
 - [ ] **hd-015** [P2] Give `MeterReading.adapt` defaults for `toBrighter` and `toDarker` (`meter.ts:115`) (sec. 5)
+- [ ] **hd-049** [P0] Night vision before 1.0: model-neutral public names, and the rod model against Jensen's blend on the night pictures (Q-53)
+      State of the art check 2026-11-29, finding 1. The fade of color is defensible; the single blue and the names tied to it are not.
+- [ ] **hd-050** [P1] The tone curve `"aces"` renamed, if Q-54 says so; "after Khronos" for the neutral curve with its two deviations (finding 2)
+- [ ] **hd-051** [P1] Dither: black stays black (12.5 % of black pixels land on code 1 today), after Gjoel 2016; the README's and docstrings' overstated claims corrected (findings 3 to 5)
+      Given to the hardening pass 2026-11-29.
+- [ ] **hd-052** [P2] After 1.0, additive: dither levels for a 10-bit float target, gamut mapping off by default, GT7's curve, an HDR AgX once one exists (findings 2, 4, 6)
 
 ## Quality
 

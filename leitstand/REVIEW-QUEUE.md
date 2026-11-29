@@ -23,7 +23,10 @@ where the detail stands; a figure by its chapter's abbreviation and number. Most
 - [ ] **Q-49** The aerial volume keeps its screen froxels and `uv` lookup for 1.0; a lookup by direction comes later as a second one? Recommended: yes.
 - [ ] **Q-50** `moonIlluminance` stays one number, a stated exception to "light as RGB"? Recommended: yes.
 
-- [ ] **Q-37** Publish the three tier files in the assets repository? Not yet: Daniel looks at the tiers on the site first, and at the next tier loading by itself. Claude says when they can be seen (sh-069, sh-073).
+- [ ] **Q-37** Publish the three tier files in the assets repository? The tiers can be seen under `pnpm dev` since 2026-11-29, on `/moep/` and in the stars figure on `/sternenheer/` (the dev server needs a restart first). Not before Q-51 is settled: the Milky Way's core is too dark with them.
+- [ ] **Q-51** The Milky Way under the deeper tiers: its map is scaled down as a whole by the stars' share drawn, 0.19 at night where today it is 0.44, and the galactic center loses its core and lanes (33 to 71 % of the light at EV100 -9). Options: (a) subtract per direction the light of the stars drawn, from a small table built with the tiers; (b) keep the map at today's scale and accept some light counted twice; (c) as built. Recommended: (a), the physically right one.
+- [ ] **Q-53** helldunkel's night vision is Jensen's blend towards one blue, the bluest of the published night grays; newer work (Kirk and O'Brien 2011, Wanat and Mantiuk 2014, Filament) models the rods. Make the public names model-neutral before 1.0 (`coneShare`, `hdConeShare`, `HD_NIGHT_BLUE` leave or are renamed), then compare both models on the night reference pictures and choose? Recommended: yes (`reviews/2026-11-29-helldunkel-sota.md`, finding 1).
+- [ ] **Q-54** The tone curve called `"aces"` is Narkowicz's fit of 2016, not ACES 1.3 or 2.0; Filament names the same fit "Filmic". Rename it `"filmic"` before 1.0? Recommended: yes (finding 2).
 
 
 ## Decisions that block the release

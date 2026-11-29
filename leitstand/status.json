@@ -168,7 +168,7 @@
             },
             "sota": {
                 "state": "wip",
-                "note": "Check in work since 2026-11-29 (Fable)."
+                "note": "Checked 2026-11-29 (`reviews/2026-11-29-helldunkel-sota.md`): metering, EV100, white balance, the curves' set, the veil's model and the HDR setup are at the state of the art. Behind: night vision (Q-53), the name `aces` (Q-54), dither at black, some claims in the docs."
             },
             "correct": {
                 "state": "check",
