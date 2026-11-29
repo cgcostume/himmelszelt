@@ -54,9 +54,9 @@ Look up on a clear night far from town and you see some two thousand stars, and 
 across them. Each star is a point, too far away to have any size at all, so a renderer cannot ask how large it is, only
 how much light it sends: a star of <Term of="Apparent magnitude">magnitude</Term> 0 lights your eye with some 2.6
 millionths of a lux, the faintest you can see with a four hundredth of that <Cite id="cox2000" />. sternenheer draws the
-stars from that number: every star of the Yale Bright Star Catalogue <Cite id="hoffleit1991" />, nine thousand of them,
-all the sky holds to the naked eye, each at its light in lux, spread over the image the eye or a camera makes of a
-point. Behind them lies the Milky Way, from NASA's map of the stars too faint for the catalog <Cite id="svs4851" />,
+stars from that number: the 2.5 million of the Tycho-2 catalogue <Cite id="hog2000" />, in tiers by magnitude, the
+nine thousand the naked eye sees in the first and the fainter ones as a view comes to need them, each at its light in
+lux, spread over the image the eye or a camera makes of a point. Behind them lies the Milky Way, from NASA's map of the stars too faint for the catalog <Cite id="svs4851" />,
 calibrated to the measured light of all the stars together <Cite id="masana2021" />. Where the stars stand tonight comes
 from [sternzeit](../sternzeit/) as one rotation; the air that lifts them near the horizon, dims them and makes them
 twinkle, and the sky they shine through, from [dunstkreis](../dunstkreis/); the Moon over them from
@@ -144,10 +144,12 @@ magnitude a factor of 2.512, and the brightest stars run past zero into negative
 starts from, which puts a magnitude 0 star at 2.6 millionths of a lux, Sirius at ten millionths, and a star of 6.5, the
 naked eye's limit under a dark sky, at six billionths.
 
-The catalog is the Yale Bright Star Catalogue, fifth edition <Cite id="hoffleit1991" />: 9,093 stars, 8,403 of them
-within the naked eye's reach, the rest a little beyond it, down to magnitude 8. A star is one row of six numbers, and
-this is Sirius: its magnitude, its <Term of="Equatorial coordinates">right ascension</Term> in hours and its declination
-in degrees at <Term of="J2000.0">J2000.0</Term>, how far it moves in each over a year, in
+The stars are those ESA's Hipparcos satellite measured: the Tycho-2 catalogue, with the Hipparcos catalogue's
+photometry where Tycho's two bands are poor <Cite id="esa1997" />. sternenheer cuts them by magnitude into four tiers
+that add up, and `loadStars` fetches one at a time: the first holds the 15,611 stars to magnitude 7, 8,883 of them
+within the naked eye's reach. A star is six numbers, and these are Sirius', as the Yale Bright Star Catalogue lists
+them <Cite id="hoffleit1991" />: its magnitude, its <Term of="Equatorial coordinates">right ascension</Term> in hours
+and its declination in degrees at <Term of="J2000.0">J2000.0</Term>, how far it moves in each over a year, in
 <Term of="Arcsecond">arcseconds</Term>, and its <Term of="Color index">color index</Term>.
 
 ```txt
@@ -157,22 +159,24 @@ vmag,ra,de,pmRa,pmDe,bv
 
 The rest of this section and the next two take that row to the screen: the magnitude becomes light, [the color index a
 color](#the-colors-of-the-stars), and the two together [an image a few pixels wide](#points-of-light). The position
-waits for [the sky's turning](#the-sky-turning). All nine thousand together give a magnitude of −5.0, about as much
-light as Venus at its brightest; the stars you see are a dusting, and most of the night's starlight comes from the ones
+waits for [the sky's turning](#the-sky-turning). The naked eye's nine thousand together give a magnitude of −5.0, about
+as much light as Venus at its brightest; the stars you see are a dusting, and most of the night's starlight comes from the ones
 you cannot, which is where [the Milky Way](#the-milky-way) comes in.
 
-Between the two lie the stars a pair of binoculars shows. `loadFaintStars` brings those of the Hipparcos catalogue <Cite
-id="esa1997" />, the satellite's 118,218 less those the Yale catalog holds already and a few without a position: 108,883
-stars, complete to somewhere between magnitude 7.3 and 9, depending on the part of the sky and the kind of star, with
-stragglers down to 12 and beyond. Twelve times as many stars, and together they give a magnitude of −4.4, six tenths of
-the light of the nine thousand: faint stars are many, but not many enough. They come packed, 6 bytes a star, in 579 KB
-compressed: sorted into cells of the sky, the place in the cell in 16 bits each way, under half an arcsecond, the
-magnitude in sixteenths, the color index in hundredths, and no motion of their own. The pass takes them as `faintStars`
-next to the catalog and draws the brightest so many of them, which its parameter of the same name sets. ESA's terms keep
-them out of the npm package: one command makes them, as [the data's section](#the-data-and-its-scripts) shows. In the
-figure they are the middle catalog button. Zoom in, and they come up between the catalog's stars: a star brightens with
-the square of the zoom, as [its image](#points-of-light) will explain, so every doubling reaches a magnitude and a half
-deeper.
+Between the two lie the stars binoculars and a small telescope show, and they are what the other tiers add: 203,008 to
+magnitude 9.5, 1.28 million to 11.5, where Tycho-2 is still complete, and 1.04 million past it. Nearly three hundred
+times as many stars as the eye's, and all 2.5 million together give a magnitude of −6.1, under three times the light of
+the nine thousand: faint stars are many, but not many enough. They come packed, 6 bytes a star, 0.25, 1.0, 6.4 and
+5.2 MB compressed: sorted into cells of the sky, the place in the cell in 16 bits each way, under an arcsecond, the
+magnitude in sixteenths and the color index in hundredths; the stars to 6.5 carry their motions and their magnitude in
+hundredths besides. `starTierFor` says which tier a view needs, and a tier fetched later joins the ones held, `with`.
+ESA's terms keep them out of the npm package: one command makes or fetches them, as [the data's
+section](#the-data-and-its-scripts) shows. Who may not use ESA's data takes the Yale catalog instead, which ships as its
+original file: 9,082 stars to magnitude 8, which lacks one in eighteen of the stars the eye sees and lists some
+variable stars at their brightest, Mira and T Coronae Borealis among them, which the loader sets to their usual light.
+In the figure the tiers are the second catalog button. Zoom in, and fainter stars come up between the bright ones: a
+star brightens with the square of the zoom, as [its image](#points-of-light) will explain, so every doubling reaches a
+magnitude and a half deeper.
 
 ```ts
 import {
@@ -310,8 +314,8 @@ the exposure stop by stop, and the core's peak stays at the knee while the sprea
 
 <Controls />
 
-Where a star's light goes past the knee can be measured: the pass draws a single star as readily as nine thousand, hands
-its pixels back, and tells for each star what its core and its spread light show, `readStars`. Vega, in the view of the
+Where a star's light goes past the knee can be measured: the pass draws a single star as readily as millions, and the
+figure reads its pixels back and, from the package's internals, what each star's core and spread light show. Vega, in the view of the
 whole sky at a moonless night's exposure, peaks at some 90 times display white, the knee leaves its core about a
 hundredth of its light, and the spread light takes the rest (<Fig id="loupe" />). With the spread light's curve undone,
 the pixels hold that light to a tenth of a percent, on a target 129 pixels wide as on one of 1,025. On the curve, as a
@@ -342,21 +346,19 @@ helldunkel's `nightVision` has three models of it, and the pass applies one with
 `night vision` choice. Jensen's does both of the above. Wanat and Mantiuk's, the default, adds the rods' signal to the
 cones' by gains measured on observers and lets the colors fade almost to gray <Cite id="wanat2014" />: the measured night
 is grayer than the painted one. Kirk and O'Brien's, as the Filament engine ships it, keeps a deep
-blue that follows the exposure <Cite id="kirk2011" />. What the pass does is simpler than the eye, though, and worth knowing. It runs over the composed picture, stars,
-Milky Way and sky together, pixel by pixel, before the exposure, and decides by that pixel's luminance how much of it
-the rods see. For the sky and the Milky Way that is right: they are surfaces, and their luminance is what the eye meets.
+blue that follows the exposure <Cite id="kirk2011" />. Where the pass finishes the frame itself, in display output, it
+applies the model twice, once for surfaces and once for points. The sky, the Milky Way and the spread light are judged
+pixel by pixel, by the luminance each pixel holds: they are surfaces, and their luminance is what the eye meets.
 
-For a star it is a stand-in. A star's pixel holds its lux over the solid angle of its spot, and that depends on the zoom
-and on the width of its image, not on the star alone. In the view of the whole sky from the last section, every star
-fainter than magnitude 2.5 falls below a hundredth of a cd/m² and, in Jensen's model, turns wholly the rods' blue, and
-Sirius keeps two thirds of its color. Zoom in ten times, and stars down to magnitude 7.5 keep some of theirs.
-
-The eye does not work that way. Whether a star shows its color depends on whether its light at the eye is enough for the
-cones, a matter of its lux, however a picture of it is zoomed. A fade by each star's illuminance would be closer to
-the eye; sternenheer keeps one rule for every pixel instead. So read the switch as the night's blue cast: right for
-the sky and the band, a rough guess for the points. Switch it off, and the stars show the colors of their
-temperatures, as a camera records them. Switch it on and zoom in on a bright star, and its color returns as its pixels
-brighten.
+A star's pixel is no measure of what the eye meets. It holds the star's lux over the solid angle of its spot, which
+depends on the zoom and on the width of its image, not on the star alone. Whether a star shows its color depends on
+whether its light is enough for the cones, a matter of its lux, however a picture of it is zoomed. So the pass judges
+each star by its own light, as the eye spreads it: its lux over the eye's point spread at night, an arcminute wide,
+the same at every zoom and on every target, before the knee holds the core to display white. A star of magnitude 0
+keeps its color at a long exposure, as bright stars do to the eye, and one of magnitude 7 has lost most of it. The sky
+at the top finishes its frame in nachtgestirn's Moon pass instead, which judges every pixel alike, the stars' too, so
+there a star's color still comes and goes with the zoom. Switch the eye off, and the stars show the colors of their
+temperatures, as a camera records them.
 
 ```ts
 import { nightVision } from "@himmelszelt/helldunkel";
@@ -396,7 +398,7 @@ sternzeit does the astronomy, as it does for the Sun and the Moon: `stars.meanPo
 motion and precesses it to the date, per Meeus' chapter 21, `stars.apparentPosition` adds the nutation and the
 aberration, and `stars.horizontalMatrix` folds the precession, the nutation and the sidereal time at your place into
 one rotation from the catalog's frame into your east, north and up. The pass takes
-that rotation and turns nine thousand stars by it on the GPU, each one moved by its own proper motion first. Step the
+that rotation and turns every star it holds by it on the GPU, each one moved by its own proper motion first. Step the
 moment a day at a time in <Fig id="stars" />, and the whole sky turns a degree, four minutes earlier each night. A y-up
 engine takes the directions as `(x, z, -y)`.
 
@@ -460,7 +462,7 @@ their boundaries in 1928, areas that cover the whole sky between them, and it de
 <Cite id="iauconstellations" />. The lines that join a constellation's stars into a shape are convention.
 
 sternenheer ships one set of them, d3-celestial's, after the charts the IAU publishes <Cite id="d3celestial" />: 743
-lines, each between two stars of the catalog, in 4 KB. `loadConstellations` brings them, the pass takes them as
+lines, each between two stars of the catalog, in 13 KB. `loadConstellations` brings them, the pass takes them as
 `constellations`, and its parameter of the same name picks which to draw, by their abbreviations: `["Ori"]`, the
 exported `ZODIAC`, or `null` for all 88.
 
@@ -526,7 +528,7 @@ gives a third of Masana's light, the Hipparcos stars a quarter, and the map is s
 degrees from the galactic center, at 20.3 magnitudes per square arcsecond, three times as bright as a dark sky's 21.5,
 and the galactic poles near 26, two hundred times fainter than the patch. A renderer that leaves the Hipparcos stars out
 draws that band a quarter short. A sky designed rather than measured can brighten or dim the map by stops,
-`milkyWayCompensation`, whose 0 is the calibrated light.
+`drawMilkyWay`, whose 0 is the calibrated light.
 
 Deeper catalogs break that bargain, and the obvious fix breaks the Milky Way. Tycho-2's stars down to 11.5 hold nineteen
 twentieths of Masana's light along the band, so a map scaled down by one factor for the whole sky, to keep the total,
@@ -588,8 +590,8 @@ out four to five times as strongly. A bright star's spread light is drawn four a
 two processed photographs, and a third as wide as Rigel's in the one of Orion: no single width matches all three, so the
 pass keeps the narrowest, and two of the photographs widen their stars by their processing more than any point spread
 would. And four of the photographs hold something sternenheer has no data for: Saturn, Mars, Venus, the Orion Nebula.
-Drag the line across Orion and pick the last catalog button, Tycho-2: the photograph's faintest stars fill in, and many
-more besides.
+Drag the line across Orion and pick the tiers, the last catalog button: the photograph's faintest stars fill in, and
+many more besides.
 
 ## Twelve stops in eight bits
 
@@ -717,8 +719,9 @@ starsPass.encode(encoder, starsTexture);
 moon.encode(encoder, target, { background: skyTexture, behind: starsTexture });
 ```
 
-A frame can also be taken apart. Made with `debug`, the pass keeps what each of its passes leaves for the next and hands
-it out with `inspect`, and times every pass on the GPU's clock where the browser allows it. Drawn as a graph, a frame
+A frame can also be taken apart. The figure below makes the pass from the package's internals, which keep what each of
+its passes leaves for the next and time every pass on the GPU's clock where the browser allows it; the published pass
+keeps none of it and tells only `report()` and `memoryBytes`. Drawn as a graph, a frame
 reads from left to right: the catalogs, the lines and the maps go in, each dispatch runs over its stars, line pieces,
 levels or pixels, and what it leaves rides on the arrow to the next, the tiles and how full each one is, the light past
 the knee as the bin pass left it in the spread grid, the spread light as that grid widens it, the tiles the lines cross,
@@ -751,7 +754,7 @@ long. Twinkling, the constellations' lines and the 4K map together add a seventh
 
 <Costs />
 
-Stars by the million are another matter. With the 2.4 million stars `loadDeepStars` adds, the same sky takes 0.65 ms,
+Stars by the million are another matter. With Tycho-2's 2.4 million fainter stars, the same sky takes 0.65 ms,
 over four times as long, seven tenths of it in the pass that adds their light. It holds twice the memory and downloads
 nine times as much, which is one reason the package makes that catalog and does not ship it; [its
 license](#the-data-and-its-scripts) is the other. How these times are taken, on the GPU's own clock with the cases in
@@ -760,56 +763,39 @@ sternenheer` measures the same on your GPU.
 
 ## The data and its scripts
 
-Every point in the picture is somebody's measurement, and none of them the package's own: three catalogs of stars, one
+Every point in the picture is somebody's measurement, and none of them the package's own: the catalogs of stars, one
 set of lines and one map, each from a public source. Each is kept as a file a person can read, the CSV files in the
-repository and the largest catalog where its archive serves it, and turned into what the GPU reads by a script that
-runs again with one command. The scripts are plain Node and live next to the source, in
+repository and the largest catalogs where their archives serve them, and turned into what the GPU reads by a script
+that runs again with one command. The scripts are plain Node and live next to the source, in
 [`packages/sternenheer/scripts`](https://github.com/cgcostume/himmelszelt/tree/main/packages/sternenheer/scripts). Each
 prints the terms its data comes under and the credit they ask for, keeps its downloads in a cache, and does nothing
-while what it wrote is newer than what it read. The catalogs leave them gzip compressed and turned into byte planes: the
+while what it wrote is newer than what it read. The stars leave them gzip compressed and turned into byte planes: the
 first byte of every star, then the second of every star, and so on, so that neighbors' magnitudes and positions, which
 differ little, lie side by side, and the loaders turn them back with the browser's `DecompressionStream`.
 
-`pnpm data:catalog` reads `data/brightstars.csv`, the Yale catalog with a line per star, 374 KB: the six numbers of [Sirius'
-row](#nine-thousand-stars). The magnitudes, positions and motions came by way of osgHimmel's source, the color indices
-from the catalog's own file, and the 310 stars without one got the typical index of their spectral type. The script
-turns the hours of right ascension into degrees, runs each index through [the three steps to a
-color](#the-colors-of-the-stars) and writes `brightstars.bin.gz`, eight 32-bit floats a star, 208 KB, and
-`brightstars-compact.bin.gz`, three 32-bit words a star, 89 KB: the magnitude, the color index and the motions as the
-catalog lists them, the position within a sixth of an arcsecond, finer than the catalog's own rounding to about a
-second. NASA's archive lists its copy of the catalog as a work of the U.S. Government, for public use
-<Cite id="hoffleit1991" />.
+`pnpm data:stars` makes the four tiers from the catalogues as NASA's HEASARC and the CDS serve them, unaltered: Tycho-2
+<Cite id="hog2000" /> with its first supplement, which holds the brightest stars, and the Hipparcos catalogue
+<Cite id="esa1997" /> for the photometry and the motions Tycho-2 lacks, a download of 216 MB, once. Johnson's V and B−V
+come from Tycho's two bands, or from Hipparcos where a star's number is its own; the places are moved to J2000.0 by the
+stars' motions; then the stars are sorted into 384 cells of the sky, brightest first in each, and cut into the tiers in
+blocks of 64. The script is deterministic, and `stars.json` beside the tiers holds their counts, their light and the
+SHA-256 of every file. ESA distributes both catalogues under a Creative Commons license for non-commercial use, CC BY-NC
+3.0 IGO, with the credit ESA, which is not the MIT license of the package's code. So the npm package carries no tier,
+and whoever wants them makes or fetches them, accepting ESA's terms.
 
-`pnpm data:hipparcos` reads `data/hipparcos.csv`, 3.4 MB: the Hipparcos catalogue as NASA's HEASARC serves it
-<Cite id="esa1997" />, cut down to what the Yale catalog lacks and sorted brightest first. A line holds the magnitude,
-the position, moved from the catalogue's epoch of 1991.25 to 2000 by the star's own motion, and the color index, the
-Sun's for the 1,139 stars without one. Left out are 263 entries without a position or a magnitude and 9,072 that are
-Yale's stars again. The script writes the stars twice: two 32-bit words a star, brightest first, 701 KB, and 6 bytes a
-star sorted into the deep stars' cells, 579 KB. ESA distributes the catalogue under a
-Creative Commons license for non-commercial use, CC BY-NC 3.0 IGO, with the credit ESA, which is not the MIT license of
-the package's code. So the npm package carries neither the file nor the CSV, and whoever wants the faint stars makes
-them, accepting ESA's terms: outside the repository the script fetches the catalogue from HEASARC, 15 MB once, and cuts
-it down the same way, to the same stars.
+The Yale catalog ships as the CDS distributes it, its `catalog` file and its ReadMe, and the loader reads it whole: the
+magnitude, the place and the motions as the catalog lists them, the color index too, and for the 310 stars without one
+the typical index of their spectral type <Cite id="hoffleit1991" />. Its distribution asks that the files be passed on
+unaltered, so nothing derived from it is written: the 27 variable stars the loader sets to their usual light, or leaves
+out where that is fainter than the catalog reaches, are set as it reads them. The files the published site and the
+reference pictures still draw, `brightstars.csv` and `hipparcos.csv` with their scripts, go once the Milky Way's
+calibration reads the tiers.
 
-`pnpm data:tycho` makes the deep stars from the Tycho-2 catalogue <Cite id="hog2000" />, under the same terms: a download of
-200 MB, once, from which it keeps the 2.4 million stars the two other files lack, sorts them into 384 cells of the sky,
-brightest first in each, and writes them in full, 14.1 MB, and compact, 12.0 MB. No CSV is kept of it, for its size: the
-catalogue as HEASARC serves it is the record.
-
-So each catalog comes in two layouts, and the loaders fetch the compact one unless asked for `"full"`. A compact faint
-star stands within 0.6 arcseconds of its full twin, a third of a pixel where the stars figure zooms in closest, half a
-degree across 1080 pixels, and less than the median one has moved by its own motion since 2000, which neither layout
-holds. Its direction comes from the cell and the place in it, a point on a cube's face made unit length, without a sine
-or a cosine. The Yale file shrinks to less than half and the faint and the deep stars' by about a sixth; on the GPU the deep
-stars hold 4.5 MiB less and the Hipparcos stars 0.4 MiB more, as the pass keeps a slot for every place of their cells'
-blocks. Neither layout draws faster: the time goes to adding up light, not to reading stars. The
-pass takes either layout for each catalog and builds its shaders for the ones it gets, so the decoder of the other costs
-nothing.
-
-`pnpm data:constellations` reads `data/constellations.csv`, 743 lines in 10 KB: a constellation's abbreviation and the two
-rows of the star file its line joins. The figures are d3-celestial's, by Olaf Frohn, under the BSD 3-Clause license,
-each of their points matched to the catalog's star at that place, all within half an arcminute. The script writes
-triples of 16-bit numbers, 4 KB.
+`pnpm data:constellations` reads `data/constellations.csv`, 743 lines in 28 KB: a constellation's abbreviation and the
+places of the two stars its line joins, as d3-celestial has them, after the IAU's charts. The script writes four 32-bit
+floats a line, 13 KB, and the pass moves each end onto the star it holds within an arcminute there, among those within a
+magnitude of the brightest, so the lines fit any catalog: every end finds its star in the Yale catalog and in the first
+tier.
 
 `pnpm data:milkyway` is the one that works for its result, and the one with needs: ImageMagick with OpenEXR and WebP, and a
 download of 36 MB, once, into a cache. It fetches NASA's background layer, reads it as floats, takes the stars out and
@@ -820,31 +806,25 @@ the scale and what it was matched against. NASA's Scientific Visualization Studi
 With `--size 8k` it makes a larger map from NASA's own larger file, 137 MB, which the package does not ship: 19 MB, a
 texel 2.6 arcminutes.
 
-`pnpm assets` runs the scripts whose files are not in the repository, the two of ESA's catalogues and the 8K map, and
-with `--all` the others too; at the repository's root it does so for every package, as the site's build does before it
-starts. An npm package has no `pnpm` scripts, so the package brings the same as a command, which writes into the
-installed package's `data` folder, where `loadFaintStars` and `loadDeepStars` look:
+`pnpm assets` runs the scripts whose files are not in the repository, the tiers and the 8K map, and with `--all` the
+others too; at the repository's root it does so for every package, as the site's build does before it starts. An npm
+package has no `pnpm` scripts, so the package brings the same as a command, which writes into the installed package's
+`data` folder, where `loadStars` looks:
 
 ```sh
 cd packages/sternenheer
-pnpm assets               # Hipparcos, Tycho-2 and the 8K map: 352 MB
+pnpm assets               # the tiers and the 8K map
 pnpm assets --all         # every file, the shipped ones too
-pnpm data                 # all five below, in turn
-pnpm data:catalog         # brightstars.csv to brightstars(-compact).bin.gz
-pnpm data:hipparcos       # hipparcos.csv to hipparcos(-compact).bin.gz
-pnpm data:tycho           # HEASARC's Tycho-2 to tycho(-compact).bin.gz
+pnpm data:stars           # the catalogues to stars-1 to stars-4.bin.gz
 pnpm data:constellations  # constellations.csv to constellations.bin
 pnpm data:milkyway        # NASA's EXR to the two maps and milkyway.json
 
 # Where the package is installed from npm, accepting ESA's terms:
-npx @himmelszelt/sternenheer data hipparcos tycho
+npx @himmelszelt/sternenheer data stars --tier all
 ```
 
-What is not a script is the step before the CSV files: picking the columns out of the catalogs as their archives serve
-them, and matching Hipparcos against Yale and d3-celestial's points against the catalog's stars. Those ran once,
-`data/README.md` says what they did, and the CSV files are their record. To correct a star or bring a catalog of your
-own, edit a CSV and run its script, or skip the files altogether: `catalogFromStars` builds a catalog in memory, full
-by default and compact on request, and `packStars` the faint stars' full layout.
+To bring a catalog of your own, skip the files altogether: `starsFromList` takes stars in memory, each with its place,
+its motions, its magnitude and its color, and the pass draws them as it draws the tiers.
 
 ```ts
 import {

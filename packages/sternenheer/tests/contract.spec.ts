@@ -154,6 +154,53 @@ test("destroy is idempotent and every later call throws", async () => {
     target.destroy();
 });
 
+test("memoryBytes is what the pass has allocated and not freed, as it grows with the target and the spread", async () => {
+    const real = await gpuDevice();
+    test.skip(real === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!real) return;
+    // The device as the pass sees it, every buffer and texture it makes counted until destroyed.
+    const live = new Map<object, number>();
+    const texel: Record<string, number> = { rgba8unorm: 4, rgba16float: 8, rgba32float: 16 };
+    const counted = <T extends GPUBuffer | GPUTexture>(made: T, bytes: number): T => {
+        live.set(made, bytes);
+        const destroy = made.destroy.bind(made);
+        made.destroy = () => {
+            live.delete(made);
+            destroy();
+        };
+        return made;
+    };
+    const device = new Proxy(real, {
+        get(target, key) {
+            if (key === "createBuffer") return (d: GPUBufferDescriptor) => counted(target.createBuffer(d), d.size);
+            if (key === "createTexture")
+                return (d: GPUTextureDescriptor) => {
+                    const made = target.createTexture(d);
+                    // helldunkel's blue noise is a cache per device, the family's, not the pass'.
+                    if (d.label?.startsWith("helldunkel:")) return made;
+                    return counted(made, made.width * made.height * (texel[made.format] ?? Number.NaN));
+                };
+            const value = Reflect.get(target, key, target);
+            return typeof value === "function" ? value.bind(target) : value;
+        },
+    });
+    const allocated = () => [...live.values()].reduce((a, b) => a + b, 0);
+    const stars = starsFromList([star(0, 0, 0), star(2, 1, 1), star(4, 2, 2)]);
+    const pass = await createStarsPass(device, { output: "display", format: "rgba16float", stars });
+    expect(pass.memoryBytes).toBe(allocated());
+    const before = pass.memoryBytes;
+    for (const size of [SIZE, 256]) {
+        const target = targetOf(real, "rgba16float", size);
+        pass.update({ camera: camera(EAST, 60 * DEG, -6, size) });
+        pass.encode(real.createCommandEncoder(), target);
+        target.destroy();
+        expect(pass.memoryBytes).toBe(allocated());
+    }
+    expect(pass.memoryBytes).toBeGreaterThan(before);
+    pass.destroy();
+    expect([pass.memoryBytes, allocated()]).toEqual([0, 0]);
+});
+
 test("both outputs write alpha 1; the layer is light times the camera's exposure, over a background where given", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");

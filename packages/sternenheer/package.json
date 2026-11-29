@@ -39,6 +39,7 @@
     },
     "files": [
         "dist",
+        "CHANGELOG.md",
         "scripts",
         "assets.json",
         "data/constellations.bin",

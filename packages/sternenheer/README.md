@@ -135,7 +135,8 @@ for files an application serves itself, which is the usual way: `STAR_FILES` res
 pass' format with `STORAGE_BINDING` usage, or `{ view, width, height }` for a cube map's face. With a `background`,
 the frame's layer behind the stars as a sky pass in scene output writes it, the pass writes the stars over it. Several
 encodes before one submit each keep their own parameters, 64 different ones at most. `update` returns false always:
-the stars keep no table. `pass.destroy()` is idempotent, and every later call throws.
+the stars keep no table. `pass.memoryBytes` is what it holds on the GPU now, its buffers and textures, 0 once
+destroyed. `pass.destroy()` is idempotent, and every later call throws.
 
 ### A frame of several passes
 
