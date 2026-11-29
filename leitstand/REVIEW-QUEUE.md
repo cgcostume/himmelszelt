@@ -19,7 +19,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-73** Clouds against your seven references: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-73)
 - [ ] **Q-75** The swap's table: in the npm package or beside the tiers: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-75)
 - [ ] **Q-76** What "elongation" means, for the Moon and the planets: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-76)
-- [ ] **Q-83** Far clouds popping with the camera's tilt: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-83)
 - [ ] **Q-84** sternenheer is frozen: the stars under night vision: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-84)
 - [ ] **Q-85** The Milky Way is too faint: its light was counted wrong: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-85)
 - [ ] **Q-86** NASA's Milky Way map in the MIT package: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-86)
@@ -65,6 +64,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-80** The site's ramp over the day: off by default?. Yes, as suggested: off by default everywhere, kept as the switch in dk Fig. 1 and the grading figure's preset. Daniel, 2026-11-29. Built and landed the same day: at the end of civil twilight (Sun at -6°) the sky now meters as bright as day, 1.5 stops brighter than with the ramp; noon and night are unchanged.
 - [x] **Q-81** The clear day's haze: which particles. The right column, as recommended: g 0.65, albedo 0.97. Daniel, 2026-11-29.
 - [x] **Q-82** Clouds showing through clouds: fixed. Yes, it looks right now (2026-11-29).
+- [x] **Q-83** Far clouds popping with the camera's tilt: fixed. Fixed, looks really good now towards the horizon (2026-11-29).
 <!-- /questions -->
 
 

@@ -2,7 +2,7 @@
     "id": "Q-83",
     "title": "Far clouds popping with the camera's tilt: fixed",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "The popping you reported is fixed and on main. It was gw Fig. 1 with the air set to \"in-scattering\", the Sun near or under the horizon. The pictures show two tilts a quarter of a degree apart and their difference, before and after. Please try it in the figure: does it hold for you?",
     "recommend": "It should. The cause was in dunstkreis, not in the clouds: the air in front of things is kept in a coarse grid of columns across the screen, and a column whose middle ray met the ground stopped there. A far cloud just over the horizon was blended with such a nearly empty column, so its air drifted with the tilt and jumped every 2.7°. The columns now go on along the ground. Cost unchanged, no reference picture moved.",
     "options": ["Holds", "Still pops: say where"],
@@ -11,10 +11,23 @@
         "The fix also changes the air over anything near or under the horizon a little, wherever dunstkreis' aerial volume is used."
     ],
     "pictures": [
-        { "file": "Q-83/1-before-two-states.png", "caption": "Before: two tilts and their difference" },
-        { "file": "Q-83/3-after-two-states.png", "caption": "After" },
-        { "file": "Q-83/2-before-strip.png", "caption": "Before, over a run of tilts" },
-        { "file": "Q-83/4-after-strip.png", "caption": "After, over the same run" }
+        {
+            "file": "Q-83/1-before-two-states.png",
+            "caption": "Before: two tilts and their difference"
+        },
+        {
+            "file": "Q-83/3-after-two-states.png",
+            "caption": "After"
+        },
+        {
+            "file": "Q-83/2-before-strip.png",
+            "caption": "Before, over a run of tilts"
+        },
+        {
+            "file": "Q-83/4-after-strip.png",
+            "caption": "After, over the same run"
+        }
     ],
-    "report": "leitstand/reviews/2026-11-29-far-clouds-pop.md"
+    "report": "leitstand/reviews/2026-11-29-far-clouds-pop.md",
+    "answer": "Fixed, looks really good now towards the horizon (2026-11-29)."
 }
