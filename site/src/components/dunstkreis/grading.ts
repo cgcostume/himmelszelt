@@ -42,8 +42,6 @@ const RANGE: [number, number] = [-10, 20];
 const CAMERA = { yaw: -90 * DEG, pitch: 22 * DEG, fov: 68 * DEG };
 const SUN_DIAMETER = 0.53;
 const OBSERVER_HEIGHT_M = 2;
-// The sky pass writes cd/m² when its exposure is 1: EV100 of -log2(1.2).
-const UNIT_EV100 = -Math.log2(1.2);
 // The stars of a March night at 50° north, Orion setting in the west: the Sun is placed by the tiles alone.
 const NIGHT = fromDate(new Date("2026-03-15T22:20:00Z"));
 const SKY_ROTATION = stars.horizontalMatrix(NIGHT, { latitude: 50, longitude: 0 });
@@ -340,10 +338,8 @@ function drawTiles() {
         if (starsBuilding === nextStarsKey) return;
         starsBuilding = nextStarsKey;
         createStarsPass(device, {
-            format,
-            toneMap: display.toneCurve,
-            headroom,
-            dither: format === SDR,
+            format: format as "rgba8unorm" | "rgba16float",
+            display: { toneMap: display.toneCurve, headroom, dither: format === SDR },
             catalog,
             milkyWay,
         }).then((next) => {
@@ -405,24 +401,20 @@ function drawTiles() {
         for (const row of [0, 1]) {
             const keyed = row === 0 ? [] : ramp;
             const ev100 = Math.min(Math.max(reading - autoExposureCompensation(keyed, sunDirection, dip), lo), hi);
+            const camera = cameraAt(OBSERVER_HEIGHT_M, { inverseViewProjection: view, size: [tile, tile], ev100 });
             sky.update({
                 sunDirection,
                 sunAngularDiameter: SUN_DIAMETER,
-                camera: cameraAt(OBSERVER_HEIGHT_M, {
-                    inverseViewProjection: view,
-                    size: [tile, tile],
-                    ev100: UNIT_EV100,
-                }),
+                // The sky's layer at the frame's exposure, as the stars pass finishes over it.
+                camera,
                 pixelRatio: dpr,
                 // The disc's edge stays smooth through the stars pass' tone curve: twice what it shows as white.
-                sunDiscCeiling: 2 * headroom * 1.2 * 2 ** ev100,
+                sunDiscCeiling: 2 * headroom,
             });
             starry.update({
                 skyRotation: SKY_ROTATION,
                 years: YEARS,
-                inverseViewProjection: view,
-                projectionDistance: 0,
-                ev100,
+                camera,
                 whiteBalance: tinted(skyWhite(sunDirection), autoExposureTint(keyed, sunDirection, dip)),
                 knee: headroom,
                 horizonZ: horizon,

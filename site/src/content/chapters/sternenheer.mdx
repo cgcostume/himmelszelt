@@ -111,25 +111,23 @@ import { fromDate, stars } from "@himmelszelt/sternzeit";
 
 const catalog = await loadCatalog();
 const milkyWay = await loadMilkyWay(device);
-const pass = await createStarsPass(device, {
-    format: "rgba8unorm", catalog, milkyWay,
-});
+const pass = await createStarsPass(device, { catalog, milkyWay });
 // The air seen from the ground, made anew only when the height changes.
 const table = airTable(DEFAULT_ATMOSPHERE_MODEL, 0);
 const air = {
     texture: createAirTexture(device, table), horizon: table.horizon,
 };
 
-// Per frame: the sky's rotation for the moment and the place, the camera,
-// the exposure, and the air.
+// Per frame: the sky's rotation for the moment and the place, the camera
+// with its exposure, and the air.
 const observer = { latitude, longitude };
 pass.update({
     skyRotation: stars.horizontalMatrix(fromDate(new Date()), observer),
-    inverseViewProjection, // your camera, as dunstkreis' sky pass takes it
-    ev100: -9, // a moonless night
+    // Your camera, as dunstkreis' sky pass takes it, at a moonless night.
+    camera: { inverseViewProjection, size: [width, height], ev100: -9 },
     air,
 });
-pass.encode(encoder, target, { background: sky }); // the sky in cd/m²
+pass.encode(encoder, target); // an rgba8unorm texture, a canvas'
 ```
 
 The sections below follow one star from its row in the catalog to its pixels, then the sky it stands in: its turning,
@@ -184,8 +182,8 @@ illuminanceFromMagnitude(-1.46); // 9.89e-6 lux: Sirius
 illuminanceFromMagnitude(6.5); // 6.47e-9 lux: the naked eye's limit
 const catalog = await loadCatalog(); // 9,093 stars, 89 KB
 const faintStars = await loadFaintStars(); // 108,883 more, 579 KB
-const pass = await createStarsPass(device, { format, catalog, faintStars });
-pass.update({ faintStars: 20_000 }); // the brightest of them, to magnitude 7.6
+const pass = await createStarsPass(device, { catalog, faintStars });
+pass.update({ magnitudeLimit: 7.6 }); // the brightest 20,000 of them
 ```
 
 ## The colors of the stars
@@ -367,9 +365,9 @@ import { nightVision } from "@himmelszelt/helldunkel";
 // whatever its color was; by the default, Wanat and Mantiuk's, gray.
 const blue = nightVision([0.0003, 0.0003, 0.00025], "jensen");
 const gray = nightVision([0.0003, 0.0003, 0.00025]);
-// In the pass: the composed picture, before the exposure.
+// In the pass: each star by its own light, the rest by each pixel's.
 const pass = await createStarsPass(device, {
-    format, catalog, nightVision: true,
+    catalog, display: { nightVision: true },
 });
 ```
 
@@ -476,12 +474,10 @@ import {
 } from "@himmelszelt/sternenheer";
 
 const constellations = await loadConstellations();
-const pass = await createStarsPass(device, {
-    format, catalog, constellations,
-});
+const pass = await createStarsPass(device, { catalog, constellations });
 // By abbreviation: Orion and the Great Bear, the zodiac, or null for all.
-pass.update({ constellations: ["Ori", "UMa"] });
-pass.update({ constellations: ZODIAC, constellationOpacity: 0.2 });
+pass.update({ constellations: { names: ["Ori", "UMa"] } });
+pass.update({ constellations: { names: ZODIAC, opacity: 0.2 } });
 ```
 
 ## The Milky Way
@@ -690,34 +686,34 @@ its two stars, so it stays a curve where the projection bends, and each piece is
 to a tile, the way the stars are. Off, as by default, they cost nothing: no buffer and no pass is made for them, and the
 last pass is compiled without a line of their code.
 
-The last pass runs once per pixel. It finds the pixel's ray and asks whether it sees sky at all: above the horizon, and
-not behind the Moon, whose disc the pass takes as `occluder`. Then it adds up, in cd/m²: the stars of its tile, each a
-Gaussian around its center, capped at the knee; the spread light, one lookup into the pyramid's sum; the Milky Way,
-looked up along the ray as it ran before the air bent it, and dimmed by the air; the lines; and the background,
-dunstkreis' sky. With `nightVision` the sum passes through [the eye at night](#the-eye-at-night). Last comes the
-exposure, one multiplication by what the <Term of="EV100">EV100</Term> says, as in dunstkreis, then one of helldunkel's
-tone curves, and for an 8-bit target a dither if you ask for it. One write per pixel, no blending, and no texture
-besides yours and the spread light's pyramid.
+The last pass runs once per pixel. It finds the pixel's ray and asks whether it sees sky at all, above the horizon.
+Then it adds up, in cd/m²: the stars of its tile, each a Gaussian around its center, capped at the knee; the spread
+light, one lookup into the pyramid's sum; the Milky Way, looked up along the ray as it ran before the air bent it, and
+dimmed by the air; and the lines. Last comes the exposure, one multiplication by what the camera's
+<Term of="EV100">EV100</Term> says, as in dunstkreis, and the display: with `nightVision` [the eye at
+night](#the-eye-at-night), then one of helldunkel's tone curves and a dither for an 8-bit target. One write per pixel,
+no blending, and no texture besides yours and the spread light's pyramid.
 
-A renderer with more to draw over the stars does not want them tone mapped yet. With `toneMap: false` the pass writes
-the light linear into a float target, and at an exposure of 1 that is cd/m², the next pass' background. The knee, the
+A renderer with more to draw over the stars does not want them finished yet. With `output: "scene"` the pass writes
+the light linear into a float target, and at an exposure of 1 that is cd/m², for the next pass to take. The knee, the
 cut-off and the spread light are matters of the display, though, and need the exposure the picture is finally shown at:
-`displayEV100`. The sky at the top is built this way, three passes in a row: dunstkreis' sky in cd/m², the stars over
-it, and nachtgestirn's Moon over both, which alone exposes and tone maps. The passes `sky` and `moon` are made as their
-chapters show:
+`displayEV100`. The sky at the top is built this way, three passes in a row: dunstkreis' sky in cd/m², the stars
+alone, and nachtgestirn's Moon, which lays the sky over the stars, hides those behind its disc, and alone exposes. The
+passes `sky` and `moon` are made as their chapters show:
 
 ```ts
-// An exposure of 1: the pass writes cd/m², as it took them.
+// An exposure of 1: the pass writes cd/m².
 const UNIT_EV100 = -Math.log2(1.2);
 const starsPass = await createStarsPass(device, {
-    format: "rgba32float", toneMap: false, catalog, milkyWay,
+    output: "scene", format: "rgba32float", catalog, milkyWay,
 });
 
 // Per frame: the stars linear, their knee and spread by the display's EV100.
-starsPass.update({ skyRotation, ev100: UNIT_EV100, displayEV100: ev100 });
+const camera = { inverseViewProjection, size, ev100: UNIT_EV100 };
+starsPass.update({ skyRotation, camera, displayEV100: ev100 });
 sky.encode(encoder, skyTexture);
-starsPass.encode(encoder, starsTexture, { background: skyTexture });
-moon.encode(encoder, target, { background: starsTexture });
+starsPass.encode(encoder, starsTexture);
+moon.encode(encoder, target, { background: skyTexture, behind: starsTexture });
 ```
 
 A frame can also be taken apart. Made with `debug`, the pass keeps what each of its passes leaves for the next and hands

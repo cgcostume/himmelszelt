@@ -2,14 +2,7 @@
 // once (twice, for the variant that skips covered pixels), the moments of day and night, and the faked scene.
 
 import { readFileSync } from "node:fs";
-import {
-    airAt,
-    airTable,
-    createAirTexture,
-    createSkyPass,
-    liftedDirection,
-    precomputeAtmosphere,
-} from "@himmelszelt/dunstkreis";
+import { airAt, airTable, createAirTexture, createSkyPass, precomputeAtmosphere } from "@himmelszelt/dunstkreis";
 import {
     cloudQuality,
     createCloudPass,
@@ -85,7 +78,7 @@ export async function createFrame(device) {
         catalog: await loadCatalog(),
         milkyWay: createMilkyWay(
             tracked(device, account("sternenheer maps")),
-            await decodeImage(MILKY_WAY_MAPS.small.url),
+            await decodeImage(MILKY_WAY_MAPS["2k"].url),
         ),
     };
     const moonFiles = MOON_MAPS["512"];
@@ -108,9 +101,7 @@ export async function createFrame(device) {
         const sky = await createSkyPass(d("dunstkreis sky"), skyOptions);
         const aerial = await sky.createAerialPerspectivePass();
         const starsPass = await createStarsPass(d("sternenheer stars"), {
-            format: "rgba16float",
-            toneMap: false,
-            background: false,
+            output: "scene",
             catalog: stars.catalog,
             milkyWay: stars.milkyWay,
         });
@@ -354,7 +345,6 @@ export async function createFrame(device) {
             projectionDistance: camera.projectionDistance,
         };
         const air = airFor(c.heightM);
-        const moonShown = liftedDirection(air.table, c.moonDirection);
         const ground = horizonZ(c.heightM);
 
         timer.stage = "update";
@@ -386,14 +376,11 @@ export async function createFrame(device) {
         if (m.stars) {
             timer.stage = "stars";
             passes.stars.update({
-                ...view,
+                camera: { ...view, size: [c.width, c.height], ev100: m.ev100 },
                 skyRotation: c.skyRotation,
                 years: 26.9,
-                ev100: m.ev100,
                 horizonZ: ground,
-                occluder: m.moon ? { direction: moonShown, angularDiameter: 0.52 } : null,
                 air: { texture: air.texture, horizon: air.table.horizon },
-                milkyWay: 1,
             });
             passes.stars.encode(encoder, targets.stars);
         }

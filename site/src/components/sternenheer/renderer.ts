@@ -8,7 +8,6 @@ import {
     discUncovered,
     LENS_VEIL,
     liftedDirection,
-    seeingUniformData,
 } from "@himmelszelt/dunstkreis";
 import type { NightVisionModel, WhiteBalance } from "@himmelszelt/helldunkel";
 import {
@@ -41,14 +40,12 @@ import type {
     StarsPass,
 } from "@himmelszelt/sternenheer";
 import {
-    createStarsPass,
     loadCatalog,
     loadConstellations,
     loadDeepStars,
     loadFaintStars,
     loadMilkyWay,
     MILKY_WAY_MAPS,
-    starAt,
 } from "@himmelszelt/sternenheer";
 import {
     apparentSiderealTime,
@@ -60,12 +57,13 @@ import {
     sun,
 } from "@himmelszelt/sternzeit";
 import { meterWeight, veilUnder } from "../../../../packages/dunstkreis/src/meter.js";
+import { createStarsPassWith, type StarsDebug, starAt } from "../../../../packages/sternenheer/src/internal.js";
 import { displayPass } from "../display";
 import { quality } from "../dunstkreis/atmosphere";
 import { clampObserverHeight } from "../dunstkreis/height";
 import { groundGridPass } from "../groundgrid";
 import { createGridPass } from "./grid";
-import { drawnOptions, type PassStars, STAR_TIERS, type StarSource, starsOf, wantTierFor } from "./tiers";
+import { type PassStars, STAR_TIERS, type StarSource, starsOf, wantTierFor } from "./tiers";
 
 /** The level a moonless night meters at, EV100, so the Milky Way shows as it does to an eye adapted to the dark: a
  *  natural dark sky, some 2e-4 cd/m², metered and lowered by Krawczyk et al.'s key gives -6.7. */
@@ -197,11 +195,13 @@ export function deepStarsOnce() {
     sharedDeepStars ??= loadDeepStars().catch(() => null);
     return sharedDeepStars;
 }
+/** The Milky Way's maps by the names the figures' switches use. */
+const MAPS = { small: MILKY_WAY_MAPS["2k"], large: MILKY_WAY_MAPS["4k"], "8k": MILKY_WAY_MAPS["8k"] } as const;
 const loadedMaps = new Map<MapSize, Promise<MilkyWay | null>>();
 /** A map of the Milky Way, fetched once a page for every figure that asks; null where it is missing, as the 8K map is
  *  until `pnpm assets` makes it. */
 export function milkyWayOnce(device: GPUDevice, size: MapSize) {
-    const map = loadedMaps.get(size) ?? loadMilkyWay(device, MILKY_WAY_MAPS[size]).catch(() => null);
+    const map = loadedMaps.get(size) ?? loadMilkyWay(device, MAPS[size]).catch(() => null);
     loadedMaps.set(size, map);
     return map;
 }
@@ -212,11 +212,7 @@ export const texelAngle = (width: number) => (2 * Math.PI) / width;
 /** The map a view needs whose pixel at its center spans `pixel` radians: the 8K map, 18.5 MB, only once a pixel spans
  *  less than a texel of the 4K map, 5.3 arcminutes; the 4K map below the 2K map's 10.5. */
 export function mapForPixel(pixel: number): MapSize {
-    return pixel < texelAngle(MILKY_WAY_MAPS.large.width)
-        ? "8k"
-        : pixel < texelAngle(MILKY_WAY_MAPS.small.width)
-          ? "large"
-          : "small";
+    return pixel < texelAngle(MAPS.large.width) ? "8k" : pixel < texelAngle(MAPS.small.width) ? "large" : "small";
 }
 
 /** One frame: the sky, the view and the switches. */
@@ -338,7 +334,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
     let sky: { pass: SkyPass; luts: AtmosphereLUTs; lens: string } | null = null;
     let skyBuilding: { luts: AtmosphereLUTs; lens: string } | null = null;
     let gridPass: ReturnType<typeof createGridPass> | null = null;
-    let starsPass: { pass: StarsPass; key: string } | null = null;
+    let starsPass: { pass: StarsPass & StarsDebug; key: string } | null = null;
     let starsBuilding = "";
     let moonPass: { pass: MoonPass; key: string; target: string } | null = null;
     let moonSize: MoonMapSize | "" = "";
@@ -362,13 +358,13 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
     let lights: Lights | null = null;
     let lightsFor = "";
     // The air table of the observer's height, on the CPU and as the stars pass reads it, and the seeing there.
-    let air: { key: string; table: AirTable; texture: GPUTexture; seeing: Float32Array } | null = null;
+    let air: { key: string; table: AirTable; texture: GPUTexture; seeing: { speed: number } } | null = null;
     function airFor(heightM: number, model: AtmosphereModel) {
         const key = `${heightM} ${model.refractivity} ${model.planet.groundRadiusKm} ${model.planet.thicknessKm}`;
         if (air?.key === key) return air;
         air?.texture.destroy();
         const table = airTableFor(model, heightM);
-        const seeing = seeingUniformData({ speed: observerSpeed(heightM, model) });
+        const seeing = { speed: observerSpeed(heightM, model) };
         air = { key, table, texture: createAirTexture(device, table), seeing };
         return air;
     }
@@ -427,24 +423,24 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             requestRender();
         });
     }
-    function buildStars(key: string, from: PassStars | null, tiers: readonly boolean[] = [true, true, true]) {
+    // Today's catalogs' faint and deep stars are part of the pass: switched, another pass.
+    function buildStars(key: string, from: PassStars | null, frame: StarsFrame) {
         if (starsBuilding === key) return;
         starsBuilding = key;
+        const on = frame.starTiers ?? [true, true, true];
         const stars = from
-            ? {
-                  ...drawnOptions(from, tiers),
-                  constellations: tiers[0] ? from.lines : null,
-              }
-            : { catalog, constellations, faintStars, deepStars, depth: null };
-        createStarsPass(device, {
-            format: "rgba32float",
-            toneMap: false,
-            ...stars,
-            // The faint stars crowd the Milky Way's tiles in a wide view.
-            capacity: 256,
-            milkyWay,
-            dither: false,
-        }).then((pass) => {
+            ? { stars: from.stars, constellations: on[0] ? from.lines : null }
+            : {
+                  catalog,
+                  constellations,
+                  faintStars: frame.faintStars ? faintStars : null,
+                  deepStars: frame.deepStars ? deepStars : null,
+              };
+        // In cd/m², the camera's exposure at 1, as the sky pass before it; "high" for tiles that hold the faint stars
+        // crowding the Milky Way in a wide view.
+        const options = { output: "scene", format: "rgba32float", ...stars, quality: "high", milkyWay } as const;
+        const tiers = from?.stars.tiers.filter((tier) => on[tier - 1] ?? true);
+        createStarsPassWith(device, options, tiers ? { tiers } : {}).then((pass) => {
             if (starsBuilding !== key) return pass.destroy();
             starsPass?.pass.destroy();
             starsPass = { pass, key };
@@ -462,6 +458,8 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             format: "rgba16float",
             toneMap: false,
             background: true,
+            // The stars alone behind it, which the disc hides.
+            behind: true,
             maps: moonMaps,
             nightVision,
             samples: frame.moonSamples ?? 4,
@@ -505,11 +503,11 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
 
     return {
         /** The catalog, once loaded: the bright stars of those the pass draws. */
-        catalog: () => passStars?.options.catalog ?? catalog,
+        catalog: () => (passStars ? (starsPass?.pass.catalog() ?? null) : catalog),
         /** The stars of `starSource` the pass draws, null on today's catalogs. */
         drawnStars: () => passStars,
         /** Where the pass draws the stars of `starSource`: how deep its last frame went. Null on today's catalogs. */
-        depth: () => (passStars ? (starsPass?.pass.depth() ?? null) : null),
+        depth: () => (passStars ? (starsPass?.pass.report()?.counts ?? null) : null),
         /** Whether the faint stars are missing, once the catalog is there. */
         faintMissing: () => catalog !== null && faintStars === null,
         /** The deep stars once asked for: being fetched, there with their count, or missing. */
@@ -533,9 +531,9 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             const tiers = frame.starTiers ?? [true, true, true];
             const starsKey = held
                 ? `${held.key} ${mapsBound} ${tiers.join()}`
-                : `${catalog ? "stars" : "none"} ${mapsBound} ${deepStars ? "deep" : ""}`;
+                : `${catalog ? "stars" : "none"} ${mapsBound} ${frame.faintStars} ${frame.deepStars && deepStars ? "deep" : ""}`;
             if (!starsPass || starsPass.key !== starsKey) {
-                buildStars(starsKey, held, tiers);
+                buildStars(starsKey, held, frame);
                 if (!starsPass) return null;
             }
             const discPixels = (s.moonAngularDiameter * DEG) / pixelAngle(frame.inverseViewProjection, height);
@@ -567,7 +565,6 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
 
             // The air over the sky, rebuilt when the air or the observer changed.
             const theAir = frame.air ? airFor(s.heightM, s.model) : null;
-            const moonShown = theAir ? liftedDirection(theAir.table, s.moonDirection) : s.moonDirection;
             const ground = frame.air ? horizonZ(s.heightM, s.model.planet.groundRadiusKm) : -1;
             const view = {
                 inverseViewProjection: frame.inverseViewProjection,
@@ -622,26 +619,21 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             );
             // The stars pass writes cd/m² for the Moon pass to expose; its cut-off, knee and spread follow the display's.
             starsPass.pass.update({
-                ...view,
+                camera,
                 skyRotation: s.skyRotation,
                 years: s.years,
-                ev100: UNIT_EV100,
                 displayEV100: ev100,
                 // A star's core as bright as the display shows, so on an HDR display the points outshine SDR white.
                 knee: frame.headroom,
                 horizonZ: ground,
-                occluder: frame.moon ? { direction: moonShown, angularDiameter: s.moonAngularDiameter } : null,
                 air: theAir && { texture: theAir.texture, horizon: theAir.table.horizon },
                 seeing: frame.twinkle && theAir ? theAir.seeing : null,
-                time: frame.time,
+                timeS: frame.time,
                 spread: frame.glare ? (frame.spread ?? 1) : 0,
-                constellations: frame.constellations,
-                faintStars: passStars || frame.faintStars ? Number.POSITIVE_INFINITY : 0,
-                deepStars: passStars || frame.deepStars ? Number.POSITIVE_INFINITY : 0,
-                constellationWidth: 1.25 * frame.pixelRatio,
-                constellationGap: 4 * frame.pixelRatio,
-                starLight: frame.stars ? 1 : 0,
-                milkyWay: frame.milkyWay ? 1 : 0,
+                constellations: frame.constellations?.length === 0 ? false : { names: frame.constellations },
+                pixelRatio: frame.pixelRatio,
+                drawStars: frame.stars,
+                drawMilkyWay: frame.milkyWay,
                 starCompensation: frame.starCompensation ?? 0,
                 milkyWayCompensation: frame.milkyWayCompensation ?? 0,
             });
@@ -650,7 +642,8 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                 : null;
             moonPass.pass.update({
                 ...view,
-                direction: s.moonDirection,
+                // Switched off, the Moon stands underfoot, where its dark disc hides no star.
+                direction: frame.moon ? s.moonDirection : [0, 0, -1],
                 angularDiameter: s.moonAngularDiameter,
                 sunDirection: s.moonSunDirection,
                 sunIlluminance: frame.moon ? SUN_ILLUMINANCE : 0,
@@ -697,15 +690,14 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             }
             timer?.mark(encoder, "stars");
             const starsCompose = timer?.writes("stars compose");
-            starsPass.pass.encode(encoder, composed, {
-                background: behind,
-                ...(starsCompose && { timestampWrites: starsCompose }),
-            });
+            // The stars alone: the Moon pass lays the sky over them and hides those behind its disc.
+            starsPass.pass.encode(encoder, composed, starsCompose ? { timestampWrites: starsCompose } : {});
             timer?.mark(encoder, "moon");
             const moonDisc = timer?.writes("moon disc");
             if (!exposed) return null;
             moonPass.pass.encode(encoder, exposed, {
-                background: composed,
+                background: behind,
+                behind: composed,
                 ...(moonDisc && { timestampWrites: moonDisc }),
             });
             const skyLuminance = lights?.meteredLuminance ?? 0;
@@ -721,9 +713,9 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             });
             device.queue.submit([encoder.finish()]);
             const passesMs = performance.now() - started;
-            const depth = passStars && frame.starSource ? starsPass.pass.depth() : null;
+            const depth = passStars && frame.starSource ? (starsPass.pass.report()?.counts ?? null) : null;
             if (depth && frame.starSource)
-                wantTierFor(frame.starSource, depth.camera, passStars, frame.starTiers?.[3] ? 4 : 3);
+                wantTierFor(frame.starSource, depth.cutoffMagnitude, passStars, frame.starTiers?.[3] ? 4 : 3);
             // The lights, read back whenever the sky or the view changed: the meter's reading for the next frames.
             const lightsKey = `${s.jd},${s.heightM},${frame.moon},${frame.projectionDistance},${frame.inverseViewProjection}`;
             if (frame.air && lightsKey !== lightsFor) {

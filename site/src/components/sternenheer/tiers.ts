@@ -1,15 +1,11 @@
 import {
     type ConstellationLines,
-    loadCatalog,
     loadConstellations,
     loadStars,
-    matchConstellations,
     STAR_FILES,
     type Stars,
-    type StarsDepth,
+    type StarsReport,
     type StarTier,
-    starsFromList,
-    starsPassOptions,
 } from "@himmelszelt/sternenheer";
 
 /**
@@ -19,42 +15,15 @@ import {
  */
 export const STAR_TIERS: boolean = import.meta.env.DEV;
 
-let none: ReturnType<typeof starsPassOptions> | null = null;
-/** A catalog of one star too faint to matter, at the south celestial pole: what a pass draws for tier 1 switched off. */
-export function noStars(): ReturnType<typeof starsPassOptions> {
-    none ??= starsPassOptions(
-        starsFromList([
-            {
-                magnitude: 8.2,
-                rightAscension: 0,
-                declination: -90,
-                properMotionRightAscension: 0,
-                properMotionDeclination: 0,
-                color: [1, 1, 1],
-                colorIndex: 0.65,
-            },
-        ]),
-    );
-    return none;
-}
-
-/** The pass options of `from` with only the tiers switched on, `on[tier - 1]`; tier 1 off leaves one faint star. */
-export function drawnOptions(from: PassStars, on: readonly boolean[]): ReturnType<typeof starsPassOptions> {
-    const tiers = from.stars.tiers.filter((tier) => on[tier - 1] ?? true);
-    const options = tiers.length === from.stars.tiers.length ? from.options : starsPassOptions(from.stars, tiers);
-    return on[0] === false ? { ...options, catalog: noStars().catalog } : options;
-}
-
 /** How far ahead the next tier is fetched: once the camera's limit comes within half a magnitude of its first star. */
 export const TIER_MARGIN = 0.5;
 
 export type StarSource = "tycho2" | "yale";
 
-/** Stars as a stars pass takes them, the constellations' lines moved onto them, and a key that changes with them. */
+/** Stars as a stars pass takes them, the constellations' lines, and a key that changes with them. */
 export interface PassStars {
     key: string;
     stars: Stars;
-    options: ReturnType<typeof starsPassOptions>;
     lines: ConstellationLines;
     /** With tier 4, fetched only where asked for, the same stars without it, for a figure that does not ask for it. */
     before?: PassStars;
@@ -73,23 +42,11 @@ interface Shared {
 
 // Per page, for every figure that draws them: tier 1 at once, the next ones as a view asks, none dropped again.
 const shared = new Map<StarSource, Shared>();
-let lineSource: Promise<[Awaited<ReturnType<typeof loadCatalog>>, ConstellationLines]> | null = null;
-
-/** Yields to the page between the steps of a tier's arrival, so a frame can be drawn in between. */
-const idle = () => new Promise((resolve) => setTimeout(resolve, 0));
+let lineSource: Promise<ConstellationLines> | null = null;
 
 async function passStars(stars: Stars): Promise<PassStars> {
-    lineSource ??= Promise.all([loadCatalog(), loadConstellations()]);
-    const [today, lines] = await lineSource;
-    await idle();
-    const options = starsPassOptions(stars);
-    await idle();
-    return {
-        key: `${stars.source} ${stars.tiers.join("")} ${stars.count}`,
-        stars,
-        options,
-        lines: matchConstellations(lines, today, options.catalog),
-    };
+    lineSource ??= loadConstellations();
+    return { key: `${stars.source} ${stars.tiers.join("")} ${stars.count}`, stars, lines: await lineSource };
 }
 
 function notify(state: Shared) {
@@ -106,7 +63,6 @@ async function fetchNext(state: Shared) {
     const started = performance.now();
     try {
         const next = await loadStars({ tier });
-        await idle();
         const before = state.current;
         state.current = { ...(await passStars(before.stars.with(next))), ...(tier === 4 ? { before } : {}) };
         performance.measure(`sternwarte: star tier ${tier}`, { start: started });
@@ -170,7 +126,7 @@ export function wantTierFor(source: StarSource, camera: number, drawn: PassStars
  *  camera's, and how many stars of the sky that takes. */
 export function starsReadout(
     source: StarSource,
-    depth: StarsDepth | null,
+    depth: StarsReport["counts"] | null,
     drawn: PassStars | null,
     on: readonly boolean[] = [],
 ): string {
@@ -187,9 +143,9 @@ export function starsReadout(
             ? `where tier ${held.at(-1)} ends`
             : "the catalog's end";
     const to = depth
-        ? depth.drawn < depth.camera - 0.05
-            ? `to V ${depth.drawn.toFixed(1)}, ${end}; the camera would reach ${depth.camera.toFixed(1)}`
-            : `to V ${depth.drawn.toFixed(1)}, the camera's limit`
+        ? depth.drawnMagnitude < depth.cutoffMagnitude - 0.05
+            ? `to V ${depth.drawnMagnitude.toFixed(1)}, ${end}; the camera would reach ${depth.cutoffMagnitude.toFixed(1)}`
+            : `to V ${depth.drawnMagnitude.toFixed(1)}, the camera's limit`
         : "";
     const limit = depth
         ? ` · ${to} · ${Math.round(depth.stars).toLocaleString()} star${Math.round(depth.stars) === 1 ? "" : "s"} to it`

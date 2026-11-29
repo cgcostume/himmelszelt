@@ -1,20 +1,20 @@
-import type { StarImage, StarsPass } from "@himmelszelt/sternenheer";
+import { colorFromColorIndex, illuminanceFromMagnitude, type StarsPass } from "@himmelszelt/sternenheer";
 import {
     catalogFromStars,
-    colorFromColorIndex,
-    createStarsPass,
-    illuminanceFromMagnitude,
-} from "@himmelszelt/sternenheer";
+    createStarsPassWith,
+    type StarImage,
+    type StarsDebug,
+} from "../../../../packages/sternenheer/src/internal.js";
 
 /**
  * One star drawn by sternenheer's own pass into a small linear target and read back: the pass' pixels, not a model of
  * them. The star stands at the view's center, at magnitude 0 in a one-star catalog of its color, its magnitude set by
- * the pass' `starLight`; no air, no Milky Way, no background. Shared by the chapter's figures that magnify a star.
+ * the pass' `starCompensation`; no air, no Milky Way, no background. Shared by the chapter's figures that magnify a star.
  */
 
 // The pass writes cd/m² at an exposure of 1: EV100 of -log2(1.2).
 const UNIT_EV100 = -Math.log2(1.2);
-const FORMAT: GPUTextureFormat = "rgba32float";
+const FORMAT = "rgba32float";
 const Y = [0.2126, 0.7152, 0.0722] as const;
 // The exposed luminance the pass' spread rises towards logarithmically, SH_SPREAD_KNEE in its params.wgsl.
 const SPREAD_KNEE = 0.25;
@@ -80,7 +80,7 @@ export interface StarPatch {
 }
 
 // One pass for every star, its one-star catalog replaced by the star's color, and one target.
-let shared: { device: GPUDevice; pass: Promise<StarsPass>; bv: string } | null = null;
+let shared: { device: GPUDevice; pass: Promise<StarsPass & StarsDebug>; bv: string } | null = null;
 let texture: GPUTexture | null = null;
 let readback: GPUBuffer | null = null;
 let queue: Promise<unknown> = Promise.resolve();
@@ -98,19 +98,15 @@ const catalogOf = (bv: string) =>
         },
     ]);
 
-async function passFor(device: GPUDevice, bv: number): Promise<StarsPass> {
+async function passFor(device: GPUDevice, bv: number): Promise<StarsPass & StarsDebug> {
     const key = bv.toFixed(2);
     if (shared?.device !== device) {
-        const catalog = catalogOf(key);
-        shared = {
-            device,
-            bv: key,
-            pass: createStarsPass(device, { format: FORMAT, toneMap: false, background: false, catalog }),
-        };
+        const set = { catalog: catalogOf(key), faint: null, deep: null, depth: null };
+        shared = { device, bv: key, pass: createStarsPassWith(device, { output: "scene", format: FORMAT }, { set }) };
     }
     const pass = await shared.pass;
     if (shared.bv !== key) {
-        pass.setCatalog(catalogOf(key));
+        pass.setStarSet({ catalog: catalogOf(key), faint: null, deep: null, depth: null });
         shared.bv = key;
     }
     return pass;
@@ -199,16 +195,13 @@ async function draw(device: GPUDevice, star: PatchStar, view: PatchView): Promis
     const sigma = Math.max(view.psfPixels ?? 0.7, 0.6);
     pass.update({
         skyRotation: rotationTo(direction),
-        inverseViewProjection,
-        projectionDistance: 0,
-        ev100: UNIT_EV100,
+        camera: { inverseViewProjection, size: [target, target], ev100: UNIT_EV100 },
         displayEV100: view.ev100,
-        starLight: illuminance / illuminanceFromMagnitude(0),
+        starCompensation: Math.log2(illuminance / illuminanceFromMagnitude(0)),
         knee: view.knee ?? 1,
         spread: view.spread ?? 1,
         viewerFov: (30 * target) / (view.viewerTarget ?? target),
         psfPixels: sigma,
-        maxRadius: Math.max(256, target),
     });
     const exposure = 1 / (1.2 * 2 ** view.ev100);
     const drawnTo = textureFor(device, target);

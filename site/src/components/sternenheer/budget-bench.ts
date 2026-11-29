@@ -1,4 +1,4 @@
-import { airTable, createAirTexture, DEFAULT_ATMOSPHERE_MODEL, seeingUniformData } from "@himmelszelt/dunstkreis";
+import { airTable, createAirTexture, DEFAULT_ATMOSPHERE_MODEL } from "@himmelszelt/dunstkreis";
 import type { CatalogVariant, MilkyWay, StarsPass } from "@himmelszelt/sternenheer";
 import {
     BRIGHT_STARS,
@@ -137,10 +137,10 @@ export async function measureBudget(
     const model = DEFAULT_ATMOSPHERE_MODEL;
     const table = airTable(model, BENCH_SKY.heightM);
     const air = { texture: createAirTexture(device, table), horizon: table.horizon };
-    const seeing = seeingUniformData();
+    const seeing = {};
     const maps = new Map<string, Promise<MilkyWay>>();
     const map = (size: "small" | "large") => {
-        const loading = maps.get(size) ?? loadMilkyWay(device, MILKY_WAY_MAPS[size]);
+        const loading = maps.get(size) ?? loadMilkyWay(device, MILKY_WAY_MAPS[size === "small" ? "2k" : "4k"]);
         maps.set(size, loading);
         return loading;
     };
@@ -227,6 +227,7 @@ export async function measureBudget(
                 memory.milkyway = textureBytes(texture.width, texture.height, texture.format, texture.mipLevelCount);
             const pass = await createStarsPass(counting(device, memory), {
                 format: "rgba8unorm",
+                display: { dither: false },
                 catalog,
                 faintStars: row.faintStars ? faintStars : null,
                 deepStars: row.deepStars ? deepStars : null,
@@ -241,14 +242,17 @@ export async function measureBudget(
             pass.update({
                 skyRotation: stars.horizontalMatrix(time, BENCH_SKY),
                 years: (julianEphemerisDay(time) - 2451545) / 365.25,
-                inverseViewProjection: inverseViewProjection(basis.f, basis.r, basis.u, basis.tx, basis.ty),
-                projectionDistance: basis.d,
-                ev100: BENCH_SKY.ev100,
+                camera: {
+                    inverseViewProjection: inverseViewProjection(basis.f, basis.r, basis.u, basis.tx, basis.ty),
+                    projectionDistance: basis.d,
+                    size: [row.width, row.height],
+                    ev100: BENCH_SKY.ev100,
+                },
                 horizonZ: 0,
                 air: row.air ? air : null,
                 spread: row.spread ? 1 : 0,
                 seeing: row.twinkle ? seeing : null,
-                constellations: row.constellations ? null : [],
+                constellations: row.constellations ? { names: null } : false,
             });
             setups.push({ row, pass, memory, ...targetsFor(row.width, row.height) });
             if (signal?.aborted) return null;
@@ -260,7 +264,7 @@ export async function measureBudget(
             { pass, target, background }: Setup,
             queries?: { querySet: GPUQuerySet; frame: number; names: string[] },
         ) {
-            pass.update({ time: clock++ / 60 });
+            pass.update({ timeS: clock++ / 60 });
             const encoder = device.createCommandEncoder({ label: "sternwarte:starsBudget" });
             if (queries) {
                 const start = { querySet: queries.querySet, beginningOfPassWriteIndex: queries.frame * SLOTS * 2 };
@@ -368,8 +372,8 @@ export async function measureBudget(
                 faintStarsFull: HIPPARCOS.full,
                 ...(deepStars ? { deepStars: TYCHO.compact, deepStarsFull: TYCHO.full } : {}),
                 constellations: CONSTELLATION_LINES,
-                small: MILKY_WAY_MAPS.small.url,
-                large: MILKY_WAY_MAPS.large.url,
+                small: MILKY_WAY_MAPS["2k"].url,
+                large: MILKY_WAY_MAPS["4k"].url,
             };
             // As sent: a server may undo the catalogs' gzip on the way, by its content encoding, as Vite's does.
             for (const [name, url] of Object.entries(urls) as [FileName, string | URL][]) {

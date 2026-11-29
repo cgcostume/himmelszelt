@@ -307,6 +307,8 @@ export interface StarsDebug {
     timings(): Promise<Record<string, number> | null>;
     /** The stars as the pass holds them: the catalog drawn through the tiles, with their proper motions. */
     catalog(): StarCatalog | null;
+    /** Replaces the stars by a set as the pass holds them, as `setStars` does by `Stars`. */
+    setStarSet(set: StarSet): void;
 }
 
 /** What `createStarsPassWith` takes that no public entry does. */
@@ -1399,6 +1401,10 @@ export async function createStarsPassWith(
             takeStars(next ? starSet(next, internals.tiers) : { catalog: null, faint: null, deep: null, depth: null });
         },
         catalog: () => held.catalog,
+        setStarSet(set) {
+            alive();
+            takeStars(set);
+        },
         async readStars(first = 0, length = 1) {
             alive();
             const from = Math.max(0, Math.min(first, count));

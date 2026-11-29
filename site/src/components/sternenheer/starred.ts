@@ -116,7 +116,19 @@ export function starredFigure(root: HTMLElement) {
             requestRender();
         });
     }
-    const options = () => ({ format: SDR, toneMap: display.toneCurve, dither: true }) as const;
+    // The catalogs picked are part of a pass: Yale alone, with Hipparcos' stars, with Tycho-2's too.
+    const options = () => {
+        const [catalog, faintStars] = loaded ?? [null, null];
+        const pick = picked(root, "catalog");
+        return {
+            format: SDR as "rgba8unorm" | "bgra8unorm",
+            display: { toneMap: display.toneCurve, dither: true },
+            catalog,
+            faintStars: pick === "yale" ? null : faintStars,
+            deepStars: pick === "tycho" ? deepStars : null,
+            capacity: 256,
+        } as const;
+    };
     // The drawn side's passes, made again with the deep stars once they are first picked, and with the 8K map once the
     // view needs it and it is there; the pass before draws until then.
     let loaded: [StarCatalog, PackedStars | null, MilkyWay | null] | null = null;
@@ -126,19 +138,17 @@ export function starredFigure(root: HTMLElement) {
     let deepAsked = false;
     function makeDrawn(pair: Pair, needsSharp: boolean) {
         if (!loaded) return;
-        const [catalog, faintStars, large] = loaded;
+        const large = loaded[2];
         const milkyWay = needsSharp && sharp ? sharp : large;
-        const key = `${needsSharp && sharp ? "8k" : "4k"} ${deepStars ? "deep" : ""} ${display.toneCurve}`;
+        const key = `${needsSharp && sharp ? "8k" : "4k"} ${picked(root, "catalog")} ${deepStars ? "deep" : ""} ${display.toneCurve}`;
         if (pair.made === key || pair.making === key) return;
         pair.making = key;
-        createStarsPass(device, { ...options(), catalog, faintStars, deepStars, milkyWay, capacity: 256 }).then(
-            (pass) => {
-                if (pair.making !== key) return pass.destroy();
-                pair.drawn?.destroy();
-                Object.assign(pair, { drawn: pass, made: key, making: "" });
-                requestRender();
-            },
-        );
+        createStarsPass(device, { ...options(), milkyWay }).then((pass) => {
+            if (pair.making !== key) return pass.destroy();
+            pair.drawn?.destroy();
+            Object.assign(pair, { drawn: pass, made: key, making: "" });
+            requestRender();
+        });
     }
     Promise.all([loadCatalog(), loadFaintStars().catch(() => null), milkyWayOnce(device, "large")]).then((all) => {
         loaded = all;
@@ -150,19 +160,16 @@ export function starredFigure(root: HTMLElement) {
         const map = picked(root, "backdrop");
         const milkyWay = backdropMaps.get(map);
         if (!loaded || !milkyWay) return backdropOnce(map);
-        const [catalog, faintStars] = loaded;
-        const key = `${map} ${deepStars ? "deep" : "plain"} ${display.toneCurve}`;
+        const key = `${map} ${picked(root, "catalog")} ${deepStars ? "deep" : "plain"} ${display.toneCurve}`;
         if (state.made === key || state.making === key) return;
         state.making = key;
-        createStarsPass(device, { ...options(), catalog, faintStars, deepStars, milkyWay, capacity: 256 }).then(
-            (pass) => {
-                if (state.making !== key) return pass.destroy();
-                pair.backdrop?.destroy();
-                pair.backdrop = pass;
-                Object.assign(state, { made: key, making: "" });
-                requestRender();
-            },
-        );
+        createStarsPass(device, { ...options(), milkyWay }).then((pass) => {
+            if (state.making !== key) return pass.destroy();
+            pair.backdrop?.destroy();
+            pair.backdrop = pass;
+            Object.assign(state, { made: key, making: "" });
+            requestRender();
+        });
     }
 
     // One still frame a change, both sides drawn alike.
@@ -183,18 +190,17 @@ export function starredFigure(root: HTMLElement) {
             for (const canvas of [panel.drawn, panel.backdrop]) {
                 if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
             }
+            const inverseViewProjection = pinhole(forward, fov(), width / height);
             const view = {
                 skyRotation,
                 years,
-                inverseViewProjection: pinhole(forward, fov(), width / height),
-                projectionDistance: 0,
-                ev100: EV100,
+                camera: { inverseViewProjection, size: [width, height], ev100: EV100 },
                 air,
-            };
+            } as const;
             const context = contexts[i];
             const pair = passes[i];
             if (!context || !pair) continue;
-            const needsSharp = mapForPixel(pixelAngle(view.inverseViewProjection, height)) === "8k";
+            const needsSharp = mapForPixel(pixelAngle(inverseViewProjection, height)) === "8k";
             if (needsSharp && !sharpAsked) {
                 sharpAsked = true;
                 milkyWayOnce(device, "8k").then((map) => {
@@ -213,10 +219,8 @@ export function starredFigure(root: HTMLElement) {
                 if (!pass) continue;
                 pass.update({
                     ...view,
-                    starLight: starOffset.light,
+                    drawStars: starOffset.light > 0,
                     starCompensation: starOffset.stops,
-                    faintStars: catalog === "yale" ? 0 : Number.POSITIVE_INFINITY,
-                    deepStars: catalog === "tycho" ? Number.POSITIVE_INFINITY : 0,
                 });
                 const encoder = device.createCommandEncoder({ label: "sternwarte:starred" });
                 pass.encode(encoder, target.getCurrentTexture());

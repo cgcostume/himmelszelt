@@ -16,8 +16,8 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { createStarsPass } from "@himmelszelt/sternenheer";
 import sharp from "sharp";
+import { createStarsPassWith } from "../../packages/sternenheer/dist-internal/internal.js";
 import { groundHeight, moonInView, pinhole, SITE, sampling, siteCamera, VIEWS } from "./raster/camera.mjs";
 import { createFrame, MOMENTS, STAGES } from "./raster/frame.mjs";
 import { createDevice, createTimer, gpuBusy } from "./raster/gpu.mjs";
@@ -315,14 +315,7 @@ if (!args.only) {
     const [width, height] = [2560, 1440];
     frame.resize(width, height);
     const { catalog, milkyWay } = await frame.starsInputs();
-    const debug = await createStarsPass(device, {
-        format: "rgba16float",
-        toneMap: false,
-        background: false,
-        catalog,
-        milkyWay,
-        debug: true,
-    });
+    const debug = await createStarsPassWith(device, { output: "scene", catalog, milkyWay }, { debug: true });
     const target = device.createTexture({
         size: [width, height],
         format: "rgba16float",
@@ -341,13 +334,15 @@ if (!args.only) {
     for (const [name, camera, above] of cameras) {
         const air = frame.airFor(Math.max(above, 1));
         debug.update({
-            inverseViewProjection: camera.inverseViewProjection,
-            projectionDistance: camera.projectionDistance,
+            camera: {
+                inverseViewProjection: camera.inverseViewProjection,
+                projectionDistance: camera.projectionDistance,
+                size: [width, height],
+                ev100: MOMENTS.night.ev100,
+            },
             skyRotation: SKY_ROTATION,
             years: 26.9,
-            ev100: MOMENTS.night.ev100,
             air: { texture: air.texture, horizon: air.table.horizon },
-            milkyWay: 1,
         });
         const encoder = device.createCommandEncoder();
         debug.encode(encoder, target);

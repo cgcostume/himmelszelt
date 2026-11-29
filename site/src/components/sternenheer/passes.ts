@@ -5,7 +5,6 @@ import {
     createSkyPass,
     DEFAULT_ATMOSPHERE_MODEL,
     LENS_VEIL,
-    liftedDirection,
 } from "@himmelszelt/dunstkreis";
 import type { MeterPass } from "@himmelszelt/helldunkel";
 import {
@@ -30,17 +29,20 @@ import type {
     MilkyWay,
     PackedStars,
     StarCatalog,
-    StarsInspection,
     StarsPass,
 } from "@himmelszelt/sternenheer";
 import {
-    createStarsPass,
     loadCatalog,
     loadConstellations,
     loadFaintStars,
     loadMilkyWay,
     MILKY_WAY_MAPS,
 } from "@himmelszelt/sternenheer";
+import {
+    createStarsPassWith,
+    type StarsDebug,
+    type StarsInspection,
+} from "../../../../packages/sternenheer/src/internal.js";
 import { find } from "../dom";
 import { display, gpu, onDisplay, onTables, quality, tables } from "../dunstkreis/atmosphere";
 import { cameraBasis } from "../dunstkreis/skycamera";
@@ -123,6 +125,8 @@ export function passesFigure(root: HTMLElement) {
         "rgba32float",
         GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
     );
+    // Never written: the black behind the Moon where no sky is drawn.
+    const black = texture("sternwarte:passesBlack", "rgba32float", GPUTextureUsage.TEXTURE_BINDING);
     const air = (() => {
         let made: { key: string; texture: GPUTexture; horizon: number; table: ReturnType<typeof airTable> } | null =
             null;
@@ -145,7 +149,7 @@ export function passesFigure(root: HTMLElement) {
         loadCatalog(),
         loadFaintStars().catch(() => null),
         loadConstellations(),
-        loadMilkyWay(device, MILKY_WAY_MAPS.small),
+        loadMilkyWay(device, MILKY_WAY_MAPS["2k"]),
     ]).then(([catalog, faint, lines, milkyWay]) => {
         data = { catalog, faint, lines, milkyWay };
         shown.milkyWay = `${milkyWay.texture.width} by ${milkyWay.texture.height} texels`;
@@ -162,7 +166,7 @@ export function passesFigure(root: HTMLElement) {
         request();
     });
     let deep: DeepStars | null | "loading" = null;
-    let pass: { key: string; pass: StarsPass } | null = null;
+    let pass: { key: string; pass: StarsPass & StarsDebug } | null = null;
     let sky: { luts: AtmosphereLUTs; pass: SkyPass } | null = null;
     let moon: { curve: string; pass: MoonPass } | null = null;
     let busy = false;
@@ -180,9 +184,11 @@ export function passesFigure(root: HTMLElement) {
         if (pass?.key === key) return pass.pass;
         pass?.pass.destroy();
         pass = null;
-        const made = await createStarsPass(device, {
-            format: moonOn ? "rgba32float" : "rgba8unorm",
-            ...(moonOn ? { toneMap: false, dither: false } : { toneMap: display.toneCurve, dither: true }),
+        const output = moonOn
+            ? ({ output: "scene", format: "rgba32float" } as const)
+            : ({ display: { toneMap: display.toneCurve, dither: true } } as const);
+        const options = {
+            ...output,
             catalog: data.catalog,
             faintStars: catalog !== "yale" ? data.faint : null,
             deepStars: wantsDeep ? (deep as DeepStars) : null,
@@ -190,8 +196,8 @@ export function passesFigure(root: HTMLElement) {
             milkyWay: data.milkyWay,
             tileSize: tileSize(),
             capacity: capacity(),
-            debug: true,
-        });
+        };
+        const made = await createStarsPassWith(device, options, { debug: true });
         pass = { key, pass: made };
         return made;
     }
@@ -222,6 +228,7 @@ export function passesFigure(root: HTMLElement) {
             toneMap: curve,
             dither: true,
             background: true,
+            behind: true,
             maps: moonMaps,
             nightVision: false,
             samples: 4,
@@ -262,7 +269,6 @@ export function passesFigure(root: HTMLElement) {
             };
             const theAir = airOn ? air(s.heightM, model) : null;
             const ground = airOn ? horizonZ(s.heightM, model.planet.groundRadiusKm) : -1;
-            const moonShown = theAir ? liftedDirection(theAir.table, s.moonDirection) : s.moonDirection;
             skyPass?.update({
                 camera: { ...view, size: [WIDTH, HEIGHT], originKm: [0, 0, s.heightM / 1000], ev100: UNIT_EV100 },
                 sunDirection: s.sunDirection,
@@ -285,18 +291,19 @@ export function passesFigure(root: HTMLElement) {
                 ev100 = Math.max(EV100, ev100FromLuminance(light) - lowLightCompensation(light));
             }
             // The disc's edge stays smooth through the tone curve: twice what it shows as white.
-            skyPass?.update({ sunDiscCeiling: 2 * 1.2 * 2 ** ev100 });
+            // Under the Moon the frame stays in cd/m², the camera's exposure at 1; alone the stars pass finishes it, over
+            // the sky's layer at the frame's exposure.
+            const camera = { ...view, size: [WIDTH, HEIGHT], originKm: [0, 0, s.heightM / 1000] } as const;
+            const frame = { ...camera, ev100: moonOn ? UNIT_EV100 : ev100 };
+            skyPass?.update({ camera: frame, sunDiscCeiling: moonOn ? 2 * 1.2 * 2 ** ev100 : 2 });
             p.update({
-                ...view,
+                camera: frame,
                 skyRotation: s.skyRotation,
                 years: s.years,
-                ev100: moonOn ? UNIT_EV100 : ev100,
                 displayEV100: moonOn ? ev100 : null,
                 horizonZ: ground,
-                occluder: moonOn ? { direction: moonShown, angularDiameter: s.moonAngularDiameter } : null,
                 air: theAir && { texture: theAir.texture, horizon: theAir.horizon },
-                constellations: null,
-                constellationOpacity: 0.3,
+                constellations: { names: null, opacity: 0.3 },
             });
             moonPass?.update({
                 ...view,
@@ -319,8 +326,9 @@ export function passesFigure(root: HTMLElement) {
             });
             const encoder = device.createCommandEncoder({ label: "sternwarte:passes" });
             skyPass?.encode(encoder, background);
-            p.encode(encoder, moonPass ? composed : target, skyPass ? { background } : {});
-            moonPass?.encode(encoder, target, { background: composed });
+            // Under the Moon the stars alone, which its pass lays the sky over and hides behind its disc.
+            p.encode(encoder, moonPass ? composed : target, skyPass && !moonPass ? { background } : {});
+            moonPass?.encode(encoder, target, { background: skyPass ? background : black, behind: composed });
             device.queue.submit([encoder.finish()]);
             const inspection = await p.inspect();
             const image = await readTarget();
