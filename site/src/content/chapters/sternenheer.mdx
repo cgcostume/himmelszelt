@@ -54,15 +54,15 @@ Look up on a clear night far from town and you see some two thousand stars, and 
 across them. Each star is a point, too far away to have any size at all, so a renderer cannot ask how large it is, only
 how much light it sends: a star of <Term of="Apparent magnitude">magnitude</Term> 0 lights your eye with some 2.6
 millionths of a lux, the faintest you can see with a four hundredth of that <Cite id="cox2000" />. sternenheer draws the
-stars from that number: the 2.5 million of the Tycho-2 catalogue <Cite id="hog2000" />, in tiers by magnitude, the
-nine thousand the naked eye sees in the first and the fainter ones as a view comes to need them, each at its light in
-lux, spread over the image the eye or a camera makes of a point. Behind them lies the Milky Way, from NASA's map of the stars too faint for the catalog <Cite id="svs4851" />,
-calibrated to the measured light of all the stars together <Cite id="masana2021" />. Where the stars stand tonight comes
-from [sternzeit](../sternzeit/) as one rotation; the air that lifts them near the horizon, dims them and makes them
-twinkle, and the sky they shine through, from [dunstkreis](../dunstkreis/); the Moon over them from
-[nachtgestirn](../nachtgestirn/). osgHimmel drew the same catalog as points of a size set by hand
-<Cite id="mueller2012thesis" />; here the light is in lux and the pixels in cd/m², so the stars expose like the sky and
-the Moon, and come and go with the exposure as they do for the eye.
+stars from that number: the 2.5 million of the Tycho-2 catalogue <Cite id="hog2000" />, in tiers by magnitude, the nine
+thousand the naked eye sees in the first and the fainter ones as a view comes to need them, each at its light in lux,
+spread over the image the eye or a camera makes of a point. Behind them lies the Milky Way, from NASA's map of the stars
+too faint for Tycho-2 <Cite id="svs4851" />, calibrated to the measured light of all the stars together <Cite
+id="masana2021" />. Where the stars stand tonight comes from [sternzeit](../sternzeit/) as one rotation; the air that
+lifts them near the horizon, dims them and makes them twinkle, and the sky they shine through, from
+[dunstkreis](../dunstkreis/); the Moon over them from [nachtgestirn](../nachtgestirn/). osgHimmel drew the Yale catalog
+as points of a size set by hand <Cite id="mueller2012thesis" />; here the light is in lux and the pixels in cd/m², so
+the stars expose like the sky and the Moon, and come and go with the exposure as they do for the eye.
 
 `@himmelszelt/sternenheer` is TypeScript and WGSL: a handful of WebGPU compute passes, with no other package needed at
 runtime. One pass sorts every star's image into the tiles of the target it reaches, a pyramid of blurs spreads the glow
@@ -160,22 +160,22 @@ vmag,ra,de,pmRa,pmDe,bv
 The rest of this section and the next two take that row to the screen: the magnitude becomes light, [the color index a
 color](#the-colors-of-the-stars), and the two together [an image a few pixels wide](#points-of-light). The position
 waits for [the sky's turning](#the-sky-turning). The naked eye's nine thousand together give a magnitude of −5.0, about
-as much light as Venus at its brightest; the stars you see are a dusting, and most of the night's starlight comes from the ones
-you cannot, which is where [the Milky Way](#the-milky-way) comes in.
+as much light as Venus at its brightest; the stars you see are a dusting, and most of the night's starlight comes from
+the ones you cannot, which is where [the Milky Way](#the-milky-way) comes in.
 
 Between the two lie the stars binoculars and a small telescope show, and they are what the other tiers add: 203,008 to
-magnitude 9.5, 1.28 million to 11.5, where Tycho-2 is still complete, and 1.04 million past it. Nearly three hundred
-times as many stars as the eye's, and all 2.5 million together give a magnitude of −6.1, under three times the light of
-the nine thousand: faint stars are many, but not many enough. They come packed, 6 bytes a star, 0.25, 1.0, 6.4 and
-5.2 MB compressed: sorted into cells of the sky, the place in the cell in 16 bits each way, under an arcsecond, the
-magnitude in sixteenths and the color index in hundredths; the stars to 6.5 carry their motions and their magnitude in
-hundredths besides. `starTierFor` says which tier a view needs, and a tier fetched later joins the ones held, `with`.
-ESA's terms keep them out of the npm package: one command makes or fetches them, as [the data's
+magnitude 9.5, 1.28 million to 11.5, where Tycho-2 still counts within a few percent of Gaia's stars, and 1.04 million
+past it. Nearly three hundred times as many stars as the eye's, and all 2.5 million together give a magnitude of −6.1,
+under three times the light of the nine thousand: faint stars are many, but not many enough. They come packed, 6 bytes a
+star, 0.25, 1.0, 6.4 and 5.2 MB compressed: sorted into cells of the sky, the place in the cell in 16 bits each way,
+under an arcsecond, the magnitude in sixteenths and the color index in hundredths; the stars to 6.5 carry their motions
+and their magnitude in hundredths besides. `starTierFor` says which tier a view needs, and a tier fetched later joins
+the ones held, `with`. ESA's terms keep them out of the npm package: one command makes or fetches them, as [the data's
 section](#the-data-and-its-scripts) shows. Who may not use ESA's data takes the Yale catalog instead, which ships as its
-original file: 9,082 stars to magnitude 8, which lacks one in eighteen of the stars the eye sees and lists some
-variable stars at their brightest, Mira and T Coronae Borealis among them, which the loader sets to their usual light.
-In the figure the tiers are the second catalog button. Zoom in, and fainter stars come up between the bright ones: a
-star brightens with the square of the zoom, as [its image](#points-of-light) will explain, so every doubling reaches a
+original file: 9,082 stars to magnitude 8, which lacks one in eighteen of the stars the eye sees and lists some variable
+stars at their brightest, Mira and T Coronae Borealis among them, which the loader sets to their usual light. In the
+figure the tiers are the second catalog button. Zoom in, and fainter stars come up between the bright ones: a star
+brightens with the square of the zoom, as [its image](#points-of-light) will explain, so every doubling reaches a
 magnitude and a half deeper.
 
 ```ts
@@ -315,14 +315,15 @@ the exposure stop by stop, and the core's peak stays at the knee while the sprea
 <Controls />
 
 Where a star's light goes past the knee can be measured: the pass draws a single star as readily as millions, and the
-figure reads its pixels back and, from the package's internals, what each star's core and spread light show. Vega, in the view of the
-whole sky at a moonless night's exposure, peaks at some 90 times display white, the knee leaves its core about a
-hundredth of its light, and the spread light takes the rest (<Fig id="loupe" />). With the spread light's curve undone,
-the pixels hold that light to a tenth of a percent, on a target 129 pixels wide as on one of 1,025. On the curve, as a
-screen shows them, the 33 by 33 pixels around the star hold a tenth of Vega's light. Below the knee the sums hold, for a
-star of magnitude 6 to within a twentieth of a percent. Switch the `knee` off, and the pixels add up to all of Vega's
-light again, but a screen clips them at its white and shows a sixteenth of it, in a burnt-out disc. Zoom in, and fainter
-stars reach the knee, a magnitude and a half fainter for every doubling, while a dark sky behind them stays as it was.
+figure reads its pixels back and, from the package's internals, what each star's core and spread light show. Vega, in
+the view of the whole sky at a moonless night's exposure, peaks at some 90 times display white, the knee leaves its core
+about a hundredth of its light, and the spread light takes the rest (<Fig id="loupe" />). With the spread light's curve
+undone, the pixels hold that light to a tenth of a percent, on a target 129 pixels wide as on one of 1,025. On the
+curve, as a screen shows them, the 33 by 33 pixels around the star hold a tenth of Vega's light. Below the knee the sums
+hold, for a star of magnitude 6 to within a twentieth of a percent. Switch the `knee` off, and the pixels add up to all
+of Vega's light again, but a screen clips them at its white and shows a sixteenth of it, in a burnt-out disc. Zoom in,
+and fainter stars reach the knee, a magnitude and a half fainter for every doubling, while a dark sky behind them stays
+as it was.
 
 <Loupe />
 
@@ -883,6 +884,6 @@ luminance to a color's three numbers in 1997, the brightness the eye at night go
 Andrew Young worked out how the twinkling scales with the air, which Dainis Dravins and his colleagues measured over
 three papers in the nineties <Cite id="dravins1998" />. The constellations' figures come by way of Olaf Frohn's
 d3-celestial from the charts Alan MacRobert, Roger Sinnott and Rick Fienberg of Sky & Telescope drew for the IAU. The
-Milky Way's map is Ernie Wright's, of NASA's Scientific Visualization Studio, from Gaia's second release <Cite id="svs4851" />,
-and its calibration rests on Eduard Masana and colleagues' map of the natural night sky, which summed the light of
-Gaia's stars <Cite id="masana2021" />.
+Milky Way's map is Ernie Wright's, of NASA's Scientific Visualization Studio, from Gaia's second release <Cite
+id="svs4851" />, and its calibration rests on Eduard Masana and colleagues' map of the natural night sky, which summed
+the light of Gaia's stars <Cite id="masana2021" />.
