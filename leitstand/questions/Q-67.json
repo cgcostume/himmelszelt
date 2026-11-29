@@ -1,0 +1,17 @@
+{
+    "id": "Q-67",
+    "title": "The Moon's disc under night vision",
+    "kind": "look",
+    "state": "ready",
+    "ask": "The Moon is bright enough for the eye's cones, so it keeps its color at night. In a composed frame the disc is first dimmed to fit the night's exposure and only then reaches night vision, which then treats it as a dim thing: it turns blue under model A and pinkish gray under B2 (column ii). Today's figures avoid that by applying night vision inside the Moon's pass (column i). Without the dimming the disc burns out to white (column iii).",
+    "recommend": "The disc keeps its color: night vision judges every pixel by its real brightness, and the dimming is applied after it. The frame contract gets one sentence for that; I work it out.",
+    "options": ["The disc keeps its color (recommended)", "Accept column ii: the dimmed disc takes the night's tint"],
+    "look": ["Rows 3 and 4, the zoomed quarter Moon, are the ones to judge; in the hero the disc is a few pixels."],
+    "pictures": [
+        {
+            "file": "Q-53/5-moon-disc.png",
+            "caption": "The disc three ways, in model A and in B2"
+        }
+    ],
+    "report": "leitstand/reviews/2026-11-29-night-vision-models.md"
+}
