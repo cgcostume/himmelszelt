@@ -10,7 +10,7 @@ test("the dial widens either model's edge steadily from its crispest, and nothin
         const scales = [0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9, 1].map((s) => edgeScale(model, s));
         for (let i = 1; i < scales.length; i++) expect(scales[i] as number).toBeGreaterThan(scales[i - 1] as number);
     }
-    expect(edgeScale("layered", 0)).toBe(1);
+    expect([edgeScale("layered", 0), edgeScale("voxel", 0)]).toEqual([1, 1]);
     for (const softness of [-0.01, 1.01, Number.NaN])
         expect(() => checkSoftness(softness, "low layer")).toThrow(RangeError);
     for (const softness of [0, 0.5, 1]) expect(() => checkSoftness(softness, "low layer")).not.toThrow();
