@@ -25,7 +25,7 @@ test("one zero point: the data scripts' to the last bit, the shaders' written fr
     const wgsl = readFileSync(new URL("../src/wgsl/params.wgsl", import.meta.url), "utf8");
     expect(wgsl).not.toMatch(/SH_MAGNITUDE_ZERO_LUX\s*:\s*f32\s*=/);
     const internal = readFileSync(new URL("../src/wgsl/internal.ts", import.meta.url), "utf8");
-    expect(internal).toContain("SH_MAGNITUDE_ZERO_LUX: f32 = ${MAGNITUDE_ZERO_ILLUMINANCE.toExponential()}");
+    expect(internal).toMatch(/SH_MAGNITUDE_ZERO_LUX: f32 = \$\{MAGNITUDE_ZERO_ILLUMINANCE\.toExponential\(\)\}/);
 });
 
 test("surface brightness: a dark sky of 21.5 mag/arcsec² is some 0.28 thousandths of a cd/m², an S10 some 0.8 millionths", () => {
