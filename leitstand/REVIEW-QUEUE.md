@@ -18,7 +18,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-62** gewoelk: delete the two research figures: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-62)
 - [ ] **Q-63** gewoelk's freeze: sixteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-63)
 - [ ] **Q-64** nachtgestirn's freeze: eighteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-64)
-- [ ] **Q-68** A lone sky pass: metered by the whole sky or by the view: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-68)
 - [ ] **Q-69** Deep twilight is too dark: the fix: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-69)
 - [ ] **Q-70** The default air: how hazy is a clear day: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-70)
 - [ ] **Q-71** rb Fig. 2: how to show the spherical harmonics: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-71)
@@ -45,6 +44,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-65** sternzeit: what a Date means once leap seconds end. (a), as recommended: from the end of leap seconds on a Date is UTC, and UT1 follows from ΔT inside. Daniel, 2026-11-29.
 - [x] **Q-66** sternzeit throws on impossible input. Decided by Claude on 2026-11-29 as stated and built (sz-062). Object and it reopens.
 - [x] **Q-67** The Moon's disc under night vision. As recommended: the disc keeps its color. And it must not overbrighten the scene; it stays yellowish, more so the lower it stands, through the air. Daniel, 2026-11-29.
+- [x] **Q-68** A lone sky pass: metered by the whole sky or by the view. The whole sky for now, as built. Daniel, 2026-11-29.
 <!-- /questions -->
 
 
