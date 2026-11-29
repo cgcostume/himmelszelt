@@ -9,7 +9,7 @@ import {
     TONE_CURVE_IDS,
     type WhiteBalance,
 } from "@himmelszelt/helldunkel";
-import { CAMERA_SIZE, type Camera, cameraData, projectDirection } from "../../../reisszeug/hz.js";
+import { CAMERA_SIZE, type Camera, cameraData, cameraRay, projectDirection } from "../../../reisszeug/hz.js";
 import { MOON_COLOR, type MoonMaps } from "./maps.js";
 import {
     EARTH_RADIUS_KM,
@@ -914,7 +914,8 @@ export async function createMoonPassWith(
     }
 
     // Where the disc shows, lifted by the air, and the pixels it may reach, for a camera with its size.
-    let boxed: { key: string; camera: Camera; box: [number, number, number, number] | null } | null = null;
+    type Boxed = { key: string; camera: Camera; discPixels: number; box: [number, number, number, number] | null };
+    let boxed: Boxed | null = null;
     function boxFor(width: number, height: number) {
         const key = `${version} ${width} ${height}`;
         if (boxed?.key === key) return boxed;
@@ -925,7 +926,12 @@ export async function createMoonPassWith(
             : refraction
               ? liftedByTable(refraction, params.direction)
               : params.direction;
-        boxed = { key, camera, box: discBox(camera, lifted, params.angularDiameter / 2) };
+        // The disc's size on the target, by the pixel where its center shows: Infinity where it is out of view.
+        const at = projectDirection(camera, lifted);
+        const [here, next] = at ? [cameraRay(camera, at), cameraRay(camera, [at[0] + 1, at[1]])] : [lifted, lifted];
+        const pixel = Math.hypot(here[0] - next[0], here[1] - next[1], here[2] - next[2]);
+        const discPixels = pixel > 0 ? (params.angularDiameter * DEG) / pixel : Number.POSITIVE_INFINITY;
+        boxed = { key, camera, discPixels, box: discBox(camera, lifted, params.angularDiameter / 2) };
         return boxed;
     }
 
@@ -934,31 +940,35 @@ export async function createMoonPassWith(
     type Planned = { key: string; camera: Camera; box: [number, number, number, number] | null; detail: MoonDetail };
     let planned: Planned | null = null;
     function plan(width: number, height: number, encoder: GPUCommandEncoder): { frame: Planned; remade: boolean } {
-        const { key, camera, box } = boxFor(width, height);
+        const { key, camera, box, discPixels } = boxFor(width, height);
         if (planned?.key === key) return { frame: planned, remade: false };
         const { air, refraction } = params;
         const wanted = relief !== null && params.relief;
-        const shadows = wanted
-            ? planShadows(
-                  {
-                      camera,
-                      direction: params.direction,
-                      angularDiameter: params.angularDiameter,
-                      sunDirection: params.sunDirection,
-                      sunAngularDiameter: params.sunAngularDiameter,
-                      orientation: params.orientation,
-                      unbend: air
-                          ? (view) => unbentDirection(air.table, view)
-                          : refraction
-                            ? (view) => unbentByTable(refraction, view)
-                            : (view) => view,
-                  },
-                  shadowsFrom,
-                  finest / SHADOW_SUBTEXELS,
-                  shadowMapTexels,
-                  softShadowsFrom,
-              )
-            : null;
+        // The view is cast over the disc only where it may be large enough for shadows or displacement: at half the
+        // size either starts from, by its center's pixel, it is not.
+        const large = discPixels >= 0.5 * Math.min(shadowsFrom, displacementFrom);
+        const shadows =
+            wanted && large
+                ? planShadows(
+                      {
+                          camera,
+                          direction: params.direction,
+                          angularDiameter: params.angularDiameter,
+                          sunDirection: params.sunDirection,
+                          sunAngularDiameter: params.sunAngularDiameter,
+                          orientation: params.orientation,
+                          unbend: air
+                              ? (view) => unbentDirection(air.table, view)
+                              : refraction
+                                ? (view) => unbentByTable(refraction, view)
+                                : (view) => view,
+                      },
+                      shadowsFrom,
+                      finest / SHADOW_SUBTEXELS,
+                      shadowMapTexels,
+                      softShadowsFrom,
+                  )
+                : null;
         if (wanted && params.roughnessMap && !noise) {
             if (noisePass) makeNoise(encoder, noisePass);
             else askNoise();

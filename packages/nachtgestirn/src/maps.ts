@@ -148,10 +148,14 @@ export type MoonMapSize = "512" | "1k" | "2k" | "4k" | "8k";
 
 /** Where a set of maps lies, and the color map's mean reflectance and color over the near side, `MoonMapsOptions`'. */
 export interface MoonMapFiles {
+    /** The color map: an image a browser decodes, sRGB, equirectangular, centered on 0° longitude, north up. */
     color: string | URL;
+    /** The height map, laid out alike: LOLA's 16-bit half meters offset by 20,000, red the high byte, green the low,
+     *  lossless. Without, no relief. */
     heights?: string | URL;
     /** The color map's width in texels. */
     width?: number;
+    /** The color map's mean reflectance and color over the near side, linear: the CGI Moon Kit's where left out. */
     meanReflectance?: number;
     meanColor?: Rgb;
 }
