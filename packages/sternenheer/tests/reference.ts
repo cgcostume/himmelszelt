@@ -118,11 +118,6 @@ export const LOOKS = {
     camera: { nightVision: false, whiteBalance: false },
 } as const;
 
-/** The looks whose display picture the freeze moved, until the references are remade: night vision judges each star
- *  by its own light, and the figure's and the manual look's white balance on the Moon's white is gone. Their light,
- *  the linear pictures and the totals, is compared as before. */
-export const DISPLAY_MOVED: readonly Look[] = ["figure", "manual", "hero"];
-
 export type Look = keyof typeof LOOKS;
 export type Moment = keyof typeof FIXED.moments;
 export type Exposure = keyof typeof FIXED.exposures;
