@@ -54,6 +54,8 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 - **Q-47**: figure-only things leave dunstkreis' public API, the osgHimmel and RGB models included, but two stay
   because others will use them: the ground grid, and the debug overlay under a better name, the sky grid, with finer
   lines when zoomed in. Heights are clamped inside the library where a function needs it; the helper for callers goes.
+- **Q-57**: no light from the night sky on the ground: a millilux is not worth a concept, and an application that
+  wants a lit night ground adds its own light. The Moon's light on the ground stays planned (co-003).
 - **Questions are cards.** Daniel, overwhelmed by details and choices in the chat: each question gets one card on
   `/leitstand` (a file in `questions/`) with the same layout: what is asked, the recommendation, where to look, the
   pictures, the report behind it. The chat is for feedback and for pointing him to a card or a report, not for the

@@ -2,7 +2,8 @@
     "id": "Q-57",
     "title": "The night sky lights the ground",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "Without the Moon the ground is pure black. A moonless sky gives about 1 millilux (recalled, to be read from a source), which at the exposure that shows the Milky Way is a dark gray. Add starlight and airglow as one number each to the lights the ground and the clouds use?",
-    "recommend": "Yes, in M3 with the Moon's light on the ground (co-043). A drawn airglow layer can come later."
+    "recommend": "Yes, in M3 with the Moon's light on the ground (co-043). A drawn airglow layer can come later.",
+    "answer": "No. The libraries stay with what is physically reasonable to light by; a ground lit at the scale of a millilux is not needed, and an application adds its own light where it wants one. Daniel, 2026-11-29."
 }
