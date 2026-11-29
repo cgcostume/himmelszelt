@@ -2,7 +2,7 @@
     "id": "Q-59",
     "title": "sternenheer's freeze: eleven API choices",
     "kind": "claude",
-    "state": "ready",
+    "state": "answered",
     "ask": "The freeze plan lists the API choices I would take myself. One line each below; the reasons are in the plan, section 1. They are taken when the freeze pass starts, after dunstkreis.",
     "numbers": [
         ["", "Choice"],
@@ -21,5 +21,6 @@
         ["S10", "Quality levels low to ultra as the tiers' design maps them"],
         ["S11", "`./wgsl` holds the shared camera and lights source alone"]
     ],
-    "report": "leitstand/reviews/2026-11-29-sternenheer-freeze-plan.md"
+    "report": "leitstand/reviews/2026-11-29-sternenheer-freeze-plan.md",
+    "answer": "All good. Daniel, 2026-11-29."
 }

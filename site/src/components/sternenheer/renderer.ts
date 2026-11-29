@@ -65,7 +65,7 @@ import { quality } from "../dunstkreis/atmosphere";
 import { clampObserverHeight } from "../dunstkreis/height";
 import { groundGridPass } from "../groundgrid";
 import { createGridPass } from "./grid";
-import { type PassStars, STAR_TIERS, type StarSource, starsOf, wantTierFor } from "./tiers";
+import { noStars, type PassStars, STAR_TIERS, type StarSource, starsOf, wantTierFor } from "./tiers";
 
 /** The level a moonless night meters at, EV100, so the Milky Way shows as it does to an eye adapted to the dark: a
  *  natural dark sky, some 2e-4 cd/m², metered and lowered by Krawczyk et al.'s key gives -6.7. */
@@ -240,6 +240,8 @@ export interface StarsFrame {
     /** The stars as `loadStars` gives them where the site serves them (tiers.ts): Tycho-2's tiers, each fetched as the
      *  view's limit nears it, or Yale's catalog whole; `faintStars` and `deepStars` then count for nothing. */
     starSource?: StarSource;
+    /** Which of the tiers held are drawn, for looking at each alone: all by default. Tier 1 off leaves one faint star. */
+    starTiers?: readonly [boolean, boolean, boolean];
     /** The Hipparcos stars besides the bright star catalog's. */
     faintStars: boolean;
     /** The deep stars, Tycho-2's, fetched once asked for. */
@@ -423,11 +425,17 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             requestRender();
         });
     }
-    function buildStars(key: string, from: PassStars | null) {
+    function buildStars(key: string, from: PassStars | null, tiers: readonly boolean[] = [true, true, true]) {
         if (starsBuilding === key) return;
         starsBuilding = key;
         const stars = from
-            ? { ...from.options, constellations: from.lines }
+            ? {
+                  ...from.options,
+                  ...(tiers[0] ? {} : { catalog: noStars().catalog }),
+                  ...(tiers[1] ? {} : { faintStars: null }),
+                  ...(tiers[2] ? {} : { deepStars: null }),
+                  constellations: tiers[0] ? from.lines : null,
+              }
             : { catalog, constellations, faintStars, deepStars, depth: null };
         createStarsPass(device, {
             format: "rgba32float",
@@ -523,11 +531,12 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             const held = source === "missing" ? null : source;
             if (!held) loadToday();
             if (!held && frame.deepStars) loadDeep();
+            const tiers = frame.starTiers ?? [true, true, true];
             const starsKey = held
-                ? `${held.key} ${mapsBound}`
+                ? `${held.key} ${mapsBound} ${tiers.join()}`
                 : `${catalog ? "stars" : "none"} ${mapsBound} ${deepStars ? "deep" : ""}`;
             if (!starsPass || starsPass.key !== starsKey) {
-                buildStars(starsKey, held);
+                buildStars(starsKey, held, tiers);
                 if (!starsPass) return null;
             }
             const discPixels = (s.moonAngularDiameter * DEG) / pixelAngle(frame.inverseViewProjection, height);

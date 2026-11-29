@@ -75,6 +75,13 @@ const TONE = {
                     {CONSTELLATIONS.map(([abbreviation, name]) => <option value={abbreviation}>{name}</option>)}
                 </select>
             </OptionGroup>
+            {import.meta.env.DEV && (
+                <OptionGroup name="tiers">
+                    <button type="button" class="view-toggle" data-field="tier1" aria-pressed="true" title="Tier 1, the 57,536 stars to magnitude 8: off, the deeper tiers alone">1</button>
+                    <button type="button" class="view-toggle" data-field="tier2" aria-pressed="true" title="Tier 2, magnitude 8 to 10, fetched once the view's limit nears 8">2</button>
+                    <button type="button" class="view-toggle" data-field="tier3" aria-pressed="true" title="Tier 3, magnitude 10 to 11.5, fetched once the view's limit nears 10">3</button>
+                </OptionGroup>
+            )}
             <OptionGroup name="air">
                 <button type="button" class="view-toggle" data-field="air" aria-pressed="true" title="The air: every star lifted by the refraction, dimmed and reddened by the extinction, and the sky's own light in front; off, the stars from space, over black">air</button>
                 <button type="button" class="view-toggle" data-field="twinkle" aria-pressed="false" title="The twinkling: each star's light flickers by the air's turbulence, more near the horizon, where its colors come apart. Runs on while pressed">twinkle</button>

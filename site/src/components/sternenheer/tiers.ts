@@ -8,6 +8,7 @@ import {
     type Stars,
     type StarsDepth,
     type StarTier,
+    starsFromList,
     starsPassOptions,
     starTierFor,
 } from "@himmelszelt/sternenheer";
@@ -18,6 +19,25 @@ import {
  * today's catalogs, as does any figure where the files are missing.
  */
 export const STAR_TIERS: boolean = import.meta.env.DEV;
+
+let none: ReturnType<typeof starsPassOptions> | null = null;
+/** A catalog of one star too faint to matter, at the south celestial pole: what a pass draws for tier 1 switched off. */
+export function noStars(): ReturnType<typeof starsPassOptions> {
+    none ??= starsPassOptions(
+        starsFromList([
+            {
+                magnitude: 8.2,
+                rightAscension: 0,
+                declination: -90,
+                properMotionRightAscension: 0,
+                properMotionDeclination: 0,
+                color: [1, 1, 1],
+                colorIndex: 0.65,
+            },
+        ]),
+    );
+    return none;
+}
 
 /** How far ahead the next tier is fetched: once the camera's limit comes within half a magnitude of its first star. */
 export const TIER_MARGIN = 0.5;

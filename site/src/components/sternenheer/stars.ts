@@ -162,6 +162,7 @@ export function starsFigure(root: HTMLElement) {
             starSource: picked(root, "catalog") === "yale" ? "yale" : "tycho2",
             faintStars: picked(root, "catalog") !== "yale",
             deepStars: picked(root, "catalog") === "tycho",
+            starTiers: maybe("tier1") ? [pressed("tier1"), pressed("tier2"), pressed("tier3")] : undefined,
             milkyWay: offsetOf(root, "milkyWay").light > 0,
             maps: (choice("maps") || "auto") as MapSize | "auto",
             air: pressed("air"),
@@ -258,7 +259,20 @@ export function starsFigure(root: HTMLElement) {
             for (const input of root.querySelectorAll<HTMLInputElement>(`input[name="${root.id}-${name}"]`))
                 input.addEventListener("change", requestRender);
         maybe("constellations")?.addEventListener("change", requestRender);
-        for (const name of ["auto", "lock", "air", "glare", "veil", "eye", "moon", "twinkle", "lines"]) {
+        for (const name of [
+            "auto",
+            "lock",
+            "air",
+            "glare",
+            "veil",
+            "eye",
+            "moon",
+            "twinkle",
+            "lines",
+            "tier1",
+            "tier2",
+            "tier3",
+        ]) {
             maybe(name)?.addEventListener("click", () => {
                 field(name).setAttribute("aria-pressed", String(!pressed(name)));
                 if (name === "twinkle") twinkle(pressed("twinkle"));
