@@ -61,6 +61,7 @@
         "typecheck": "tsc --noEmit",
         "test": "pnpm build && playwright test",
         "test:gpu": "pnpm build && NACHTGESTIRN_GPU=1 playwright test",
+        "reference": "pnpm build && node tests/reference.mjs",
         "data:maps": "node scripts/maps.mjs",
         "data:roughness": "node scripts/roughness.mjs",
         "data:phase": "node scripts/phase.mjs",

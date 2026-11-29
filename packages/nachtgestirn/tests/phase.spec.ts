@@ -119,3 +119,61 @@ test("the shader's law is the script's, at fixed angles", async () => {
     expect(drawn[0]).toBeCloseTo(1 / Math.PI, 5);
     for (const buffer of [values, staging]) buffer.destroy();
 });
+
+test("the pass draws a disc of even albedo as bright as the table says, at five phases", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const { createMoonPass } = await import("../dist/index.js");
+    const [size, disc, diameter] = [320, 256, 0.518];
+    const pass = await createMoonPass(device, { format: "rgba32float" });
+    const target = device.createTexture({
+        size: [size, size],
+        format: "rgba32float",
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC,
+    });
+    const staging = device.createBuffer({
+        size: size * size * 16,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    });
+    const half = Math.tan(((diameter * DEG) / disc) * (size / 2));
+    const inverseViewProjection = new Float32Array([half, 0, 0, 0, 0, 0, half, 0, 0, 0, 0, 1, 0, 1, 0, 0]);
+    // The disc's light over a flat disc's of the same albedo, as drawn; the Sun's color on the Moon's tint is 1.0045
+    // of their luminances' product, and a thin crescent's few pixels lose a little at their edges.
+    const golden = [
+        [7, 0.6433],
+        [30, 0.3541],
+        [90, 0.07332],
+        [120, 0.02155],
+        [150, 0.003235],
+    ] as const;
+    for (const [phase, light] of golden) {
+        pass.update({
+            direction: [0, 1, 0],
+            angularDiameter: diameter,
+            sunDirection: [Math.sin(phase * DEG), -Math.cos(phase * DEG), 0],
+            inverseViewProjection,
+            ev100: -Math.log2(1.2),
+        });
+        const encoder = device.createCommandEncoder();
+        pass.encode(encoder, target);
+        encoder.copyTextureToBuffer({ texture: target }, { buffer: staging, bytesPerRow: size * 16 }, [size, size]);
+        device.queue.submit([encoder.finish()]);
+        await staging.mapAsync(GPUMapMode.READ);
+        const pixels = new Float32Array(staging.getMappedRange());
+        let sum = 0;
+        for (let i = 0; i < size * size; i++)
+            sum +=
+                0.2126 * (pixels[i * 4] as number) +
+                0.7152 * (pixels[i * 4 + 1] as number) +
+                0.0722 * (pixels[i * 4 + 2] as number);
+        staging.unmap();
+        const drawn = sum / ((Math.PI * (disc / 2) ** 2 * MOON_GEOMETRIC_ALBEDO * SUN_ILLUMINANCE) / Math.PI);
+        expect(drawn / light, `at ${phase}°: ${drawn}`).toBeGreaterThan(0.995);
+        expect(drawn / light, `at ${phase}°: ${drawn}`).toBeLessThan(1.005);
+        // And within 3 % of the law summed in doubles.
+        expect(Math.abs(drawn / discLight(phase) - 1), `at ${phase}° against the sum`).toBeLessThan(0.03);
+    }
+    for (const resource of [target, staging]) resource.destroy();
+    pass.destroy();
+});
