@@ -128,7 +128,7 @@ fn shStarImage(seed: u32, illuminance: f32, trueDirection: vec3f, color: vec3f, 
     if (direction.z < shParams.horizonZ) {
         return image;
     }
-    let projected = shProject(direction);
+    let projected = hzCameraProject(shCamera, direction);
     if (projected.z <= 0.0) {
         return image;
     }
