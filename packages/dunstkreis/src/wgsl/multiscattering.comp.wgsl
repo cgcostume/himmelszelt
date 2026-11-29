@@ -12,8 +12,15 @@
 @group(0) @binding(2) var dkLutSampler: sampler;
 @group(0) @binding(3) var dkMultiScatteringOut: texture_storage_2d<rgba16float, write>;
 
-// Directions sampled per axis, so 64 in total, one per invocation of a texel's workgroup. Hillaire's own value.
-const DK_MS_DIRECTIONS: u32 = 8u;
+// The sphere's directions: DK_MS_AZIMUTHS over half a turn from the Sun, whose other half is the mirror image, on rings
+// split at the limb, the planet's edge as the texel sees it, and crowded towards it from both sides. Twilight's second
+// order comes from the lit air just above the limb, which drops with altitude to 10° below the horizontal at the top,
+// and there the paths' lengths jump. Hillaire's 8 by 8 spread evenly, half of them mirror images, leave the zenith
+// from the ground more than a stop dark with the Sun 9° down and the table 10 stops and more off aloft; these 120 stay
+// within 0.05 stops of 65,536 at every altitude, down to a Sun 18° below.
+const DK_MS_AZIMUTHS: u32 = 5u;
+const DK_MS_RINGS_ABOVE: u32 = 18u;
+const DK_MS_RINGS_BELOW: u32 = 6u;
 
 struct DkMultiScatterSample {
     // Second-order scattered light: what arrives after exactly one further bounce.
@@ -82,8 +89,9 @@ fn dkIntegrateMultiScattering(a: DkAtmosphere, h: f32, direction: vec3f, sunDire
     return result;
 }
 
-// One workgroup per texel, as in Hillaire's own: its 64 invocations trace a direction each, and the sums over them are
-// shared. Rather than one invocation tracing all 64, which leaves the GPU nearly idle on a table this small.
+// One workgroup per texel, as in Hillaire's own: its 64 invocations trace two directions each, all but the last eight,
+// and the sums over them are shared. Rather than one invocation tracing all 120, which leaves the GPU nearly idle on a
+// table this small.
 @compute @workgroup_size(64)
 fn dkPrecomputeMultiScattering(
     @builtin(workgroup_id) texel: vec3u,
@@ -97,21 +105,31 @@ fn dkPrecomputeMultiScattering(
     let muS = altitudeMuS.y;
     let sunDirection = vec3f(sqrt(max(1.0 - muS * muS, 0.0)), 0.0, muS);
 
-    // Uniform over the sphere: azimuth linear, polar angle inverted through the cosine, so that equal-area patches get
-    // equal numbers of samples rather than clustering at the poles.
-    let i = index % DK_MS_DIRECTIONS;
-    let j = index / DK_MS_DIRECTIONS;
-    let azimuth = 2.0 * DK_PI * (f32(i) + 0.5) / f32(DK_MS_DIRECTIONS);
-    let cosPolar = 1.0 - 2.0 * (f32(j) + 0.5) / f32(DK_MS_DIRECTIONS);
-    let sinPolar = sqrt(max(1.0 - cosPolar * cosPolar, 0.0));
-    let direction = vec3f(sinPolar * cos(azimuth), sinPolar * sin(azimuth), cosPolar);
-    let sample = dkIntegrateMultiScattering(a, h, direction, sunDirection);
+    // The rings are even in t, whose cube runs from the limb to the zenith or to the nadir, so each stands for a band of
+    // the sphere of 3 t^2 dt of that span, its weight: the midpoint rule in t, where what the directions see is smooth.
+    let limb = dkHorizonMu(a, h);
+    var luminance = vec4f(0.0);
+    var transfer = vec4f(0.0);
+    for (var n = index; n < DK_MS_AZIMUTHS * (DK_MS_RINGS_ABOVE + DK_MS_RINGS_BELOW); n = n + 64u) {
+        let azimuth = DK_PI * (f32(n % DK_MS_AZIMUTHS) + 0.5) / f32(DK_MS_AZIMUTHS);
+        let ring = n / DK_MS_AZIMUTHS;
+        let above = ring < DK_MS_RINGS_ABOVE;
+        let rings = f32(select(DK_MS_RINGS_BELOW, DK_MS_RINGS_ABOVE, above));
+        let t = (f32(ring) + 0.5 - select(f32(DK_MS_RINGS_ABOVE), 0.0, above)) / rings;
+        let span = select(-1.0, 1.0, above) - limb;
+        let cosPolar = limb + span * t * t * t;
+        let weight = 0.5 * abs(span) * 3.0 * t * t / rings;
+        let sinPolar = sqrt(max(1.0 - cosPolar * cosPolar, 0.0));
+        let direction = vec3f(sinPolar * cos(azimuth), sinPolar * sin(azimuth), cosPolar);
+        let sample = dkIntegrateMultiScattering(a, h, direction, sunDirection);
+        luminance = luminance + weight * sample.luminance;
+        transfer = transfer + weight * sample.transfer;
+    }
 
-    // Both are integrals over the sphere with the isotropic phase, 4 pi / N per direction times 1 / (4 pi):
-    // plain averages over the directions (Hillaire eqs. 5 and 7).
-    let directions = f32(DK_MS_DIRECTIONS * DK_MS_DIRECTIONS);
-    let luminance = dkWorkgroupSum(sample.luminance, index) / directions;
-    let transfer = dkWorkgroupSum(sample.transfer, index) / directions;
+    // Both are integrals over the sphere with the isotropic phase, 4 pi times 1 / (4 pi): averages over the directions,
+    // weighted as above (Hillaire eqs. 5 and 7).
+    luminance = dkWorkgroupSum(luminance, index) / f32(DK_MS_AZIMUTHS);
+    transfer = dkWorkgroupSum(transfer, index) / f32(DK_MS_AZIMUTHS);
 
     // The geometric series over all remaining orders. Clamped below 1 because a transfer of 1 would mean a
     // perfectly conserving atmosphere and an infinite sum.

@@ -59,9 +59,9 @@ test("the tables, the sky-view table, the meter and a few pixels of sky hold the
     near(texel(transmittance, 200, 32), [0.16357, 0.082031, 0.063477, 0.013596], 0.01);
     // The multiple scattering as stored, log2 plus 12: the sun at the horizon and overhead on the ground, and half way up.
     const multiScattering = await readTexture(device, luts.multiScattering);
-    near(texel(multiScattering, 64, 0), [3.1602, 2.8711, 3.0918, 2.8457], 0.01);
-    near(texel(multiScattering, 127, 0), [7.1445, 7.2305, 7.4297, 7.625], 0.01);
-    near(texel(multiScattering, 64, 32), [3.9297, 3.6699, 4.375, 4.7695], 0.01);
+    near(texel(multiScattering, 64, 0), [3.0977, 2.7813, 2.9922, 2.8027], 0.01);
+    near(texel(multiScattering, 127, 0), [7.1758, 7.25, 7.4297, 7.6094], 0.01);
+    near(texel(multiScattering, 64, 32), [3.1816, 3.0488, 3.7988, 4.293], 0.01);
 
     // Exposed by ev100, not metered, so the pixels below are of a known exposure; the meter runs and is read either way.
     // Without the aureole, which takes a share of the aerosols' forward lobe out of the table: the values are of the
@@ -75,17 +75,17 @@ test("the tables, the sky-view table, the meter and a few pixels of sky hold the
     const skyView = await readTexture(device, pass.debug.skyView);
     const sky = (x: number, y: number) => texel(skyView, x, y).map((v) => v / pass.environmentScale);
     // Towards the sun just above the horizon, away from it, and the ground just below it.
-    near(sky(10, 127), [32576, 20992, 10056, 2514], 0.01);
-    near(sky(100, 200), [267.75, 252.5, 295, 310.75], 0.01);
-    near(sky(64, 128), [1169, 1028, 991.5, 789], 0.01);
+    near(sky(10, 127), [32576, 20976, 9992, 2470], 0.01);
+    near(sky(100, 200), [270.5, 255.38, 298.25, 312.5], 0.01);
+    near(sky(64, 128), [1172, 1020, 963.5, 764.5], 0.01);
     const lights = await pass.readLights();
     // The whole sky's mean, as an EV100, and the view's reading, north of a Sun in the east.
-    expect(Math.log2(lights.meteredLuminance * 8)).toBeCloseTo(12.9076, 1);
+    expect(Math.log2(lights.meteredLuminance * 8)).toBeCloseTo(12.9268, 1);
     expect(lights.meteredEV100).toBeGreaterThan(11);
     expect(lights.meteredEV100).toBeLessThan(14);
     near(lights.sunIlluminance, [21454, 8035.4, 505.24], 0.01);
     // The sky alone on the ground, bluer than the low Sun.
-    near(lights.skyIrradiance, [2263.9, 2597, 3283.3], 0.01);
+    near(lights.skyIrradiance, [2299.4, 2631.5, 3304.3], 0.01);
     // Where the Sun shows, lifted by the air; the exposure, the camera's; the scale of the sky-view table.
     expect(Math.asin(lights.sunDirection[2]) / (Math.PI / 180)).toBeGreaterThan(3.1);
     expect(lights.exposure).toBeCloseTo(1 / (1.2 * 2 ** 12), 9);
@@ -101,14 +101,14 @@ test("the tables, the sky-view table, the meter and a few pixels of sky hold the
     pass.encode(encoder, target);
     device.queue.submit([encoder.finish()]);
     const image = await readTexture(device, target);
-    near(texel(image, 100, 540).slice(0, 3), [0.37134, 0.37207, 0.28833], 0.01);
-    near(texel(image, 960, 100).slice(0, 3), [0.08429, 0.11774, 0.18005], 0.01);
-    near(texel(image, 960, 1000).slice(0, 3), [0.032959, 0.029449, 0.032318], 0.01);
+    near(texel(image, 100, 540).slice(0, 3), [0.37939, 0.37695, 0.28711], 0.01);
+    near(texel(image, 960, 100).slice(0, 3), [0.086304, 0.11987, 0.18164], 0.01);
+    near(texel(image, 960, 1000).slice(0, 3), [0.033295, 0.02977, 0.032501], 0.01);
 
     // From space the meter raymarches: the lit planet, and the sun's light with nothing in the way.
     pass.update({ ...params, camera: cameraAt(300_000, view) });
     const above = await pass.readLights();
-    expect(Math.log2(above.meteredLuminance * 8)).toBeCloseTo(12.3887, 1);
+    expect(Math.log2(above.meteredLuminance * 8)).toBeCloseTo(12.4115, 1);
     near(above.sunIlluminance, [139650, 125070, 122740], 0.01);
     // And from the station's orbit, the highest the pass is made for, as from anywhere above it.
     pass.update({ ...params, camera: cameraAt(408_000, view) });

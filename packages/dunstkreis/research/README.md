@@ -14,13 +14,13 @@ as long for. The sections below have how they were measured; `measure.mjs` measu
 | samples | default | faster | quality | little better beyond | at the default | cost |
 |---|---|---|---|---|---|---|
 | transmittance | 100 | 40: 0.1%, the sun's horizon cutoff a texel off here and there | 100 | 128 | 0.015%, 0.2% | 0.9 ms once, linear |
-| multiple scattering | 40 | 20: 0.25%, 10% | 40 | 64 | 0.08%, 3% | 0.7 ms once |
+| multiple scattering | 40 | 20: 0.25%, 10% | 40 | 64 | 0.08%, 3% | 1.7 ms once |
 | sky view | 30 | 20: 1.2%, 10% | 40: 0.4%, 2.8% | 64 | 0.4%, 4.8% in deep twilight | 0.07 ms per rebuild |
 
 | table | default | its effect on the sky | larger | cost |
 |---|---|---|---|---|
 | transmittance | 256x64 | 0.04%, 0.6% | 512x128: a quarter of the mean | 0.9 ms once, 2 at 512x128 |
-| multiple scattering | 128x64 | 1.2%, 2.6% with the sun 12° down; Hillaire's 32x32 14% and 27% | | 0.7 ms once |
+| multiple scattering | 128x64 | 1.2%, 2.6% with the sun 12° down; Hillaire's 32x32 14% and 27% | | 1.7 ms once |
 | sky view | 128x256 | 0.03%, 0.33% for the worst hundredth; Hillaire's 192x108 4x and 6x that | 128x512: a half and a third | 0.07 ms per rebuild, 0.11 at 128x512 |
 
 The light is computed at four wavelengths and turned into RGB by a matrix fitted to sky spectra, see below. On the GPU
@@ -143,12 +143,31 @@ plus 12 to keep half floats' steps fine: the filter then interpolates geometrica
 | 256x32 | 1.3% | 3.2% |
 | **128x64** | **1.2%** | **2.6%** |
 
-128x64 is the default: also best at every other sun, 0.1% and 0.3% with the sun at the horizon. 0.7 ms once per model.
+128x64 is the default: also best at every other sun, 0.1% and 0.3% with the sun at the horizon. 1.7 ms once per model, 0.9 ms with straight rays.
 
 **One workgroup per texel.** Hillaire's own implementation traces a texel's 64 directions in parallel; the port had one
 invocation trace all 64, which left the GPU nearly idle on a table this small. A workgroup of 64 per texel and a sum over
 it brought the 32x32 table from 1.30 ms to 0.066 ms, with the same values. The sum uses subgroup operations where the
 device has them and a tree in workgroup memory where not: the same time, the parallelism is what counted.
+
+**The directions.** Hillaire sums 8 by 8 directions spread evenly over the sphere. Half of them are mirror images of the
+other half, since the sun lies in the plane the azimuth starts from, and none comes near the limb, the planet's edge,
+where the paths' lengths jump and above which the lit air of twilight lies. Against 128 azimuths over half a turn by 512
+rings, worst of the four wavelengths over every altitude with the sun down to 18° below, in stops (straight rays; bent
+ones within 0.2 of these):
+
+| directions | sun up | 0° to -6° | -6° to -12° | -12° to -18° | pass |
+|---|---|---|---|---|---|
+| 8 by 8 even, Hillaire's | 0.91 | 2.6 | 11 | 21 | 1.10 ms |
+| 24 by 24 even | 0.22 | 1.2 | 2.7 | 5.8 | 6.2 ms |
+| 8 by 16, crowded at the horizontal | 0.17 | 1.5 | 5.1 | 5.6 | 1.73 ms |
+| 8 by 16, split and crowded at the limb | 0.04 | 0.30 | 0.58 | 0.62 | 1.71 ms |
+| 4 over half a turn by 16 (12 above the limb), cubed | 0.02 | 0.04 | 0.12 | 0.21 | 1.10 ms |
+| **5 over half a turn by 24 (18 above), cubed** | **0.01** | **0.01** | **0.02** | **0.05** | **1.71 ms** |
+
+At the horizontal is right on the ground only, where the limb lies there: within 0.04 stops, and up to 5.7 off aloft.
+Four azimuths over half a turn leave 0.16 stops in deep twilight whatever the rings, five 0.05. In the default air, an
+aerosol optical depth of 0.05; the same holds at 0.15 and held in the air before it, 0.004.
 
 ## The sky-view table's shape
 
