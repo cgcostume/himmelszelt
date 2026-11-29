@@ -51,6 +51,11 @@ export function starsFigure(root: HTMLElement) {
         const chosen = maybe<HTMLSelectElement>("constellations")?.value ?? "all";
         return chosen === "all" ? null : chosen === "zodiac" ? ZODIAC : [chosen];
     };
+    const source = () => (picked(root, "catalog") === "yale" ? "yale" : pressed("set4") ? "set4" : "tycho2");
+    const tiersOn = () =>
+        maybe("tier1")
+            ? ([pressed("tier1"), pressed("tier2"), pressed("tier3"), pressed("tier4")] as const)
+            : undefined;
     const choice = (name: string) =>
         root.querySelector<HTMLInputElement>(`input[name="${root.id}-${name}"]:checked`)?.value ?? "";
 
@@ -160,9 +165,10 @@ export function starsFigure(root: HTMLElement) {
             ev100: pressed("auto") ? null : evOfSlider(),
             exposureCompensation: exposureCompensation(),
             stars: offsetOf(root, "stars").light > 0,
-            starSource: picked(root, "catalog") === "yale" ? "yale" : "tycho2",
+            starSource: source(),
             faintStars: picked(root, "catalog") !== "yale",
             deepStars: picked(root, "catalog") === "tycho",
+            starTiers: tiersOn(),
             milkyWay: offsetOf(root, "milkyWay").light > 0,
             maps: (choice("maps") || "auto") as MapSize | "auto",
             air: pressed("air"),
@@ -198,7 +204,7 @@ export function starsFigure(root: HTMLElement) {
             const deep = renderer.deepStars();
             const depth = renderer.depth();
             const deepText = depth
-                ? ` · ${starsReadout(picked(root, "catalog") === "yale" ? "yale" : "tycho2", depth, renderer.drawnStars())}`
+                ? ` · ${starsReadout(source(), depth, renderer.drawnStars(), tiersOn())}`
                 : picked(root, "catalog") !== "tycho"
                   ? ""
                   : deep.state === "loaded"
@@ -259,7 +265,21 @@ export function starsFigure(root: HTMLElement) {
             for (const input of root.querySelectorAll<HTMLInputElement>(`input[name="${root.id}-${name}"]`))
                 input.addEventListener("change", requestRender);
         maybe("constellations")?.addEventListener("change", requestRender);
-        for (const name of ["auto", "lock", "air", "glare", "veil", "moon", "twinkle", "lines"]) {
+        for (const name of [
+            "auto",
+            "lock",
+            "air",
+            "glare",
+            "veil",
+            "moon",
+            "twinkle",
+            "lines",
+            "tier1",
+            "tier2",
+            "tier3",
+            "tier4",
+            "set4",
+        ]) {
             maybe(name)?.addEventListener("click", () => {
                 field(name).setAttribute("aria-pressed", String(!pressed(name)));
                 if (name === "twinkle") twinkle(pressed("twinkle"));

@@ -283,10 +283,10 @@ again until the air itself changes. A renderer with one fixed atmosphere compute
 [generator](#a-sky-to-take-home) exports them as files.
 
 The sky view, the whole sky from where the observer stands, knows the Sun and the observer's height. It is rebuilt
-whenever either moves, together with the light meter that reads it, in about a quarter of a millisecond, and the
-rebuild is skipped when neither did. A sky fixed at one moment rebuilds it once. A sky following the clock rebuilds it
-whenever the Sun has moved far enough to matter: every frame, if you like, since a quarter millisecond is cheap, or
-every ten seconds, when the Sun has moved a tenth of its diameter. Refraction lives here and in the tables, never in
+whenever either moves, together with the light meter that reads it and the aureole's table, in about a quarter of a
+millisecond, and the rebuild is skipped when neither did. A sky fixed at one moment rebuilds it once. A sky following
+the clock rebuilds it whenever the Sun has moved far enough to matter: every frame, if you like, since a quarter
+millisecond is cheap, or every ten seconds, when the Sun has moved a tenth of its diameter. Refraction lives here and in the tables, never in
 the per-pixel pass, so bent rays cost the same per frame as straight ones.
 
 The sky pass runs every frame, one lookup per pixel into the sky view, 0.05 ms for a full HD frame, and it is where the
@@ -646,11 +646,12 @@ than the one lobe of the tables can say: a Cornette-Shanks lobe with g 0.8 sprea
 where droplets and dust of a few micrometers bend it by diffraction into a peak of a few degrees, some ten times
 brighter near the Sun. So a share of the aerosols' scattering, 5 % by default, goes into a second, narrow lobe,
 Henyey and Greenstein's with g 0.98 <Cite id="henyey1941" />, a glow of about a degree, which the sky-view table
-leaves out and the sky pass adds per pixel, marched along the same bent path as the sky and dimmed by the air in front:
-a ray along the horizon passes some hundred times the aerosols overhead, and without that dimming would glow as a
-white band. The glow is centered where the Sun shows, and no light is added: what the table lost, the pixel gets back,
-and the cube map lighting a scene gets it too. `aureole` sets the share and the width, or turns it off for Bruneton's
-sky as it was.
+leaves out and the sky pass adds per pixel. Only the lobe is that sharp. The sunlit haze along each view ray, dimmed by
+the air in front, changes slowly across the sky, so it fills a small table of its own beside the sky view, and the lobe
+is worked out exactly for every pixel over it. The dimming matters: a ray along the horizon passes some hundred times
+the aerosols overhead, and without it would glow as a white band. The glow is centered where the Sun shows, and no
+light is added: what the table lost, the pixel gets back, and the cube map lighting a scene gets it too. `aureole` sets
+the share and the width, or turns it off for Bruneton's sky as it was.
 
 Above the haze the aureole fades, and from a plane or from orbit the disc would stand as a bare white circle on black.
 A camera never shows it so: its glass scatters a little of anything that bright into a glow around it, and an eye does
@@ -720,13 +721,13 @@ approximate variants.
 ## What it costs
 
 A sky is a backdrop: whatever else a frame shows stands in front of it, and a renderer has little time to spare for
-what lies behind. Of dunstkreis only the sky pass runs every frame, some 0.17 ms at 1920 by 1080, a hundredth of the
-16.7 ms a frame at 60 Hz has, and four times that for four times the pixels. Two thirds of it is the aureole, which the
-pass works out for every pixel; `aureole: false` brings it down to 0.06 ms. The rest runs on [its own
-clock](#what-to-compute-when): the sky view in about a fifth of a millisecond whenever the Sun moves, the tables in
-about a millisecond, once. Both hold under half a megabyte on the GPU, a thirtieth of one full HD target in half
-floats, until a cube map asks for 16 MiB. The package downloads some 100 KiB of code, gzipped, and no data
-(<Fig id="costs" />).
+what lies behind. Of dunstkreis only the sky pass runs every frame, some 0.08 ms at 1920 by 1080, a two-hundredth of the
+16.7 ms a frame at 60 Hz has, and three and a half times that for four times the pixels. The aureole adds next to
+nothing: its sharp lobe is worked out for every pixel, but the haze it lights is read from its table. The rest runs on
+[its own clock](#what-to-compute-when): the sky view in about a quarter of a millisecond whenever the Sun moves, the
+tables in about a millisecond, once. Both hold some two thirds of a megabyte on the GPU, a twenty-fifth of one full HD
+target in half floats, until a cube map asks for 16 MiB. The package downloads some 120 KiB of code, gzipped, and no
+data (<Fig id="costs" />).
 
 <Costs />
 

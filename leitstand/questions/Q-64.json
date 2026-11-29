@@ -2,7 +2,7 @@
     "id": "Q-64",
     "title": "nachtgestirn's freeze: eighteen API choices",
     "kind": "claude",
-    "state": "ready",
+    "state": "answered",
     "ask": "The freeze plan lists the API choices I would take myself; the reasons are in the plan, section 1. The larger ones are below. One is yours to veto in particular: `hapke1963`, osgHimmel's reflectance law, would leave the public API with the other figure-only laws and live on in the chapter's figure.",
     "numbers": [
         ["", "Choice"],
@@ -20,5 +20,6 @@
         ["N13", "Earth's shadow taken as sternzeit gives it; the unused `umbraKm` is read or removed"],
         ["N18", "The Moon's local adaptation computed on the GPU"]
     ],
-    "report": "leitstand/reviews/2026-11-29-nachtgestirn-freeze-plan.md"
+    "report": "leitstand/reviews/2026-11-29-nachtgestirn-freeze-plan.md",
+    "answer": "All ok. Daniel, 2026-11-29."
 }

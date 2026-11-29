@@ -168,7 +168,7 @@ The Sun is drawn per pixel over the sky, never stored in a table, and in parts a
   Sun's light at the observer, the lights' `sunIlluminance`, falls by the share of the disc the Moon covers, `discUncovered` on
   the CPU, and the sky's by what each point of the air sees of the Sun, the Moon's distance taken from its diameter:
   the sky-view table, the aureole, the aerial perspective and the lit ground are all marched through the Moon's
-  shadow. Under it the Sun's own light is gone, and what lights the sky is light scattered more than once, in from the
+  shadow, the aureole per pixel while the Moon stands within a tenth of a degree of the Sun's disc or on it. Under it the Sun's own light is gone, and what lights the sky is light scattered more than once, in from the
   sunlit air around: three quarters of it from close by, the rest from 60, 150 and 300 km out, a rough kernel. With the
   Sun 60° up the zenith comes out at about a three-thousandth of the day's, some 0.6 cd/m², under a glow all round the
   horizon. The disc is drawn behind the Moon's limb by the share of each pixel it leaves, so a sliver thinner than a
@@ -181,9 +181,15 @@ The Sun is drawn per pixel over the sky, never stored in a table, and in parts a
 - The aureole, `aureole`, the air's glow of about a degree around it: aerosols scatter sunlight far more sharply forward
   than the tables' one Cornette-Shanks lobe says, so a share of their scattering, `DEFAULT_AUREOLE`'s 5 % at g 0.98,
   goes into a narrow Henyey-Greenstein lobe the tables leave out and the sky pass adds per pixel where the lobe is above
-  a five-thousandth of its peak, within 20° of the Sun at g 0.98, less for a sharper lobe, never more:
-  the aerosols' sunlit scattering marched along the same bent path as the sky, dimmed by the air in front, times the
-  lobe, centered on where the Sun shows. The cube map gets it too. `false` for Bruneton's one lobe alone.
+  a five-thousandth of its peak, within 20° of the Sun at g 0.98, less for a sharper lobe, never more: the lobe exact
+  per pixel, centered on where the Sun shows, times the aerosols' sunlit scattering along the same bent path as the
+  sky, dimmed by the air in front. That column is smooth, so it comes from a table of its own in the sky-view
+  table's layout, 32 by 512 half floats, 128 KiB, built with it in some 0.04 ms; marched per pixel instead, it was
+  two thirds of the sky pass and seven times its cost in a 10° view. Against that march, the tests' reference, the
+  table stays within one 8-bit step and 1 % of any pixel's light, the Sun from 90° to 6° down, fields from 120° to
+  2°, heights to 408 km and twenty times the aerosols. In a solar eclipse, which the table leaves out, the pass
+  marches again. The Moon's aureole has a table too, and the cube map reads them. `false` for Bruneton's one lobe
+  alone.
 - The veil, `veil`, the glow an eye or a lens lays around the Sun: CIE's equation (CIE 146:2002) from the Sun's
   illuminance at the observer, which the light meter writes. Its strength is `LENS_VEIL` by default, a two-hundredth,
   for a camera's lens: it burns out about a degree around the disc at a day's exposure, a good quarter more with every
@@ -489,7 +495,11 @@ Rolldown inlines the `.wgsl` files at build time, so `dist` reads nothing from d
 
 `quality` takes "low", "medium", the default, "high" or "ultra", on `precomputeAtmosphere`, where it sets the tables'
 sizes and sample counts (`TEXTURE_CONFIGS`), and on `createSkyPass`, which takes the tables' level over: "low" leaves
-out the supersampling of the disc's and the horizon's pixels, "ultra" is a reference.
+out the supersampling of the disc's and the horizon's pixels, "ultra" is a reference. For the sky the four are nearly
+the same below orbit, in picture and in cost: at 1080p on a desktop GPU the sky pass takes 0.20, 0.22, 0.22 and 0.22
+ms at noon, "low" a seventh of an 8-bit step from "medium" on average, where it leaves the horizon's and the disc's
+pixels rougher, and "medium" and "high" are the same. They differ from 408 km, where the sky is marched per pixel:
+0.64, 0.92, 0.92 and 1.79 ms. The names stay the family's, so one word sets every package.
 Each dial stays an option of its own, `supersample`, `groundLight`, a `config` of sizes, the cube pass' `samples`. The
 defaults hold the luminance within a fraction of a percent of references with far more of either, for well under a
 millisecond per sky-view rebuild on a desktop GPU. What each costs and gains, how the defaults were chosen, and the

@@ -80,9 +80,12 @@ export interface SkyPassOptions {
      */
     camera?: GPUBuffer;
     /**
-     * The quality level, the tables' own by default, "medium". "low" leaves out the supersampling, on tables made at
-     * "low"; "medium" and "high" are alike until the aureole comes from a table; "ultra" is "high" on reference
-     * tables. The tables' sizes are set where they are made, `precomputeAtmosphere`.
+     * The quality level, the tables' own by default, "medium". Below orbit the four give nearly the same picture at
+     * nearly the same cost: "low" leaves out the supersampling of the disc's and the horizon's pixels, on tables made
+     * at "low", a seventh of an 8-bit step from "medium" on average and 5 to 12 % faster; "medium" and "high" are the
+     * same; "ultra" is "high" on reference tables, no slower. They differ from 408 km, where the sky is marched per
+     * pixel: 0.64, 0.92, 0.92 and 1.79 ms at 1080p on a desktop GPU. The tables' sizes are set where they are made,
+     * `precomputeAtmosphere`.
      */
     quality?: QualityLevel;
     /**
@@ -101,8 +104,9 @@ export interface SkyPassOptions {
     sunDisc?: boolean;
     /**
      * The aureole, the white glow of a few degrees around the sun: a share of the aerosols' scattering in a narrow forward
-     * lobe, which the sky-view table leaves out and the sky pass adds per pixel, exactly, to the image as to a cube map.
-     * `DEFAULT_AUREOLE` by default, 5 % of it at g 0.98; `false` for Bruneton's one lobe alone.
+     * lobe, which the sky-view table leaves out and the sky pass adds per pixel, the lobe exact over a table of the air
+     * it lights, to the image as to a cube map. `DEFAULT_AUREOLE` by default, 5 % of it at g 0.98; `false` for
+     * Bruneton's one lobe alone.
      */
     aureole?: Aureole | false;
     /**
@@ -175,6 +179,8 @@ export interface SkyPassOptions {
 export interface SkyPassInternals {
     /** Which orders of scattering the sky adds up, the light scattered once and more than once. */
     scattering?: { single?: boolean; multiple?: boolean };
+    /** The aureole marched per pixel rather than read from its table: the reference the tests hold the table to. */
+    aureoleMarch?: boolean;
 }
 
 /** Byte size of DkSkyParams in frame.wgsl. */
@@ -184,6 +190,10 @@ const halfFloat = (x: number) => {
     const step = 2 ** (Math.floor(Math.log2(x)) - 10);
     return Math.round(x / step) * step;
 };
+
+/** The aureole's table, the sky-view layout at a quarter of its columns and twice its rows: the column it holds hardly
+ *  changes with the azimuth and most near the horizon, and 256 rows show there in heavy haze. 128 KiB a light. */
+const AUREOLE_TABLE = { width: 32, height: 512 };
 
 /** The light meter's directions per cap, `DK_METER_SAMPLES` in frame.wgsl, one per invocation of 128 per workgroup. */
 const METER_SAMPLES = 4096;
@@ -351,7 +361,7 @@ export async function createSkyPassWith(
     const blueNoise = options.blueNoise ?? blueNoiseTexture(device);
     const constants = (features: Partial<Features>, samples: { cube?: number } = {}) => ({
         ...pipelineConstants(config, samples),
-        ...featureConstants({ moonlight, autoExposure, ...features }),
+        ...featureConstants({ moonlight, autoExposure, aureoleMarch: internals.aureoleMarch ?? false, ...features }),
         ...refractionConstants(model),
         ...scatteringConstants(internals.scattering),
         ...aureoleConstants(aureole),
@@ -386,6 +396,16 @@ export async function createSkyPassWith(
     const moonView = moonlight
         ? createLut(device, "dunstkreis:moonView", config.skyView.width, config.skyView.height)
         : null;
+    // The aureole's tables, the Sun's in layer 0 and the Moon's in layer 1; a texel in their place without an aureole.
+    const withAureole = aureoleConstants(aureole).DK_AUREOLE_SHARE > 0;
+    const aureoleTable = device.createTexture({
+        label: "dunstkreis:aureole",
+        size: withAureole ? [AUREOLE_TABLE.width, AUREOLE_TABLE.height, moonlight ? 2 : 1] : [1, 1, 1],
+        format: "rgba16float",
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC,
+    });
+    const aureoleLayer = (layer: number) =>
+        aureoleTable.createView({ dimension: "2d", baseArrayLayer: layer, arrayLayerCount: 1 });
     const aerial = options.aerialPerspective && {
         width: 32,
         height: 32,
@@ -504,6 +524,8 @@ export async function createSkyPassWith(
         skyPipeline,
         aerialPipeline,
         moonViewPipeline,
+        aureolePipeline,
+        moonAureolePipeline,
     ] = await Promise.all([
         skyViewStep("dkPrecomputeSkyView", groundLight ? 1 : 0),
         groundLight ? skyViewStep("dkGroundIrradiance", 0) : null,
@@ -562,6 +584,8 @@ export async function createSkyPassWith(
             }),
         // The Moon's table in one dispatch: the ground below lit by the Moon alone, not by the moonlit sky.
         moonView ? skyViewStep("dkPrecomputeSkyView", 0, true) : null,
+        skyViewStep("dkPrecomputeAureole", 0),
+        moonView && withAureole ? skyViewStep("dkPrecomputeAureole", 0, true) : null,
     ]);
 
     const skyViewEntries: GPUBindGroupEntry[] = [
@@ -586,6 +610,12 @@ export async function createSkyPassWith(
             ),
         );
     const groundBindGroup = groundPipeline && bindGroup(groundPipeline, skyViewEntries);
+    const aureoleEntries = (layer: number) => [
+        ...skyViewEntries.filter(({ binding }) => [0, 1, 2, 4].includes(binding)),
+        { binding: 5, resource: aureoleLayer(layer) },
+    ];
+    const aureoleBindGroup = bindGroup(aureolePipeline, aureoleEntries(0));
+    const moonAureoleBindGroup = moonAureolePipeline && bindGroup(moonAureolePipeline, aureoleEntries(1));
     const groundIrradianceBindGroup =
         groundIrradiancePipeline &&
         bindGroup(groundIrradiancePipeline, [
@@ -627,6 +657,7 @@ export async function createSkyPassWith(
             { binding: 8, resource: blueNoise.createView() },
             { binding: 9, resource: { buffer: cameraBuffer } },
             { binding: 10, resource: { buffer: lights } },
+            { binding: 11, resource: aureoleTable.createView({ dimension: "2d-array" }) },
         ]);
     const skyBindGroup = skyBindGroupFor(skyPipeline);
     const aerialBindGroup =
@@ -643,10 +674,16 @@ export async function createSkyPassWith(
             { binding: 7, resource: { buffer: cameraBuffer } },
         ]);
 
-    const sweep = (pass: GPUComputePassEncoder, pipeline: GPUComputePipeline, group: GPUBindGroup, rows: number) => {
+    const sweep = (
+        pass: GPUComputePassEncoder,
+        pipeline: GPUComputePipeline,
+        group: GPUBindGroup,
+        rows: number,
+        columns = config.skyView.width,
+    ) => {
         pass.setPipeline(pipeline);
         pass.setBindGroup(0, group);
-        pass.dispatchWorkgroups(dispatch(config.skyView.width), dispatch(rows));
+        pass.dispatchWorkgroups(dispatch(columns), dispatch(rows));
     };
 
     let params: SkyParams = {
@@ -809,6 +846,15 @@ export async function createSkyPassWith(
             const { height: rows } = config.skyView;
             if (rebuildMoon && moonViewPipeline && moonViewBindGroup) {
                 sweep(compute, moonViewPipeline, moonViewBindGroup, rows);
+                if (moonAureolePipeline && moonAureoleBindGroup) {
+                    sweep(
+                        compute,
+                        moonAureolePipeline,
+                        moonAureoleBindGroup,
+                        AUREOLE_TABLE.height,
+                        AUREOLE_TABLE.width,
+                    );
+                }
             }
             if (!rebuildSkyView) {
                 // The camera alone moved: the table stands.
@@ -822,6 +868,9 @@ export async function createSkyPassWith(
                 sweep(compute, groundPipeline, groundBindGroup, rows - Math.floor(rows / 2));
             } else {
                 sweep(compute, skyViewPipeline, skyViewBindGroup, rows);
+            }
+            if (rebuildSkyView && !inSpace && withAureole) {
+                sweep(compute, aureolePipeline, aureoleBindGroup, AUREOLE_TABLE.height, AUREOLE_TABLE.width);
             }
             if (resample) {
                 // The light meter reads the tables just built, so its reading always matches the sky.
@@ -1065,6 +1114,7 @@ export async function createSkyPassWith(
             destroyed = true;
             skyView.destroy();
             moonView?.destroy();
+            aureoleTable.destroy();
             skyParams.destroy();
             ownCamera?.destroy();
             aerialVolume?.luminance.destroy();

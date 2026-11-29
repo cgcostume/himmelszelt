@@ -82,3 +82,6 @@ export * as eclipse from "./precise/eclipse.js";
 /** Stars: proper motion and precession from a J2000 catalog to the date, and the one rotation that turns a whole
  *  catalog into the observer's sky. */
 export * as stars from "./precise/stars.js";
+/** The planets, Mercury to Neptune, each its own namespace (`planets.mars`): position, distance and size, phase,
+ *  magnitude, and where each stands in the observer's sky. */
+export * as planets from "./precise/planets.js";

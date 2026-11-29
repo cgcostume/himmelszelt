@@ -92,7 +92,7 @@ From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's 
 
 - [x] **dk-034** [P1] Add `rebuildTolerance` (angle, height share) to the sky-view and aerial keys (`sky.ts:676, 684`) (10.P1.2)
       Exact float keys rebuild every frame under an animated clock or a camera bobbing by a centimeter.
-- [ ] **dk-035** [P1] Tabulate the aureole in a small Sun-centered table built with the sky view (`sky.comp.wgsl:286-300`) (10.P1.3)
+- [x] **dk-035** [P1] Tabulate the aureole in a small Sun-centered table built with the sky view (`sky.comp.wgsl:286-300`) (10.P1.3)
       The per-pixel march is two thirds of the pass; changes the result slightly. Needs decision D4.
 - [x] **dk-036** [P1] Have `update()` return `{ skyView, moonView, aerial }` booleans of what it rebuilt (`pass.ts:254`) (10.P1.13)
       The caller re-encodes the cube map only then; the site keeps its own key (`site/.../dunstkreis/sky.ts:286`).
@@ -180,3 +180,6 @@ Report: `reviews/2026-11-29-dunstkreis-sota.md`. At or ahead: four fitted wavele
 - [ ] **dk-066** [P1] `RequirementOptions.cube.format` changes nothing: drop it or make it count, before 1.0 (the surface changes)
 - [ ] **dk-067** [P2] The ground-light gather runs in one workgroup, 0.14 ms of a 0.23 ms rebuild: spread it out, with the next remake of the references
 - [ ] **dk-068** [P1] `API.md` D5 names its exception: a per-frame parameter of a feature that is off stays silent (`moonIlluminance` without `moonlight`); creation options throw
+- [x] **dk-069** [P0] The aureole from a table, always (Q-40): 32 by 512 per light, 128 KiB, the march only in a solar eclipse and in tests; the sky pass at 1440p and a field of 10° from 1.61 to 0.26 ms, with moonlight 2.93 to 0.34; 121 cases within one display step
+      Done 2026-11-29. Report: `reviews/2026-11-29-aureole-table-built.md`. The aerosol march's uneven steps below the horizontal were 36 % too bright in a thin band and are fixed. References of dunstkreis and gewoelk remade (one step in a few pixels).
+- [ ] **dk-070** [P1] The sky's own march (`dkRaymarchSegment`) has the same uneven-step switch and is about 10 % too bright in the band of rays just below the horizontal that still leave the air: fix with pictures, it moves every reference

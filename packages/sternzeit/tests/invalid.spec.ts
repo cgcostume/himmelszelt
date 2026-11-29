@@ -4,6 +4,7 @@
 import { expect, test } from "@playwright/test";
 import * as approx from "../src/approx.js";
 import * as precise from "../src/index.js";
+import { PLANETS } from "./surface.js";
 
 type Fn = (...args: unknown[]) => unknown;
 const time = new Date("2026-03-03T11:00:00Z");
@@ -14,19 +15,16 @@ const star: precise.CatalogStar = {
     properMotionDeclination: 0,
 };
 
-/** Every exported function of an entry with its parameter names, as `sun.direction` or `equatorialToHorizontal`. */
-function exported(ns: object): [string, Fn, string[]][] {
-    return Object.entries(ns).flatMap(([key, value]) =>
-        (typeof value === "object" && value !== null && !ArrayBuffer.isView(value)
-            ? Object.entries(value).map(([member, f]) => [`${key}.${member}`, f] as const)
-            : [[key, value] as const]
-        )
-            .filter((entry): entry is readonly [string, Fn] => typeof entry[1] === "function")
-            .map(([name, f]): [string, Fn, string[]] => {
-                const list = f.toString().match(/^[^(]*\(([^)]*)\)/)?.[1] ?? "";
-                return [name, f, list.split(",").map((p) => p.trim().split(/[\s=]/)[0] ?? "")];
-            }),
-    );
+/** Every exported function of an entry with its parameter names, as `sun.direction`, `planets.mars.direction` or
+ *  `equatorialToHorizontal`. */
+function exported(ns: object, prefix = ""): [string, Fn, string[]][] {
+    return Object.entries(ns).flatMap(([key, value]): [string, Fn, string[]][] => {
+        if (typeof value === "object" && value !== null && !ArrayBuffer.isView(value))
+            return exported(value, `${prefix}${key}.`);
+        if (typeof value !== "function") return [];
+        const list = (value as Fn).toString().match(/^[^(]*\(([^)]*)\)/)?.[1] ?? "";
+        return [[`${prefix}${key}`, value as Fn, list.split(",").map((p) => p.trim().split(/[\s=]/)[0] ?? "")]];
+    });
 }
 
 /** The arguments a function takes, by name, with `observer`, the window and the moment swapped in. */
@@ -50,6 +48,9 @@ function call(name: string, f: Fn, params: string[], given: { observer?: object;
     return f(...params.map((p) => value[p]));
 }
 
+/** `planets.<planet>.<member>` for every planet and member. */
+const planetFunctions = (members: string[]) => PLANETS.flatMap((p) => members.map((m) => `planets.${p}.${m}`));
+
 const ENTRIES = [
     ["precise", precise],
     ["approx", approx],
@@ -61,38 +62,42 @@ for (const [entry, ns] of ENTRIES) {
     const windows = all.filter(([, , params]) => params.includes("withinDays") || params.includes("options"));
 
     test(`${entry}: every function of an observer throws on a latitude beyond the pole, and NaN passes`, () => {
-        expect(observers.map(([name]) => name).sort()).toEqual([
-            "eclipse.nextSolar",
-            "eclipse.previousSolar",
-            "eclipse.solar",
-            "equatorialToHorizontal",
-            "equatorialToHorizontalMatrix",
-            "equatorialToTopocentric",
-            "moon.altitudeCrossing",
-            "moon.brightLimbAngle",
-            "moon.direction",
-            "moon.geocentricDirection",
-            "moon.horizontalPosition",
-            "moon.parallacticAngle",
-            "moon.rising",
-            "moon.setting",
-            "moon.sunDirection",
-            "moon.topocentricAngularDiameter",
-            "moon.topocentricLibrations",
-            "moon.topocentricPosition",
-            "moon.topocentricPositionAngleOfAxis",
-            "moon.transit",
-            "stars.aberration",
-            "stars.horizontalMatrix",
-            "stars.horizontalPosition",
-            "sun.altitudeCrossing",
-            "sun.direction",
-            "sun.horizontalPosition",
-            "sun.rising",
-            "sun.setting",
-            "sun.topocentricPosition",
-            "sun.transit",
-        ]);
+        expect(observers.map(([name]) => name).sort()).toEqual(
+            [
+                "eclipse.nextSolar",
+                "eclipse.previousSolar",
+                "eclipse.solar",
+                "equatorialToHorizontal",
+                "equatorialToHorizontalMatrix",
+                "equatorialToTopocentric",
+                "moon.altitudeCrossing",
+                "moon.brightLimbAngle",
+                "moon.direction",
+                "moon.geocentricDirection",
+                "moon.horizontalPosition",
+                "moon.parallacticAngle",
+                "moon.rising",
+                "moon.setting",
+                "moon.sunDirection",
+                "moon.topocentricAngularDiameter",
+                "moon.topocentricLibrations",
+                "moon.topocentricPosition",
+                "moon.topocentricPositionAngleOfAxis",
+                "moon.transit",
+                ...planetFunctions(["altitudeCrossing", "direction", "horizontalPosition", "rising", "setting"]),
+                ...planetFunctions(["topocentricPosition", "transit"]),
+                "stars.aberration",
+                "stars.horizontalMatrix",
+                "stars.horizontalPosition",
+                "sun.altitudeCrossing",
+                "sun.direction",
+                "sun.horizontalPosition",
+                "sun.rising",
+                "sun.setting",
+                "sun.topocentricPosition",
+                "sun.transit",
+            ].sort(),
+        );
         for (const [name, f, params] of observers) {
             for (const latitude of [95, -90.001, Number.POSITIVE_INFINITY]) {
                 const observer = { latitude, longitude: 0 };
@@ -129,6 +134,7 @@ for (const [entry, ns] of ENTRIES) {
                 "sun.altitudeCrossing",
                 "sun.rising",
                 "sun.setting",
+                ...planetFunctions(["altitudeCrossing", "rising", "setting"]),
             ].sort(),
         );
         for (const [name, f, params] of windows) {

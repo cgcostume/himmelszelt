@@ -72,6 +72,9 @@ override DK_NIGHT_STRENGTH: f32 = 1.0;
 override DK_NIGHT_LOW_LOG10: f32 = -1.0;
 override DK_NIGHT_DECADES: f32 = 2.0;
 
+// The aureole marched per pixel, never read from its table: the reference the table is held to.
+override DK_AUREOLE_MARCH: bool = false;
+
 // Which rows of the sky-view table a dispatch writes: 0 all, 1 the sky above the horizon, 2 the ground below it, lit
 // by the sky as well as the sun.
 override DK_SKY_VIEW_ROWS: u32 = 0u;
