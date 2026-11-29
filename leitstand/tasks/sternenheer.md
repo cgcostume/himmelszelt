@@ -128,12 +128,15 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       Decided 2026-11-29: the limit is always the camera's, with night vision on or off.
 - [ ] **sh-074** [P1] The Milky Way sampled by the pass that fills the sky anyway: a snippet the sky's stage calls, or a cube map of the map
       Equal picture in the prototype; 0.05 to 0.06 ms less here for about 0.04 there. Its real cost inside dunstkreis' sky pass is estimated. A compose question (M3).
+      2026-11-29: moved into a stand-in sky pass, the Milky Way differs from the compose pass' by up to 1.9 % a pixel, 0.8 steps at EV100 -9; cause not found. To settle before it moves.
 - [ ] **sh-075** [P1] Each star's skirt drawn exactly instead of the spread grid: equal picture, 25 MiB and 0.067 ms of fixed cost less
 - [ ] **sh-076** [P1] Tile-path stars as additive quads in one render pass: 0.05 ms at naked-eye depth, 27 MiB instead of 40; to decide, the library is compute-first
       Before any decision: the 21 reference pictures, and the limit of 8 storage buffers a stage (the prototype asks for 16).
       2026-11-29: Daniel likes the quads and waits for the reference pictures (Q-35); the check runs, with fill rate at its worst cases and the deep stars as quads (sh-077).
       Daniel, 2026-11-29 (Q-35): he prefers one compute path and expects the quads to run into fill rate when zooming in; the check's numbers decide. To try beside it: faster compute by atomics, subgroups or other newer shader features.
+      Checked 2026-11-29 (`reviews/2026-11-29-stars-quads.md`): the prototype fails 4 of the 21 pictures, 4K and long exposures; tuned it passes at 1080p, about 30 % faster, but per-star skirts cost 1.7 to 2.9 ms at EV100 -12 and -14 on a wide field. Zooming in is not the problem. Only quads with the skirts left on the spread grid hold everywhere, 6 to 17 % faster without deep stars, which is near noise. A compute path without tiles matches the picture to 0.04 steps and is not faster.
 - [ ] **sh-077** [P1] The deep stars' cost, 0.58 ms at 85 deg in every variant: quads for them, or their light below the limit handed to the map; untried
+      Measured 2026-11-29: 88 % of the deep pass is its atomic adds, 0.085 of 0.717 ms without them. As quads the deep stars are 24 to 41 % cheaper at 85° with an equal picture. Untried in compute: sums in workgroup memory with the deep stars binned by tile, subgroup reductions.
 - [ ] **sh-078** [P2] Streaming: each cell's block runs compressed on their own with an index, so a prefix can be fetched; the cluster encoding (9 % smaller) can wait
 
 ## Composable

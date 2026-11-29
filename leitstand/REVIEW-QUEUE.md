@@ -9,7 +9,7 @@ where the detail stands; a figure by its chapter's abbreviation and number. Most
 
 ## Decisions that block M1 and M2
 
-- [ ] **Q-35** Stars as additive quads in one render pass, or one compute path made faster? Daniel prefers the compute path; the check against the 21 reference pictures and the fill rate at narrow fields decides, running since 2026-11-29 (sh-076, `reviews/2026-11-29-stars-quads.md`).
+- [ ] **Q-35** The stars' structure, with the numbers in: keep today's compute pass, no quads, and try the deep stars without atomics next (sh-077)? Quads do not fail on zoom but on skirts at long exposures and 4K; the one robust quad version gains 6 to 17 % without deep stars; a tile-free compute path is not faster. Recommended: yes (`reviews/2026-11-29-stars-quads.md`).
 - [ ] **Q-37** Publish the three tier files in the assets repository? Not yet: Daniel looks at the tiers on the site first, and at the next tier loading by itself. Claude says when they can be seen (sh-069, sh-073).
 
 

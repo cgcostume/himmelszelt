@@ -525,7 +525,7 @@
             },
             "scale": {
                 "state": "wip",
-                "note": "Study 2026-11-29: a floor of 0.33 ms whatever the stars' number, taken apart; quads reach 0.05 ms with an equal picture on four views, their check against the 21 reference pictures runs (Q-35); the limit is the camera's, so the deep stars count at night (sh-077)."
+                "note": "Studies 2026-11-29: a floor of 0.33 ms whatever the stars' number; quads checked against the 21 pictures do not hold at long exposures and 4K, a tile-free compute path is not faster; the deep stars' cost is 88 % atomic adds, the next lever (sh-077). Q-35 open."
             },
             "tests": {
                 "state": "wip",

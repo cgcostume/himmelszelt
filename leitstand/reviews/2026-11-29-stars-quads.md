@@ -26,6 +26,9 @@ frames back to back with the last timed, medians. Scripts, fork and results:
   dispatches), added by one draw over the whole target inside the same render pass, the spread curve per pixel as the
   compose pass applies it.
 
+- **C1, C2**: compute only, section 5: the cores summed into fixed-point sums by atomics, no tiles; C2 composes in place
+  over the touched tiles only.
+
 For the pictures, B4 is run as the reference test runs A (`tests/reference.ts`, ported to `ref.mjs`; the port renders A
 to all 21 references within the test's tolerance, M): the stand-in sky writes the Milky Way (no dark sky under it), the
 quads add the stars, and a finish pass (`finish.comp.wgsl` in the fork, the compose pass' `shFinish` over light back in
@@ -254,43 +257,143 @@ What it says:
 Not tried: deep stars as one point each into a half-resolution target, the empty slots compacted away before the draw,
 an accumulation target of their own, their light below the cut handed to the map per tile (picture changes).
 
-## 5. Anything faster with an equal picture
+## 5. Compute only, side by side with the quads
 
-- **B4t2 with per-star skirts** is the fastest with an equal picture at 1080p and moderate exposures (0.161 to 0.246 ms
-  against A's 0.232 to 0.313 on 18 of 21 views, M), but it is not robust: 4K, EV -12 and -14 and crowded overlaps break
-  it in picture and time. A hybrid would take it where it holds: per-star skirts while the skirts are few and small, the
-  grid otherwise, switched by the previous frame's skirt count read back (one frame late) or by the CPU's count of bright
-  stars at the exposure. Not built; it would need both paths' buffers (C).
-- **Nothing else measured beats B4g with an equal picture** across all cases. The deep quads are the one large gain.
+The owner prefers one compute path and expects quads to hit fill rate when zooming in. Two compute-only structures were
+built in the fork and run over the same pictures and views as the quads:
+
+- **C1, core WebGPU**: no tiles. The bin pass (one thread a star, as today, without the tile counting) adds each drawn
+  star's core straight into fixed-point sums by atomic adds, the same sums and step (2^-18 of display white) the deep
+  stars use today, with a hashed rounding so the sums lose no light. Skirts on today's spread grid, deep stars as today.
+  Today's compose pass then reads and clears the sums at every pixel, with the Milky Way in it as today. This is the
+  study's B3 idea fixed for tier 1: the cores keep their own buffers (proper motion, magnitudes in hundredths), so the
+  places and the light are A's; only their summing changes. `scatter.wgsl` in the fork.
+- **C2, needs `texture-formats-tier2`**: C1's sums, composed only over the tiles a star, a skirt or a deep star marked
+  (a compacted tile list and an indirect dispatch, the study's B1), in place over a target that holds the sky and the
+  Milky Way (read-write rgba16float storage is not core WebGPU).
+- Tried and dropped: C1 with one workgroup a star instead of one thread (0.07 ms for the scatter alone at 08, M: 66,000
+  groups, most for stars not drawn), and a separate scatter pass instead of one fused into the bin pass (0.244 against
+  0.211 ms of passes at 08, M); C2 with each skirt scattered per star into its own sums (B2's skirts, B4t's cut and cap):
+  0.312 against C2's 0.270 ms at 08 (M), and per-star skirts carry the 4K and long-exposure failures of section 1, so
+  the grid stays.
+
+**Pictures** (M, `log-c1-*.txt`, `log-c2-ref.txt`): **C1 is the nearest to the references of everything tried**. Largest
+difference 2 to 10 steps of 16 bits on all 21 (at most 0.04 of an 8-bit step), totals within 3e-6, on a device with
+default limits; at 3840x2160 against A at most 8 steps of 16 bits, at EV -12 and -14 at most 6. It still fails the
+test's 1e-9 on the totals (the fixed-point steps), and a faint star's aperture light moves by up to 0.85 % at the
+twilight exposures (19 to 21), where a core is a few hundred steps: a finer step (2^-22 still holds 1,024 times display
+white a pixel, C) would take that down; not run. C2's pictures equal C1's but for the stand-in sky's Milky Way
+(section 1), up to 0.79 steps at 13.
+
+**Time**, whole frame, ms, one run, all five variants interleaved (M, `bench-*-v4.json`; this run's A is within 2 % of
+the earlier runs'):
+
+| case | size | EV100 | A | C1 | C2 | B4t2 | B4g |
+|---|---|---|---|---|---|---|---|
+| 01-figure-default120 | 1080p | -6.5 | 0.300 | 0.304 | 0.318 | 0.206 | 0.254 |
+| 08-hero-85 | 1080p | -6.5 | 0.250 | 0.264 | 0.263 | 0.175 | 0.224 |
+| 10-hero-30 | 1080p | -6.5 | 0.250 | 0.267 | 0.263 | 0.191 | 0.235 |
+| 13-manual-gc60-summer-vacuum | 1080p | -9 | 0.259 | 0.292 | 0.294 | 0.332 | 0.234 |
+| 17-manual-zenith100 | 1080p | -9 | 0.304 | 0.330 | 0.341 | 0.240 | 0.253 |
+| 20-camera-zenith100-twilight | 1080p | 0 | 0.239 | 0.252 | 0.227 | 0.164 | 0.222 |
+| Sirius and Orion 10° | 1080p | -9 | 0.246 | 0.264 | 0.272 | 0.227 | 0.243 |
+| Sirius and Orion 2° | 1080p | -9 | 0.239 | 0.254 | 0.222 | 0.176 | 0.225 |
+| Pleiades 2° | 1080p | -9 | 0.244 | 0.258 | 0.227 | 0.177 | 0.226 |
+| Crux and Centaurus 10° | 1080p | -9 | 0.247 | 0.266 | 0.275 | 0.285 | 0.256 |
+| Crux and Centaurus 2° | 1080p | -9 | 0.241 | 0.259 | 0.228 | 0.181 | 0.233 |
+| zenith 100° | 1080p | -12 | 0.314 | 0.355 | 0.388 | 1.730 | 0.269 |
+| zenith 100° | 1080p | -14 | 0.330 | 0.381 | 0.424 | 2.907 | 0.281 |
+| Orion 10° | 1080p | -14 | 0.242 | 0.259 | 0.268 | 0.292 | 0.241 |
+| 08-hero-85 | 4K | -6.5 | 0.449 | 0.617 | 0.532 | 0.217 | 0.389 |
+| 17-manual-zenith100 | 4K | -9 | 0.564 | 0.752 | 0.856 | 0.650 | 0.504 |
+| hero 85°, all tiers | 1080p | -6.5 | 0.627 | 0.604 | 0.665 | 0.461 | 0.501 |
+| Cygnus 85°, all tiers | 1440p | -6.5 | 1.123 | 1.169 | 1.261 | 0.807 | 0.894 |
+| hero 85°, all tiers | 4K | -6.5 | 1.650 | 1.677 | 1.578 | 0.788 | 0.974 |
+
+All 21 views, 12 crowded fields, 9 long exposures and 8 deep cases are in the JSON; the rows above are representative.
+Over the 21 views at 1080p (M): C1 is 0 to 13 % slower than A, C2 -5 to +12 %, B4t2 -35 to +28 %, B4g -6 to -17 %.
+
+Work per frame:
+
+| | per star | per pixel of the frame | grows with |
+|---|---|---|---|
+| A | tile counting and placing (0.04 ms at 1080p, M) | compose over every pixel with the tile loop, Milky Way and finish (0.08 to 0.15 ms, M) | stars per tile |
+| C1 | 3 atomic adds a core pixel (bin with scatter 0.04 to 0.16 ms, M) | compose over every pixel plus reading and clearing 12 bytes of sums (99.5 MB a frame at 4K, C) | the frame's size |
+| C2 | as C1 | only the marked tiles: 0.017 to 0.020 ms at 2°, 0.19 to 0.43 ms at 4K where most tiles are marked (M) | marked tiles |
+| B4t2 | a quad a core (at most 0.82 M pixels shaded), a quad a skirt (up to 20.9 M pixels at EV -14), M | none | skirts' count, area and neighbours |
+| B4g | a quad a core; skirts on the grid | the grid's draw over the target, discarding where it is zero | the frame's size (grid) |
+
+Memory (C, from the buffers' sizes; the study measured A at 40.2 MiB at 1440p without deep stars: tiles 14.1 MiB, spread
+grid 25.4 MiB, and 42.2 MiB of sums with deep stars): C1 and C2 drop the tiles but always hold the sums (42.2 MiB at
+1440p, 24.9 MB at 1080p, 99.5 MB at 4K), about 68 MiB at 1440p without deep stars, more than A. B4g drops tiles and sums
+and adds deep records (some 46 MB for all tiers, 32 bytes a slot), about 26 MiB without deep stars. B4t2 drops the grid
+as well and adds the skirt tables (20 MB at 8,192 skirts).
+
+What it says:
+
+- **Zooming in does not hit the quads' fill rate.** At 2° the quads shade 0.03 to 0.10 M skirt pixels and almost no
+  core pixels, and B4t2 is the fastest of all there (0.176 to 0.181 ms against A's 0.239 to 0.244, -26 %, M). A core's
+  radius is bounded by the knee (its peak stops at 2,048 times the threshold: at most some 2.7 pixels at σ 0.7, C),
+  whatever the zoom. What does hit the quads is **long exposures over wide fields** with per-star skirts: 6.5 and 20.9
+  M skirt pixels, 1.7 and 2.9 ms at EV -12 and -14 (M). With the skirts on the grid (B4g) no case measured comes near
+  the fill rate.
+- **Compute only does not cost by the stars drawn in core WebGPU.** C1's per-star work is small, but a core-WebGPU
+  compute pass cannot read and write the same rgba16float target, so it keeps a pass over every pixel, and reading and
+  clearing the sums there makes it 5 to 10 % slower than A at 1080p and up to 37 % at 4K (M). Never faster than A
+  beyond noise.
+- **With `texture-formats-tier2`, compute costs by the stars drawn only where few tiles are touched**: C2 is 7 to 8 %
+  faster than A at 2° (under the noise bar) and up to 52 % slower at 4K wide fields (17), where nearly every tile is
+  marked (M).
+- **The deep stars stay the cost in every compute variant**: their atomics (88 % of their pass, section 4) are untouched
+  by C1 and C2. Only the quads removed them.
+
+**Optional features**, as reported on this machine (M, `chromium-features.mjs` with Playwright's bundled Chromium 153,
+`--enable-unsafe-webgpu` and Vulkan; `limits.mjs` with Dawn in Node): `subgroups`, `subgroup-size-control`,
+`texture-formats-tier1` and `-tier2`, `float32-blendable`, `float32-filterable`, `shader-f16`, `timestamp-query`; WGSL
+language features include `readonly_and_readwrite_storage_textures` and `subgroup_id`. The compatibility adapter reports
+the same features; Dawn's compatibility device defaults are 0 storage buffers in the vertex stage and 4 in the fragment
+stage. Whether these features are on by default in released Chrome, Firefox and Safari I did not check (R, not
+verified: subgroups in Chrome since 2025, the texture tiers later). Core-WebGPU fallbacks: C2 falls back to C1 with the
+same picture (C1 is nearer the references); B4 needs no optional feature (rgba16float blending is core;
+`float32-blendable` served only to compare in full floats). **Subgroups were used in no variant**: I found no place where
+they cut a measured cost (the cores' atomics hit different pixels per thread; the costs are fixed per-pixel passes and
+the deep stars' atomics); not measured.
 
 ## Recommendation
 
-1. **Do not adopt B4 as prototyped.** It fails 11, 13, 14 and 15 by one to 252 display steps, and its per-star skirts
-   break at 4K, at long exposures (EV -12 and -14, which the figure's slider reaches) and wherever skirts crowd, in picture
-   and in time (up to 8 times A).
-2. **If quads, then B4g**: cores and deep stars as quads, skirts kept on today's spread grid, added by one draw in the
-   same render pass. Its stars equal A's (to 1e-7 of the total) on all 21 pictures, at 4K and at EV -12 and -14; it stays
-   within 8 storage buffers at no cost. Its gain: 24 to 38 % with all tiers at 85°, the owner's night (sh-073 makes that
-   the common case); at naked-eye and tier 1 depth 1 to 17 %, mostly noise.
-3. **Before that, two things the picture depends on that are not the stars**: the Milky Way must leave the stars pass
-   (sh-074), and it does not yet sample the same in the stand-in sky as in the compose pass (up to 1.9 % per pixel, 0.8
-   display steps at EV -9, 2.6 at EV -14, cause unknown). And the stars figure needs a finish of its own (the hero has
-   nachtgestirn's).
-4. **The owner's rules this touches**: one render pass instead of compute (compute-first), and B4g's skirt draw is a
-   triangle over the whole target, which the shader rule ("compute passes, no fullscreen triangles") excludes; a compute
-   pass in its place would need read-write rgba16float storage (`texture-formats-tier2`), an optional feature.
-5. If only one step is taken: **the deep stars' atomics are the cost**, 88 % of their pass; quads remove most of it.
-   That alone pays at wide night fields; it does not need the cores to move.
+The numbers, not a default for quads:
+
+1. **One compute path with an equal picture exists: C1**, the cores summed by atomics instead of tiles. It is the
+   closest to today's picture of anything tried (at most 0.04 display steps everywhere, M) and core WebGPU within 8
+   storage buffers, but **it is not faster** (0 to 13 % slower at 1080p, up to 37 % at 4K, M) and holds more memory.
+   Its case would be simplicity (no tiles, no capacity), not speed.
+2. **Compute that costs by the stars drawn needs `texture-formats-tier2`** (C2, in place) and pays only at narrow fields
+   (-8 %, noise) while losing at 4K. Not worth an optional path on these numbers.
+3. **Quads are faster where the frame is mostly empty, zooming in included**: B4t2 -26 % at 2°, about -30 % on most
+   1080p views. Their weakness is not fill rate at narrow fields but per-star skirts at long exposures, in crowded
+   overlaps and at 4K, which break picture and time. Do not adopt B4 or B4t2 as they are. Quads for cores and deep stars
+   with the grid's skirts (B4g) keep the picture in every case tested and save 6 to 17 % at 1080p without deep stars
+   (near the noise bar) and 20 to 41 % with all tiers at 85°.
+4. **The one large gain on the table is the deep stars**: today's deep pass is 88 % atomics, and only the quads remove
+   them (B4g at 4K with all tiers 0.974 against 1.650 ms, M). No compute structure tried touches it. If the owner keeps
+   one compute path, the next thing to try is the deep stars' sums in a cheaper form, not the cores: accumulation in
+   workgroup memory for deep stars binned by tile (they already come in cells), or subgroup reductions where a block's
+   stars land on the same pixels. Not built; I do not know whether either beats the quads.
+5. Whatever the path, two things the picture depends on are not the stars: the Milky Way leaving the stars pass (sh-074)
+   does not yet sample as the compose pass does (up to 1.9 % a pixel); and B4g's skirt draw is a triangle over the
+   whole target, which the shader rule ("compute passes, no fullscreen triangles") excludes.
 
 ## What I did not get to, and what is unverified
 
-- No integrated GPU on this machine (only llvmpipe): the main numbers are one RDNA 3 card; a laptop GPU's small-triangle
-  and blend rates may change the order of B4g and A.
+- No integrated GPU on this machine (only llvmpipe): every number is one RDNA 3 card; a laptop GPU's small-triangle,
+  blend and atomic rates may change the order.
 - Compatibility mode (vertex buffers instead of storage in the vertex stage) not built or timed.
 - Why per-star skirts miss at 4K, and why the stand-in sky's Milky Way differs from the compose pass', not found.
-- The hybrid skirt switch not built.
-- Browser (Chrome) not run; Dawn in Node only. The stand-in sky is not dunstkreis' sky pass (as in the study).
+- Not built: the hybrid skirt switch, C1 with a finer fixed-point step, workgroup-memory or subgroup accumulation for
+  the deep stars.
+- Released browsers' feature status not checked; only Playwright's Chromium 153 with the unsafe flag and Dawn in Node.
+- The stand-in sky is not dunstkreis' sky pass (as in the study).
 - The GPU carried 14 to 15 % load from elsewhere before each timing run: comparisons within a table hold, absolute
-  times between tables drift by up to 15 %.
-- The B4t2 counters for deep pixels in the second deep run failed to compile (a harness bug); the deep pixel counts in
-  section 4 are from the first run with the same quads (19.8 M at Cygnus 85°) and from B4t3/B4g2 for the tight ones.
+  times between runs drift by up to 15 %.
+- The deep pixel counters of the second deep run failed to compile for the non-tight quads (a harness bug); section 4's
+  pixel counts for those come from the first run with the same quads.
