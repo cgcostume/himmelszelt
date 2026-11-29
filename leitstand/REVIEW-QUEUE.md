@@ -20,6 +20,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-75** The swap's table: in the npm package or beside the tiers: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-75)
 - [ ] **Q-76** What "elongation" means, for the Moon and the planets: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-76)
 - [ ] **Q-82** Clouds showing through clouds: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-82)
+- [ ] **Q-83** Far clouds popping with the camera's tilt: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-83)
 - [ ] **Q-85** The Milky Way is too faint: its light was counted wrong: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-85)
 - [ ] **Q-86** NASA's Milky Way map in the MIT package: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-86)
 - [ ] **Q-87** The cloud tile as built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-87)

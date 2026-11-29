@@ -220,13 +220,14 @@ const rayAt = ([u, v]: readonly [number, number]) =>
     [0, 1, 2].map((i) => (u * 2 - 1) * (right[i] as number) + (1 - v * 2) * (up[i] as number) + (forward[i] as number));
 const unit = (d: number[]) => d.map((c) => c / Math.hypot(...d)) as [number, number, number];
 
+// All short of the ground at either reach: past it a column marches on, where the raymarch to a point stops.
 const FROXELS = [
-    [16, 16, 31],
-    [16, 16, 8],
+    [16, 10, 31],
+    [16, 16, 4],
     [2, 4, 20],
     [30, 12, 26],
-    [16, 30, 31],
-    [8, 26, 12],
+    [16, 30, 1],
+    [8, 26, 2],
     [24, 20, 0],
 ] as const;
 
@@ -363,6 +364,49 @@ test("by night the volume holds the Moon's light in the air, and next to nothing
 
     sunOnly.destroy();
     pass.destroy();
+    luts.destroy();
+});
+
+test("a far point just over the horizon reads the volume smoothly as the camera's pitch steps across a row", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+
+    const luts = await precomputeAtmosphere(device);
+    const sky = await createSkyPass(device, { luts, output: "scene", aerialPerspective: { maxDistanceKm: 800 } });
+    const volume = sky.aerialPerspective;
+    if (!volume) return;
+    // At dusk, the Sun 2 degrees down in the north west; from a meter up, looking south through 75 degrees, 16:9.
+    const level = Math.cos(degrees(-2)) * Math.SQRT1_2;
+    const dusk = [-level, level, Math.sin(degrees(-2))] as const;
+    const sy = Math.tan(degrees(37.5));
+    const sx = (sy * 16) / 9;
+    // Clouds 120 km off, 0.3 and 1.5 degrees over the horizon, as far clouds at dusk stand.
+    const points = [0.3, 1.5].map((e) => [0, -Math.cos(degrees(e)), Math.sin(degrees(e))]);
+    const dot = (a: readonly number[], b: readonly number[]) => a.reduce((s, v, i) => s + v * (b[i] as number), 0);
+    const seen: number[][] = [];
+    // A row of froxels is 2.7 degrees high here: the row under the points crosses the horizon at a pitch of 4.07.
+    for (let p = 3.5; p <= 4.6; p += 0.05) {
+        const forward = [0, -Math.cos(degrees(p)), Math.sin(degrees(p))];
+        const up = [0, Math.sin(degrees(p)), Math.cos(degrees(p))];
+        const matrix = new Float32Array([-sx, 0, 0, 0, ...up.map((c) => c * sy), 0, 0, 0, 0, 1, ...forward, 0]);
+        sky.update({ sunDirection: dusk, camera: cameraAt(1, { inverseViewProjection: matrix }) });
+        const queries = points.map((d) => {
+            const along = dot(d, forward);
+            const uv = [(1 - (d[0] as number) / along / sx) / 2, (1 - dot(d, up) / along / sy) / 2] as const;
+            return { mode: 2 as const, uv, distance: 120 };
+        });
+        const results = await evaluate(device, luts, { altitudeKm: 0.001, sun: dusk, samples: 1, volume }, queries);
+        seen.push(results.map((r) => r.luminance[1]));
+    }
+    // A step of 0.05 degrees moves the air in front of either by well under a percent; a column stopped at the ground
+    // jumped by 65 % and 440 % where its row crossed the horizon.
+    for (let k = 1; k < seen.length; k++)
+        for (const [i, value] of (seen[k] as number[]).entries()) {
+            const before = seen[k - 1]?.[i] as number;
+            expect(Math.abs(value - before) / before, `point ${i}, step ${k}`).toBeLessThan(0.01);
+        }
+    sky.destroy();
     luts.destroy();
 });
 

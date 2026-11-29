@@ -303,7 +303,9 @@ aerial perspective volume for that, whenever `update()` sees the camera, the Sun
 froxels over the camera's frustum, 32x32 across the screen in 32 slices out to 32 km, or
 `{ width, height, depth, maxDistanceKm }`. Slice k lies `maxDistanceKm * ((k + 0.5) / depth)²` away, thin near the
 camera. One invocation per column of froxels marches its ray once through all slices, some 130 steps, rather than each
-froxel its own, in 0.17 ms on a desktop GPU.
+froxel its own, in 0.17 ms on a desktop GPU. A column whose ray meets the ground marches on past it, along the ground:
+nothing on that ray lies beyond, but a far point just over the horizon is read between that row and the one above, and
+a row stopped at the ground would make it jump as the rows slide over the horizon with the camera.
 
 The volume is made for a shader that knows nothing else of dunstkreis. `sky.aerialPerspective` holds two 3D
 rgba16float textures in linear sRGB, and they describe themselves: `luminance` is the light the air adds, rgb times
