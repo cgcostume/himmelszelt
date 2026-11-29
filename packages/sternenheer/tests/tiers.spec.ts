@@ -9,7 +9,6 @@ import {
     limitingMagnitude,
     loadStars,
     MAGNITUDE_ZERO_ILLUMINANCE,
-    MILKY_WAY_BAND,
     parseYale,
     type Stars,
     starAt,
@@ -113,13 +112,10 @@ test.describe("the Yale catalog read from its original file", () => {
         ).toBeCloseTo(-1.46, 5);
         expect(() => stars.with(stars)).toThrow();
         expect((await starsFromYale(gunzipSync(readFileSync(yaleFile)))).count).toBe(9096);
-        // Its depth: all 9,096, a third of the starlight in the band, the map the rest, 1.52 times today's.
+        // Its depth: all 9,096.
         const { depth } = starsPassOptions(stars);
         expect(depth.completeTo).toBe(7.96);
-        const all = depthDrawn(depth, 8.5);
-        expect(all.stars).toBe(9096);
-        expect(all.milkyWay).toBeCloseTo(1.52, 2);
-        expect(depthDrawn(depth, 3).milkyWay).toBeGreaterThan(all.milkyWay);
+        expect(depthDrawn(depth, 8.5).stars).toBe(9096);
     });
 });
 
@@ -402,11 +398,6 @@ test.describe("the star tiers", () => {
         expect(depth.completeTo).toBe(11.5);
         expect(depth.counts.reduce((a, b) => a + b, 0)).toBe(upTo(11.5, 3));
         expect(depthDrawn(depth, 11.5, 0).stars).toBe(upTo(11.5, 3));
-        const listed = manifest.tiers.reduce((sum, t) => sum + t.bandLight.slice(0, 54).reduce((a, b) => a + b, 0), 0);
-        const left = MILKY_WAY_BAND.starlight - MILKY_WAY_BAND.stars;
-        expect(depthDrawn(depth, 99, 0).milkyWay).toBeCloseTo((MILKY_WAY_BAND.starlight - listed) / left, 2);
-        // Tier 1 alone to V 8: the map 1.22 times today's, as its stars hold less than Yale and Hipparcos together.
-        expect(depthDrawn(starsPassOptions(one).depth, 8).milkyWay).toBeCloseTo(1.22, 2);
         const { catalog } = starsPassOptions(one);
         const sirius = Array.from({ length: catalog.count }, (_, i) => starAt(catalog, i)).find(
             (s) => s.magnitude < -1.4,
@@ -477,29 +468,18 @@ test("the camera's limiting magnitude: 1.5 magnitudes a doubling of the pixels a
     expect(at(-6.5, 786, { threshold: 2 / 2048 })).toBeCloseTo(at(-5.5, 786), 6);
 });
 
-test("depthDrawn: the stars a limit takes, faded over the last half magnitude, and the Milky Way the light they leave", () => {
+test("depthDrawn: the stars a limit takes, those within the last half magnitude fading in", () => {
     const counts = new Float64Array(256);
-    const bandLight = new Float64Array(256);
     const code = (m: number) => Math.round((m + 2) / 0.0625);
-    // Two stars, of magnitude 5 and 6, a tenth of the starlight each in the band.
-    for (const m of [5, 6]) {
-        counts[code(m)] = 1;
-        bandLight[code(m)] = MILKY_WAY_BAND.starlight / 10;
-    }
-    const depth = { completeTo: 6, counts, bandLight };
-    const today = MILKY_WAY_BAND.starlight - MILKY_WAY_BAND.stars;
-    const map = (light: number) => (MILKY_WAY_BAND.starlight - light) / today;
+    for (const m of [5, 6]) counts[code(m)] = 1;
+    const depth = { completeTo: 6, counts, cells: new Float32Array(0) };
     expect(depthDrawn(depth, 4).stars).toBe(0);
-    expect(depthDrawn(depth, 4).milkyWay).toBeCloseTo(map(0), 9);
-    // At the limit a star shows none of its light, a quarter magnitude before it half, half a magnitude before all.
-    expect(depthDrawn(depth, 5).milkyWay).toBeCloseTo(map(0), 9);
-    expect(depthDrawn(depth, 5.25).milkyWay).toBeCloseTo(map(MILKY_WAY_BAND.starlight / 20), 9);
-    expect(depthDrawn(depth, 5.5).milkyWay).toBeCloseTo(map(MILKY_WAY_BAND.starlight / 10), 9);
-    expect(depthDrawn(depth, 6.5)).toEqual({ stars: 2, milkyWay: map(MILKY_WAY_BAND.starlight / 5) });
-    // Without a fade, a hard cut; and the map never below nothing.
+    // At the limit a star shows none of its light, just past it some.
+    expect(depthDrawn(depth, 5).stars).toBe(0);
+    expect(depthDrawn(depth, 5.01).stars).toBe(1);
+    expect(depthDrawn(depth, 6.5)).toEqual({ stars: 2 });
+    // Without a fade, a hard cut.
     expect(depthDrawn(depth, 5, 0).stars).toBe(1);
-    bandLight[code(6)] = MILKY_WAY_BAND.starlight * 2;
-    expect(depthDrawn(depth, 7).milkyWay).toBe(0);
 });
 
 test("the constellations' lines move by place from today's catalog onto Yale's original and onto tier 1", async () => {

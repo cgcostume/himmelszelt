@@ -43,6 +43,8 @@ export const REFERENCE_DIR = fileURLToPath(new URL("./reference/", import.meta.u
 /** `STERNENHEER_STARS=tiers` draws the pictures with the stars `loadStars` gives, the three tiers for Hipparcos' and
  *  Tycho-2's sets and Yale's original for Yale's, to compare against the references made with today's catalogs. */
 export const TIERS = process.env.STERNENHEER_STARS === "tiers";
+/** `STERNENHEER_LIMIT` holds the stars to that magnitude, 8 say, the reference's own depth for the tiers. */
+const LIMIT = Number(process.env.STERNENHEER_LIMIT ?? 99);
 export const MANIFEST = `${REFERENCE_DIR}manifest.json`;
 
 /** The site's metered exposure (sternenheer/meter.ts) on a moonless night, from what the stars pass knows: the sky's
@@ -251,7 +253,8 @@ async function loaded(device: GPUDevice, picture: Picture): Promise<Data> {
             .raw()
             .toBuffer({ resolveWithObject: true });
         const image = { width: info.width, height: info.height, data: new Uint8Array(bytes.buffer, bytes.byteOffset) };
-        data.maps.set(size, createMilkyWay(device, image));
+        const cells = readFileSync(MILKY_WAY_MAPS[size].cells as URL);
+        data.maps.set(size, createMilkyWay(device, image, undefined, new Uint8Array(cells).buffer));
     }
     return data;
 }
@@ -353,6 +356,7 @@ export async function renderPicture(device: GPUDevice, picture: Picture, map?: M
         air: table && airTexture ? { texture: airTexture, horizon: table.horizon } : null,
         faintStars: Number.POSITIVE_INFINITY,
         deepStars: Number.POSITIVE_INFINITY,
+        magnitudeLimit: LIMIT,
     };
     const target = device.createTexture({
         size: [width, height],

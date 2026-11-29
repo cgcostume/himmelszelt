@@ -14,7 +14,7 @@ const SCRIPTS = {
     catalog: "the Yale Bright Star Catalogue, brightstars-compact.bin.gz and brightstars.bin.gz, shipped",
     constellations: "the constellations' lines, constellations.bin, shipped",
     milkyway:
-        "the Milky Way's maps, 2K and 4K, shipped, needs sharp and the repository's hipparcos.csv, 35 MB download; --size 8k, 19 MB, from the mirror or made with sharp from a 137 MB download",
+        "the Milky Way's maps, 2K and 4K, and its cells, shipped, needs sharp and the repository's hipparcos.csv, 35 MB download; --size 8k, 19 MB, from the mirror or made with sharp from a 137 MB download",
     hipparcos:
         "the Hipparcos stars, hipparcos-compact.bin.gz and hipparcos.bin.gz, ESA, CC BY-NC 3.0 IGO; 15 MB download outside the repository",
     tycho: "the Tycho-2 stars, tycho-compact.bin.gz and tycho.bin.gz, ESA, CC BY-NC 3.0 IGO, after hipparcos; 200 MB download",

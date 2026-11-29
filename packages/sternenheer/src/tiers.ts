@@ -12,7 +12,7 @@ import {
 } from "./catalog.js";
 import { colorFromColorIndex } from "./color.js";
 import { illuminanceFromMagnitude, limitingMagnitude, type StarView } from "./light.js";
-import { MILKY_WAY_BAND } from "./milkyway.js";
+import { CELL_FROM, CELL_LEVELS, CELL_STEP, equalAreaCell, CELLS as SKY_CELLS } from "./milkyway.js";
 import { parseYale } from "./yale.js";
 
 /** A tier of Tycho-2's stars: 1 to V 8.0, what the eye sees with a margin; 2 to 10.0; 3 to 11.5. */
@@ -57,31 +57,63 @@ interface Inside {
 }
 
 /**
- * How deep the stars the pass holds go: the magnitude they are complete to, which none drawn passes, and per
- * magnitude code, sixteenths from -2, how many of them the sky holds and their light over declinations 35° to 45°,
- * a mean in cd/m², the band the Milky Way's map is calibrated over: the pass hands the map the light of those it
- * leaves out.
+ * How deep the stars the pass holds go: the magnitude they are complete to, which none drawn passes; per magnitude
+ * code, sixteenths from -2, how many of them the sky holds; and per cell of the sky, as the Milky Way's cells lie, the
+ * light in cd/m² of those fainter than V 6.5 that a frame drawing to each of the table's limiting magnitudes takes,
+ * the last half magnitude faded: what the Milky Way's map gives up there.
  */
 export interface StarDepth {
     readonly completeTo: number;
     readonly counts: Float64Array;
-    readonly bandLight: Float64Array;
+    readonly cells: Float32Array;
 }
 
 const CODES = 256;
-const BAND_SOLID_ANGLE = 2 * Math.PI * (Math.sin((45 * Math.PI) / 180) - Math.sin((35 * Math.PI) / 180));
-const [BAND_LOW, BAND_HIGH] = [Math.sin((35 * Math.PI) / 180), Math.sin((45 * Math.PI) / 180)];
-const CODE_LUX = Float64Array.from({ length: CODES }, (_, code) => illuminanceFromMagnitude(code * 0.0625 - 2));
+const CELL_SOLID_ANGLE = (4 * Math.PI) / (SKY_CELLS * SKY_CELLS);
+const FADE = 0.5;
+const CODE_LIGHT = Float64Array.from(
+    { length: CODES },
+    (_, code) => illuminanceFromMagnitude(code * 0.0625 - 2) / CELL_SOLID_ANGLE,
+);
+const smoothstep = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
-/** An empty tally of `StarDepth`, and a star of magnitude code `code` and unit vector's z `z` added to it. */
+/** An empty tally of `StarDepth`, a star of magnitude code `code`, its magnitude and unit vector added to it, and the
+ *  tally finished: each star adds its light, faded, to the levels within half a magnitude past it, and in full from
+ *  there on, as a step summed up at the end. */
 function tally(completeTo: number) {
-    const depth = { completeTo, counts: new Float64Array(CODES), bandLight: new Float64Array(CODES) };
-    const add = (code: number, z: number) => {
-        depth.counts[code] = (depth.counts[code] ?? 0) + 1;
-        if (z >= BAND_LOW && z <= BAND_HIGH)
-            depth.bandLight[code] = (depth.bandLight[code] ?? 0) + (CODE_LUX[code] ?? 0) / BAND_SOLID_ANGLE;
+    const counts = new Float64Array(CODES);
+    const cells = new Float32Array(SKY_CELLS * SKY_CELLS * CELL_LEVELS);
+    const steps = new Float32Array(SKY_CELLS * SKY_CELLS * CELL_LEVELS);
+    const add = (code: number, magnitude: number, x: number, y: number, z: number) => {
+        counts[code] = (counts[code] ?? 0) + 1;
+        if (magnitude <= CELL_FROM) return;
+        const base = equalAreaCell(SKY_CELLS, x, y, z) * CELL_LEVELS;
+        const light =
+            magnitude === code * 0.0625 - 2
+                ? (CODE_LIGHT[code] ?? 0)
+                : illuminanceFromMagnitude(magnitude) / CELL_SOLID_ANGLE;
+        const first = Math.max(0, Math.floor((magnitude - CELL_FROM) / CELL_STEP) + 1);
+        for (let level = first; level < CELL_LEVELS; level++) {
+            const t = (CELL_FROM + level * CELL_STEP - magnitude) / FADE;
+            if (t >= 1) {
+                steps[base + level] = (steps[base + level] ?? 0) + light;
+                break;
+            }
+            cells[base + level] = (cells[base + level] ?? 0) + light * smoothstep(t);
+        }
     };
-    return { depth, add };
+    const finish = (): StarDepth => {
+        for (let cell = 0; cell < SKY_CELLS * SKY_CELLS; cell++) {
+            let sum = 0;
+            for (let level = 0; level < CELL_LEVELS; level++) {
+                const at = cell * CELL_LEVELS + level;
+                sum += steps[at] ?? 0;
+                cells[at] = (cells[at] ?? 0) + sum;
+            }
+        }
+        return { completeTo, counts, cells };
+    };
+    return { add, finish };
 }
 const inside = new WeakMap<Stars, Inside>();
 
@@ -173,15 +205,20 @@ export function starsFromList(list: readonly Star[], source: "yale" | "custom" =
     const faintest = stars.reduce((m, s) => Math.max(m, s.magnitude), Number.NEGATIVE_INFINITY);
     if (faintest > CATALOG_FAINTEST)
         throw new Error(`sternenheer: a list of stars reaches to ${CATALOG_FAINTEST} at most`);
-    const { depth, add } = tally(faintest);
-    for (const star of stars)
+    const { add, finish } = tally(faintest);
+    for (const star of stars) {
+        const [ra, de] = [(star.rightAscension * Math.PI) / 180, (star.declination * Math.PI) / 180];
         add(
             Math.min(Math.max(Math.round((star.magnitude + 2) / 0.0625), 0), CODES - 1),
-            Math.sin((star.declination * Math.PI) / 180),
+            star.magnitude,
+            Math.cos(de) * Math.cos(ra),
+            Math.cos(de) * Math.sin(ra),
+            Math.sin(de),
         );
+    }
     return make(
         { source, tiers: [], from: Number.NEGATIVE_INFINITY, completeTo: faintest, count: stars.length },
-        { parts: [], catalog: catalogFromStars(stars, "compact"), depth },
+        { parts: [], catalog: catalogFromStars(stars, "compact"), depth: finish() },
     );
 }
 
@@ -232,25 +269,16 @@ export async function loadStars(
 }
 
 /**
- * What a frame drawing the stars of `depth` to magnitude `drawn` shows of them, the last `fade` magnitudes fading out
- * by a smoothstep as the pass does: how many stars of the sky it takes, and what the Milky Way's map is multiplied by,
- * so map and stars add up to the starlight `MILKY_WAY_BAND` holds, never below 0.
+ * How many stars of the sky a frame drawing the stars of `depth` to magnitude `drawn` takes, the last `fade`
+ * magnitudes fading out by a smoothstep as the pass does: every star it draws at all.
  */
-export function depthDrawn(depth: StarDepth, drawn: number, fade = 0.5): { stars: number; milkyWay: number } {
-    let [light, stars] = [0, 0];
+export function depthDrawn(depth: StarDepth, drawn: number, fade = 0.5): { stars: number } {
+    let stars = 0;
     for (let code = 0; code < depth.counts.length; code++) {
-        const t =
-            fade > 0
-                ? Math.min(Math.max((drawn - (code * 0.0625 - 2)) / fade, 0), 1)
-                : code * 0.0625 - 2 <= drawn
-                  ? 1
-                  : 0;
-        if (t <= 0) break;
-        light += (depth.bandLight[code] ?? 0) * t * t * (3 - 2 * t);
+        if (code * 0.0625 - 2 > drawn || (fade > 0 && code * 0.0625 - 2 >= drawn)) break;
         stars += depth.counts[code] ?? 0;
     }
-    const { starlight, stars: calibrated } = MILKY_WAY_BAND;
-    return { stars, milkyWay: Math.max(starlight - light, 0) / (starlight - calibrated) };
+    return { stars };
 }
 
 /** The magnitudes the tiers are cut at: tier 2 runs from the first, tier 3 from the second. */
@@ -343,7 +371,7 @@ export function starsPassOptions(stars: Stars): {
     if (held.catalog && held.depth)
         return { catalog: held.catalog, faintStars: null, deepStars: null, depth: held.depth };
     const top = Math.round((stars.completeTo + 2) / 0.0625);
-    const { depth, add } = tally(stars.completeTo);
+    const { add, finish } = tally(stars.completeTo);
     const bright: Star[] = [];
     const faint: number[][] = Array.from({ length: CELLS }, () => []);
     const deep: number[][] = Array.from({ length: CELLS }, () => []);
@@ -364,9 +392,10 @@ export function starsPassOptions(stars: Stars): {
                         ((place & 0xffff) + 0.5) / 65536,
                         ((place >>> 16) + 0.5) / 65536,
                     );
-                    add(info & 0xff, z);
+                    const code = info & 0xff;
+                    const magnitude = withSide ? (part.side[s + 2] ?? 0) / 100 : code * 0.0625 - 2;
+                    add(code, magnitude, x, y, z);
                     if (withSide) {
-                        const magnitude = (part.side[s + 2] ?? 0) / 100;
                         if (magnitude <= CATALOG_FAINTEST) {
                             const colorIndex = (part.side[s + 3] ?? 0) / 100;
                             bright.push({
@@ -389,6 +418,6 @@ export function starsPassOptions(stars: Stars): {
         catalog: catalogFromStars(bright, "compact"),
         faintStars: deepFrom(faint),
         deepStars: deepFrom(deep),
-        depth,
+        depth: finish(),
     };
 }

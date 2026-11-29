@@ -145,8 +145,14 @@ npx @himmelszelt/sternenheer data yale             # the Yale catalog's catalog.
 `loadStars()` reads tier 1, `loadStars({ tier: 2 })` the next, appended by `with`; `loadStars({ catalog: "yale" })`
 the Yale catalog whole. `starsPassOptions(stars)` hands either to `createStarsPass` as its `catalog`, `faintStars`,
 `deepStars` and `depth`. With `depth` each frame draws to the camera's limiting magnitude, from its exposure and field
-of view, the last half magnitude faded in, and the Milky Way carries the light of the stars left out; `pass.depth()`
-says how deep the last frame went, and `starTierFor(depth.camera, 0.5)` names the tier it needs, half a magnitude early.
+of view, the last half magnitude faded in; `pass.depth()` says how deep the last frame went, and
+`starTierFor(depth.camera, 0.5)` names the tier it needs, half a magnitude early. With the package's map, whose cells
+`loadMilkyWay` fetches beside it (`milkyway-cells.bin`, 8 KB), the Milky Way swaps light with the stars direction by
+direction: in each of 1,024 cells of the sky, 40 square degrees each, it gives up the light of the stars drawn there
+fainter than V 6.5 and carries what the catalog and the Hipparcos stars it was calibrated with held there and the
+frame leaves out, never below black. So each patch of sky keeps the light map and stars showed at the calibration,
+the galactic center its clouds and lanes, and as a frame resolves deeper stars their light leaves the glow. Yale's
+catalog alone draws the Hipparcos stars' light as glow. A map of one's own is drawn as it is.
 
 The Milky Way ships at 2048 and 4096 texels around. NASA's own 8K map makes a larger one, not shipped, fetched from the
 asset mirror (github.com/cgcostume/himmelszelt-assets), or with `--build` built with `sharp` (`npm install sharp`):

@@ -24,6 +24,9 @@
 @group(0) @binding(15) var shAir: texture_2d<f32>;
 // helldunkel's blue noise, read with SH_DITHER.
 @group(0) @binding(16) var shBlueNoise: texture_2d<f32>;
+// What the Milky Way's map is multiplied by per cell of the sky, `cells.comp.wgsl`, with a border of one cell; a
+// single texel of 1 where the map is drawn as it is.
+@group(0) @binding(18) var shMilkyWayFactors: texture_2d<f32>;
 
 // The tone curve, as dunstkreis' sky pass numbers them: 0 none, the exposed luminance linear, 1 neutral, 2 AgX,
 // 3 Filmic, 4 clip; the display's headroom; dithering for an 8-bit target.
@@ -83,9 +86,26 @@ fn shSpreadAt(pixel: vec2f) -> vec3f {
     return light * (SH_SPREAD_KNEE * log(1.0 + brightest / SH_SPREAD_KNEE) / (brightest * shParams.displayExposure));
 }
 
+// Where a J2000 equatorial unit vector lies in pbrt's octahedral equal-area square, 0 to 1: EqualAreaSphereToSquare.
+fn shEqualArea(d: vec3f) -> vec2f {
+    let a = abs(d);
+    let r = sqrt(max(1.0 - a.z, 0.0));
+    let big = max(a.x, a.y);
+    var phi = select(atan(min(a.x, a.y) / big) * (2.0 / SH_PI), 0.0, big == 0.0);
+    if (a.x < a.y) {
+        phi = 1.0 - phi;
+    }
+    var uv = vec2f(r - phi * r, phi * r);
+    if (d.z < 0.0) {
+        uv = 1.0 - uv.yx;
+    }
+    return select(uv, -uv, d.xy < vec2f(0.0)) * 0.5 + 0.5;
+}
+
 // The Milky Way's light along a true direction: the map, in J2000 equatorial coordinates with right ascension
-// increasing to the left, as NASA's Deep Star Maps lay it out, times what a texel stands for. Read from the mipmap
-// level whose texels span what the pixel does along the meridians, where plate carrée keeps its scale.
+// increasing to the left, as NASA's Deep Star Maps lay it out, times what a texel stands for and the factor of its cell
+// of the sky. Read from the mipmap level whose texels span what the pixel does along the meridians, where plate carrée
+// keeps its scale.
 fn shMilkyWayAt(direction: vec3f, pixel: vec2f) -> vec3f {
     let equatorial = transpose(shParams.skyRotation) * direction;
     let rightAscension = atan2(equatorial.y, equatorial.x);
@@ -98,7 +118,10 @@ fn shMilkyWayAt(direction: vec3f, pixel: vec2f) -> vec3f {
         // Each channel's logarithm, read between the texels in stops; the darkest step is black.
         light = select(exp2((light - 1.0) * shParams.milkyWayStops), vec3f(0.0), light <= vec3f(0.0));
     }
-    return light * (shParams.milkyWayLuminance * shParams.milkyWay);
+    let cells = f32(textureDimensions(shMilkyWayFactors).x);
+    let at = (shEqualArea(equatorial) * (cells - 2.0) + 1.0) / cells;
+    let factor = textureSampleLevel(shMilkyWayFactors, shMilkyWaySampler, at, 0.0).r;
+    return light * (shParams.milkyWayLuminance * shParams.milkyWay * factor);
 }
 
 // The tile a pixel's stars are binned into.
