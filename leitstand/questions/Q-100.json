@@ -1,0 +1,45 @@
+{
+    "id": "Q-100",
+    "title": "Stars off the middle of the view were too dim: fixed",
+    "kind": "look",
+    "state": "ready",
+    "ask": "Following the missing star light from the ledger's check: a star away from the middle of a wide view was drawn too dim, by the cosine of its angle, half its light in the corner of an 85° view. It is fixed and on main, and the 21 reference pictures are remade. Each picture: before on the left, after on the right. Does the wide view look right to you?",
+    "recommend": "It should: the stars now thin out evenly across the frame where they faded towards the edges. In sh Fig. 1 and the hero the change is small, because their fields are moderate and the air and the meter sit on top. One star's light now comes back from the frame within 0.4 % up to 73° off the middle, and a test holds it there.",
+    "options": ["Looks right", "Not yet: say what looks off"],
+    "look": [
+        "This moves your quality bar, so please look: star light in the frame is up by 0.3 % in a 10° view, 19 % in the hero's 85° view and 47 % in a 100° view at twilight. The Milky Way's map did not move.",
+        "The balance against the Milky Way improves with it: stars the map hands its light to were drawn at 78 % of their catalog light, now at 93 %; the rest is the fade the map carries on purpose.",
+        "Cost: 3 % more in the widest view with tiers 1 to 3 (0.74 to 0.76 ms), nothing elsewhere.",
+        "What is still missing after this fix is the next card, Q-101: bright stars lose light in a curve meant for the display."
+    ],
+    "numbers": [
+        ["Whole sky with the map, ledger 100", "EV100 -9", "-6.5", "-2"],
+        ["Tier 1, before", "86.9", "90.7", "93.1"],
+        ["Tier 1, after", "88.8", "93.7", "97.0"],
+        ["Tiers 1 to 3, before", "81.6", "85.2", "87.6"],
+        ["Tiers 1 to 3, after", "89.6", "94.4", "94.9"]
+    ],
+    "pictures": [
+        {
+            "file": "Q-100/fix-solid-angle-cygnus-85-ev-9.png",
+            "caption": "Cygnus, 85°, long exposure"
+        },
+        {
+            "file": "Q-100/fix-solid-angle-orion-100-ev-9.png",
+            "caption": "Orion, 100°"
+        },
+        {
+            "file": "Q-100/fix-solid-angle-orion-60-ev-6.5.png",
+            "caption": "Orion, 60°, the night's exposure"
+        },
+        {
+            "file": "Q-100/fix-solid-angle-cygnus-30-ev-6.5.png",
+            "caption": "Cygnus, 30°: nearly no change"
+        },
+        {
+            "file": "Q-100/site-before-after.png",
+            "caption": "On the site: sh Fig. 1 and the hero, before and after"
+        }
+    ],
+    "report": "leitstand/reviews/2026-11-29-stars-light.md"
+}

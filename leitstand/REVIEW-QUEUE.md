@@ -25,6 +25,8 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-97** The softness dial is built: softer clouds cost a fifth to a half more: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-97)
 - [ ] **Q-98** The Milky Way's ledger: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-98)
 - [ ] **Q-99** The eclipsed Moon: your Q-90 choice puts the photographs two stops off: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-99)
+- [ ] **Q-100** Stars off the middle of the view were too dim: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-100)
+- [ ] **Q-101** Bright stars lose light in a display curve: move it out of the light?: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-101)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.

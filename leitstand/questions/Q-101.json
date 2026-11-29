@@ -1,0 +1,47 @@
+{
+    "id": "Q-101",
+    "title": "Bright stars lose light in a display curve: move it out of the light?",
+    "kind": "look",
+    "state": "ready",
+    "ask": "The other part of the missing star light, not built: a star brighter than its pixel can show is spread over its neighbors, and on the way a soft curve takes light away, more the longer the exposure. At a long exposure Orion's belt in a 10° view shows 6 % of its stars' light. The curve is display behavior sitting in the linear light, so the frame's star light depends on the exposure. Each picture: as on main on the left, the curve taken out of the light on the right. Which do you want?",
+    "recommend": "Take it out of the light and keep the curve as a named dial for the display. Then a frame holds each star's light at any exposure, which is what a renderer in physical units should do and what a renderer taking our frame expects. Bright stars come out whiter and fatter at long exposures; if that is too much for the eye, the dial brings today's look back in the display.",
+    "options": [
+        "Light stays light: the curve becomes a display dial (recommended)",
+        "Keep as is: say so in the docs as a wanted loss",
+        "Show me more views first"
+    ],
+    "look": [
+        "This is a look change on your quality bar, so nothing is built until you choose.",
+        "It costs nothing.",
+        "It uncovers a second limit that then needs mending: the spread's store clips the very brightest stars at long exposures (Sirius would keep a quarter of its light in a 2° view at EV100 -9).",
+        "At the exposures the figures use by default (the metered night, EV100 -6.5 and brighter) the loss is 14 % over the sky and 1 % at EV100 -2."
+    ],
+    "numbers": [
+        ["Star light in the frame, in S10", "As on main, EV100 -9", "EV100 -6.5", "Curve out, either"],
+        ["Orion, 60°", "60.7", "67.9", "82.1"],
+        ["Orion's belt, 10°", "44.3", "65.9", "123.6"]
+    ],
+    "pictures": [
+        {
+            "file": "Q-101/proposal-linear-spread-orion-60-ev-9.png",
+            "caption": "Orion, 60°, long exposure"
+        },
+        {
+            "file": "Q-101/proposal-linear-spread-orion-60-ev-6.5.png",
+            "caption": "Orion, 60°, the night's exposure"
+        },
+        {
+            "file": "Q-101/proposal-linear-spread-belt-10-ev-9.png",
+            "caption": "Orion's belt, 10°, long exposure"
+        },
+        {
+            "file": "Q-101/proposal-linear-spread-pleiades-10-ev-6.5.png",
+            "caption": "The Pleiades, 10°"
+        },
+        {
+            "file": "Q-101/proposal-linear-spread-cygnus-85-ev-9.png",
+            "caption": "Cygnus, 85°"
+        }
+    ],
+    "report": "leitstand/reviews/2026-11-29-stars-light.md"
+}
