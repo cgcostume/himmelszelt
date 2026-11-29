@@ -110,12 +110,26 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 - [ ] **sh-070** [P1] A cited source for the B-V a spectral type stands for, used for Yale's 310 stars without one
 - [ ] **sh-071** [P1] The override list: Betelgeuse's color, Canopus' magnitude and four stars' motions from Yale, where Tycho-2 is saturated or silent; to decide
 
-- [ ] **sh-072** [P0] The stars' cost has a floor of some 0.33 ms at 2560x1440 whatever their number: find where it goes, and a structure that costs by the stars drawn
+- [x] **sh-072** [P0] The stars' cost has a floor of some 0.33 ms at 2560x1440 whatever their number: find where it goes, and a structure that costs by the stars drawn
       Daniel, 2026-11-29: "0.365 is too much for stars". Asked for: a series from 10,000 stars doubling, with time
       and file size; stars encoded in clusters with offsets local to their tile, in the file and on the GPU; a number
       of stars that grows continuously with the zoom. Also his: the switch to the larger catalogs comes too late and
       pops in. Decided the same day: the tint is the eye's shift alone, once (sh-066); for the stars' own color
       whatever is physically more correct (sh-067); at full night the stars look too bright to him in the hero.
+      Done 2026-11-29, a study, no library change. Report: `reviews/2026-11-29-stars-cost.md`.
+      Of 0.33 ms for one star at 85 deg: compose 0.20 (the Milky Way 0.06 of it), the spread grid 0.067, binning 0.017, clears 0.046.
+      Each star as an additive quad: 0.05 ms for 10,000 stars with an equal picture. Deep stars (0.58 ms at 85 deg) unsolved.
+      Encodings by cluster save 9 % of the file and no time. The pop-in: at EV -6.5 the limit at 85 deg is V 12.3, below the whole catalog.
+      Prototypes kept in `~/.claude/projects/-mnt-data-Development-himmel/keep/stars-cost-prototypes.tar.gz`.
+- [ ] **sh-073** [P0] A limiting magnitude that moves continuously with zoom and exposure, the last half magnitude faded in, the Milky Way scaled by the same limit
+      Cures the pop-in; needs tiers 2 and 3 already at 85 deg at night (7.6 MB, 1.1 ms today). A wanted change against the 85 deg reference: Daniel decides.
+- [ ] **sh-074** [P1] The Milky Way sampled by the pass that fills the sky anyway: a snippet the sky's stage calls, or a cube map of the map
+      Equal picture in the prototype; 0.05 to 0.06 ms less here for about 0.04 there. Its real cost inside dunstkreis' sky pass is estimated. A compose question (M3).
+- [ ] **sh-075** [P1] Each star's skirt drawn exactly instead of the spread grid: equal picture, 25 MiB and 0.067 ms of fixed cost less
+- [ ] **sh-076** [P1] Tile-path stars as additive quads in one render pass: 0.05 ms at naked-eye depth, 27 MiB instead of 40; to decide, the library is compute-first
+      Before any decision: the 21 reference pictures, and the limit of 8 storage buffers a stage (the prototype asks for 16).
+- [ ] **sh-077** [P1] The deep stars' cost, 0.58 ms at 85 deg in every variant: quads for them, or their light below the limit handed to the map; untried
+- [ ] **sh-078** [P2] Streaming: each cell's block runs compressed on their own with an index, so a prefix can be fetched; the cluster encoding (9 % smaller) can wait
 
 ## Composable
 

@@ -524,7 +524,7 @@
             },
             "scale": {
                 "state": "wip",
-                "note": "At 2560x1440 and 85°: tier 1 0.365 ms against today's 0.405, all three tiers 1.376 against 1.914 with today's Tycho; memory 3.1 MiB for tier 1 against 6.7."
+                "note": "Study 2026-11-29: a floor of 0.33 ms whatever the stars' number, taken apart; quads reach 0.05 ms with an equal picture; deep stars open (sh-073 to sh-078)."
             },
             "tests": {
                 "state": "wip",
