@@ -283,3 +283,9 @@ additive argument: `starTierFor(view, margin, deepest = 3)`, the embedder append
 site's `wantTierFor(..., deepest)` already does. The level's names and whether they also set `capacity` and
 `threshold` are the freeze's (S10); the swap needs nothing from them, since a tier not fetched is a tier not drawn, and
 its light stays in the map.
+
+**Verified.** `pnpm build` (packages and site), typecheck (0 errors), lint (the 23 site CSS warnings only); package
+tests and GPU tests under the lock: 74 passed, 4 skipped, the 21 references unchanged (drawn from Yale and Hipparcos);
+`/sternenheer/` and `/moep` from port 4334 without console errors, the figure through exposure and zoom on the four
+tiers; the server stopped. The old three tiers and `stars.json` are kept in S/`old-tiers/`, the set-of-four copies in
+S/`set4-files/`.
