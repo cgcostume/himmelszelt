@@ -1,4 +1,5 @@
 import { spectrumToRgb } from "@himmelszelt/dunstkreis";
+import * as rundbild from "@himmelszelt/rundbild/wgsl";
 import { MULTI_SCATTERING_LOG2_OFFSET } from "../../../../packages/dunstkreis/src/luts.js";
 import * as wgsl from "../../../../packages/dunstkreis/src/wgsl/internal.js";
 import { gpuDevice, tables } from "./atmosphere";
@@ -36,7 +37,7 @@ export const texelOf = (p: number, n: number, pixels: number) => Math.floor(((2 
 
 // The output in rgba8unorm stores the values tone mapped, for the canvas and a PNG; in rgba32float as they are, for HDR.
 const source = (cube: boolean, format: GPUTextureFormat) => `
-${cube ? wgsl.cube : ""}
+${cube ? rundbild.cube : ""}
 ${wgsl.spiral}
 struct Params {
     scale: u32,

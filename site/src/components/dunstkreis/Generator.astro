@@ -113,7 +113,10 @@ const FILES = [
         title: "Nine coefficients",
         formats: [
             ["json", "The radiance's nine spherical harmonics coefficients, rgb each, in cd/m², over ENU directions"],
-            ["wgsl", "A WGSL function with the coefficients built in: the irradiance in lux for any normal"],
+            [
+                "wgsl",
+                "The coefficients as WGSL, with a function for the irradiance in lux for any normal by rundbild's rbSHIrradiance",
+            ],
         ],
     },
     {

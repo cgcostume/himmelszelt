@@ -17,6 +17,7 @@ import {
     layeredSky,
     WEATHER,
 } from "@himmelszelt/gewoelk";
+import { shIrradiance } from "@himmelszelt/rundbild";
 import { fromJulianDay, julianEphemerisDay, sun } from "@himmelszelt/sternzeit";
 import {
     continuedMotion,
@@ -75,17 +76,8 @@ function aerialReach(heightM: number, radiusKm: number) {
 }
 const seconds = () => (state.jd - 2451545) * 86_400;
 
-// The cosine lobe's weights per spherical harmonics band, and the basis at the zenith and the nadir, as rundbild's.
-const LOBE = [Math.PI, 2.094395, 2.094395, 2.094395, 0.785398, 0.785398, 0.785398, 0.785398, 0.785398];
-function irradianceAt(sh: Float32Array, up: 1 | -1, scale: number): [number, number, number] {
-    const basis = [0.282095, 0, 0.488603 * up, 0, 0, 0, 0.315392 * 2, 0, 0];
-    const e: [number, number, number] = [0, 0, 0];
-    for (let c = 0; c < 9; ++c) {
-        const weight = (LOBE[c] ?? 0) * (basis[c] ?? 0);
-        for (let k = 0; k < 3; ++k) e[k] = (e[k] ?? 0) + (weight * (sh[c * 3 + k] ?? 0)) / scale;
-    }
-    return e.map((v) => Math.max(v, 0)) as [number, number, number];
-}
+const irradianceAt = (sh: Float32Array, up: 1 | -1, scale: number) =>
+    shIrradiance(sh, [0, 0, up]).map((v) => v / scale) as [number, number, number];
 
 /** The sky's luminance along the horizon, averaged over the azimuths: the zonal terms of the coefficients at z = 0. */
 // Where the sun shows from an altitude, lifted by the air, for true elevations from -4° to 10° in steps of 0.1°: traced

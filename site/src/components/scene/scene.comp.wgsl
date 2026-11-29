@@ -211,25 +211,9 @@ fn intersectScene(origin: vec3f, direction: vec3f) -> Hit {
     return intersectSolids(origin, direction, FAR);
 }
 
-// Irradiance in lux for a surface facing `n`, from the coefficients convolved with the cosine lobe.
+// Irradiance in lux for a surface facing `n`, from the coefficients.
 fn skyIrradiance(n: vec3f) -> vec3f {
-    var basis = array<f32, 9>(
-        0.282095,
-        0.488603 * n.y,
-        0.488603 * n.z,
-        0.488603 * n.x,
-        1.092548 * n.x * n.y,
-        1.092548 * n.y * n.z,
-        0.315392 * (3.0 * n.z * n.z - 1.0),
-        1.092548 * n.x * n.z,
-        0.546274 * (n.x * n.x - n.y * n.y),
-    );
-    var lobe = array<f32, 9>(PI, 2.094395, 2.094395, 2.094395, 0.785398, 0.785398, 0.785398, 0.785398, 0.785398);
-    var irradiance = vec3f(0.0);
-    for (var c = 0u; c < 9u; c = c + 1u) {
-        irradiance = irradiance + lobe[c] * sh[c].rgb * basis[c];
-    }
-    return max(irradiance, vec3f(0.0)) / params.skyScale;
+    return rbSHIrradiance(sh, n) / params.skyScale;
 }
 
 // Which of the pixel's four camera rays is being traced.

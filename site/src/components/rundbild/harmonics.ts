@@ -1,3 +1,4 @@
+import { shIrradiance } from "@himmelszelt/rundbild";
 import { find } from "../dom";
 import {
     type Environment,
@@ -28,21 +29,6 @@ const SHAPES = (x: number, y: number, z: number) => [
     2 * x * z,
     x * x - y * y,
 ];
-// The same with the library's normalization, see irradiance.comp.wgsl, and the cosine lobe's weight of each band.
-const basis = (x: number, y: number, z: number) => [
-    0.282095,
-    0.488603 * y,
-    0.488603 * z,
-    0.488603 * x,
-    1.092548 * x * y,
-    1.092548 * y * z,
-    0.315392 * (3 * z * z - 1),
-    1.092548 * x * z,
-    0.546274 * (x * x - y * y),
-];
-const LOBE = [Math.PI, (2 * Math.PI) / 3, Math.PI / 4];
-const BAND = [0, 1, 1, 1, 2, 2, 2, 2, 2];
-
 // One view for every shape, turned by dragging any of them: at first from the south-southwest and a little above, east
 // to the right and the zenith up. Orthographic, so the shapes keep their proportions.
 let dragging = false;
@@ -376,15 +362,8 @@ async function readSky(environment: Environment) {
 const luminance = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 /** The irradiance for `normal` from the first `bands` bands of the coefficients, in lux. */
-function fromCoefficients(sh: Float32Array, [x, y, z]: Vec3, bands: number): Vec3 {
-    const weights = basis(x, y, z);
-    const e: Vec3 = [0, 0, 0];
-    for (let i = 0; i < bands * bands; ++i) {
-        const w = (LOBE[BAND[i] ?? 0] ?? 0) * (weights[i] ?? 0);
-        for (let c = 0; c < 3; ++c) e[c] += w * (sh[i * 3 + c] ?? 0);
-    }
-    return e.map((v) => Math.max(v, 0)) as Vec3;
-}
+const fromCoefficients = (sh: Float32Array, normal: Vec3, bands: number) =>
+    shIrradiance(bands === 3 ? sh : sh.map((v, i) => (i < bands * bands * 3 ? v : 0)), normal);
 
 /** The irradiance for `normal` from the sky's samples themselves, each weighted by the cosine, in lux. */
 function fromSky({ directions, radiance }: NonNullable<typeof samples>, [x, y, z]: Vec3): Vec3 {

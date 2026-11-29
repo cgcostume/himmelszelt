@@ -5,6 +5,7 @@ import {
     type CubeFromPanoramaPass,
     createBc6hPass,
     createCubeFromPanoramaPass,
+    createCubeTexture,
     createPanoramaPass,
     type PanoramaPass,
 } from "@himmelszelt/rundbild";
@@ -773,12 +774,8 @@ function call(projection: Projection, [width, height]: [number, number]) {
     const lines = [
         "// The HDRI into a cube map of 1024 with every mip level, each the mean of",
         "// four texels of the one above, for a level as coarse as the map.",
-        "const chain = device.createTexture({",
-        "    size: [1024, 1024, 6],",
-        "    mipLevelCount: 11,",
-        '    format: "rgba16float",',
-        "    usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING |",
-        "        GPUTextureUsage.COPY_SRC,",
+        "const chain = createCubeTexture(device, 1024, {",
+        "    usage: GPUTextureUsage.COPY_SRC,",
         "});",
         "const toCube = await createCubeFromPanoramaPass(device, {",
         ...(projection === "cubified" ? ["    cubify: true,"] : []),
@@ -829,13 +826,9 @@ async function chainFor(of: GPUTexture, cubify: boolean) {
     if (kept?.of === of) return kept.texture;
     kept?.texture.destroy();
     const device = gpuDevice();
-    const texture = device.createTexture({
+    const texture = createCubeTexture(device, CHAIN_FACE, {
         label: `sternwarte:projections:chain${cubify ? ":cubified" : ""}`,
-        size: [CHAIN_FACE, CHAIN_FACE, 6],
-        mipLevelCount: Math.log2(CHAIN_FACE) + 1,
-        format: "rgba16float",
-        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC,
-        textureBindingViewDimension: "cube",
+        usage: GPUTextureUsage.COPY_SRC,
     });
     const pass = await toCubePass(cubify, 16);
     const encoder = device.createCommandEncoder({ label: "sternwarte:projections:chain" });
@@ -889,12 +882,10 @@ async function make(of: GPUTexture, projection: Projection, size: Size, format: 
     const cubeOf = async (face: number, cubify: boolean, into?: GPUTexture) => {
         const target =
             into ??
-            device.createTexture({
+            createCubeTexture(device, face, {
                 label: "sternwarte:projections:source",
-                size: [face, face, 6],
-                format: "rgba16float",
-                usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
-                textureBindingViewDimension: "cube",
+                mips: false,
+                usage: GPUTextureUsage.COPY_DST,
             });
         if (!into) doomed.push(target);
         if (face > CHAIN_FACE) {

@@ -1,0 +1,33 @@
+{
+    "id": "Q-71",
+    "title": "rb Fig. 2: how to show the spherical harmonics",
+    "kind": "look",
+    "state": "ready",
+    "ask": "You said you do not like rb Fig. 2, and its 3D displays of the coefficients are slow. Three simpler ways to show what the reader must take from it: nine numbers stand for the sky's soft light, and how close that comes. These are mock pictures, nothing is built yet.",
+    "recommend": "A, and without the row of nine basis balls: a white ball lit by one, two and three bands beside the whole sky shows the idea and its error at a glance.",
+    "options": [
+        "A: lit balls (recommended, without the basis row)",
+        "A with the basis row",
+        "B: the light over all directions unrolled into strips",
+        "C: today's plot alone, larger"
+    ],
+    "pictures": [
+        {
+            "file": "Q-71/now.png",
+            "caption": "The figure as built"
+        },
+        {
+            "file": "Q-71/a-balls.png",
+            "caption": "A: lit balls"
+        },
+        {
+            "file": "Q-71/b-unrolled.png",
+            "caption": "B: unrolled strips"
+        },
+        {
+            "file": "Q-71/c-curve.png",
+            "caption": "C: the plot alone"
+        }
+    ],
+    "report": "leitstand/reviews/2026-11-29-rundbild-site.md"
+}

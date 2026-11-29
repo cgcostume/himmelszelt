@@ -5,7 +5,7 @@ import {
     type SkyCubePass,
     type SkyPass,
 } from "@himmelszelt/dunstkreis";
-import { createIrradiancePass, type IrradiancePass } from "@himmelszelt/rundbild";
+import { createCubeTexture, createIrradiancePass, type IrradiancePass } from "@himmelszelt/rundbild";
 import { find } from "../dom";
 import { onDemand, watchView } from "../frame";
 import { drawSvg, escapeText, svgText } from "../sternzeit/figure";
@@ -673,14 +673,7 @@ async function measure() {
 
         // As the page builds its environment: eight samples per texel, every mip level, and the irradiance from it.
         const { size, irradianceSize } = environment;
-        cube = device.createTexture({
-            label: "sternwarte:clocksCube",
-            size: { width: size, height: size, depthOrArrayLayers: 6 },
-            mipLevelCount: Math.floor(Math.log2(size)) + 1,
-            format: "rgba16float",
-            usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
-            textureBindingViewDimension: "cube",
-        });
+        cube = createCubeTexture(device, size, { label: "sternwarte:clocksCube" });
         const cubeTarget = cube;
         const cubePass: SkyCubePass = await sky.createCubePass({ samples: 8 });
         const ibl: IrradiancePass = await createIrradiancePass(device, { size: irradianceSize });

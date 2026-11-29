@@ -78,7 +78,7 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
       Done 2026-11-29. `createCubeMipPass`; dunstkreis bundles it from rundbild's main entry. dunstkreis' cube is bitwise identical before and after.
       Without it a rasterizer gets only diffuse light from this package. Needs decision D1.
 
-- [ ] **rb-038** [P1] The site adopts the freeze: `rbSHIrradiance` for its 4 hand copies, half floats from `decodeRgbe`, `createCubeTexture`
+- [x] **rb-038** [P1] The site adopts the freeze: `rbSHIrradiance` for its 4 hand copies, half floats from `decodeRgbe`, `createCubeTexture`
       Copies: `scene.comp.wgsl:220`, `rundbild/harmonics.ts:34`, `dunstkreis/generator.ts:225, 398`, `gewoelk/clouds.ts:82`.
       `dunstkreis/preview.ts` reads dunstkreis' internal `cube`; it takes rundbild's. A figure for the specular pass belongs to rbc.
 - [x] **rb-039** [P1] Roughness below the second level blends a mirror with a lobe of roughness 0.25: check it against brute force
