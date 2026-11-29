@@ -2,7 +2,6 @@ node_modules/
 dist/
 test-results/
 playwright-report/
-osghimmel/
 .claude/settings.local.json
 .astro/
 packages/gewoelk/research/noise/out/

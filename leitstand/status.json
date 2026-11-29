@@ -218,13 +218,14 @@
         "rundbild": {
             "api": {
                 "state": "wip",
-                "note": "Questions answered 2026-11-29: specular IBL is part of 1.0, the horizon band is dropped, rundbild owns the cube's mips. The freeze pass is in work. Not frozen."
+                "note": "Freeze pass done 2026-11-29: specular IBL, the cube's mips, half floats, `wgsl.lighting`. Open before frozen: the roughness mapping (rb-039), the site's adoption (rb-038), family rules (rb-042)."
             },
             "quality": {
                 "state": "todo"
             },
             "sota": {
-                "state": "todo"
+                "state": "wip",
+                "note": "Specular IBL surveyed against Karis, Colbert and Krivanek, three.js, Filament; filtered importance sampling chosen and measured against brute force. Manson and Sloan not verified."
             },
             "correct": {
                 "state": "todo"
@@ -234,11 +235,12 @@
                 "note": "Contract drafted in `FRAME.md`, waits for approval (Q-18); adoption is per the contract."
             },
             "scale": {
-                "state": "todo"
+                "state": "wip",
+                "note": "A specular refresh by level and by face; 128: 0.07 ms, 256: 0.18 ms, 512: 0.50 ms on one GPU."
             },
             "tests": {
                 "state": "wip",
-                "note": "Non-GPU tests pass; GPU tests run nowhere in CI, no image comparisons."
+                "note": "58 GPU tests pass locally, the specular pass against closed forms and an integrated reference; GPU tests run nowhere in CI."
             },
             "sources": {
                 "state": "wip",
@@ -258,7 +260,7 @@
             },
             "figures": {
                 "state": "wip",
-                "note": "10 built, 3 planned; no showcase; the opening promises specular light and the horizon band"
+                "note": "10 built, 3 planned; no showcase; the opening promises the horizon band, now dropped, and specular light has no figure yet"
             },
             "bench": {
                 "state": "wip",

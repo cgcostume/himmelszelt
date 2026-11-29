@@ -6,9 +6,8 @@ library the user, Daniel Limberger, github: cgcostume, wrote as his own HPI mast
 composable libraries. Goal: drop any single one into an existing WebGPU renderer without pulling
 in the rest.
 
-A read-only reference clone of the original lives at `./osghimmel` (kept here, not `/tmp`, so it
-survives across sessions). Check it when porting a new module, don't guess at the original
-algorithm from memory.
+The original is public at the link above and is no longer kept in this repo: read it there when a
+question about the original algorithm comes up, don't guess from memory.
 
 ## Repo topology
 
@@ -23,14 +22,13 @@ packages/<name>/   one directory per published @himmelszelt/* package
 reisszeug/         shader math two or more packages need, inlined into each at build time, never published
 site/              sternwarte: the single website (Astro), private, never published to npm
 leitstand/         the road to 1.0: status matrix, tasks, braindump, review queue; shown at /leitstand under `pnpm dev`
-osghimmel/         read-only reference clone, gitignored
 ```
 
 | npm package | Directory | Status |
 |---|---|---|
 | `@himmelszelt/sternzeit` (astronomy/sidereal time math) | `packages/sternzeit` | Julian Day, sidereal time, sun/moon/earth positions, moon phase, sun direction from the moon, earthshine and librations done (precise + approx), ΔT from IERS observations and Espenak & Meeus; cross-checked against astronomia; stars: proper motion, precession (Meeus ch. 21), `stars.horizontalMatrix` for a whole catalog; the catalog itself lives in sternenheer |
 | `@himmelszelt/helldunkel` (from light to pixels: EV100, light meter, tone curves, display encoding) | `packages/helldunkel` | chapter drafted with its figures (withheld); night vision (Jensen's blue shift) done; HDRIs come live from Poly Haven's API, cached in OPFS, the site hosts none; gamut mapping and Display P3 pending |
-| `@himmelszelt/rundbild` (skies as images: projections and conversions, fading environments, a flat ground and lifted horizon for an image, diffuse IBL, Radiance HDR files) | `packages/rundbild` | chapter drafted (withheld); HDRIs in its figures, horizon band and specular IBL pending. Named after the Rundgemaelde, the 19th century panorama |
+| `@himmelszelt/rundbild` (skies as images: projections and conversions, fading environments, a flat ground and lifted horizon for an image, diffuse IBL, Radiance HDR files) | `packages/rundbild` | chapter drafted (withheld); specular IBL after Karis' split sum (a GGX prefiltered cube map by filtered importance sampling, the split-sum table) and the cube maps' mip pass, which dunstkreis bundles, done; HDRIs in its figures pending, the horizon band dropped. Named after the Rundgemaelde, the 19th century panorama |
 | `@himmelszelt/dunstkreis` (WebGPU atmosphere after Hillaire, on Bruneton's model) | `packages/dunstkreis` | tables, sky pass, traced refraction, metering and day ramp, sky cube map, moonlight (a second sky-view table, the Moon's light at the observer and its veil), `airTransmittance` on the CPU and night vision working, live in its chapter under `pnpm dev` (a draft, withheld from the published site); Bruneton as another sky-view filler pending |
 | `@himmelszelt/sternwarte` (the website, `private: true`) | `site/` | chapter order helldunkel, rundbild, sternzeit, dunstkreis, then the planned ones; sternzeit done (figures, glossary tooltips, references, TOC); helldunkel, rundbild, dunstkreis and gewoelk drafts, and `planned: true` placeholders for the planned ones, sternenheer drafted; deployed to GitHub Pages by CI from main |
 | `@himmelszelt/gewoelk` (clouds, contrails, flocks of birds, rainbows, halos; weather as plain inputs) | `packages/gewoelk` | first draft after Nubis3 (Schneider 2023): a voxel cloudscape built on the GPU from the thesis' cloud map, jump-flood SDF, per-voxel summed light, Nubis' march and up-rez, plus sheets of high cloud; chapter drafted with one live figure; bundles dunstkreis' `camera.wgsl` and helldunkel's tone curves at build time |
@@ -60,7 +58,7 @@ render under `pnpm dev` only. Both switch on `import.meta.env.DEV` (see `site/sr
 sun/moon direction vector + time as plain inputs. Whoever embeds it computes that vector however
 they like. Keep this decoupling for every future module too. One exception, at build time only: a package may bundle a small
 piece another owns, as a dev dependency inlined into its `dist` (dunstkreis: helldunkel's tone curves and EV100 math,
-rundbild's cube map layout, through their `/wgsl` entries; gewoelk: dunstkreis' camera rays and helldunkel's tone curves). One source, and npm users still install one package.
+rundbild's cube map layout and mip pass, through their `/wgsl` entries or as functions its bundler inlines; gewoelk: dunstkreis' camera rays and helldunkel's tone curves). One source, and npm users still install one package.
 Generic math with no natural owner that a second package needs (hashes, noise, turbulence, phase functions, a workgroup's
 sum) moves to `reisszeug/` instead: plain files, no package, imported by relative path and inlined by each build. Its
 identifiers are prefixed `rz`/`Rz`/`RZ_`, and each package renames them to its own with `prefixed(chunk, "gw")`; see

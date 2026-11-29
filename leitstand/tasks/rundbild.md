@@ -11,17 +11,21 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 - [x] **rb-002** [P0] Freeze `ground`'s five documented functions and hide `rbGroundedGap`, or move it to `./experimental` (10.P0.2)
       Done 2026-11-28 (e09ad1e): nothing outside the package calls `rbGroundedGap`; it stays in the string, since `rbGroundedDirection` calls it, and the docs name it internal and list the five public functions.
       `ground.wgsl`, README:60 still lists it under "Status". Needs decision D3.
-- [ ] **rb-003** [P1] Add `decodeRgbe(file, { half: true })` returning `Uint16Array`, or `createRgbeTexture(device, file)` (`rgbe.ts:37`) (10.P1.2)
+- [x] **rb-003** [P1] Add `decodeRgbe(file, { half: true })` returning `Uint16Array`, or `createRgbeTexture(device, file)` (`rgbe.ts:37`) (10.P1.2)
+      Done 2026-11-29. `decodeRgbe(file, { half: true })` returns a `Uint16Array`, rounded to nearest and held at 65504.
       The passes want filterable rgba16float; site (`hdri.ts:234-340`) and chapter convert by hand. Needs decision D4.
-- [ ] **rb-004** [P1] Add `sourceFormat` to cube-from-panorama and blend, with the filterable logic of `panorama.ts:63` (10.P1.3)
+- [x] **rb-004** [P1] Add `sourceFormat` to cube-from-panorama and blend, with the filterable logic of `panorama.ts:63` (10.P1.3)
+      Done 2026-11-29. `sourceFormat` on both, with explicit layouts.
       `environment.ts:55-64, 118-123`: an rgba32float panorama, what `decodeRgbe` yields, fails validation today.
-- [ ] **rb-005** [P1] Default `createPanoramaPass` to `projection: "equirectangular"`, `format: "rgba16float"` (`panorama.ts:16-18`) (10.P1.4)
+- [x] **rb-005** [P1] Default `createPanoramaPass` to `projection: "equirectangular"`, `format: "rgba16float"` (`panorama.ts:16-18`) (10.P1.4)
+      Done 2026-11-29. Equirectangular and rgba16float are the defaults.
 - [x] **rb-006** [P1] Add `destroy()` to `PanoramaPass` and `CubeFromPanoramaPass`, a no-op today (`panorama.ts:42`, `environment.ts:67`) (10.P1.7)
       Done 2026-11-28 (e09ad1e): both have a `destroy()`, a no-op today.
 - [x] **rb-007** [P1] Change blend to `encode(encoder, a, b, target, { t, scaleA, scaleB })` (`environment.ts:134-141`) (10.P1.8)
       Done 2026-11-28 (e09ad1e): `encode(encoder, a, b, target, { t, scaleA, scaleB })`. Both sources stay positional, a reading of API.md E3 to confirm with Q-19.
       Matches BC6H's options object (`bc6h.ts:30`); breaks positional callers, so before the freeze.
-- [ ] **rb-008** [P1] Add `cubeFaceSizeFor(width)` and `createCubeTexture(device, size, options)` with usage and view dimension (10.P1.12)
+- [x] **rb-008** [P1] Add `cubeFaceSizeFor(width)` and `createCubeTexture(device, size, options)` with usage and view dimension (10.P1.12)
+      Done 2026-11-29. `cubeFaceSizeFor` and `createCubeTexture` in `textures.ts`.
       The chapter spells them out (`rundbild.mdx:221-229`).
 - [ ] **rb-009** [P2] Export one `PANORAMA_PROJECTIONS` map for `rbPanoramaUv` callers (`panorama.ts:51`, `environment.ts:4`) (10.P2.4)
 - [ ] **rb-010** [P2] Rename blend's `aCubified`, `bCubified` to `cubified: [a, b]` or `sourcesCubified` (`environment.ts:119-122`) (10.P2.6)
@@ -33,7 +37,8 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 ## Quality
 
 - [ ] **rb-013** [P2] Move `spiral.wgsl` to reisszeug; it duplicates dunstkreis' up to the prefix (10.P2.2)
-- [ ] **rb-014** [P2] Delete the parked, unexported `src/wgsl/goldenset.wgsl` (10.P2.3)
+- [x] **rb-014** [P2] Delete the parked, unexported `src/wgsl/goldenset.wgsl` (10.P2.3)
+      Done 2026-11-29. Deleted.
 - [ ] **rb-015** [P2] Align output bindings, group 1 binding 0 vs group 0 binding 4 (`wgsl/index.ts:23, 27`); moot after rb-001 (10.P2.5)
 
 ## Correctness
@@ -43,26 +48,43 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 - [x] **rb-017** [P1] Validate inputs in `CubeFromPanoramaPass.encode` and `EnvironmentBlendPass.encode` (`environment.ts:97, 161`) (10.P1.6)
       Done 2026-11-28 (e09ad1e): formats, layers, usages, square targets, target not a source, finite numbers.
       Same checks as `panorama.ts:103-114`: format, layers, usage, square. README:31's rgba16float rule is unchecked.
-- [ ] **rb-018** [P2] Throw on truncated scanlines in `decodeRgbe`'s RLE loop (`rgbe.ts:60-83`) (10.P2.9)
+- [x] **rb-018** [P2] Throw on truncated scanlines in `decodeRgbe`'s RLE loop (`rgbe.ts:60-83`) (10.P2.9)
+      Done 2026-11-29. Throws on truncated files and on runs past a scanline.
 - [ ] **rb-019** [P2] Check `samples` on cube-from-panorama as `panorama.ts:62` does (`environment.ts:79`) (10.P2.10)
 
 ## Composable
 
-- [ ] **rb-020** [P1] Add a binding-free `wgsl.sh` with `rbSHBasis`, `rbSHIrradiance(sh, n)` and a TS `shIrradiance` (10.P1.1)
+- [x] **rb-020** [P1] Add a binding-free `wgsl.sh` with `rbSHBasis`, `rbSHIrradiance(sh, n)` and a TS `shIrradiance` (10.P1.1)
+      Done 2026-11-29. As `wgsl.lighting` rather than `wgsl.sh`, so diffuse and specular are one family; TS `shIrradiance`. The irradiance pass uses it.
       `rbIrradianceFromSH` reads the pass' binding (`irradiance.comp.wgsl:302`); the site rewrites it four times.
-- [ ] **rb-021** [P1] Resolve duplicate `rb` definitions from dunstkreis re-exporting `cube` verbatim (`dunstkreis/src/wgsl/index.ts:58`) (10.P1.9)
+- [x] **rb-021** [P1] Resolve duplicate `rb` definitions from dunstkreis re-exporting `cube` verbatim (`dunstkreis/src/wgsl/index.ts:58`) (10.P1.9)
+      Done 2026-11-29. dunstkreis no longer exports `cube`; it stays internal for its sky pass.
       Document "include each `rb` snippet once", or dunstkreis stops re-exporting it. Needs decision D8.
 - [x] **rb-022** [P1] Add `UNIFORM` usage to `IrradiancePass.sh` (`ibl.ts:89`) (10.P1.11)
       Done 2026-11-28 (e09ad1e).
       A rasterizer binds the 144 bytes as a uniform; vertex-stage storage may be missing in compatibility mode.
-- [ ] **rb-023** [P2] Export `createCubeMipPass` over `rbCubeMip` for dunstkreis to use (`environment.comp.wgsl:382`) (10.P2.1)
+- [x] **rb-023** [P2] Export `createCubeMipPass` over `rbCubeMip` for dunstkreis to use (`environment.comp.wgsl:382`) (10.P2.1)
+      Done 2026-11-29. Done as rb-037.
       dunstkreis keeps its own copy (`mipmap.comp.wgsl`). Needs decision D5.
 - [ ] **rb-024** [P2] Add `rbGroundedHit` returning direction and distance, for depth and fog (`ground.wgsl:87`) (10.P2.8)
-- [ ] **rb-025** [P0] Specular IBL for 1.0: a prefiltered GGX cube and the split-sum table, with the diffuse part one family of functions (sec. 4)
+- [x] **rb-025** [P0] Specular IBL for 1.0: a prefiltered GGX cube and the split-sum table, with the diffuse part one family of functions (sec. 4)
+      Done 2026-11-29. `createSpecularPass`: filtered importance sampling after Colbert and Krivanek with Karis' weighting, one fixed sample set per level. A 128 cube refreshes in 0.07 ms, 256 in 0.18 ms. Error against brute force: a sky 0.03 stops mean at the sharpest level, an HDRI 0.24. Tests in `tests/specular.spec.ts`.
       Decided 2026-11-29: rundbild is the one place for lighting from an environment; the atmosphere's cube uses it.
       A sky that moves is filtered again often, so the cost of a refresh counts: compare the state of the art.
-- [ ] **rb-037** [P1] One pass for a cube's mip levels, owned here and inlined by dunstkreis; dunstkreis' cube comes out the same
+- [x] **rb-037** [P1] One pass for a cube's mip levels, owned here and inlined by dunstkreis; dunstkreis' cube comes out the same
+      Done 2026-11-29. `createCubeMipPass`; dunstkreis bundles it from rundbild's main entry. dunstkreis' cube is bitwise identical before and after.
       Without it a rasterizer gets only diffuse light from this package. Needs decision D1.
+
+- [ ] **rb-038** [P1] The site adopts the freeze: `rbSHIrradiance` for its 4 hand copies, half floats from `decodeRgbe`, `createCubeTexture`
+      Copies: `scene.comp.wgsl:220`, `rundbild/harmonics.ts:34`, `dunstkreis/generator.ts:225, 398`, `gewoelk/clouds.ts:82`.
+      `dunstkreis/preview.ts` reads dunstkreis' internal `cube`; it takes rundbild's. A figure for the specular pass belongs to rbc.
+- [ ] **rb-039** [P1] Roughness below the second level blends a mirror with a lobe of roughness 0.25: check it against brute force
+      Levels hold roughness evenly, so 5 levels put nothing between 0 and 0.25. three.js and Filament space them unevenly.
+      `rbSpecularLevel` hides the mapping, but the docs promise `i / (levels - 1)`: settle it before the freeze.
+- [ ] **rb-040** [P2] Multiple scattering for `rbSpecularLight` (Fdez-Aguera 2019): rough metals lose light without it. Needs a decision.
+- [ ] **rb-041** [P2] The split-sum table's grazing column is not converged, on the GPU and in the test's reference alike; the test skips it
+- [ ] **rb-042** [P2] Family rules left: no `rundbildRequirements`, `samples` is a raw number and no quality level, nothing throws after `destroy`
+- [ ] **rb-043** [P2] The specular pass was tuned on one HDRI, a synthetic Sun and one GPU: repeat on more HDRIs before its numbers are quoted
 
 ## Scalable
 
