@@ -2,7 +2,7 @@
     "id": "Q-58",
     "title": "Constellation names in 1.0",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "Planets are in 1.0 (your answer of 2026-11-29). Left to answer: the constellations' names. The lines exist already; \"names\" means a label at each constellation, such as \"Orion\" or \"Ursa Major\", switched on with the lines. They need a place for each label and a way to draw text over the sky.",
     "recommend": "After 1.0: a label layer is site and UI work more than library work, and adding it later breaks nothing.",
     "options": ["Names after 1.0 (recommended)", "Names in 1.0"],
@@ -11,6 +11,10 @@
         {
             "question": "What do you mean by names, option (c)?",
             "answer": "The constellations' names as labels beside their lines, for example \"Orion\" written at Orion. Not star names, not planets."
+        },
+        {
+            "question": "If names come later, how are the constellations listed? Is there a common scheme or reference number?",
+            "answer": "Yes: the IAU fixed 88 constellations in 1922, each with a three-letter abbreviation (Ori, UMa, CMa) and a Latin name. The library already lists them that way and the figure's menu uses it. What would come later is only writing the names on the sky."
         }
     ],
     "numbers": [
@@ -19,5 +23,6 @@
             "Planets",
             "In 1.0. Positions as a namespace in sternzeit, in a precise and a fast variant (decided by Claude, object and it reopens); sternenheer draws them."
         ]
-    ]
+    ],
+    "answer": "Planets in 1.0. The constellations are already listed by the IAU's standard, its 88 three-letter abbreviations with their Latin names (`CONSTELLATIONS`); that is the id and the name. Drawing the names as labels on the sky comes after 1.0 unless you say otherwise. Daniel, 2026-11-29."
 }

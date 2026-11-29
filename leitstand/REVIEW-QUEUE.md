@@ -14,9 +14,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 
 <!-- questions -->
 - [ ] **Q-37** Publish the star tiers: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-37)
-- [ ] **Q-58** Constellation names in 1.0: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-58)
 - [ ] **Q-59** sternenheer's freeze: eleven API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-59)
-- [ ] **Q-60** gewoelk: the default cloud model: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-60)
 - [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-61)
 - [ ] **Q-62** gewoelk: delete the two research figures: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-62)
 - [ ] **Q-63** gewoelk's freeze: sixteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-63)
@@ -44,6 +42,8 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-55** The deep stars summed by tile. As recommended: no sum by tile for now. It stays archived. Daniel, 2026-11-29.
 - [x] **Q-56** rundbild's additions as built. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
 - [x] **Q-57** The night sky lights the ground. No. The libraries stay with what is physically reasonable to light by; a ground lit at the scale of a millilux is not needed, and an application adds its own light where it wants one. Daniel, 2026-11-29.
+- [x] **Q-58** Constellation names in 1.0. Planets in 1.0. The constellations are already listed by the IAU's standard, its 88 three-letter abbreviations with their Latin names (`CONSTELLATIONS`); that is the id and the name. Drawing the names as labels on the sky comes after 1.0 unless you say otherwise. Daniel, 2026-11-29.
+- [x] **Q-60** gewoelk: the default cloud model. No default: both models as equals, the application must choose. Daniel, 2026-11-29.
 - [x] **Q-66** sternzeit throws on impossible input. Decided by Claude on 2026-11-29 as stated and built (sz-062). Object and it reopens.
 <!-- /questions -->
 
