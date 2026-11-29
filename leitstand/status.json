@@ -289,8 +289,8 @@
         },
         "sternzeit": {
             "api": {
-                "state": "wip",
-                "note": "Second pass done 2026-11-29: the renames, the event functions in both entries, `zenithPositionAngle`, the pressure exports removed; the site uses them. Every open choice is answered: ready for the freeze's last look."
+                "state": "check",
+                "note": "Frozen 2026-11-29: both passes done, every choice answered (Q-24 to Q-31), no task open. The site and the chapter use it."
             },
             "quality": {
                 "state": "wip",
