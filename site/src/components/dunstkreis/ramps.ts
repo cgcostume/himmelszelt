@@ -3,7 +3,7 @@ import type { AutoExposureKey } from "./exposureramp";
 /**
  * The site's ramp over the day, a photographer's: night darker, the blue hour lifted a little so its blue shows, the
  * minutes around sunrise and sunset darker, the sunset a little brighter than the sunrise, the golden hour a touch
- * brighter, and noon as metered. The sky figures' and the clouds' ramp, and Grading the day's "photo" preset.
+ * brighter, and noon as metered. The sky figure's ramp switch, off by default, and Grading the day's "photo" preset.
  */
 export const PHOTO_RAMP: readonly AutoExposureKey[] = [
     { sunAltitude: -18, compensation: -2 },

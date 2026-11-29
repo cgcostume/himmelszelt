@@ -43,10 +43,9 @@ import {
     skyViewChanged,
     tables,
 } from "../dunstkreis/atmosphere";
-import { rampAt, wholeSkyEV100 } from "../dunstkreis/exposureramp";
+import { wholeSkyEV100 } from "../dunstkreis/exposureramp";
 import { flightIn } from "../dunstkreis/flight";
 import { clampObserverHeight } from "../dunstkreis/height";
-import { PHOTO_RAMP } from "../dunstkreis/ramps";
 import { type Basis, cameraBasis, lookAround, project } from "../dunstkreis/skycamera";
 import { onDemand } from "../frame";
 import { groundGridPass } from "../groundgrid";
@@ -509,19 +508,16 @@ export function cloudsFigure(root: HTMLElement) {
         if (skyViewKey !== skyViewFor) {
             skyViewFor = skyViewKey;
             const { pass } = sky;
-            // Exposed by the whole sky's reading, with the site's ramp over the day.
-            const { compensation } = rampAt(PHOTO_RAMP, sunDirection, observerHeightM);
             skyViewChanged({
                 pass,
                 sunDirection,
                 apparentSun: [x, y, z],
                 sunAngularDiameter,
                 observerHeightM,
-                compensation,
             });
             pass.readLights().then((lights) => {
                 if (sky?.pass !== pass) return;
-                const [metered, illuminance] = [wholeSkyEV100(lights, compensation), lights.sunIlluminance];
+                const [metered, illuminance] = [wholeSkyEV100(lights), lights.sunIlluminance];
                 const changed = Math.abs(metered - ev100) > 0.02 || illuminance.some((v, i) => v !== sunIlluminance[i]);
                 ev100 = metered;
                 sunIlluminance = illuminance;

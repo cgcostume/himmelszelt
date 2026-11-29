@@ -20,8 +20,6 @@ import { onDemand } from "../frame";
 import { drawSvg, LABEL_GAP as GAP, STRIP_MARGIN as MARGIN, svgText } from "../sternzeit/figure";
 import { onChange, state } from "../sternzeit/state";
 import { configureCanvas, display, gpu, gpuDevice, onDisplay, quality, SDR } from "./atmosphere";
-import { rampAt } from "./exposureramp";
-import { PHOTO_RAMP } from "./ramps";
 
 // Pick your wavelengths: the samples a sky is computed at, dragged along the spectrum, and what they make of eight
 // skies' colors, by the conversion and the error research/wavelengths.ts chose dunstkreis' four with.
@@ -435,7 +433,6 @@ function createLive() {
                         originKm: [0, 0, state.heightM / 1000],
                         ev100: ev,
                     },
-                    exposureCompensation: rampAt(PHOTO_RAMP, sunDirection, state.heightM).compensation,
                 },
                 encoder,
             );
