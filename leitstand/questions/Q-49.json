@@ -2,7 +2,8 @@
     "id": "Q-49",
     "title": "The aerial volume's lookup stays",
     "kind": "claude",
-    "state": "ready",
+    "state": "answered",
     "ask": "Screen froxels and the `uv` lookup are frozen for 1.0. A lookup by direction can come later as a second one.",
-    "report": "reviews/2026-11-29-dunstkreis-freeze-plan.md"
+    "report": "reviews/2026-11-29-dunstkreis-freeze-plan.md",
+    "answer": "Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens."
 }

@@ -2,7 +2,8 @@
     "id": "Q-41",
     "title": "dunstkreis stays compute only, depth comes later",
     "kind": "claude",
-    "state": "ready",
+    "state": "answered",
     "ask": "The sky pass stays a compute pass. A depth input that skips tiles without sky is added in M3 without breaking; the freeze only reserves the inputs for it.",
-    "report": "reviews/2026-11-29-dunstkreis-freeze-plan.md"
+    "report": "reviews/2026-11-29-dunstkreis-freeze-plan.md",
+    "answer": "Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens."
 }

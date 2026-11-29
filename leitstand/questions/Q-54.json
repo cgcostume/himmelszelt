@@ -2,7 +2,8 @@
     "id": "Q-54",
     "title": "The tone curve \"aces\" becomes \"filmic\"",
     "kind": "claude",
-    "state": "ready",
+    "state": "answered",
     "ask": "It is Narkowicz's fit of 2016, not ACES 1.3 or 2.0. Filament names the same fit \"Filmic\". The look does not change.",
-    "report": "reviews/2026-11-29-helldunkel-sota.md"
+    "report": "reviews/2026-11-29-helldunkel-sota.md",
+    "answer": "Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens."
 }

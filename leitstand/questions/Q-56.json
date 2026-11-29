@@ -2,6 +2,7 @@
     "id": "Q-56",
     "title": "rundbild's additions as built",
     "kind": "claude",
-    "state": "ready",
-    "ask": "Roughness levels that halve towards the mirror (0.12 against 0.26 stops of error at roughness 0.1, 0.09 against 0.04 above 0.6); `samples` scales with each level's lobe; the plain specular snippet unchanged; the name `rbSpecularLightMultiscattered`; the irradiance cube's lower mips averaged."
+    "state": "answered",
+    "ask": "Roughness levels that halve towards the mirror (0.12 against 0.26 stops of error at roughness 0.1, 0.09 against 0.04 above 0.6); `samples` scales with each level's lobe; the plain specular snippet unchanged; the name `rbSpecularLightMultiscattered`; the irradiance cube's lower mips averaged.",
+    "answer": "Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens."
 }
