@@ -1,0 +1,24 @@
+{
+    "id": "Q-51",
+    "title": "The Milky Way under the deeper tiers",
+    "kind": "look",
+    "state": "preparing",
+    "ask": "The map is scaled as a whole by what the catalog leaves over: too bright with Yale alone, down to 0.19 with all tiers, where the galactic center loses its core. The second round subtracts, per direction, only the light of the stars drawn there. Pictures of that are coming; these two show the problem.",
+    "recommend": "Per direction, if the pictures hold.",
+    "options": [
+        "Per direction: the map less the stars drawn there.",
+        "The map at today's scale, some light counted twice.",
+        "As built: one factor for the whole sky."
+    ],
+    "pictures": [
+        {
+            "file": "Q-51/cmp-12-manual-gc60-summer.png",
+            "caption": "The galactic center, 60°, EV100 -9. Top: today's reference. Bottom: all tiers with the map scaled to 0.19."
+        },
+        {
+            "file": "Q-51/cmp-08-hero-85.png",
+            "caption": "The hero's view, 85°. Top: today's reference. Bottom: all tiers."
+        }
+    ],
+    "report": "reviews/2026-11-28-star-tiers-design.md"
+}

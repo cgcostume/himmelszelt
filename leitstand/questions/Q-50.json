@@ -1,0 +1,8 @@
+{
+    "id": "Q-50",
+    "title": "The Moon's illuminance stays one number",
+    "kind": "claude",
+    "state": "ready",
+    "ask": "`moonIlluminance` is a scalar, a stated exception to \"light as RGB\".",
+    "report": "reviews/2026-11-29-dunstkreis-freeze-plan.md"
+}

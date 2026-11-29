@@ -1,0 +1,9 @@
+{
+    "id": "Q-47",
+    "title": "Figure-only things leave dunstkreis' public API",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "The ground grid, the debug overlay, `scattering`, the research helpers, a few constants, `apparentHorizon`, `clampObserverHeight`, `skyViewTexture` and the osgHimmel and RGB atmosphere models are used by the chapter's figures only. The site keeps them by source path; npm users lose them.",
+    "recommend": "Yes to all. The osgHimmel model is yours to keep if you want it public.",
+    "report": "reviews/2026-11-29-dunstkreis-freeze-plan.md"
+}

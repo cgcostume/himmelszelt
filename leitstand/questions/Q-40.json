@@ -1,0 +1,12 @@
+{
+    "id": "Q-40",
+    "title": "The Sun's aureole: a table or the exact march",
+    "kind": "look",
+    "state": "preparing",
+    "ask": "The glow around the Sun is marched for every pixel today, two thirds of the sky pass: 0.18 to 0.57 ms from a 90° to a 45° field at 1440p, 1.28 ms at 4K. A table would be far cheaper. A prototype with side-by-side pictures is in work.",
+    "recommend": "A table by default and the march for \"ultra\", if you cannot tell them apart.",
+    "look": [
+        "Today's march: [dunstkreis](/dunstkreis/), dk Fig. 1, the `aureole` switch, and dk Fig. 13, the Sun's parts apart."
+    ],
+    "report": "reviews/2026-11-29-aureole-table.md"
+}

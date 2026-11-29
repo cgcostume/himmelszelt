@@ -63,6 +63,31 @@ const read = (file: string) => (existsSync(resolve(OPS, file)) ? readFileSync(re
 
 export const readStatus = (): Status | undefined => (read("status.json") ? JSON.parse(read("status.json")) : undefined);
 
+/** A question for Daniel as its card shows it, one file in `questions/`: what is asked, what Claude recommends, what
+ *  to look at. Pictures lie in the site's `public/leitstand/`, which is not committed. */
+export interface Question {
+    id: string;
+    title: string;
+    /** "look": the answer depends on a picture; "choice": yes, no or one of a few; "claude": Claude decides, a veto is welcome. */
+    kind: "look" | "choice" | "claude";
+    /** "ready" to answer, "preparing" while what it needs is in work, "answered". */
+    state: "ready" | "preparing" | "answered";
+    ask: string;
+    recommend?: string;
+    options?: string[];
+    look?: string[];
+    pictures?: { file: string; caption: string }[];
+    numbers?: string[][];
+    report?: string;
+    answer?: string;
+}
+
+export const readQuestions = (): Question[] =>
+    (existsSync(resolve(OPS, "questions")) ? readdirSync(resolve(OPS, "questions")) : [])
+        .filter((file) => file.endsWith(".json"))
+        .map((file) => JSON.parse(read(`questions/${file}`)) as Question)
+        .sort((a, b) => Number(a.id.slice(2)) - Number(b.id.slice(2)));
+
 export const readWork = (): Work[] => (read("now.json") ? JSON.parse(read("now.json")) : []);
 
 /** A task is a line `- [ ] **dk-012** [P1] What to do`; anything else in a task file is prose. */

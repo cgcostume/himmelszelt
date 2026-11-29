@@ -1,0 +1,12 @@
+{
+    "id": "Q-37",
+    "title": "Publish the star tiers",
+    "kind": "look",
+    "state": "preparing",
+    "ask": "The three tier files go to the assets repository only after you have seen them on the site. A second round is fixing what you found: the Milky Way's brightness (Q-51), the catalog buttons, the status line.",
+    "look": [
+        "[The stars chapter](/sternenheer/), sh Fig. 1: metering off, then the exposure from bright to dark. Tier 2 arrives around EV100 -2, tier 3 further down; the status line names the tiers held.",
+        "[The hero](/moep/): the timing line shows the tiers arriving."
+    ],
+    "report": "reviews/2026-11-28-star-tiers-design.md"
+}

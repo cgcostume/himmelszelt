@@ -1,0 +1,16 @@
+{
+    "id": "Q-55",
+    "title": "The deep stars summed by tile",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "A compute path without global atomics keeps the picture and takes a third to a half off the deep stars' time at wide fields, nothing at 120° and 1080p, and loses at narrow fields. It needs 80 to 155 MB more GPU memory.",
+    "recommend": "Not for 1.0. The memory is out of proportion to 0.18 ms at the hero's view. It stays archived.",
+    "numbers": [
+        ["view", "today", "by tile"],
+        ["85°, 1440p", "0.56 ms", "0.38 ms"],
+        ["85°, 1440p, EV100 -12", "0.91 ms", "0.42 ms"],
+        ["120°, 1080p", "0.38 ms", "0.39 ms"],
+        ["10°, 1440p", "0.08 ms", "0.11 ms"]
+    ],
+    "report": "reviews/2026-11-29-deep-stars.md"
+}

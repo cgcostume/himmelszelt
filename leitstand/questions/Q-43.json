@@ -1,0 +1,8 @@
+{
+    "id": "Q-43",
+    "title": "The view-weighted meter moves into dunstkreis",
+    "kind": "claude",
+    "state": "ready",
+    "ask": "The meter the hero uses on the site moves into dunstkreis, on the GPU, and fills the lights' metered EV100 with the raw reading. Compensation, limits and adaptation stay in helldunkel's exposure pass.",
+    "report": "reviews/2026-11-29-dunstkreis-freeze-plan.md"
+}

@@ -1,0 +1,8 @@
+{
+    "id": "Q-45",
+    "title": "dunstkreis takes the frame's camera",
+    "kind": "claude",
+    "state": "ready",
+    "ask": "`update({ camera })` takes the frame contract's `Camera` object in place of four plain fields, plus an optional shared GPU buffer at creation. Twenty callers change.",
+    "report": "reviews/2026-11-29-dunstkreis-freeze-plan.md"
+}

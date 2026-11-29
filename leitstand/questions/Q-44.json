@@ -1,0 +1,13 @@
+{
+    "id": "Q-44",
+    "title": "Exposure on a single sky pass",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "A sky pass used alone, without the frame's exposure pass: does it only take the camera's EV100, or may it meter itself?",
+    "recommend": "(b). A newcomer's first twilight is black at a fixed EV100 of 14.",
+    "options": [
+        "The camera's EV100 only, as \"a single pass keeps a fixed exposure\" says strictly.",
+        "`autoExposure` stays for display output, with compensation and a range. The ramp's keys and tints leave the pass either way."
+    ],
+    "report": "reviews/2026-11-29-dunstkreis-freeze-plan.md"
+}

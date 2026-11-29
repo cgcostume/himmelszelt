@@ -1,6 +1,15 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { type Cell, OPS, openItems, readStatus, readTasks, readWork, type State } from "../../lib/leitstand";
+import {
+    type Cell,
+    OPS,
+    openItems,
+    readQuestions,
+    readStatus,
+    readTasks,
+    readWork,
+    type State,
+} from "../../lib/leitstand";
 
 // A page of `pnpm dev` alone: the build finds no path for it, so nothing of it is ever published.
 export const getStaticPaths = () => (import.meta.env.DEV ? [{ params: { view: undefined } }] : []);
@@ -10,6 +19,14 @@ const files = readTasks();
 const queue = openItems("REVIEW-QUEUE.md");
 const inbox = openItems("BRAINDUMP.md", "Inbox");
 const triaged = openItems("BRAINDUMP.md", "Triaged");
+// The questions, those Daniel can answer now first: to look at, then to choose, then what waits for its pictures.
+const questions = readQuestions().filter((question) => question.state !== "answered");
+const KINDS = { look: "to look at", choice: "to choose", claude: "Claude decides" };
+const GROUPS: [string, (typeof questions)[number][]][] = [
+    ["Ready for you", questions.filter((q) => q.state === "ready" && q.kind !== "claude")],
+    ["Being prepared", questions.filter((q) => q.state === "preparing")],
+    ["Claude decides unless you object", questions.filter((q) => q.state === "ready" && q.kind === "claude")],
+];
 const work = readWork();
 const busyCells = new Set(work.flatMap((w) => w.cells ?? []));
 const busyTasks = new Set(work.flatMap((w) => w.tasks ?? []));
@@ -41,7 +58,8 @@ const escaped = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt
 const inline = (text: string) =>
     escaped(text)
         .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-        .replace(/`(.+?)`/g, "<code>$1</code>");
+        .replace(/`(.+?)`/g, "<code>$1</code>")
+        .replace(/\[(.+?)\]\((\/.+?)\)/g, '<a href="$2">$1</a>');
 // The phase the work is in: the first one begun and not done. Under it each library's two steps, in the order of the
 // freezes: its API frozen, then its quality, state of the art and tests, which follow at once.
 const here = status?.milestones.find((milestone) => milestone.state === "wip");
@@ -87,6 +105,55 @@ const chapters = (status?.criteria.length ?? 0) - libraries;
                         ))}
                     </span>
                 </div>
+
+                <h2 id="questions">Questions</h2>
+                {questions.length === 0 && <p class="quiet">Nothing waits.</p>}
+                {GROUPS.filter(([, group]) => group.length > 0).map(([name, group]) => (
+                    <>
+                        <h3>{name}</h3>
+                        {group.map((q) => (
+                            <details class="question" id={q.id}>
+                                <summary>
+                                    <strong class="mono">{q.id}</strong> {q.title}
+                                    <span class="quiet mono">{KINDS[q.kind]}</span>
+                                </summary>
+                                <p set:html={inline(q.ask)} />
+                                {q.recommend && (
+                                    <p>
+                                        <strong>Recommended:</strong> <span set:html={inline(q.recommend)} />
+                                    </p>
+                                )}
+                                {q.options && <ol type="a">{q.options.map((option) => <li set:html={inline(option)} />)}</ol>}
+                                {q.look && (
+                                    <>
+                                        <p class="quiet">Where to look</p>
+                                        <ul>{q.look.map((step) => <li set:html={inline(step)} />)}</ul>
+                                    </>
+                                )}
+                                {q.pictures?.map((picture) => (
+                                    <figure>
+                                        <a href={`/leitstand/${picture.file}`} target="_blank">
+                                            <img src={`/leitstand/${picture.file}`} alt="" loading="lazy" />
+                                        </a>
+                                        <figcaption class="quiet" set:html={inline(picture.caption)} />
+                                    </figure>
+                                ))}
+                                {q.numbers && (
+                                    <table class="numbers mono">
+                                        {q.numbers.map((row, index) => (
+                                            <tr>{row.map((value) => (index === 0 ? <th>{value}</th> : <td>{value}</td>))}</tr>
+                                        ))}
+                                    </table>
+                                )}
+                                {q.report && (
+                                    <p class="quiet">
+                                        Everything behind it: <code>leitstand/{q.report}</code>
+                                    </p>
+                                )}
+                            </details>
+                        ))}
+                    </>
+                ))}
 
                 {work.length > 0 && (
                     <>
@@ -208,7 +275,7 @@ const chapters = (status?.criteria.length ?? 0) - libraries;
                     ))}
                 </ul>
 
-                <h2>Waiting for Daniel</h2>
+                <h2>Also waiting for Daniel</h2>
                 {queue.length === 0 ? (
                     <p class="quiet">Nothing waits.</p>
                 ) : (
@@ -291,6 +358,16 @@ const chapters = (status?.criteria.length ?? 0) - libraries;
     }
 </Base>
 
+<script>
+    // A card linked by its number opens, on load and on every jump within the page.
+    const open = () => {
+        const card = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+        if (card instanceof HTMLDetailsElement) card.open = true;
+    };
+    addEventListener("hashchange", open);
+    open();
+</script>
+
 <style>
     .sum {
         display: grid;
@@ -315,6 +392,29 @@ const chapters = (status?.criteria.length ?? 0) - libraries;
         display: flex;
         gap: 2px;
         height: 8px;
+    }
+    .question {
+        border-top: 1px solid var(--surface);
+        padding: 0.5rem 0;
+    }
+    .question summary {
+        cursor: pointer;
+    }
+    .question summary .quiet {
+        float: right;
+    }
+    .question img {
+        max-width: 100%;
+        height: auto;
+    }
+    .question figure {
+        margin: 1rem 0;
+    }
+    .numbers th,
+    .numbers td {
+        padding: 0.125rem 1rem 0.125rem 0;
+        text-align: left;
+        font-size: var(--text-small);
     }
     .phases {
         grid-column: 1 / -1;
