@@ -1,0 +1,369 @@
+type Vec3 = readonly [x: number, y: number, z: number];
+type Rgb = readonly [r: number, g: number, b: number];
+interface Camera {
+  inverseViewProjection: ArrayLike<number>;
+  size: readonly [width: number, height: number];
+  projectionDistance?: number;
+  position?: Vec3;
+  metersPerUnit?: number;
+  originKm?: Vec3;
+  ev100?: number;
+  clearDepth?: number;
+  jitter?: readonly [x: number, y: number];
+  frame?: number;
+}
+interface Lights {
+  sunIlluminance: Rgb;
+  sunDirection: Vec3;
+  moonIlluminance: Rgb;
+  moonDirection: Vec3;
+  skyIrradiance: Rgb;
+  meteredLuminance: number;
+  meteredEV100: number;
+  exposure: number;
+  environmentScale: number;
+}
+export declare const CAMERA_SIZE = 128;
+export declare const LIGHTS_SIZE = 80;
+export declare const CAMERA_OFFSETS: {
+  readonly inverseViewProjection: 0;
+  readonly positionKm: 64;
+  readonly projectionDistance: 76;
+  readonly size: 80;
+  readonly jitter: 88;
+  readonly exposure: 96;
+  readonly pixelAngle: 100;
+  readonly unitKm: 104;
+  readonly clearDepth: 108;
+  readonly frame: 112;
+};
+export declare const LIGHTS_OFFSETS: {
+  readonly sunIlluminance: 0;
+  readonly meteredLuminance: 12;
+  readonly sunDirection: 16;
+  readonly meteredEV100: 28;
+  readonly moonIlluminance: 32;
+  readonly exposure: 44;
+  readonly moonDirection: 48;
+  readonly environmentScale: 60;
+  readonly skyIrradiance: 64;
+};
+export declare function cameraData(camera: Camera, target?: Float32Array): Float32Array;
+export declare function lightsData(lights: Lights, target?: Float32Array): Float32Array;
+export declare function lightsFromData(data: ArrayLike<number>): Lights;
+interface SkyView {
+  forward: Vec3;
+  up?: Vec3;
+  fovY: number;
+  aspect: number;
+  fisheye?: number;
+}
+export declare function skyCamera(view: SkyView): {
+  inverseViewProjection: Float32Array;
+  projectionDistance: number;
+};
+export declare function cameraRay(camera: Camera, pixel: readonly [x: number, y: number]): Vec3;
+export declare function projectDirection(camera: Camera, direction: Vec3): [x: number, y: number] | null;
+interface Seeing {
+  r0?: number;
+  wind?: number;
+  speed?: number;
+  aperture?: number;
+  exposure?: number;
+}
+type WhiteBalance = readonly [number, number, number, number, number, number, number, number, number];
+type ToneCurve = "neutral" | "agx" | "filmic" | "clip";
+type NightVisionModel = "wanat-mantiuk" | "kirk-obrien" | "jensen";
+interface NightVision {
+  model?: NightVisionModel;
+  strength?: number;
+  range?: readonly [number, number];
+}
+type NightVisionOption = boolean | NightVisionModel | NightVision;
+type DisplayFormat = "rgba8unorm" | "bgra8unorm" | "rgba16float";
+interface DisplayOptions {
+  toneMap?: ToneCurve;
+  headroom?: number;
+  dither?: boolean;
+  whiteBalance?: WhiteBalance;
+  nightVision?: NightVisionOption;
+}
+export declare function temperatureFromColorIndex(bv: number): number;
+export declare function temperatureFromColorIndexApprox(bv: number): number;
+export declare function planckianLocus(temperature: number): readonly [x: number, y: number];
+export declare function linearSrgbFromChromaticity([x, y]: readonly [number, number], Y?: number): Rgb;
+export declare function colorFromColorIndex(bv: number): Rgb;
+export declare function colorFromColorIndexApprox(bv: number): Rgb;
+interface Star {
+  magnitude: number;
+  rightAscension: number;
+  declination: number;
+  properMotionRightAscension: number;
+  properMotionDeclination: number;
+  color: Rgb;
+  colorIndex?: number;
+}
+type CatalogVariant = "compact" | "full";
+interface StarCatalog {
+  readonly count: number;
+  readonly data: Float32Array | Uint32Array;
+  readonly compact: boolean;
+}
+export declare function catalogFromBuffer(buffer: ArrayBuffer, variant?: CatalogVariant): StarCatalog;
+export declare const BRIGHT_STARS: {
+  readonly compact: any;
+  readonly full: any;
+};
+export declare function loadCatalog(from?: CatalogVariant | string | URL): Promise<StarCatalog>;
+interface PackedStars {
+  readonly count: number;
+  readonly data: Uint32Array;
+}
+interface FaintStar {
+  magnitude: number;
+  rightAscension: number;
+  declination: number;
+  colorIndex: number;
+}
+export declare function packStars(stars: readonly FaintStar[]): PackedStars;
+export declare function packedStarsFromBuffer(buffer: ArrayBuffer): PackedStars;
+export declare const HIPPARCOS: {
+  readonly compact: any;
+  readonly full: any;
+};
+export declare function loadFaintStars(from?: CatalogVariant | string | URL): Promise<PackedStars>;
+interface DeepStars extends PackedStars {
+  readonly compact: boolean;
+  readonly blockSize: number;
+  readonly blocks: number;
+  readonly cellBlocks: Uint32Array;
+  readonly cellCones: Float32Array;
+  readonly cellDepths: Uint32Array;
+  readonly brightest: number;
+  readonly luminance: number;
+}
+export declare function deepStarsFromBuffer(buffer: ArrayBuffer): DeepStars;
+export declare const TYCHO: {
+  readonly compact: any;
+  readonly full: any;
+};
+export declare function loadDeepStars(from?: CatalogVariant | string | URL): Promise<DeepStars>;
+type StarTier = 1 | 2 | 3 | 4;
+type QualityLevel = "low" | "medium" | "high" | "ultra";
+interface StarsQuality {
+  readonly capacity: number;
+  readonly threshold: number;
+  readonly spread: boolean;
+  readonly deepestTier: StarTier;
+}
+export declare const STARS_QUALITY: Readonly<Record<QualityLevel, StarsQuality>>;
+export declare const MAGNITUDE_ZERO_ILLUMINANCE: number;
+export declare function illuminanceFromMagnitude(magnitude: number): number;
+export declare function magnitudeFromIlluminance(illuminance: number): number;
+interface StarView {
+  ev100: number;
+  pixelsPerRadian: number;
+  psfPixels?: number;
+  threshold?: number;
+  starCompensation?: number;
+}
+export declare function cutoffMagnitude(view: StarView): number;
+export declare const S10_LUMINANCE: number;
+export declare function luminanceFromSurfaceBrightness(magnitudesPerSquareArcsecond: number): number;
+export declare function surfaceBrightnessFromLuminance(luminance: number): number;
+interface Stars {
+  readonly source: "tycho2" | "yale" | "custom";
+  readonly tiers: readonly StarTier[];
+  readonly from: number;
+  readonly completeTo: number;
+  readonly count: number;
+  with(next: Stars): Stars;
+}
+export declare function starsFromBuffer(buffer: ArrayBuffer): Stars;
+export declare function starsFromList(list: readonly Star[], source?: "yale" | "custom"): Stars;
+export declare function starsFromYale(bytes: ArrayBuffer | Uint8Array): Promise<Stars>;
+export declare const STAR_FILES: {
+  readonly 1: any;
+  readonly 2: any;
+  readonly 3: any;
+  readonly 4: any;
+  readonly yale: any;
+};
+export declare function loadStars(options?: {
+  tier?: StarTier;
+  catalog?: "tycho2" | "yale";
+  from?: string | URL | ArrayBuffer | Response;
+}): Promise<Stars>;
+export declare function starTierFor(view: number | StarView, options?: {
+  margin?: number;
+  quality?: QualityLevel;
+}): StarTier;
+interface YaleStar extends Star {
+  hr: number;
+  measuredColor: boolean;
+}
+export declare const CONSTELLATIONS: readonly (readonly [abbreviation: string, name: string])[];
+export declare const ZODIAC: readonly string[];
+interface ConstellationLines {
+  readonly count: number;
+  readonly constellations: Uint8Array;
+  readonly ends: Float32Array;
+}
+export declare function constellationsFromBuffer(buffer: ArrayBuffer): ConstellationLines;
+export declare const CONSTELLATION_LINES: URL;
+export declare function loadConstellations(from?: string | URL | ArrayBuffer): Promise<ConstellationLines>;
+interface MilkyWayFiles {
+  url: string | URL;
+  width: number;
+  luminance: number;
+  stops?: number;
+  build?: string;
+  cells?: string | URL;
+}
+export declare const MILKY_WAY_LUMINANCE = 0.0011554;
+export declare const MILKY_WAY_STOPS = 12;
+export declare const MILKY_WAY_CELLS: URL;
+interface MilkyWayCells {
+  readonly from: number;
+  readonly map: Float32Array;
+  readonly stars: Float32Array;
+}
+export declare const MILKY_WAY_MAPS: {
+  readonly "2k": {
+    readonly luminance: number;
+    readonly stops: number;
+    readonly cells: URL;
+    readonly url: any;
+    readonly width: 2048;
+  };
+  readonly "4k": {
+    readonly luminance: number;
+    readonly stops: number;
+    readonly cells: URL;
+    readonly url: any;
+    readonly width: 4096;
+  };
+  readonly "8k": {
+    readonly luminance: number;
+    readonly stops: number;
+    readonly cells: URL;
+    readonly url: any;
+    readonly width: 8192;
+    readonly build: "npx @himmelszelt/sternenheer data milkyway --size 8k, or pnpm data:milkyway --size 8k in the repository";
+  };
+};
+interface MilkyWay {
+  readonly texture: GPUTexture;
+  readonly sampler: GPUSampler;
+  readonly luminance: number;
+  readonly stops: number;
+  readonly cells: MilkyWayCells | null;
+  destroy(): void;
+}
+type MilkyWayImage = ImageBitmap | {
+  width: number;
+  height: number;
+  data: Uint8Array;
+};
+interface MilkyWayOptions {
+  luminance?: number;
+  stops?: number;
+  cells?: ArrayBuffer | null;
+}
+export declare function createMilkyWay(device: GPUDevice, image: MilkyWayImage, options?: MilkyWayOptions): MilkyWay;
+export declare function loadMilkyWay(device: GPUDevice, files?: MilkyWayFiles): Promise<MilkyWay>;
+type StarsTexture = GPUTexture | {
+  view: GPUTextureView;
+  width: number;
+  height: number;
+};
+interface StarsPassOptions {
+  output?: "display" | "scene";
+  format?: DisplayFormat | "rgba32float";
+  display?: DisplayOptions;
+  blueNoise?: GPUTexture;
+  camera?: GPUBuffer;
+  stars?: Stars | null;
+  constellations?: ConstellationLines | null;
+  milkyWay?: MilkyWay | null;
+  quality?: QualityLevel;
+  tileSize?: number;
+  capacity?: number;
+  threshold?: number;
+  catalog?: StarCatalog | null;
+  faintStars?: PackedStars | null;
+  deepStars?: DeepStars | null;
+}
+interface StarPoint {
+  direction: Vec3;
+  illuminance: number;
+  color?: Rgb;
+}
+interface ConstellationStyle {
+  names: readonly string[] | null;
+  opacity: number;
+  color: Rgb;
+  widthPixels: number;
+  gapPixels: number;
+}
+interface StarsParams {
+  camera: Camera;
+  skyRotation: Float32Array;
+  years: number;
+  displayEV100: number | null;
+  whiteBalance: WhiteBalance;
+  horizonZ: number;
+  air: {
+    texture: GPUTexture;
+    horizon: number;
+  } | null;
+  psfPixels: number;
+  knee: number;
+  spread: number;
+  seeing: Seeing | null;
+  scintillation: number;
+  timeS: number;
+  glare: number;
+  viewerFov: number;
+  pixelRatio: number;
+  drawStars: boolean;
+  drawMilkyWay: boolean;
+  starCompensation: number;
+  milkyWayCompensation: number;
+  magnitudeLimit: number;
+  constellations: ConstellationStyle | false;
+  points: readonly StarPoint[];
+}
+interface StarsEncodeOptions {
+  background?: StarsTexture;
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+interface StarsReport {
+  counts: {
+    cutoffMagnitude: number;
+    drawnMagnitude: number;
+    stars: number;
+    milkyWay: number;
+  };
+}
+interface StarsPass {
+  update(params: Partial<Omit<StarsParams, "constellations">> & {
+    constellations?: Partial<ConstellationStyle> | false;
+  }, encoder?: GPUCommandEncoder): boolean;
+  encode(encoder: GPUCommandEncoder, target: StarsTexture, options?: StarsEncodeOptions): void;
+  setStars(stars: Stars | null): void;
+  report(): StarsReport | null;
+  destroy(): void;
+}
+export declare function createStarsPass(device: GPUDevice, options?: StarsPassOptions): Promise<StarsPass>;
+interface StarsRequirementOptions {
+  format?: GPUTextureFormat;
+  outputSize?: number;
+  milkyWayWidth?: number;
+}
+interface DeviceRequirements {
+  requiredFeatures: GPUFeatureName[];
+  requiredLimits: Record<string, number>;
+}
+export declare function sternenheerRequirements(options?: StarsRequirementOptions, _adapter?: GPUAdapter): DeviceRequirements;
+export type { Camera, CatalogVariant, ConstellationLines, ConstellationStyle, DeepStars, DeviceRequirements, DisplayFormat, DisplayOptions, FaintStar, Lights, MilkyWay, MilkyWayFiles, MilkyWayImage, MilkyWayOptions, PackedStars, QualityLevel, Rgb, Seeing, SkyView, Star, StarCatalog, StarPoint, StarTier, StarView, Stars, StarsEncodeOptions, StarsParams, StarsPass, StarsPassOptions, StarsQuality, StarsReport, StarsRequirementOptions, StarsTexture, Vec3, YaleStar };

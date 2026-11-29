@@ -357,12 +357,16 @@ const bounds = byCell.map((list) => {
     return { level, ends: [0, b1, b2, b3, Math.max(b3, Math.ceil(list.length / BLOCK))] };
 });
 
-// Every star a constellation's line ends on, from data/brightstars.csv, within an arcminute of one of tier 1's stars
-// with side records: what matchConstellations moves the lines onto (Mira, a variable, is three magnitudes off).
+// Every end of a constellation's line, data/constellations.csv, lies within an arcminute of one of tier 1's stars with
+// side records: what the pass moves the lines onto, the brightest there (Mira, a variable, is listed faint).
 {
-    const bright = readFileSync(join(DATA, "brightstars.csv"), "utf8").trim().split("\n").slice(1);
     const lines = readFileSync(join(DATA, "constellations.csv"), "utf8").trim().split("\n").slice(1);
-    const used = new Set(lines.flatMap((row) => row.split(",").slice(1).map(Number)));
+    const ends = new Map();
+    for (const row of lines) {
+        const [, ra1, de1, ra2, de2] = row.split(",").map(Number);
+        ends.set(`${ra1} ${de1}`, [ra1, de1]).set(`${ra2} ${de2}`, [ra2, de2]);
+    }
+    const used = ends;
     const grid = new Map();
     const key = (ra, de) => `${Math.floor(de * 60)} ${(Math.floor(ra * 60) + 21600) % 21600}`;
     byCell.forEach((list, c) => {
@@ -372,11 +376,8 @@ const bounds = byCell.map((list) => {
                 list[k],
             ]);
     });
-    let faintest = [Number.NEGATIVE_INFINITY, 0];
-    let off = [-1, 0];
-    for (const row of used) {
-        const [v, raHours, de] = bright[row].split(",").map(Number);
-        const ra = raHours * 15;
+    let faintest = Number.NEGATIVE_INFINITY;
+    for (const [ra, de] of ends.values()) {
         const cos = Math.max(Math.cos(de * RAD), 1e-3);
         let found = -1;
         for (let d = -1; d <= 1; d++)
@@ -385,14 +386,12 @@ const bounds = byCell.map((list) => {
                     const apart = Math.hypot((((stars.ra[i] - ra + 540) % 360) - 180) * cos, stars.de[i] - de);
                     if (apart <= 1 / 60 && (found < 0 || stars.v[i] < stars.v[found])) found = i;
                 }
-        if (found < 0)
-            throw new Error(`tier 1 lacks star ${row} of brightstars.csv, V ${v}, on a constellation's line`);
-        if (v > faintest[0]) faintest = [v, stars.v[found] / 1000];
-        if (Math.abs(stars.v[found] / 1000 - v) > Math.abs(off[1])) off = [row, stars.v[found] / 1000 - v];
+        if (found < 0) throw new Error(`tier 1 lacks the star at ${ra}°, ${de}°, on a constellation's line`);
+        faintest = Math.max(faintest, stars.v[found] / 1000);
     }
     const named = new Set(lines.map((row) => row.split(",")[0])).size;
     console.log(
-        `tier 1 holds all ${used.size} stars of the lines of ${named} constellations; the faintest V ${faintest[0]} (Yale), ${faintest[1]} here; most off: star ${off[0]}, ${off[1].toFixed(2)}`,
+        `tier 1 holds all ${used.size} stars of the lines of ${named} constellations; the faintest V ${faintest}`,
     );
 }
 

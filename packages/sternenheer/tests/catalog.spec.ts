@@ -20,7 +20,12 @@ import {
     TYCHO,
 } from "../src/catalog.js";
 import { colorFromColorIndex } from "../src/color.js";
-import { CONSTELLATIONS, constellationMask, constellationsFromBuffer } from "../src/constellations.js";
+import {
+    CONSTELLATIONS,
+    constellationMask,
+    constellationsFromBuffer,
+    matchConstellations,
+} from "../src/constellations.js";
 
 // The loaders fetch; here the package's files come off the disk, compressed as a server would send them.
 globalThis.fetch = (async (url: string | URL) =>
@@ -79,7 +84,8 @@ test("a catalog from stars reads back as given", () => {
 
 test("the shipped lines join stars of the shipped catalog, Orion's belt among them", () => {
     const file = readFileSync(new URL("../data/constellations.bin", import.meta.url));
-    const lines = constellationsFromBuffer(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
+    const places = constellationsFromBuffer(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
+    const lines = matchConstellations(places, catalog);
     expect(lines.count).toBe(743);
     expect(CONSTELLATIONS.length).toBe(88);
     expect([...CONSTELLATIONS.map(([a]) => a)].sort()).toEqual(CONSTELLATIONS.map(([a]) => a));

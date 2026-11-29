@@ -52,11 +52,13 @@ blocks of 97 words, the cell, the 64 places, then two stars' codes a word. Witho
 out the stars of `hipparcos.bin.gz` instead, to the same result. `--limit 11.5` keeps
 the stars NASA's Milky Way map leaves out, 1.37 million in 11.0 MB: the map holds Gaia's stars from magnitude 11.5 on.
 
-`constellations.csv` (743 lines: `constellation,from,to`) holds the constellations' lines: the IAU abbreviation and the
-two stars a line joins, as rows of `brightstars.csv` counted from 0. The figures are d3-celestial's
-(https://github.com/ofrohn/d3-celestial, Olaf Frohn, BSD 3-Clause), each of its points matched to the catalog's star
-there, all within half an arcminute. `constellations.bin` is made from it by `pnpm data:constellations`: little-endian
-Uint16 triples, the constellation's index among the sorted abbreviations and the two stars.
+`constellations.csv` (743 lines: `constellation,fromRightAscension,fromDeclination,toRightAscension,toDeclination`)
+holds the constellations' lines: the IAU abbreviation and the places of the two stars a line joins, J2000 right
+ascension and declination in degrees, as d3-celestial has them (https://github.com/ofrohn/d3-celestial, Olaf Frohn,
+BSD 3-Clause, its `constellations.lines.json`). The pass moves each end onto the star it holds there; every end lies
+within half an arcminute of a star of the Yale catalog and of tier 1. `constellations.bin` is made from it by `pnpm
+data:constellations`: a tag, a version and the count, the constellations' indices among the sorted abbreviations, a
+byte each, then four Float32 a line.
 d3-celestial's license is in `LICENSE-d3-celestial.txt`.
 
 `milkyway-4k.webp` and `milkyway-2k.webp` are made by `pnpm data:milkyway` from NASA's Deep Star Maps 2020

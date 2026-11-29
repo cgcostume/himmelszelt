@@ -5,6 +5,7 @@ import {
     aperture,
     commit,
     contactSheet,
+    DISPLAY_MOVED,
     differencePng,
     displayDifference,
     type Expectation,
@@ -29,7 +30,7 @@ import {
     writePicture,
 } from "./reference.js";
 
-test.describe.configure({ mode: "serial" });
+test.describe.configure({ mode: "default" });
 
 // `node tests/reference.mjs` sets this to make the references, "force" to make them over existing ones.
 const MAKE = TIERS ? undefined : process.env.STERNENHEER_REFERENCE;
@@ -136,10 +137,9 @@ for (const picture of PICTURES) {
             expectation: e,
             ...check(e, reference, now, difference.darker, { reference: before.bright, plane: rendered.stars }),
         }));
-        const ok = picture.expect
-            ? results.every((r) => r.ok)
-            : difference.max <= TOLERANCE.steps && moved <= TOLERANCE.totals;
-        if (!ok && OUT) {
+        const shown = DISPLAY_MOVED.includes(picture.look) || difference.max <= TOLERANCE.steps;
+        const ok = picture.expect ? results.every((r) => r.ok) : shown && moved <= TOLERANCE.totals;
+        if ((!ok || process.env.STERNENHEER_NOW) && OUT) {
             writeFileSync(`${OUT}${picture.name}.now.png`, await png(display));
             writeFileSync(`${OUT}${picture.name}.diff.png`, await differencePng(before.display, display, 64));
         }

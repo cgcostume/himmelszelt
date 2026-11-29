@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Makes data/constellations.bin from data/constellations.csv, the checked-in source of truth: the constellations'
-// lines as little-endian Uint16 triples, the constellation's index among the abbreviations in sorted order, as
-// `CONSTELLATIONS` in `src/constellations.ts` lists them, and the two stars a line joins, as rows of
-// data/brightstars.csv counted from 0. Rerunnable: `pnpm data:constellations [--out <dir>] [--force]`, which skips the work
+// Makes data/constellations.bin from data/constellations.csv, the checked-in source of truth, d3-celestial's lines: a
+// tag, "SHCL", a version and the count, then per line the constellation's index among the abbreviations in sorted
+// order, as `CONSTELLATIONS` in `src/constellations.ts` lists them, a byte each, padded to four, then per line its two
+// ends as Float32, J2000 right ascension and declination in degrees. Rerunnable: `pnpm data:constellations [--out <dir>] [--force]`, which skips the work
 // while the file is newer than the CSV and the script.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,19 +19,24 @@ if (upToDate(outPath, [inPath, fileURLToPath(import.meta.url)], force)) {
 }
 
 const [header, ...rows] = readFileSync(inPath, "utf8").trim().split("\n");
-if (header !== "constellation,from,to") throw new Error(`Unexpected columns: ${header}`);
+if (header !== "constellation,fromRightAscension,fromDeclination,toRightAscension,toDeclination")
+    throw new Error(`Unexpected columns: ${header}`);
 
 const lines = rows.map((row) => row.split(","));
 const abbreviations = [...new Set(lines.map(([abbreviation]) => abbreviation))].sort();
-const values = new Uint16Array(lines.length * 3);
-lines.forEach(([abbreviation, from, to], i) => {
-    const stars = [Number(from), Number(to)];
-    if (stars.some((star) => !Number.isInteger(star) || star < 0))
+const head = 12 + Math.ceil(lines.length / 4) * 4;
+const bytes = new Uint8Array(head + lines.length * 16);
+new Uint32Array(bytes.buffer, 0, 3).set([0x4c434853, 1, lines.length]);
+const ends = new Float32Array(bytes.buffer, head, lines.length * 4);
+lines.forEach(([abbreviation, ...places], i) => {
+    const numbers = places.map(Number);
+    if (numbers.length !== 4 || numbers.some((n) => !Number.isFinite(n)))
         throw new Error(`Row ${i} did not parse: "${rows[i]}"`);
-    values.set([abbreviations.indexOf(abbreviation), ...stars], i * 3);
+    bytes[12 + i] = abbreviations.indexOf(abbreviation);
+    ends.set(numbers, i * 4);
 });
 
-writeFileSync(outPath, Buffer.from(values.buffer));
+writeFileSync(outPath, bytes);
 console.log(
-    `Wrote ${lines.length} lines of ${abbreviations.length} constellations (${values.byteLength.toLocaleString()} bytes) to ${outPath}`,
+    `Wrote ${lines.length} lines of ${abbreviations.length} constellations (${bytes.byteLength.toLocaleString()} bytes) to ${outPath}`,
 );

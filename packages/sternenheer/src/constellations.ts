@@ -1,5 +1,5 @@
-// The constellations' lines: which stars of the shipped catalog a line joins, for the pass to draw between them, and
-// the 88 constellations' names to choose among them by.
+// The constellations' lines, by the places of the stars each joins, for the pass to draw between the stars it holds
+// there, and the 88 constellations' names to choose among them by.
 import { type StarCatalog, starAt } from "./catalog.js";
 
 /** The 88 constellations, their IAU abbreviations and Latin names, in the order the lines' data numbers them. */
@@ -77,7 +77,7 @@ export const CONSTELLATIONS: readonly (readonly [abbreviation: string, name: str
     ["Scl", "Sculptor"],
     ["Sco", "Scorpius"],
     ["Sct", "Scutum"],
-    ["Ser", "Serpens Cauda"],
+    ["Ser", "Serpens"],
     ["Sex", "Sextans"],
     ["Sge", "Sagitta"],
     ["Sgr", "Sagittarius"],
@@ -111,33 +111,46 @@ export const ZODIAC: readonly string[] = [
     "Psc",
 ];
 
-/** Lines between stars of a catalog: per line the constellation's index in `CONSTELLATIONS`, the two stars' indices in
- *  the catalog, and a zero, as the pass reads them. */
+/** The constellations' lines by place: per line the constellation's index in `CONSTELLATIONS`, and its two ends, each
+ *  the J2000 right ascension and declination in degrees of the star it ends on, four numbers a line. The pass moves
+ *  every end onto the star it holds there. */
 export interface ConstellationLines {
-    count: number;
-    data: Uint32Array;
+    readonly count: number;
+    readonly constellations: Uint8Array;
+    readonly ends: Float32Array;
 }
 
-/** Lines from the bytes of a `.bin` as `scripts/constellations.mjs` writes them: little-endian Uint16 triples. */
+const LINES_MAGIC = 0x4c434853;
+
+/** Lines from the bytes of a `.bin` as `scripts/constellations.mjs` writes them. */
 export function constellationsFromBuffer(buffer: ArrayBuffer): ConstellationLines {
-    if (buffer.byteLength % 6 !== 0) throw new Error("sternenheer: not a set of constellation lines");
-    const view = new DataView(buffer);
-    const count = buffer.byteLength / 6;
-    const data = new Uint32Array(count * 4);
-    for (let i = 0; i < count; i++) for (let k = 0; k < 3; k++) data[i * 4 + k] = view.getUint16((i * 3 + k) * 2, true);
-    return { count, data };
+    const head = buffer.byteLength >= 12 ? new Uint32Array(buffer, 0, 3) : [];
+    const count = head[2] ?? 0;
+    const start = 12 + Math.ceil(count / 4) * 4;
+    if (head[0] !== LINES_MAGIC || head[1] !== 1 || buffer.byteLength !== start + count * 16)
+        throw new Error("sternenheer: not a set of constellation lines");
+    return {
+        count,
+        constellations: new Uint8Array(buffer, 12, count),
+        ends: new Float32Array(buffer, start, count * 4),
+    };
 }
 
 /**
- * The shipped lines: 743 lines of the 88 constellations between stars of the shipped catalog, 4 KB, after the figures
- * of d3-celestial. Resolved next to the package's own files, as `BRIGHT_STARS`.
+ * The shipped lines' file: 743 lines of the 88 constellations, 13 KB, the figures of d3-celestial (Olaf Frohn, BSD
+ * 3-Clause). Resolved next to the package's own files, which bundlers that know `new URL(..., import.meta.url)` copy
+ * along.
  */
-export const CONSTELLATION_LINES = new URL("../data/constellations.bin", import.meta.url);
+export const CONSTELLATION_LINES: URL = /* @__PURE__ */ new URL("../data/constellations.bin", import.meta.url);
 
-/** Fetches a set of lines, the shipped one by default, which fits the shipped catalog only. */
-export async function loadConstellations(url: string | URL = CONSTELLATION_LINES): Promise<ConstellationLines> {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`sternenheer: ${response.status} fetching ${url}`);
+/** Fetches a set of lines, the shipped one by default. They fit any stars that hold the stars they end on: Tycho-2's
+ *  first tier, the Yale catalog. */
+export async function loadConstellations(
+    from: string | URL | ArrayBuffer = CONSTELLATION_LINES,
+): Promise<ConstellationLines> {
+    if (from instanceof ArrayBuffer) return constellationsFromBuffer(from);
+    const response = await fetch(from);
+    if (!response.ok) throw new Error(`sternenheer: ${response.status} fetching ${from}; a set of constellation lines`);
     return constellationsFromBuffer(await response.arrayBuffer());
 }
 
@@ -147,57 +160,66 @@ export function constellationMask(chosen: readonly string[] | null): Uint32Array
     if (chosen === null) return mask.fill(0xffffffff);
     for (const abbreviation of chosen) {
         const i = CONSTELLATIONS.findIndex(([a]) => a === abbreviation);
-        if (i < 0) throw new Error(`sternenheer: no constellation ${abbreviation}`);
+        if (i < 0) throw new Error(`sternenheer: constellation "${abbreviation}"; an abbreviation of CONSTELLATIONS`);
         mask[i >> 5] = (mask[i >> 5] ?? 0) | (1 << (i & 31));
     }
     return mask;
 }
 
-/** Lines made for the stars of `from` moved onto those of `to`: each end to the nearest star of `to` within an
- *  arcminute of its place, at J2000.0, no more than a magnitude fainter; where none is, the brightest there, as for a
- *  variable listed at another phase. Throws for an end with no star within an arcminute. */
-export function matchConstellations(lines: ConstellationLines, from: StarCatalog, to: StarCatalog): ConstellationLines {
+/**
+ * The lines as the pass reads them, between stars of `catalog`: per line the constellation's index, its two stars'
+ * indices and a zero. Each end moves onto the nearest star within an arcminute of its place, at J2000.0, among those no
+ * more than a magnitude fainter than the brightest there, so a close pair keeps the star the line was drawn to and a
+ * variable listed faint is still found. A line with an end where the catalog holds no star is left out.
+ */
+export function matchConstellations(
+    lines: ConstellationLines,
+    catalog: StarCatalog,
+): { count: number; data: Uint32Array } {
     const reach = 1 / 60;
-    const grid = new Map<string, number[]>();
-    const key = (ra: number, de: number) => `${Math.floor(de * 60)} ${Math.floor(ra * 60) % 21600}`;
-    for (let i = 0; i < to.count; i++) {
-        const { rightAscension, declination } = starAt(to, i);
-        const k = key(rightAscension, declination);
-        grid.set(k, [...(grid.get(k) ?? []), i]);
+    const grid = new Map<number, number[]>();
+    const key = (row: number, column: number) => row * 21600 + (((column % 21600) + 21600) % 21600);
+    for (let i = 0; i < catalog.count; i++) {
+        const { rightAscension, declination } = starAt(catalog, i);
+        const k = key(Math.floor(declination * 60), Math.floor(rightAscension * 60));
+        const cell = grid.get(k);
+        if (cell) cell.push(i);
+        else grid.set(k, [i]);
     }
-    const matched = new Map<number, number>();
-    const match = (index: number) => {
-        const known = matched.get(index);
+    const matched = new Map<string, number>();
+    const match = (ra: number, de: number) => {
+        const known = matched.get(`${ra} ${de}`);
         if (known !== undefined) return known;
-        const { rightAscension: ra, declination: de, magnitude } = starAt(from, index);
         const cos = Math.max(Math.cos((de * Math.PI) / 180), 1e-3);
-        let [best, brightest, nearest, closest] = [-1, Number.POSITIVE_INFINITY, -1, Number.POSITIVE_INFINITY];
-        const [row, column] = [Math.floor(de * 60), Math.floor(ra * 60)];
-        const columns = Math.ceil(1 / cos);
+        const [row, column, columns] = [Math.floor(de * 60), Math.floor(ra * 60), Math.ceil(1 / cos)];
+        const near: { index: number; apart: number; magnitude: number }[] = [];
         for (let d = row - 1; d <= row + 1; d++)
             for (let c = column - columns; c <= column + columns; c++)
-                for (const i of grid.get(`${d} ${(c + 21600) % 21600}`) ?? []) {
-                    const star = starAt(to, i);
+                for (const index of grid.get(key(d, c)) ?? []) {
+                    const star = starAt(catalog, index);
                     const apart = Math.hypot(
                         (((star.rightAscension - ra + 540) % 360) - 180) * cos,
                         star.declination - de,
                     );
-                    if (apart > reach) continue;
-                    if (star.magnitude < brightest) [best, brightest] = [i, star.magnitude];
-                    // Within a tenth of an arcsecond, a pair listed at one place: the one as bright.
-                    const score = Math.round(apart * 36000) + Math.abs(star.magnitude - magnitude) / 100;
-                    if (star.magnitude <= magnitude + 1 && score < closest) [nearest, closest] = [i, score];
+                    if (apart <= reach) near.push({ index, apart, magnitude: star.magnitude });
                 }
-        if (best < 0)
-            throw new Error(`sternenheer: no star within an arcminute of star ${index} of the lines' catalog`);
-        const chosen = nearest >= 0 ? nearest : best;
-        matched.set(index, chosen);
-        return chosen;
+        const brightest = near.reduce((m, star) => Math.min(m, star.magnitude), Number.POSITIVE_INFINITY);
+        const chosen = near
+            .filter((star) => star.magnitude <= brightest + 1)
+            .reduce((best, star) => (star.apart < best.apart ? star : best), {
+                index: -1,
+                apart: Number.POSITIVE_INFINITY,
+            });
+        matched.set(`${ra} ${de}`, chosen.index);
+        return chosen.index;
     };
-    const data = new Uint32Array(lines.data);
+    const data = new Uint32Array(lines.count * 4);
+    let count = 0;
     for (let i = 0; i < lines.count; i++) {
-        data[i * 4 + 1] = match(data[i * 4 + 1] ?? 0);
-        data[i * 4 + 2] = match(data[i * 4 + 2] ?? 0);
+        const at = (k: number) => lines.ends[i * 4 + k] ?? 0;
+        const [a, b] = [match(at(0), at(1)), match(at(2), at(3))];
+        if (a < 0 || b < 0) continue;
+        data.set([lines.constellations[i] ?? 0, a, b, 0], count++ * 4);
     }
-    return { count: lines.count, data };
+    return { count, data: data.subarray(0, count * 4) };
 }

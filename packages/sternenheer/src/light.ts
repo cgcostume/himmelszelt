@@ -1,11 +1,12 @@
 // The stars' light in physical units, from the magnitudes a catalog lists.
 
-/** The Sun's illuminance above the atmosphere, in lux, and its apparent visual magnitude, as `@himmelszelt/dunstkreis`
- *  and Allen's Astrophysical Quantities have them: the two fix the scale between magnitudes and lux. */
-export const SUN_ILLUMINANCE = 128_000;
-export const SUN_MAGNITUDE = -26.74;
+// The Sun's illuminance above the atmosphere, in lux, and its apparent visual magnitude, as dunstkreis and Allen's
+// Astrophysical Quantities have them: the two fix the scale between magnitudes and lux.
+const SUN_ILLUMINANCE = 128_000;
+const SUN_MAGNITUDE = -26.74;
 
-/** The illuminance of a star of apparent magnitude 0, in lux: some 2.5 millionths of a lux, as Vega gives. */
+/** The illuminance of a star of apparent magnitude 0, in lux: some 2.5 millionths of a lux, as Vega gives. The one
+ *  zero point between magnitudes and lux, from the Sun's 128,000 lux at magnitude -26.74. */
 export const MAGNITUDE_ZERO_ILLUMINANCE = SUN_ILLUMINANCE * 10 ** (0.4 * SUN_MAGNITUDE);
 
 /** The illuminance at the eye, in lux, of a star of apparent visual magnitude `magnitude`, above the air: five
@@ -20,23 +21,30 @@ export function magnitudeFromIlluminance(illuminance: number): number {
     return -2.5 * Math.log10(illuminance / MAGNITUDE_ZERO_ILLUMINANCE);
 }
 
-/** A frame as its faintest star depends on it: the exposure in EV100, the most pixels a radian of sky spans anywhere
- *  on the target, and as the stars pass has them the core's width, the threshold and what the stars' light is
- *  multiplied by, 2^`starCompensation`. */
+/** A frame as the faintest star it draws depends on it. */
 export interface StarView {
+    /** The exposure the frame is shown at, in EV100. */
     ev100: number;
+    /** The most pixels a radian of sky spans anywhere on the target: its height over the field of view in radians at
+     *  the middle of a rectilinear view, more towards its corners. */
     pixelsPerRadian: number;
+    /** As the stars pass has them: the core's width in pixels, 0.7 by default; the threshold in display white, 1/2048
+     *  by default, the quality level's; and the stars' offset in stops, 0 by default. */
     psfPixels?: number;
     threshold?: number;
-    starLight?: number;
+    starCompensation?: number;
 }
 
-/** The camera's limiting magnitude: the faintest star whose core reaches the threshold on the target, above the air,
- *  and half a magnitude past it, which the twinkling may lift over it. */
-export function limitingMagnitude(view: StarView): number {
+/**
+ * The magnitude a frame's display cuts off at: the faintest star whose core reaches the threshold on the target, above
+ * the air, and half a magnitude past it, which the twinkling may lift over it. A cut-off of the drawing, not what a
+ * real sky lets through: the package draws no floor of airglow and zodiacal light, under which a real camera or eye
+ * loses stars several magnitudes earlier at long exposures.
+ */
+export function cutoffMagnitude(view: StarView): number {
     const sigma = Math.max(view.psfPixels ?? 0.7, 0.6);
     const peak = view.pixelsPerRadian ** 2 / (2 * Math.PI * sigma * sigma);
-    const exposure = (view.starLight ?? 1) / (1.2 * 2 ** view.ev100);
+    const exposure = 2 ** (view.starCompensation ?? 0) / (1.2 * 2 ** view.ev100);
     return magnitudeFromIlluminance((view.threshold ?? 1 / 2048) / (peak * exposure)) + 0.5;
 }
 

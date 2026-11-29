@@ -1,6 +1,6 @@
 // Shared by the star passes: where a catalog star stands in the sky and on the target. Requires `params.wgsl`,
-// `camera.wgsl`, `air.wgsl` and `seeing.wgsl` (dunstkreis'), and the bindings `shParams`, `shCatalog` (words, the full
-// layout's floats as bits), `shFaint` and `shFaintColors` from the pass.
+// `hz.wgsl`, `frame.wgsl`, `air.wgsl` and `seeing.wgsl` (dunstkreis'), and the bindings `shParams`, `shCamera`,
+// `shCatalog` (words, the full layout's floats as bits), `shFaint` and `shFaintColors` from the pass.
 
 // Which layout each catalog comes in, as the pass sets them: compact, the default, or full. The branches of the one not
 // used fold away when the pipeline is made.
@@ -50,7 +50,7 @@ fn shBlockCodes(word: u32, local: u32) -> u32 {
 
 // Stars from the catalog's count on are the faint ones, in `shFaint`.
 fn shCatalogCount() -> u32 {
-    return arrayLength(&shCatalog) / select(SH_STAR_FIELDS, SH_COMPACT_STAR_WORDS, SH_COMPACT_CATALOG);
+    return shParams.catalogCount;
 }
 
 fn shStarIsFaint(i: u32) -> bool {
@@ -136,16 +136,16 @@ fn shIlluminance(magnitude: f32) -> f32 {
 }
 
 
-// The ray through a point of the target, in pixels from its top left corner, on dunstkreis' camera.
+// The ray through a point of the target, in pixels from its top left corner, on the frame's camera.
 fn shPixelRay(position: vec2f) -> vec3f {
-    let uv = position / vec2f(f32(shParams.width), f32(shParams.height));
+    let uv = position / shCamera.size;
     let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
-    return hzProjectRay(shParams.inverseViewProjection, ndc, clamp(shParams.projectionDistance, 0.0, 1.0));
+    return hzProjectRay(shCamera.inverseViewProjection, ndc, clamp(shCamera.projectionDistance, 0.0, 1.0));
 }
 
 // A point of the image plane, by clip-space coordinates, from the eye: the plane halfway into the depth range.
 fn shPlanePoint(ndc: vec2f) -> vec3f {
-    let p = shParams.inverseViewProjection;
+    let p = shCamera.inverseViewProjection;
     let eye = p[2].xyz / p[2].w;
     let point = p * vec4f(ndc, 0.5, 1.0);
     return point.xyz / point.w - eye;
@@ -160,7 +160,7 @@ fn shProject(direction: vec3f) -> vec3f {
     let up = shPlanePoint(vec2f(0.0, 1.0)) - center;
     let forward = normalize(center);
     let along = dot(direction, forward);
-    let d = clamp(shParams.projectionDistance, 0.0, 1.0);
+    let d = clamp(shCamera.projectionDistance, 0.0, 1.0);
     // Behind the camera: past 90° from the axis for a rectilinear view, past where the bent projection runs out.
     if (d + along <= 1e-6) {
         return vec3f(0.0, 0.0, -1.0);
@@ -174,7 +174,7 @@ fn shProject(direction: vec3f) -> vec3f {
     }
     let a = dot(point - center, right) / dot(right, right);
     let b = dot(point - center, up) / dot(up, up);
-    return vec3f((a + 1.0) * 0.5 * f32(shParams.width), (1.0 - b) * 0.5 * f32(shParams.height), d + along);
+    return vec3f((a + 1.0) * 0.5 * shCamera.size.x, (1.0 - b) * 0.5 * shCamera.size.y, d + along);
 }
 
 // How many pixels a radian of sky spans at a direction: the image of a direction turned a little.
@@ -193,5 +193,5 @@ fn shPixelsPerRadian(direction: vec3f, pixel: vec2f) -> f32 {
 
 // The size of the spread grid in texels: the target and its margin, at the grid's scale.
 fn shSpreadSize() -> vec2u {
-    return (vec2u(shParams.width, shParams.height) + 2u * SH_SPREAD_MARGIN + SH_SPREAD_SCALE - 1u) / SH_SPREAD_SCALE;
+    return (shSize() + 2u * SH_SPREAD_MARGIN + SH_SPREAD_SCALE - 1u) / SH_SPREAD_SCALE;
 }

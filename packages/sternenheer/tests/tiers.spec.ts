@@ -4,19 +4,22 @@ import { gunzipSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
 import {
     cellDirection,
+    cutoffMagnitude,
     depthDrawn,
     illuminanceFromMagnitude,
-    limitingMagnitude,
     loadStars,
     MAGNITUDE_ZERO_ILLUMINANCE,
     parseYale,
+    type StarCatalog,
+    type StarDepth,
     type Stars,
     starAt,
+    starSet,
+    starsFromList,
     starsFromYale,
-    starsPassOptions,
     starTierFor,
     typicalColorIndex,
-} from "../dist/index.js";
+} from "../dist-internal/internal.js";
 
 const DATA = new URL("../data/", import.meta.url);
 const file = (name: string) => new URL(name, DATA);
@@ -98,8 +101,8 @@ test.describe("the Yale catalog read from its original file", () => {
 
     test("loadStars reads it whole into the compact catalog, HR 1607's B-V of 5.74 held to 4.61", async () => {
         const stars = await loadStars({ catalog: "yale", from: readFileSync(yaleFile).buffer as ArrayBuffer });
-        expect([stars.source, stars.count, stars.completeTo]).toEqual(["yale", 9096, 7.96]);
-        const { catalog, faintStars, deepStars } = starsPassOptions(stars);
+        expect([stars.source, stars.count, stars.completeTo]).toEqual(["yale", 9096, 7.96 + 0.5]);
+        const { catalog, faint: faintStars, deep: deepStars } = starSet(stars);
         expect([catalog.count, faintStars, deepStars]).toEqual([9096, null, null]);
         const parsed = parseYale(text());
         const i = parsed.findIndex(({ hr }) => hr === 1607);
@@ -113,8 +116,8 @@ test.describe("the Yale catalog read from its original file", () => {
         expect(() => stars.with(stars)).toThrow();
         expect((await starsFromYale(gunzipSync(readFileSync(yaleFile)))).count).toBe(9096);
         // Its depth: all 9,096.
-        const { depth } = starsPassOptions(stars);
-        expect(depth.completeTo).toBe(7.96);
+        const depth = starSet(stars).depth as StarDepth;
+        expect(depth.completeTo).toBe(7.96 + 0.5);
         expect(depthDrawn(depth, 8.5).stars).toBe(9096);
     });
 });
@@ -366,7 +369,7 @@ test.describe("the star tiers", () => {
         }
     });
 
-    test("loadStars, with and starsPassOptions: the tiers add up and the pass gets the stars to completeTo", async () => {
+    test("loadStars, with and starSet: the tiers add up and the pass gets the stars to completeTo", async () => {
         const read = (t: number) => readFileSync(tierFiles[t - 1] as URL).buffer as ArrayBuffer;
         const one = await loadStars({ from: read(1) });
         const two = await loadStars({ tier: 2, from: read(2) });
@@ -380,7 +383,7 @@ test.describe("the star tiers", () => {
             tiers.slice(0, 3).reduce((s, t) => s + t.count, 0),
         ]);
         const drawn = (s: Stars) => {
-            const { catalog, faintStars, deepStars } = starsPassOptions(s);
+            const { catalog, faint: faintStars, deep: deepStars } = starSet(s);
             return catalog.count + (faintStars?.count ?? 0) + (deepStars?.count ?? 0);
         };
         const upTo = (m: number, held: number) =>
@@ -400,11 +403,11 @@ test.describe("the star tiers", () => {
         expect([four.tiers, four.completeTo]).toEqual([[1, 2, 3, 4], 13.875]);
         expect(drawn(four)).toBe(upTo(13.875, 4));
         // The depth counts the same stars; the band's light as the manifest lists it to 11.5, faded over the last half.
-        const { depth } = starsPassOptions(all);
+        const depth = starSet(all).depth as StarDepth;
         expect(depth.completeTo).toBe(11.5);
         expect(depth.counts.reduce((a, b) => a + b, 0)).toBe(upTo(11.5, 3));
         expect(depthDrawn(depth, 11.5, 0).stars).toBe(upTo(11.5, 3));
-        const { catalog } = starsPassOptions(one);
+        const catalog = starSet(one).catalog as StarCatalog;
         const sirius = Array.from({ length: catalog.count }, (_, i) => starAt(catalog, i)).find(
             (s) => s.magnitude < -1.4,
         );
@@ -424,7 +427,7 @@ test.describe("the star tiers", () => {
         const all: Stars = (await loadStars({ from: read(1) }))
             .with(await loadStars({ tier: 2, from: read(2) }))
             .with(await loadStars({ tier: 3, from: read(3) }));
-        const [every, without] = [starsPassOptions(all).depth, starsPassOptions(all, [1, 3]).depth];
+        const [every, without] = [starSet(all).depth as StarDepth, starSet(all, [1, 3]).depth as StarDepth];
         // The last level of the table holds every star past V 6.5 in full; summed over the sky, per magnitude code.
         const sky = (cells: Float32Array, levels = 60) => {
             let sum = 0;
@@ -479,22 +482,29 @@ test("starTierFor: the tier the faintest star a frame shows needs", () => {
     expect(starTierFor({ ev100: 0, pixelsPerRadian: 300 })).toBe(1);
     expect(starTierFor({ ev100: -2.5, pixelsPerRadian: 700 })).toBe(2);
     // The site's figure at EV100 -9, 363.7 pixels a radian: magnitude 12.96, past where Tycho-2 is complete: still 3.
-    expect(starTierFor({ ev100: -9, pixelsPerRadian: 363.7 })).toBe(3);
+    expect(starTierFor({ ev100: -9, pixelsPerRadian: 363.7 }, { quality: "high" })).toBe(3);
     expect(starTierFor({ ev100: 6, pixelsPerRadian: 4000 })).toBe(1);
     // By the limit itself, and half a magnitude early: tier 2 from 6.5 on, tier 3 from 9.
-    expect([6.4, 6.6, 8.9, 9.1].map((limit) => starTierFor(limit, 0.5))).toEqual([1, 2, 2, 3]);
-    expect([7, 7.01, 9.5, 9.51, 20].map((limit) => starTierFor(limit))).toEqual([1, 2, 2, 3, 3]);
+    const high = { quality: "high" } as const;
+    expect([6.4, 6.6, 8.9, 9.1].map((limit) => starTierFor(limit, { margin: 0.5, ...high }))).toEqual([1, 2, 2, 3]);
+    expect([7, 7.01, 9.5, 9.51, 20].map((limit) => starTierFor(limit, high))).toEqual([1, 2, 2, 3, 3]);
+    // Never deeper than the quality level's: 1 for "low", 2 by default, all four for "ultra" alone.
+    expect((["low", "medium", "high", "ultra"] as const).map((quality) => starTierFor(20, { quality }))).toEqual([
+        1, 2, 3, 4,
+    ]);
+    expect(starTierFor(20)).toBe(2);
+    expect(starTierFor(11.6, { quality: "ultra" })).toBe(4);
 });
 
-test("the camera's limiting magnitude: 1.5 magnitudes a doubling of the pixels a radian, 0.75 a stop", () => {
+test("the magnitude the display cuts off at: 1.5 magnitudes a doubling of the pixels a radian, 0.75 a stop", () => {
     // The study's m_cut = 12.26 at 786 pixels a radian and EV100 -6.5, 2560x1440 at 85°, and half a magnitude more.
     const at = (ev100: number, pixelsPerRadian: number, more = {}) =>
-        limitingMagnitude({ ev100, pixelsPerRadian, ...more });
+        cutoffMagnitude({ ev100, pixelsPerRadian, ...more });
     expect(at(-6.5, 786)).toBeCloseTo(12.26 + 0.5, 1);
     expect(at(-6.5, 1572) - at(-6.5, 786)).toBeCloseTo(5 * Math.log10(2), 6);
     expect(at(-7.5, 786) - at(-6.5, 786)).toBeCloseTo(2.5 * Math.log10(2), 6);
     // Twice the light, a stop of compensation, as a stop more exposure; a threshold twice as high as half a stop less.
-    expect(at(-6.5, 786, { starLight: 2 })).toBeCloseTo(at(-7.5, 786), 6);
+    expect(at(-6.5, 786, { starCompensation: 1 })).toBeCloseTo(at(-7.5, 786), 6);
     expect(at(-6.5, 786, { threshold: 2 / 2048 })).toBeCloseTo(at(-5.5, 786), 6);
 });
 
@@ -512,32 +522,45 @@ test("depthDrawn: the stars a limit takes, those within the last half magnitude 
     expect(depthDrawn(depth, 5, 0).stars).toBe(1);
 });
 
-test("the constellations' lines move by place from today's catalog onto Yale's original and onto tier 1", async () => {
+test("the constellations' lines find their stars by place in Yale's original and in tier 1, the same stars", async () => {
     test.skip(!existsSync(yaleFile) || !haveTiers, "needs data/yale/catalog.gz and the tiers");
-    const { catalogFromBuffer, constellationsFromBuffer, matchConstellations } = await import("../dist/index.js");
-    const planes = gunzipSync(readFileSync(file("brightstars-compact.bin.gz")));
-    const count = (planes.length - 8) / 12;
-    const records = new Uint8Array(planes.length - 8);
-    for (let k = 0; k < 12; k++) for (let i = 0; i < count; i++) records[i * 12 + k] = planes[8 + k * count + i] ?? 0;
-    const today = catalogFromBuffer(records.buffer);
+    const { constellationsFromBuffer, matchConstellations } = await import("../dist-internal/internal.js");
     const lines = constellationsFromBuffer(new Uint8Array(readFileSync(file("constellations.bin"))).buffer);
-    const yale = starsPassOptions(
-        await loadStars({ catalog: "yale", from: readFileSync(yaleFile).buffer as ArrayBuffer }),
-    ).catalog;
-    const onYale = matchConstellations(lines, today, yale);
-    const ends = (l: typeof lines, c: typeof today) =>
+    expect(lines.count).toBe(743);
+    expect(new Set(lines.constellations).size).toBe(88);
+    const yale = starSet(await loadStars({ catalog: "yale", from: readFileSync(yaleFile).buffer as ArrayBuffer }))
+        .catalog as StarCatalog;
+    const tier1 = starSet(await loadStars({ from: readFileSync(tierFiles[0] as URL).buffer as ArrayBuffer }))
+        .catalog as StarCatalog;
+    const [onYale, onTier] = [matchConstellations(lines, yale), matchConstellations(lines, tier1)];
+    // Every line finds both its stars in either.
+    expect([onYale.count, onTier.count]).toEqual([743, 743]);
+    const ends = (l: typeof onYale, c: StarCatalog) =>
         Array.from({ length: l.count * 2 }, (_, k) => starAt(c, l.data[Math.floor(k / 2) * 4 + 1 + (k % 2)] ?? 0));
-    const before = ends(lines, today);
-    ends(onYale, yale).forEach((star, k) => {
-        expect(star.magnitude).toBeCloseTo(before[k]?.magnitude ?? 0, 2);
-    });
-    const tier1 = starsPassOptions(
-        await loadStars({ from: readFileSync(tierFiles[0] as URL).buffer as ArrayBuffer }),
-    ).catalog;
-    const onTier = ends(matchConstellations(lines, today, tier1), tier1);
-    const far = onTier.map((s, k) =>
-        apart([s.rightAscension, s.declination], [before[k]?.rightAscension ?? 0, before[k]?.declination ?? 0]),
+    const [a, b] = [ends(onYale, yale), ends(onTier, tier1)];
+    const far = b.map((s, k) =>
+        apart([s.rightAscension, s.declination], [a[k]?.rightAscension ?? 0, a[k]?.declination ?? 0]),
     );
     expect(Math.max(...far)).toBeLessThan(60);
-    expect(far.sort((a, b) => a - b)[Math.floor(far.length / 2)]).toBeLessThan(2);
+    expect(far.sort((x, y) => x - y)[Math.floor(far.length / 2)]).toBeLessThan(2);
+    // Each end within half an arcminute of where the line's file puts it.
+    const off = a.map((s, k) => {
+        const at = Math.floor(k / 2) * 4 + (k % 2) * 2;
+        return apart([s.rightAscension, s.declination], [lines.ends[at] ?? 0, lines.ends[at + 1] ?? 0]);
+    });
+    expect(Math.max(...off)).toBeLessThan(31);
+    // A catalog that lacks a line's star leaves the line out.
+    const one = starSet(
+        starsFromList([
+            {
+                magnitude: 1,
+                rightAscension: 10,
+                declination: 10,
+                properMotionRightAscension: 0,
+                properMotionDeclination: 0,
+                color: [1, 1, 1],
+            },
+        ]),
+    ).catalog as StarCatalog;
+    expect(matchConstellations(lines, one).count).toBe(0);
 });

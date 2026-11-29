@@ -1,74 +1,83 @@
-// What the star passes take per frame. A struct only, no binding: the pass binds it where it likes. Requires
-// `seeing.wgsl` (dunstkreis') before it. Directions ENU (x east, y north, z up) and unit length, angles in radians,
+// What the star passes take per frame besides the frame's camera, `HzCamera`. Structs only, no binding: the pass binds
+// them where it likes. Requires `seeing.wgsl` (dunstkreis') before it. Directions ENU (x east, y north, z up) and unit length, angles in radians,
 // light in lux, luminance in cd/m².
 
 struct ShParams {
-    // Turns pixels back into rays, as dunstkreis' sky pass: column major, no translation.
-    inverseViewProjection: mat4x4f,
     // Turns a star's J2000 equatorial unit vector into the observer's ENU frame: precession and the sidereal time in
     // one, sternzeit's `stars.horizontalMatrix`.
     skyRotation: mat3x3f,
-    // What luminance is multiplied by, 1 / (1.2 * 2^EV100); the z of a ray below which the ground hides the sky.
-    exposure: f32,
-    horizonZ: f32,
-    // Years since J2000.0, for the stars' proper motion, and the width of a star's image on the target, the standard
-    // deviation of its Gaussian point spread, in pixels: the viewer's eye blurs a point on the screen, not the sky.
+    // Years since J2000.0, for the stars' proper motion; the width of a star's image on the target, the standard
+    // deviation of its Gaussian point spread, in pixels: the viewer's eye blurs a point on the screen, not the sky; the
+    // z of a ray below which the ground hides the sky; the time in seconds, for the twinkling.
     years: f32,
     psfPixels: f32,
-    // How many of a tile entry's low bits hold the star, the rest its brightness; the time in seconds, for the
-    // twinkling; the stops below 1 the Milky Way's map spans, each channel's logarithm, 0 for a map read linear; how
-    // strong the eye's veil around a bright star is, 1 for the eye's own, 0 for none.
-    indexBits: u32,
+    horizonZ: f32,
     time: f32,
+    // How many of a tile entry's low bits hold the star, the rest its brightness; the stops below 1 the Milky Way's
+    // map spans, each channel's logarithm, 0 for a map read linear; how strong the eye's veil around a bright star is,
+    // 1 for the eye's own, 0 for none; what the stars' light is multiplied by, 2^`starCompensation`.
+    indexBits: u32,
     milkyWayStops: f32,
     glare: f32,
-    // What the stars' and the Milky Way's light are multiplied by, 1 for as measured; stars fainter than this
-    // magnitude are left out; the bend of the projection.
     starLight: f32,
+    // What the Milky Way's light is multiplied by, 2^`milkyWayCompensation`; the magnitude no star is drawn past,
+    // whatever the camera; the camera's limiting magnitude at an exposure of 1, 1e30 for none, see `shMagnitudeLimit`;
+    // the magnitudes before the limit over which a star's light fades out towards it, 0 for a hard cut.
     milkyWay: f32,
     magnitudeLimit: f32,
-    projectionDistance: f32,
-    // 1 the air table, `shAir`, 2 the Milky Way, 4 the stars, 8 the deep stars, 16 the twinkling.
+    limitAtUnit: f32,
+    magnitudeFade: f32,
+    // 1 the air table, `shAir`, 2 the Milky Way, 4 the stars, 8 the deep stars, 16 the twinkling, 32 a background.
     flags: u32,
     // The tiles the stars are binned into: their size in pixels, how many across, and how many stars one holds, the
     // brightest.
     tileSize: u32,
     tilesX: u32,
     capacity: u32,
-    // Below this exposed luminance a star's image is cut off, and no image grows past this radius in pixels.
+    // Below this exposed luminance a star's image is cut off, and no image grows past this radius in pixels; how many
+    // of the faint stars after the catalog's are drawn, and how many points after those.
     threshold: f32,
     maxRadius: f32,
-    // The magnitude below which the faint stars are drawn, for a compact layout, whose order is not the brightest
-    // first, and how many of the faint stars after the catalog's are drawn.
-    faintLimit: f32,
     faintCount: u32,
-    // The target's size in pixels, what a texel of value 1 of the Milky Way's map stands for in cd/m², and how many
-    // degrees of the viewer's own field of view a pixel of the target spans, for the veil, which is the viewer's eye's.
-    width: u32,
-    height: u32,
+    pointCount: u32,
+    // What a texel of value 1 of the Milky Way's map stands for in cd/m²; how many degrees of the viewer's own field
+    // of view a pixel of the target spans, for the veil, which is the viewer's eye's; what luminance is multiplied by
+    // where the image is finally shown, for the limit, the cut-off, the knee and the spread light, 0 for the camera's
+    // own exposure; the exposed luminance at which a star's core stops brightening and its excess light goes into its
+    // spread light.
     milkyWayLuminance: f32,
     screenDegreesPerPixel: f32,
-    // What luminance is multiplied by where the image is finally shown, for the cut-off, the knee and the spread light: the
-    // exposure itself unless a later pass exposes; the exposed luminance at which a star's core stops brightening and
-    // its excess light goes into its spread light; the share of that light the spread light shows, 0 for none; how many levels the
-    // spread grid has.
     displayExposure: f32,
     knee: f32,
+    // The share of the light beyond the knee the spread light shows, 0 for none; how many levels the spread grid has;
+    // how many stars the catalog holds.
     spread: f32,
     spreadLevels: u32,
-    // What hides the stars behind it, the Moon say: towards its center as it shows, and the cosine of its angular
-    // radius, above 1 for none.
-    occluder: vec4f,
-    // How the air's turbulence makes a star flicker, dunstkreis' `seeingUniformData`, its variance scaled by the
-    // square of the twinkling's strength.
+    catalogCount: u32,
+    pad0: f32,
+    // How the air's turbulence makes a star flicker, dunstkreis' `DkSeeing`, its variance scaled by the square of the
+    // twinkling's strength.
     seeing: DkSeeing,
-    // The white balance, helldunkel's `whiteBalance`, on the composed light before the exposure; the identity for none.
+    // The white balance of display output, helldunkel's `whiteBalance`; the identity for none.
     whiteBalance: mat3x3f,
     // The share of a spread's light each level of the spread grid spreads, four a vec4, finest first, adding up to 1:
-    // the spread's profile at its width, `spreadWeights`.
+    // the spread's profile at its width.
     spreadWeights: array<vec4f, 3>,
-    // The magnitudes before `magnitudeLimit` over which a star's light fades out towards it, 0 for a hard cut.
-    magnitudeFade: f32,
+}
+
+// A point of light of the frame's own, a planet say: towards it, true, ENU, and its light above the air in lux per
+// channel. And the points a frame may hold.
+struct ShPoint {
+    direction: vec3f,
+    pad0: f32,
+    light: vec3f,
+    pad1: f32,
+}
+
+const SH_MAX_POINTS: u32 = 64u;
+
+struct ShPoints {
+    points: array<ShPoint, SH_MAX_POINTS>,
 }
 
 // One star binned into the tiles its image reaches: where it is on the target, in pixels, its image's width there, the
@@ -94,6 +103,7 @@ const SH_FLAG_STARS: u32 = 4u;
 // The deep stars' sums hold this frame's light.
 const SH_FLAG_DEEP: u32 = 8u;
 const SH_FLAG_TWINKLE: u32 = 16u;
+const SH_FLAG_BACKGROUND: u32 = 32u;
 const SH_PI: f32 = 3.141592653589793;
 // Rec. 709's luminance of linear sRGB.
 const SH_LUMINANCE: vec3f = vec3f(0.2126, 0.7152, 0.0722);
@@ -115,14 +125,10 @@ const SH_SPREAD_MARGIN: u32 = 64u;
 const SH_SPREAD_MOST: f32 = 6e4;
 
 // What the deep stars' pass takes per frame besides: the view's axis and the cosine of the angle from it past which no
-// star reaches the target, and the magnitude down to which the deep stars are drawn.
+// star reaches the target.
 struct ShDeep {
     axis: vec3f,
     cosCone: f32,
-    magnitudeLimit: f32,
-    pad0: f32,
-    pad1: f32,
-    pad2: f32,
 }
 
 // The exposed luminance, in units of display white, one step of the deep stars' sums stands for: a 128th of the

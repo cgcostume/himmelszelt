@@ -15,10 +15,9 @@ export interface MilkyWayFiles {
     cells?: string | URL;
 }
 
-/** A texel of value 1 of the package's maps, in cd/m², as `scripts/milkyway.mjs` calibrated it: the map, the shipped
- *  catalog and the shipped Hipparcos stars match the integrated starlight Masana et al. (2021) give for the zenith of
- *  40° N over a year. The same for the 8K map, which the script scales by its texels' area. A pass with the stars'
- *  `depth` and the map's cells moves light between map and stars direction by direction, so the sum stays this. */
+/** A texel of value 1 of the package's maps, in cd/m², as `scripts/milkyway.mjs` calibrated them against the
+ *  integrated starlight; the same for the 8K map, which the script scales by its texels' area. A number of the maps
+ *  shipped, which a recalibrated map changes with its file. */
 export const MILKY_WAY_LUMINANCE = 1.1554e-3;
 /** That calibration over its band of declinations 35° to 45°, in cd/m²: the integrated starlight, 23.20 magnitudes a
  *  square arcsecond, and the share the shipped catalog and the Hipparcos stars give, 55.8 %, the map the rest. */
@@ -27,8 +26,10 @@ export const MILKY_WAY_BAND = { starlight: 5.74479e-5, stars: 3.20395e-5 } as co
  *  resolves as finely as the clouds. */
 export const MILKY_WAY_STOPS = 12;
 
-const CELLS_URL = new URL("../data/milkyway-cells.bin", import.meta.url);
-const SHIPPED = { luminance: MILKY_WAY_LUMINANCE, stops: MILKY_WAY_STOPS, cells: CELLS_URL };
+/** Where the package's maps' cells lie, `milkyway-cells.bin`, 8 KB: the one place that says where they are fetched
+ *  from. */
+export const MILKY_WAY_CELLS: URL = /* @__PURE__ */ new URL("../data/milkyway-cells.bin", import.meta.url);
+const SHIPPED = { luminance: MILKY_WAY_LUMINANCE, stops: MILKY_WAY_STOPS, cells: MILKY_WAY_CELLS };
 
 /** The cells `milkyway-cells.bin` and a pass' depth table are laid out in: pbrt's octahedral equal-area square, this
  *  many across, 40 square degrees a cell: fine enough for the Milky Way's clouds, coarse enough that the stars
@@ -78,16 +79,16 @@ function cellsFromBuffer(buffer: ArrayBuffer): MilkyWayCells {
  * The package's maps, made by `pnpm data:milkyway` from NASA's Deep Star Maps 2020: the light of the stars fainter than the
  * Hipparcos and Tycho stars, from Gaia DR2, in J2000 equatorial coordinates, plate carrée with right ascension
  * increasing to the left, each channel's logarithm in 8 bits, the stars that stood out as points taken out and their
- * light spread around them. Shipped: `small` 2048 texels around, 810 KB, a texel 10 arcminutes, enough for a view of
- * the whole sky; `large` 4096, 4 MB, for zooming in. Built on request from NASA's 8K map, and absent until then: `8k`,
+ * light spread around them. Shipped: "2k", 2048 texels around, 810 KB, a texel 10 arcminutes, enough for a view of
+ * the whole sky; "4k", 4096, 4 MB, for zooming in. Built on request from NASA's 8K map, and absent until then: "8k",
  * 19 MB, 171 MB on the GPU, for views where a pixel spans less than the 4K map's texel of 5.3 arcminutes. Resolved next
  * to the package's own files, which bundlers that know `new URL(..., import.meta.url)` copy along.
  */
 export const MILKY_WAY_MAPS = {
-    small: { url: new URL("../data/milkyway-2k.webp", import.meta.url), width: 2048, ...SHIPPED },
-    large: { url: new URL("../data/milkyway-4k.webp", import.meta.url), width: 4096, ...SHIPPED },
+    "2k": { url: /* @__PURE__ */ new URL("../data/milkyway-2k.webp", import.meta.url), width: 2048, ...SHIPPED },
+    "4k": { url: /* @__PURE__ */ new URL("../data/milkyway-4k.webp", import.meta.url), width: 4096, ...SHIPPED },
     "8k": {
-        url: new URL("../data/milkyway-8k.webp", import.meta.url),
+        url: /* @__PURE__ */ new URL("../data/milkyway-8k.webp", import.meta.url),
         width: 8192,
         ...SHIPPED,
         build: "npx @himmelszelt/sternenheer data milkyway --size 8k, or pnpm data:milkyway --size 8k in the repository",
@@ -147,15 +148,19 @@ function fillMipmaps(device: GPUDevice, texture: GPUTexture, stops: number): voi
     device.queue.submit([encoder.finish()]);
 }
 
-/** Uploads a decoded map: the package's encoding by default, or the luminance and stops given. An sRGB-encoded map,
- *  `stops` 0, the shader reads linear. A logarithmic map gets mipmaps, a third more memory, so a view of the whole sky
- *  averages its light instead of picking texels. `cells`, the bytes of `milkyway-cells.bin`, for the package's maps. */
-export function createMilkyWay(
-    device: GPUDevice,
-    image: MilkyWayImage,
-    { luminance, stops = 0 }: Omit<MilkyWayFiles, "url" | "width" | "cells"> = SHIPPED,
-    cells?: ArrayBuffer | null,
-): MilkyWay {
+/** How a decoded map is read, the package's encoding by default: the luminance in cd/m² a texel of value 1 stands
+ *  for, the stops below 1 its 8 bits span, 0 for an sRGB-encoded map, and for the package's maps the bytes of
+ *  `milkyway-cells.bin`, with which a pass keeps the light of map and stars together in each direction. */
+export interface MilkyWayOptions {
+    luminance?: number;
+    stops?: number;
+    cells?: ArrayBuffer | null;
+}
+
+/** Uploads a decoded map. An sRGB-encoded map, `stops` 0, the shader reads linear. A logarithmic map gets mipmaps, a
+ *  third more memory, so a view of the whole sky averages its light instead of picking texels. */
+export function createMilkyWay(device: GPUDevice, image: MilkyWayImage, options: MilkyWayOptions = {}): MilkyWay {
+    const { luminance = MILKY_WAY_LUMINANCE, stops = MILKY_WAY_STOPS, cells = null } = options;
     const { width, height } = image;
     const mipLevelCount = stops > 0 ? Math.floor(Math.log2(Math.max(width, height))) + 1 : 1;
     const texture = device.createTexture({
@@ -191,9 +196,9 @@ export function createMilkyWay(
     };
 }
 
-/** Fetches, decodes and uploads a map, the small shipped one by default, with its cells where `files` names them. A
- *  map not built yet throws, naming the command that builds it. */
-export async function loadMilkyWay(device: GPUDevice, files: MilkyWayFiles = MILKY_WAY_MAPS.small): Promise<MilkyWay> {
+/** Fetches, decodes and uploads a map, the shipped "2k" by default, with its cells where `files` names them. A map
+ *  not built yet throws, naming the command that builds it. */
+export async function loadMilkyWay(device: GPUDevice, files: MilkyWayFiles = MILKY_WAY_MAPS["2k"]): Promise<MilkyWay> {
     const response = await fetch(files.url).catch(() => null);
     // A static server's fallback page is no map either.
     if (!response?.ok || response.headers.get("content-type")?.startsWith("text/html"))
@@ -211,5 +216,5 @@ export async function loadMilkyWay(device: GPUDevice, files: MilkyWayFiles = MIL
             throw new Error(`sternenheer: no Milky Way cells at ${files.cells}`);
         cells = await fetched.arrayBuffer();
     }
-    return createMilkyWay(device, image, files, cells);
+    return createMilkyWay(device, image, { luminance: files.luminance, stops: files.stops ?? 0, cells });
 }

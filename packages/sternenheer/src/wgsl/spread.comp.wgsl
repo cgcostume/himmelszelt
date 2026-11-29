@@ -3,7 +3,7 @@
 // `spreadWeights`, and the sum of those above it blurred by a tent. A level holds the light about twice as wide as the
 // one below, and the shares make the sum fall as spread light does, with the cube of the distance: light is moved, none is
 // added, whatever the number of stars. The grid holds exposed luminance in units of display white, as half floats.
-// Requires `params.wgsl`, and `air.wgsl` and `seeing.wgsl` (dunstkreis').
+// Requires `params.wgsl`, `hz.wgsl`, and `air.wgsl` and `seeing.wgsl` (dunstkreis').
 
 @group(0) @binding(0) var<uniform> shParams: ShParams;
 // The finest level, three floats a texel as bits, as the bin pass summed them.
@@ -15,6 +15,7 @@
 @group(0) @binding(4) var shSpreadCoarser: texture_2d<f32>;
 @group(0) @binding(5) var shSpreadSampler: sampler;
 @group(0) @binding(6) var<uniform> shSpreadStep: ShSpreadStep;
+@group(0) @binding(7) var<uniform> shCamera: HzCamera;
 
 // Which level a dispatch writes.
 struct ShSpreadStep {
@@ -26,7 +27,7 @@ struct ShSpreadStep {
 
 // The size of the finest level in texels: the target and its margin, at the grid's scale.
 fn shSpreadSize() -> vec2u {
-    return (vec2u(shParams.width, shParams.height) + 2u * SH_SPREAD_MARGIN + SH_SPREAD_SCALE - 1u) / SH_SPREAD_SCALE;
+    return (vec2u(shCamera.size) + 2u * SH_SPREAD_MARGIN + SH_SPREAD_SCALE - 1u) / SH_SPREAD_SCALE;
 }
 
 fn shSpreadSum(texel: vec2u) -> vec3f {

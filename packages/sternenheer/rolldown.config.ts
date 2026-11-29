@@ -28,14 +28,24 @@ const wgsl = (): Plugin => ({
     },
 });
 
-export default defineConfig({
-    input: { index: "src/index.ts", wgsl: "src/wgsl/index.ts" },
-    plugins: [wgsl(), dts()],
-    output: {
-        dir: "dist",
-        format: "es",
-        cleanDir: true,
-        // The shared shader strings apart from the snippets composed of them, so a bundler can drop the compositions
-        codeSplitting: { groups: [{ name: "shaders", test: /\.wgsl$/, minShareCount: 2 }] },
-    },
+const output = (dir: string) => ({
+    dir,
+    format: "es" as const,
+    cleanDir: true,
+    // The shared shader strings apart from the snippets composed of them, so a bundler can drop the compositions
+    codeSplitting: { groups: [{ name: "shaders", test: /\.wgsl$/, minShareCount: 2 }] },
 });
+
+export default defineConfig([
+    {
+        input: { index: "src/index.ts", wgsl: "src/wgsl/index.ts" },
+        plugins: [wgsl(), dts({ tsconfig: "../../tsconfig.dts.web.json" })],
+        output: output("dist"),
+    },
+    // Everything behind the entry, for the tests alone: never published.
+    {
+        input: { internal: "src/internal.ts" },
+        plugins: [wgsl(), dts({ tsconfig: "../../tsconfig.dts.web.json" })],
+        output: output("dist-internal"),
+    },
+]);

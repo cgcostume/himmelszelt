@@ -1,7 +1,7 @@
 {
     "name": "@himmelszelt/sternenheer",
     "version": "0.1.0",
-    "description": "The stars on WebGPU: the nine thousand stars of the Yale Bright Star Catalogue and the Milky Way behind them, drawn by compute passes in cd/m² over your sky, dimmed, bent and twinkling in the air near the horizon, into a texture you own.",
+    "description": "The stars on WebGPU: Tycho-2's stars in tiers or the Yale Bright Star Catalogue, and the Milky Way behind them, drawn by compute passes in physical light, lifted, dimmed and twinkling in the air near the horizon, into a texture you own.",
     "type": "module",
     "license": "MIT",
     "sideEffects": false,

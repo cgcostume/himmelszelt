@@ -2,7 +2,9 @@
 // temperature, a point on the Planckian locus, a linear sRGB color at unit luminance. The shipped catalog holds the
 // result per star; these let a consumer color another catalog, or as osgHimmel did, by the approximate path.
 
-export type Rgb = readonly [r: number, g: number, b: number];
+import type { Rgb } from "../../../reisszeug/hz.js";
+
+export type { Rgb };
 
 /**
  * A star's effective temperature in kelvin from its color index B-V, by Ballesteros' formula (2012), which treats the

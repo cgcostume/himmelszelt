@@ -1,6 +1,6 @@
 // The constellations' lines onto the target: every line in pieces short enough to stay straight on a bent projection,
 // each along the great circle between its two stars as the air lifts them, binned into the tiles it crosses, so the
-// compose pass looks only at the pieces near each pixel. Requires `params.wgsl`, `lineparams.wgsl`, `camera.wgsl`, `air.wgsl`
+// compose pass looks only at the pieces near each pixel. Requires `params.wgsl`, `lineparams.wgsl`, `hz.wgsl`, `frame.wgsl`, `air.wgsl`
 // and `seeing.wgsl` (dunstkreis') and `stars.wgsl`.
 
 @group(0) @binding(0) var<uniform> shParams: ShParams;
@@ -14,6 +14,7 @@
 @group(0) @binding(7) var<storage, read> shFaintColors: array<vec4f>;
 @group(0) @binding(15) var shAir: texture_2d<f32>;
 @group(0) @binding(17) var<uniform> shLineParams: ShLineParams;
+@group(0) @binding(19) var<uniform> shCamera: HzCamera;
 
 // A star's direction as it shows, and whether it shows above the horizon.
 fn shShown(direction: vec3f) -> vec4f {
@@ -56,13 +57,13 @@ fn shLinePieces(@builtin(global_invocation_id) id: vec3u) {
     let starA = shProject(first.xyz);
     let starB = shProject(second.xyz);
     let reach = shLineParams.width + 1.0;
-    let size = vec2f(f32(shParams.width), f32(shParams.height));
+    let size = shCamera.size;
     if (any(max(a.xy, b.xy) < vec2f(-reach)) || any(min(a.xy, b.xy) > size + reach)) {
         return;
     }
     shPieces[id.x] = ShPiece(a.xy, b.xy, select(vec2f(-1e9), starA.xy, starA.z > 0.0), select(vec2f(-1e9), starB.xy, starB.z > 0.0), 1.0, 0.0, 0.0, 0.0);
     // Along the piece in steps of half a tile: into every tile a step's box touches that the step before did not.
-    let tilesY = i32((shParams.height + shParams.tileSize - 1u) / shParams.tileSize);
+    let tilesY = i32((shSize().y + shParams.tileSize - 1u) / shParams.tileSize);
     let last = vec2i(i32(shParams.tilesX) - 1, tilesY - 1);
     let steps = clamp(u32(ceil(length(b.xy - a.xy) / (0.5 * f32(shParams.tileSize)))), 1u, 512u);
     var before0 = vec2i(1, 1);

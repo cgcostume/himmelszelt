@@ -1,15 +1,14 @@
 import { expect, test } from "@playwright/test";
 import {
-    createStarsPass,
+    createStarsPassWith,
+    cutoffMagnitude,
     type DeepStars,
     deepStarBlocks,
     deepStarsFromBuffer,
     type FaintStar,
     illuminanceFromMagnitude,
-    limitingMagnitude,
     packStars,
-    type StarsParams,
-} from "../dist/index.js";
+} from "../dist-internal/internal.js";
 import { gpuDevice } from "./gpu.js";
 
 const DEG = Math.PI / 180;
@@ -59,7 +58,14 @@ const stars = deepStarsFromBuffer(
 // The identity rotation puts the equinox east on the horizon: a view of 10° towards it.
 const [WIDTH, HEIGHT, FOV] = [256, 256, 10 * DEG];
 const tangent = Math.tan(FOV / 2);
-const east = { inverseViewProjection: new Float32Array([0, -tangent, 0, 0, 0, 0, tangent, 0, 0, 0, 0, 1, 1, 0, 0, 0]) };
+// Written in cd/m²: an exposure of 1, the frame shown at `displayEV100`.
+const east = {
+    camera: {
+        inverseViewProjection: new Float32Array([0, -tangent, 0, 0, 0, 0, tangent, 0, 0, 0, 0, 1, 1, 0, 0, 0]),
+        size: [WIDTH, HEIGHT] as const,
+        ev100: -Math.log2(1.2),
+    },
+};
 
 test("deep stars read back in blocks by cell, brightest first, with each cell's depth by magnitude", () => {
     expect(stars.count).toBe(300);
@@ -76,23 +82,17 @@ test("deep stars read back in blocks by cell, brightest first, with each cell's 
 });
 
 test("a frame draws the blocks of the cells in view only, as deep as it is asked to", () => {
-    const params = {
-        ...east,
-        skyRotation: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]),
-        projectionDistance: 0,
-        horizonZ: -1,
-        air: null,
-    };
+    const params = { ...east, skyRotation: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), horizonZ: -1, air: null };
     const blocks = new Uint32Array(stars.blocks);
     const drawn = (limit: number, more: object = {}) =>
-        deepStarBlocks(stars, { ...params, ...more } as StarsParams, HEIGHT, limit, blocks).count;
+        deepStarBlocks(stars, { ...params, ...more }, limit, blocks).count;
     expect(drawn(99)).toBe(2);
     expect([...blocks.subarray(0, 2)]).toEqual([0, 1]);
     expect(drawn(9.2)).toBe(1);
     expect(drawn(8)).toBe(0);
     // Looking west the other cell's four blocks, and none of a cell under the horizon.
     const west = new Float32Array([0, tangent, 0, 0, 0, 0, tangent, 0, 0, 0, 0, 1, -1, 0, 0, 0]);
-    expect(drawn(99, { inverseViewProjection: west })).toBe(4);
+    expect(drawn(99, { camera: { ...east.camera, inverseViewProjection: west } })).toBe(4);
     expect(drawn(99, { horizonZ: 0.1 })).toBe(0);
 });
 
@@ -100,14 +100,13 @@ test("the deep stars' light adds up on the target, whether or not a star alone s
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
-    const pass = await createStarsPass(device, {
-        format: "rgba32float",
-        // One far star, so the pass draws stars at all.
-        catalog: { count: 1, data: new Float32Array([20, 180, 0, 0, 0, 1, 1, 1]), compact: false },
-        deepStars: stars as DeepStars,
-        toneMap: false,
-        background: false,
-    });
+    // One far star, so the pass draws stars at all.
+    const catalog = { count: 1, data: new Float32Array([20, 180, 0, 0, 0, 1, 1, 1]), compact: false };
+    const pass = await createStarsPassWith(
+        device,
+        { output: "scene", format: "rgba32float" },
+        { set: { catalog, faint: null, deep: stars as DeepStars, depth: null } },
+    );
     // Exposed so the brightest reaches a quarter of the threshold, and as a deep night, each one drawn.
     const exposures = [1.6, -6];
     const bytes = WIDTH * HEIGHT * 16;
@@ -121,8 +120,7 @@ test("the deep stars' light adds up on the target, whether or not a star alone s
             format: "rgba32float",
             usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC,
         });
-        // Written in cd/m²: an exposure of 1.
-        pass.update({ ...east, ev100: -Math.log2(1.2), displayEV100, spread: 0 });
+        pass.update({ ...east, displayEV100, spread: 0 });
         const encoder = device.createCommandEncoder();
         pass.encode(encoder, target);
         encoder.copyTextureToBuffer(
@@ -163,14 +161,13 @@ test("with the stars' depth a frame draws to the limit, the last half magnitude 
         const code = Math.round((magnitude + 2) / 0.0625);
         counts[code] = (counts[code] ?? 0) + 1;
     }
-    const pass = await createStarsPass(device, {
-        format: "rgba32float",
-        catalog: { count: 1, data: new Float32Array([20, 180, 0, 0, 0, 1, 1, 1]), compact: false },
-        deepStars: stars as DeepStars,
-        depth: { completeTo: 11, counts, cells: new Float32Array(0) },
-        toneMap: false,
-        background: false,
-    });
+    const catalog = { count: 1, data: new Float32Array([20, 180, 0, 0, 0, 1, 1, 1]), compact: false };
+    const depth = { completeTo: 11, counts, cells: new Float32Array(0) };
+    const pass = await createStarsPassWith(
+        device,
+        { output: "scene", format: "rgba32float" },
+        { set: { catalog, faint: null, deep: stars as DeepStars, depth } },
+    );
     const target = device.createTexture({
         size: [WIDTH, HEIGHT],
         format: "rgba32float",
@@ -180,9 +177,9 @@ test("with the stars' depth a frame draws to the limit, the last half magnitude 
         size: WIDTH * HEIGHT * 16,
         usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
     });
-    expect(pass.depth()).toBeNull();
+    expect(pass.report()).toBeNull();
     // A deep night, the camera's limit far past the stars: drawn to 10, as asked, the stars of 9.5 to 10 faded.
-    pass.update({ ...east, ev100: -Math.log2(1.2), displayEV100: -6, spread: 0, magnitudeLimit: 10 });
+    pass.update({ ...east, displayEV100: -6, spread: 0, magnitudeLimit: 10 });
     const encoder = device.createCommandEncoder();
     pass.encode(encoder, target);
     encoder.copyTextureToBuffer({ texture: target }, { buffer: readback, bytesPerRow: WIDTH * 16 }, [WIDTH, HEIGHT]);
@@ -203,14 +200,14 @@ test("with the stars' depth a frame draws to the limit, the last half magnitude 
     }, 0);
     expect(sum * solidAngle).toBeGreaterThan(lux * 0.99);
     expect(sum * solidAngle).toBeLessThan(lux * 1.01);
-    const depth = pass.depth();
+    const drawn = pass.report()?.counts;
     // The camera's limit where the view magnifies most, in its corners: across the radius 1 / cos of their angle.
     const corner = Math.atan(tangent * Math.SQRT2);
     const across = HEIGHT / (2 * tangent) / Math.cos(corner);
-    expect(depth?.camera).toBeCloseTo(limitingMagnitude({ ev100: -6, pixelsPerRadian: across }), 3);
-    expect(depth?.drawn).toBe(10);
+    expect(drawn?.cutoffMagnitude).toBeCloseTo(cutoffMagnitude({ ev100: -6, pixelsPerRadian: across }), 3);
+    expect(drawn?.drawnMagnitude).toBe(10);
     // The two cells' stars short of 10, which the fade leaves something of.
-    expect(depth?.stars).toBe([...near, ...cluster(200, 180)].filter(({ magnitude }) => magnitude < 10).length);
+    expect(drawn?.stars).toBe([...near, ...cluster(200, 180)].filter(({ magnitude }) => magnitude < 10).length);
     readback.destroy();
     target.destroy();
     pass.destroy();

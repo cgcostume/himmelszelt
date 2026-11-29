@@ -1,7 +1,7 @@
-// The stars and the Milky Way along every pixel's ray, over a background in cd/m² where there is one, then exposed and
-// tone mapped like dunstkreis' sky, or left linear. Requires `params.wgsl`, `camera.wgsl`, `air.wgsl` and
-// `seeing.wgsl` (dunstkreis'), `glare.wgsl`, `whitebalance.wgsl`, `tonemap.wgsl` and `vision.wgsl` (helldunkel's) and
-// `stars.wgsl`, and an output binding, `starsOutput(format)`.
+// The stars and the Milky Way along every pixel's ray, exposed by the frame's camera, over a background where there is
+// one: the frame's layer, or finished for a display as helldunkel's display pass finishes a frame. Requires
+// `params.wgsl`, `hz.wgsl`, `frame.wgsl`, `air.wgsl` and `seeing.wgsl` (dunstkreis'), `glare.wgsl`, `whitebalance.wgsl`,
+// `tonemap.wgsl` and `vision.wgsl` (helldunkel's) and `stars.wgsl`, and an output binding, `starsOutput(format)`.
 
 @group(0) @binding(0) var<uniform> shParams: ShParams;
 @group(0) @binding(1) var<storage, read> shCatalog: array<u32>;
@@ -27,15 +27,19 @@
 // What the Milky Way's map is multiplied by per cell of the sky, `cells.comp.wgsl`, with a border of one cell; a
 // single texel of 1 where the map is drawn as it is.
 @group(0) @binding(18) var shMilkyWayFactors: texture_2d<f32>;
+@group(0) @binding(19) var<uniform> shCamera: HzCamera;
 
-// The tone curve, as dunstkreis' sky pass numbers them: 0 none, the exposed luminance linear, 1 neutral, 2 AgX,
-// 3 Filmic, 4 clip; the display's headroom; dithering for an 8-bit target.
+// Display output: the finish of the frame, with alpha 1. Off, the frame's layer: light times the camera's exposure,
+// linear and nothing else.
+override SH_DISPLAY: bool = true;
+// The tone curve, helldunkel's ids: 1 neutral, 2 AgX, 3 Filmic, 4 clip; the display's headroom; dithering for an
+// 8-bit target.
 override SH_TONE_MAP: u32 = 1u;
 override SH_HEADROOM: f32 = 1.0;
-override SH_DITHER: bool = true;
-// Whether a background is bound; without one the stars' light alone is written, to add.
-override SH_BACKGROUND: bool = true;
-// The composed light as the eye sees it at night, with a background, by `hdNightVision`: the model's id, 0 off, its
+override SH_DITHER: bool = false;
+// The most a channel of the layer stores, its color kept: 65504 for half floats, 0 for no limit.
+override SH_CEILING: f32 = 0.0;
+// The light as the eye sees it at night, in display output, by `hdNightVisionBalanced`: the model's id, 0 off, its
 // strength and range, as helldunkel's `nightVisionParams` fills `HdNightVision`.
 override SH_NIGHT_VISION: u32 = 0u;
 override SH_NIGHT_STRENGTH: f32 = 1.0;
@@ -67,7 +71,7 @@ fn shStarsAt(pixel: vec2f, tile: u32) -> vec3f {
 
 // The deep stars' light at a pixel, in cd/m², taken out of the sums: the pass that fills them need not clear them.
 fn shDeepTake(pixel: vec2u) -> vec3f {
-    let at = (pixel.y * shParams.width + pixel.x) * 3u;
+    let at = (pixel.y * shSize().x + pixel.x) * 3u;
     let steps = vec3u(shDeepSums[at], shDeepSums[at + 1u], shDeepSums[at + 2u]);
     if (all(steps == vec3u(0u))) {
         return vec3f(0.0);
@@ -75,7 +79,7 @@ fn shDeepTake(pixel: vec2u) -> vec3f {
     shDeepSums[at] = 0u;
     shDeepSums[at + 1u] = 0u;
     shDeepSums[at + 2u] = 0u;
-    return vec3f(steps) * (SH_DEEP_STEP / shParams.displayExposure);
+    return vec3f(steps) * (SH_DEEP_STEP / shDisplayExposure());
 }
 
 // The spread light at a pixel, in cd/m²: every star's light beyond its knee spread into its spread light, shown rising only
@@ -87,7 +91,7 @@ fn shSpreadAt(pixel: vec2f) -> vec3f {
     if (brightest <= 0.0) {
         return vec3f(0.0);
     }
-    return light * (SH_SPREAD_KNEE * log(1.0 + brightest / SH_SPREAD_KNEE) / (brightest * shParams.displayExposure));
+    return light * (SH_SPREAD_KNEE * log(1.0 + brightest / SH_SPREAD_KNEE) / (brightest * shDisplayExposure()));
 }
 
 // Where a J2000 equatorial unit vector lies in pbrt's octahedral equal-area square, 0 to 1: EqualAreaSphereToSquare.
@@ -133,12 +137,21 @@ fn shTileOf(pixel: vec2u) -> u32 {
     return (pixel.y / shParams.tileSize) * shParams.tilesX + pixel.x / shParams.tileSize;
 }
 
-// The light along a pixel's ray in cd/m², the background not yet added, and 1 where the pixel sees sky, else 0.
-fn shSkyLight(pixel: vec2u) -> vec4f {
+// The light along a pixel's ray in cd/m², the background not yet added: all of it, of which `stars` are the catalog's
+// stars with their spread light, each judged by the eye on its own where night vision is on; and whether the pixel
+// sees sky.
+struct ShSkyLight {
+    all: vec3f,
+    stars: vec3f,
+    sky: bool,
+}
+
+fn shSkyLight(pixel: vec2u) -> ShSkyLight {
     let center = vec2f(pixel) + 0.5;
     let view = shPixelRay(center);
     var color = vec3f(0.0);
-    var sky = view.z >= shParams.horizonZ && dot(view, shParams.occluder.xyz) < shParams.occluder.w;
+    var stars = vec3f(0.0);
+    var sky = view.z >= shParams.horizonZ;
     var transmittance = vec3f(1.0);
     var direction = view;
     // A surface keeps its luminance where the air squeezes the sky: the Milky Way is dimmed by the transmittance alone.
@@ -148,51 +161,69 @@ fn shSkyLight(pixel: vec2u) -> vec4f {
         transmittance = air.transmittance;
         direction = dkAirTurnedUp(view, -air.bend);
     }
-    // Also where the ground or the Moon hides the sky, so no star's light is left in the sums.
+    // Also where the ground hides the sky, so no star's light is left in the sums.
     var deep = vec3f(0.0);
     if ((shParams.flags & SH_FLAG_DEEP) != 0u) {
         deep = shDeepTake(pixel);
     }
     if (sky) {
         if ((shParams.flags & SH_FLAG_STARS) != 0u) {
-            color = color + shStarsAt(center, shTileOf(pixel)) + deep;
+            stars = shStarsAt(center, shTileOf(pixel));
+            color = color + stars + deep;
             if (shParams.spread > 0.0) {
-                color = color + shSpreadAt(center);
+                let spread = shSpreadAt(center);
+                stars = stars + spread;
+                color = color + spread;
             }
         }
         if ((shParams.flags & SH_FLAG_MILKY_WAY) != 0u) {
             color = color + shMilkyWayAt(direction, center) * transmittance;
         }
     }
-    return vec4f(color, select(0.0, 1.0, sky));
+    return ShSkyLight(color, stars, sky);
 }
 
-// The background under `color`, then the eye at night, the white balance, the exposure and the tone curve, written.
-fn shFinish(pixel: vec2u, light: vec3f) {
-    var color = light;
-    var alpha = 0.0;
-    if (SH_BACKGROUND) {
-        color = color + textureLoad(shBackground, vec2i(pixel), 0).rgb;
-        alpha = 1.0;
-        if (SH_NIGHT_VISION != HD_NIGHT_VISION_OFF) {
-            let vision = HdNightVision(SH_NIGHT_VISION, SH_NIGHT_STRENGTH, SH_NIGHT_LOW_LOG10, SH_NIGHT_DECADES);
-            color = hdNightVision(color, shParams.exposure, vision);
+// A pixel's light in cd/m² written: times the camera's exposure and over the background, the frame's layer; in display
+// output finished as helldunkel's display pass does, white balance and night vision in one step, the tone curve with
+// its sRGB encoding, the dither. With night vision the catalog's stars were judged one by one, `shStarSeen`, and only
+// the rest is judged here, by the pixel's light.
+fn shFinish(pixel: vec2u, light: ShSkyLight) {
+    let exposure = shCamera.exposure;
+    var background = vec3f(0.0);
+    if ((shParams.flags & SH_FLAG_BACKGROUND) != 0u) {
+        background = textureLoad(shBackground, vec2i(pixel), 0).rgb;
+    }
+    if (!SH_DISPLAY) {
+        var stored = light.all * exposure + background;
+        let most = max(stored.r, max(stored.g, stored.b));
+        if (SH_CEILING > 0.0 && most > SH_CEILING) {
+            stored = stored * (SH_CEILING / most);
+        }
+        shOutputStore(pixel, vec4f(stored, 1.0));
+        return;
+    }
+    var color: vec3f;
+    if (SH_NIGHT_VISION != HD_NIGHT_VISION_OFF) {
+        let vision = HdNightVision(SH_NIGHT_VISION, SH_NIGHT_STRENGTH, SH_NIGHT_LOW_LOG10, SH_NIGHT_DECADES);
+        let rest = max(light.all - light.stars, vec3f(0.0)) + background / max(exposure, 1e-30);
+        color = (light.stars + hdNightVisionBalanced(rest, shParams.whiteBalance, exposure, vision)) * exposure;
+    } else {
+        color = hdApplyWhiteBalance(light.all, shParams.whiteBalance) * exposure;
+        if ((shParams.flags & SH_FLAG_BACKGROUND) != 0u) {
+            color = color + hdApplyWhiteBalance(background, shParams.whiteBalance);
         }
     }
-    color = hdApplyWhiteBalance(color, shParams.whiteBalance) * shParams.exposure;
-    if (SH_TONE_MAP != 0u) {
-        color = hdToneMap(color, SH_TONE_MAP, SH_HEADROOM);
-        if (SH_DITHER) {
-            color = clamp(hdDitherBlue(color, pixel, 255.0, shBlueNoise), vec3f(0.0), hdEncodeSrgbExtended(vec3f(SH_HEADROOM), SH_HEADROOM));
-        }
+    color = hdToneMap(color, SH_TONE_MAP, SH_HEADROOM);
+    if (SH_DITHER) {
+        color = clamp(hdDitherBlue(color, pixel, 255.0, shBlueNoise), vec3f(0.0), hdEncodeSrgbExtended(vec3f(SH_HEADROOM), SH_HEADROOM));
     }
-    shOutputStore(pixel, vec4f(color, alpha));
+    shOutputStore(pixel, vec4f(color, 1.0));
 }
 
 @compute @workgroup_size(8, 8, 1)
 fn shCompose(@builtin(global_invocation_id) id: vec3u) {
-    if (id.x >= shParams.width || id.y >= shParams.height) {
+    if (any(id.xy >= shSize())) {
         return;
     }
-    shFinish(id.xy, shSkyLight(id.xy).rgb);
+    shFinish(id.xy, shSkyLight(id.xy));
 }

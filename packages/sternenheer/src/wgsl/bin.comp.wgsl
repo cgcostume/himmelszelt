@@ -3,8 +3,9 @@
 // stars near each pixel; and the light beyond a star's knee into the spread grid. Three steps: `shBin` draws each
 // star's image and counts the stars per tile, `shTilePrepare` empties the tiles more reach than one holds, and
 // `shTilePlace` puts each star into its tiles, a full one keeping its brightest. The deep stars, by the million, go
-// into no tile: `shDeepSplat` adds each one's light to the pixels around it. Requires `params.wgsl`, `camera.wgsl`,
-// `air.wgsl` and `seeing.wgsl` (dunstkreis'), `glare.wgsl` (helldunkel's) and `stars.wgsl`.
+// into no tile: `shDeepSplat` adds each one's light to the pixels around it. Requires `params.wgsl`, `hz.wgsl`,
+// `frame.wgsl`, `air.wgsl` and `seeing.wgsl` (dunstkreis'), `glare.wgsl`, `whitebalance.wgsl` and `vision.wgsl`
+// (helldunkel's) and `stars.wgsl`.
 
 @group(0) @binding(0) var<uniform> shParams: ShParams;
 @group(0) @binding(1) var<storage, read> shCatalog: array<u32>;
@@ -28,6 +29,28 @@
 @group(0) @binding(11) var<storage, read_write> shDeepSums: array<atomic<u32>>;
 // The air table, dunstkreis' `airTable`, read where the flags say so.
 @group(0) @binding(15) var shAir: texture_2d<f32>;
+// The frame's camera, and the frame's own points of light, drawn after the stars.
+@group(0) @binding(19) var<uniform> shCamera: HzCamera;
+@group(0) @binding(20) var<uniform> shPoints: ShPoints;
+
+// Display output with night vision: each star judged by its own light, `shStarSeen`. The model's id, 0 off, its
+// strength and range, as helldunkel's `nightVisionParams` fills `HdNightVision`.
+override SH_NIGHT_VISION: u32 = 0u;
+override SH_NIGHT_STRENGTH: f32 = 1.0;
+override SH_NIGHT_LOW_LOG10: f32 = -1.0;
+override SH_NIGHT_DECADES: f32 = 2.0;
+
+// The width of the eye's point spread at night, its standard deviation in radians: an arcminute.
+const SH_EYE_SIGMA: f32 = 2.908882e-4;
+
+// A star's light in lux as the eye at night sees it, white balanced: judged by the luminance its own light has over
+// the eye's point spread, before any knee holds it to display white and whatever the image's zoom or size. So a bright
+// star keeps its cones and its color at any exposure, and a faint one goes to the rods.
+fn shStarSeen(light: vec3f) -> vec3f {
+    let perLux = 1.0 / (2.0 * SH_PI * SH_EYE_SIGMA * SH_EYE_SIGMA);
+    let vision = HdNightVision(SH_NIGHT_VISION, SH_NIGHT_STRENGTH, SH_NIGHT_LOW_LOG10, SH_NIGHT_DECADES);
+    return hdNightVisionBalanced(light * perLux, shParams.whiteBalance, shDisplayExposure(), vision) / perLux;
+}
 
 // Adds to a float kept as bits: exchanged until no other star got in between.
 fn shSpreadAdd(at: u32, value: f32) {
@@ -63,8 +86,9 @@ fn shSpreadSplat(pixel: vec2f, light: vec3f) {
 }
 
 // A star's image on the target: where it shows, lifted by the air, its light dimmed by it and twinkling, how wide its
-// core is and how far it is drawn. The light beyond the knee goes into the spread grid here. `seed` tells the stars
-// apart for the twinkling.
+// core is and how far it is drawn. The light beyond the knee goes into the spread grid here. `illuminance` is its light
+// above the air in lux, `color` its share per channel; `seed` tells the stars apart for the twinkling, which
+// `twinkles` leaves out for a planet's disc.
 struct ShImage {
     shown: bool,
     pixel: vec2f,
@@ -84,7 +108,7 @@ struct ShImage {
     spread: f32,
 }
 
-fn shStarImage(seed: u32, magnitude: f32, trueDirection: vec3f, color: vec3f) -> ShImage {
+fn shStarImage(seed: u32, illuminance: f32, trueDirection: vec3f, color: vec3f, twinkles: bool) -> ShImage {
     var image: ShImage;
     image.shown = false;
     var direction = trueDirection;
@@ -97,7 +121,7 @@ fn shStarImage(seed: u32, magnitude: f32, trueDirection: vec3f, color: vec3f) ->
             return image;
         }
         through = air.transmittance * air.dilution;
-        if ((shParams.flags & SH_FLAG_TWINKLE) != 0u) {
+        if (twinkles && (shParams.flags & SH_FLAG_TWINKLE) != 0u) {
             through = through * dkScintillation(shParams.seeing, air, seed, shParams.time);
         }
     }
@@ -111,21 +135,25 @@ fn shStarImage(seed: u32, magnitude: f32, trueDirection: vec3f, color: vec3f) ->
     let pixel = projected.xy;
     // Nothing of a star this far outside the target reaches it, nor its spread light, which the grid's margin bounds.
     let reach = max(shParams.maxRadius, f32(SH_SPREAD_MARGIN + 2u * SH_SPREAD_SCALE));
-    if (any(pixel < vec2f(-reach)) || any(pixel > vec2f(f32(shParams.width), f32(shParams.height)) + reach)) {
+    if (any(pixel < vec2f(-reach)) || any(pixel > shCamera.size + reach)) {
         return image;
     }
-    let light = shIlluminance(magnitude) * shParams.starLight * color * through;
+    var light = illuminance * shParams.starLight * color * through;
     let pixelsPerRadian = shPixelsPerRadian(direction, pixel);
     // The core's width in pixels: the point spread's, at least a little over half a pixel, so no star falls between
     // pixels. On the sky it narrows as the view zooms in, and the star brightens, as it does in a telescope.
     let sigma = max(shParams.psfPixels, 0.6);
+    if (SH_NIGHT_VISION != HD_NIGHT_VISION_OFF) {
+        light = shStarSeen(light);
+    }
     let sigmaRadians = sigma / pixelsPerRadian;
     let peak = 1.0 / (2.0 * SH_PI * sigmaRadians * sigmaRadians);
     let brightest = max(max(light.r, light.g), light.b);
     // The core stays a point: its exposed peak stops at the knee, and whitens as far as it would pass it, as the eye's
     // or a sensor's channels saturate. The light beyond it, which keeps the star's color, goes into the spread grid, a
     // point of light there that `spread.comp.wgsl` widens into the point spread's profile, its share `spread` of it.
-    let exposedPeak = brightest * peak * shParams.displayExposure;
+    let displayExposure = shDisplayExposure();
+    let exposedPeak = brightest * peak * displayExposure;
     let core = min(1.0, shParams.knee / max(exposedPeak, 1e-30));
     let coreLight = mix(vec3f(brightest), light, core);
     var spread = 0.0;
@@ -133,7 +161,7 @@ fn shStarImage(seed: u32, magnitude: f32, trueDirection: vec3f, color: vec3f) ->
         let excess = max(light - coreLight * core, vec3f(0.0)) * shParams.spread;
         spread = dot(excess, SH_LUMINANCE);
         // Exposed, over the pixels: the Gaussian's peak times its area, in units of display white times pixels.
-        let exposed = excess * (peak * shParams.displayExposure * 2.0 * SH_PI * sigma * sigma);
+        let exposed = excess * (peak * displayExposure * 2.0 * SH_PI * sigma * sigma);
         shSpreadSplat(pixel, exposed / f32(SH_SPREAD_SCALE * SH_SPREAD_SCALE));
     }
     // Cut where the exposed image falls below the threshold: the core's Gaussian radius there.
@@ -194,7 +222,7 @@ fn shTileInsert(tile: u32, key: u32) {
 // The tiles a star's image reaches: the first and the last column and row.
 fn shTilesOf(pixel: vec2f, radius: f32) -> vec4u {
     let tile = f32(shParams.tileSize);
-    let tilesY = (shParams.height + shParams.tileSize - 1u) / shParams.tileSize;
+    let tilesY = (shSize().y + shParams.tileSize - 1u) / shParams.tileSize;
     let x0 = u32(clamp(floor((pixel.x - radius) / tile), 0.0, f32(shParams.tilesX - 1u)));
     let x1 = u32(clamp(floor((pixel.x + radius) / tile), 0.0, f32(shParams.tilesX - 1u)));
     let y0 = u32(clamp(floor((pixel.y - radius) / tile), 0.0, f32(tilesY - 1u)));
@@ -202,8 +230,9 @@ fn shTilesOf(pixel: vec2f, radius: f32) -> vec4u {
     return vec4u(x0, x1, y0, y1);
 }
 
+// The catalog's stars, the faint ones after them, and the frame's points after those.
 fn shStarCount() -> u32 {
-    return shCatalogCount() + shParams.faintCount;
+    return shCatalogCount() + shParams.faintCount + shParams.pointCount;
 }
 
 @compute @workgroup_size(64, 1, 1)
@@ -214,11 +243,19 @@ fn shBin(@builtin(global_invocation_id) id: vec3u) {
     }
     // Not drawn, until it is.
     shSplats[i].radius = 0.0;
-    let magnitude = shStarMagnitude(i);
-    if (magnitude > shParams.magnitudeLimit || (shStarIsFaint(i) && magnitude > shParams.faintLimit)) {
-        return;
+    var image: ShImage;
+    let points = shStarCount() - shParams.pointCount;
+    if (i >= points) {
+        let point = shPoints.points[i - points];
+        image = shStarImage(i, 1.0, point.direction, point.light, false);
+    } else {
+        let magnitude = shStarMagnitude(i);
+        let limit = shMagnitudeLimit();
+        if (magnitude > limit) {
+            return;
+        }
+        image = shStarImage(i, shIlluminance(shFaded(magnitude, limit)), shStarDirection(i), shStarColor(i), true);
     }
-    let image = shStarImage(i, shFaded(magnitude, shParams.magnitudeLimit), shStarDirection(i), shStarColor(i));
     if (!image.shown) {
         return;
     }
@@ -227,14 +264,14 @@ fn shBin(@builtin(global_invocation_id) id: vec3u) {
     if (shParams.glare > 0.0) {
         // The veil's 10 / θ² in degrees of the viewer's field: where it falls to the threshold.
         let brightest = max(max(image.light.r, image.light.g), image.light.b);
-        let degrees = sqrt(10.0 * shParams.glare * brightest * shParams.displayExposure / shParams.threshold);
+        let degrees = sqrt(10.0 * shParams.glare * brightest * shDisplayExposure() / shParams.threshold);
         radius = max(radius, degrees / shParams.screenDegreesPerPixel);
     }
     if (radius <= 0.0) {
         return;
     }
     radius = min(radius, shParams.maxRadius);
-    if (pixel.x + radius < 0.0 || pixel.y + radius < 0.0 || pixel.x - radius > f32(shParams.width) || pixel.y - radius > f32(shParams.height)) {
+    if (pixel.x + radius < 0.0 || pixel.y + radius < 0.0 || pixel.x - radius > shCamera.size.x || pixel.y - radius > shCamera.size.y) {
         return;
     }
     shSplats[i] = ShSplat(pixel, image.sigma, radius, image.light, image.peak, image.whole, image.core, image.brightest, image.spread);
@@ -249,7 +286,7 @@ fn shBin(@builtin(global_invocation_id) id: vec3u) {
 // Empties the tiles more stars reach than one holds: their stars are sorted in, which needs empty slots to end on.
 @compute @workgroup_size(64, 1, 1)
 fn shTilePrepare(@builtin(global_invocation_id) id: vec3u) {
-    let tilesY = (shParams.height + shParams.tileSize - 1u) / shParams.tileSize;
+    let tilesY = (shSize().y + shParams.tileSize - 1u) / shParams.tileSize;
     if (id.x >= shParams.tilesX * tilesY || atomicLoad(&shTileCounts[id.x]) <= shParams.capacity) {
         return;
     }
@@ -282,10 +319,11 @@ fn shTilePlace(@builtin(global_invocation_id) id: vec3u) {
 // A deep star's light into a pixel, exposed, in whole steps: what is left over is rounded up as often as it is a
 // share of a step, by a number the star and the pixel keep, so the pixels' sum loses no light and does not flicker.
 fn shDeepAdd(texel: vec2i, exposed: vec3f, seed: u32) {
-    if (any(texel < vec2i(0)) || texel.x >= i32(shParams.width) || texel.y >= i32(shParams.height)) {
+    let size = shSize();
+    if (any(texel < vec2i(0)) || any(texel >= vec2i(size))) {
         return;
     }
-    let at = (u32(texel.y) * shParams.width + u32(texel.x)) * 3u;
+    let at = (u32(texel.y) * size.x + u32(texel.x)) * 3u;
     let steps = vec3u(min(exposed / SH_DEEP_STEP, vec3f(1e9)) + dkHashUniform(seed));
     for (var c = 0u; c < 3u; c = c + 1u) {
         if (steps[c] > 0u) {
@@ -310,7 +348,7 @@ fn shDeepSplat(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_in
     } else {
         star = shFullStar(shDeepStars[i * 2u], shDeepStars[i * 2u + 1u]);
     }
-    let limit = min(min(shParams.magnitudeLimit, shDeep.magnitudeLimit), 99.0);
+    let limit = min(shMagnitudeLimit(), 99.0);
     if (star.magnitude > limit) {
         return;
     }
@@ -321,12 +359,12 @@ fn shDeepSplat(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_in
         return;
     }
     let seed = i + 0x40000000u;
-    let image = shStarImage(seed, magnitude, direction, max(shFaintColors[star.color].rgb, vec3f(0.0)));
-    if (!image.shown || any(image.pixel < vec2f(-4.0)) || any(image.pixel > vec2f(f32(shParams.width), f32(shParams.height)) + 4.0)) {
+    let image = shStarImage(seed, shIlluminance(magnitude), direction, max(shFaintColors[star.color].rgb, vec3f(0.0)), true);
+    if (!image.shown || any(image.pixel < vec2f(-4.0)) || any(image.pixel > shCamera.size + 4.0)) {
         return;
     }
     // A pixel's exposed luminance per lux and share of the star's light: a pixel's solid angle is 1 / pixelsPerRadian².
-    let exposed = image.light * (image.core * image.pixelsPerRadian * image.pixelsPerRadian * shParams.displayExposure);
+    let exposed = image.light * (image.core * image.pixelsPerRadian * image.pixelsPerRadian * shDisplayExposure());
     let hash = dkHash(seed);
     if (image.ratio < 1.0 / 3.0) {
         let at = image.pixel - 0.5;

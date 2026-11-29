@@ -26,14 +26,13 @@ fn shLinesAt(pixel: vec2f, tile: u32) -> f32 {
 
 @compute @workgroup_size(8, 8, 1)
 fn shComposeLines(@builtin(global_invocation_id) id: vec3u) {
-    if (id.x >= shParams.width || id.y >= shParams.height) {
+    if (any(id.xy >= shSize())) {
         return;
     }
-    let light = shSkyLight(id.xy);
-    var color = light.rgb;
-    if (light.a > 0.0) {
+    var light = shSkyLight(id.xy);
+    if (light.sky) {
         let cover = shLinesAt(vec2f(id.xy) + 0.5, shTileOf(id.xy));
-        color = color + shLineParams.color * (shLineParams.opacity * cover / shParams.displayExposure);
+        light.all = light.all + shLineParams.color * (shLineParams.opacity * cover / shDisplayExposure());
     }
-    shFinish(id.xy, color);
+    shFinish(id.xy, light);
 }

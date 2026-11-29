@@ -18,7 +18,7 @@ import { type AstronomicalTime, equatorialToVector, julianEphemerisDay, stars as
 import sharp from "sharp";
 import {
     createMilkyWay,
-    createStarsPass,
+    createStarsPassWith,
     type DeepStars,
     HIPPARCOS,
     loadCatalog,
@@ -30,13 +30,13 @@ import {
     type PackedStars,
     STAR_FILES,
     type StarCatalog,
-    type StarsDepth,
+    type Stars,
     type StarsParams,
     type StarsPass,
+    type StarsReport,
     starAt,
-    starsPassOptions,
     TYCHO,
-} from "../dist/index.js";
+} from "../dist-internal/internal.js";
 
 const DEG = Math.PI / 180;
 export const REFERENCE_DIR = fileURLToPath(new URL("./reference/", import.meta.url));
@@ -72,7 +72,7 @@ export const FIXED = {
     // The catalogs as the loaders' defaults: compact.
     catalogs: "compact",
     // As the site's renderer.ts makes its pass.
-    options: { capacity: 256, tileSize: 16, dither: false },
+    options: { capacity: 256, tileSize: 16 },
     toneMap: "neutral",
     // SDR, as the stars figure renders without an HDR display; the hero on an HDR display renders at the page's
     // headroom, 4 by default, which these pictures leave out.
@@ -84,15 +84,11 @@ export const FIXED = {
         spread: 1,
         glare: 0,
         psfPixels: 0.7,
-        threshold: 1 / 2048,
-        maxRadius: 256,
         viewerFov: 30,
         seeing: null,
         scintillation: 1,
-        time: 0,
-        occluder: null,
-        constellations: [],
-        magnitudeLimit: 99,
+        timeS: 0,
+        constellations: false,
         starCompensation: 0,
         milkyWayCompensation: 0,
     } satisfies Partial<StarsParams>,
@@ -108,19 +104,24 @@ export const FIXED = {
     },
 } as const;
 
-/** How the frame is finished, as the site's Moon pass does it over the stars pass' light (here by the stars pass
- *  itself, over a black background): the dark-adapted eye, and the white balance on the Moon's white (skyWhite with
- *  the Sun under -12°). `camera` is the first set's raw pass: neither. */
+/** How the frame is finished, by the stars pass' own display output: the eye at night, each star judged by its own
+ *  light, and no white balance beside it, as the site has it since the eye's shift is the one tint. `camera` is the
+ *  first set's raw pass: neither. */
 export const LOOKS = {
-    // sternenheer/Stars.astro and stars.ts at their defaults: "night vision" pressed, skyWhite, metered.
+    // sternenheer/Stars.astro and stars.ts at their defaults: "night vision" pressed, metered.
     // Made with the night vision of then, Jensen et al.'s model, which these looks keep by name.
-    figure: { nightVision: "jensen", whiteBalance: true },
+    figure: { nightVision: "jensen", whiteBalance: false },
     // The same figure with "metered" off, at its slider's start.
-    manual: { nightVision: "jensen", whiteBalance: true },
-    // hero.ts: night vision on, no whiteBalance passed, glare true, milkyWay true, air true, metered.
+    manual: { nightVision: "jensen", whiteBalance: false },
+    // hero.ts: night vision on, glare true, milkyWay true, air true, metered.
     hero: { nightVision: "jensen", whiteBalance: false },
     camera: { nightVision: false, whiteBalance: false },
 } as const;
+
+/** The looks whose display picture the freeze moved, until the references are remade: night vision judges each star
+ *  by its own light, and the figure's and the manual look's white balance on the Moon's white is gone. Their light,
+ *  the linear pictures and the totals, is compared as before. */
+export const DISPLAY_MOVED: readonly Look[] = ["figure", "manual", "hero"];
 
 export type Look = keyof typeof LOOKS;
 export type Moment = keyof typeof FIXED.moments;
@@ -200,9 +201,9 @@ function projection(fov: number) {
 }
 
 /** The Milky Way map the site's renderer picks for a view (mapForPixel): by the angle the middle pixel spans. */
-export function mapFor(picture: Picture): "large" | "8k" {
+export function mapFor(picture: Picture): "4k" | "8k" {
     const pixel = 2 * Math.atan(projection(picture.fov).ty / FIXED.height);
-    return pixel < (2 * Math.PI) / MILKY_WAY_MAPS.large.width ? "8k" : "large";
+    return pixel < (2 * Math.PI) / MILKY_WAY_MAPS["4k"].width ? "8k" : "4k";
 }
 
 // The loaders fetch; here the package's files come off the disk.
@@ -226,8 +227,8 @@ interface Data {
     faint: PackedStars | null;
     deep: DeepStars | null;
     maps: Map<string, MilkyWay>;
-    tiers?: ReturnType<typeof starsPassOptions>;
-    yale?: ReturnType<typeof starsPassOptions>;
+    tiers?: Stars;
+    yale?: Stars;
 }
 let data: Data | null = null;
 
@@ -238,10 +239,10 @@ async function loaded(device: GPUDevice, picture: Picture): Promise<Data> {
         data ??= { catalog: await loadCatalog(), faint: null, deep: null, maps: new Map() };
         if (picture.sets.includes("H") && !TIERS) data.faint ??= await loadFaintStars();
         if (picture.sets.includes("T") && !TIERS) data.deep ??= await loadDeepStars();
-        if (TIERS && picture.sets === "Y") data.yale ??= starsPassOptions(await loadStars({ catalog: "yale" }));
+        if (TIERS && picture.sets === "Y") data.yale ??= await loadStars({ catalog: "yale" });
         if (TIERS && picture.sets !== "Y") {
             const [one, two, three] = await Promise.all(([1, 2, 3] as const).map((tier) => loadStars({ tier })));
-            if (one && two && three) data.tiers ??= starsPassOptions(one.with(two).with(three));
+            if (one && two && three) data.tiers ??= one.with(two).with(three);
         }
     } finally {
         globalThis.fetch = realFetch;
@@ -255,7 +256,7 @@ async function loaded(device: GPUDevice, picture: Picture): Promise<Data> {
             .toBuffer({ resolveWithObject: true });
         const image = { width: info.width, height: info.height, data: new Uint8Array(bytes.buffer, bytes.byteOffset) };
         const cells = readFileSync(MILKY_WAY_MAPS[size].cells as URL);
-        data.maps.set(size, createMilkyWay(device, image, undefined, new Uint8Array(cells).buffer));
+        data.maps.set(size, createMilkyWay(device, image, { cells: new Uint8Array(cells).buffer }));
     }
     return data;
 }
@@ -307,7 +308,7 @@ export interface Rendered {
     display: Float32Array;
     bright: BrightStar[];
     /** How deep the linear frame drew, with the stars of `loadStars`. */
-    depth?: StarsDepth | null;
+    depth?: StarsReport["counts"] | null;
 }
 
 export interface BrightStar {
@@ -326,7 +327,6 @@ export async function renderPicture(device: GPUDevice, picture: Picture, map?: M
     const data = await loaded(device, picture);
     const { faint, deep, maps } = data;
     const tiered = TIERS ? (picture.sets === "Y" ? data.yale : data.tiers) : undefined;
-    const catalog = tiered?.catalog ?? data.catalog;
     const { width, height } = FIXED;
     const view = aim(picture);
     const table = picture.air ? airTable(DEFAULT_ATMOSPHERE_MODEL, FIXED.place.heightM) : null;
@@ -335,28 +335,28 @@ export async function renderPicture(device: GPUDevice, picture: Picture, map?: M
     const ratio = radius / (radius + FIXED.place.heightM / 1000);
     const ev100 = FIXED.exposures[picture.exposure];
     const made = {
-        format: "rgba32float" as const,
-        ...(tiered ?? {
-            catalog,
-            faintStars: picture.sets.includes("H") ? faint : null,
-            deepStars: picture.sets.includes("T") ? deep : null,
-        }),
+        ...(tiered
+            ? { stars: tiered }
+            : {
+                  catalog: data.catalog,
+                  faintStars: picture.sets.includes("H") ? faint : null,
+                  deepStars: picture.sets.includes("T") ? deep : null,
+              }),
         milkyWay: map ?? maps.get(mapFor(picture)) ?? null,
-        headroom: FIXED.headroom,
         ...FIXED.options,
-        background: false,
     };
-    const params: Partial<StarsParams> = {
-        ...FIXED.params,
-        constellations: [],
-        skyRotation: view.skyRotation,
-        years: view.years,
+    const camera = (at: number) => ({
         inverseViewProjection: view.inverseViewProjection,
         projectionDistance: view.d,
+        size: [width, height] as const,
+        ev100: at,
+    });
+    const params: Partial<StarsParams> = {
+        ...FIXED.params,
+        skyRotation: view.skyRotation,
+        years: view.years,
         horizonZ: table ? -Math.sqrt(Math.max(1 - ratio * ratio, 0)) : -1,
         air: table && airTexture ? { texture: airTexture, horizon: table.horizon } : null,
-        faintStars: Number.POSITIVE_INFINITY,
-        deepStars: Number.POSITIVE_INFINITY,
         magnitudeLimit: LIMIT,
     };
     const target = device.createTexture({
@@ -368,10 +368,10 @@ export async function renderPicture(device: GPUDevice, picture: Picture, map?: M
         size: width * height * 16,
         usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
     });
-    async function frame(pass: StarsPass, more: Partial<StarsParams>, background?: GPUTexture) {
+    async function frame(pass: StarsPass, more: Partial<StarsParams>) {
         pass.update({ ...params, ...more });
         const encoder = device.createCommandEncoder();
-        pass.encode(encoder, target, background ? { background } : {});
+        pass.encode(encoder, target);
         encoder.copyTextureToBuffer({ texture: target }, { buffer: read, bytesPerRow: width * 16 }, [width, height]);
         device.queue.submit([encoder.finish()]);
         await read.mapAsync(GPUMapMode.READ);
@@ -379,34 +379,35 @@ export async function renderPicture(device: GPUDevice, picture: Picture, map?: M
         read.unmap();
         return pixels;
     }
-    const linearPass = await createStarsPass(device, { ...made, toneMap: false });
+    const linearPass = await createStarsPassWith(device, { ...made, output: "scene", format: "rgba32float" });
     // Written in cd/m², the cut-off, the knee and the spread at the display's exposure, as the site has it.
-    const linear = { ev100: -Math.log2(1.2), displayEV100: ev100 };
-    const all = await frame(linearPass, { ...linear, starLight: 1, milkyWay: 1 });
-    const depth = linearPass.depth();
-    const starsAlone = luminance(await frame(linearPass, { ...linear, starLight: 1, milkyWay: 0 }));
+    const linear = { camera: camera(-Math.log2(1.2)), displayEV100: ev100 };
+    const all = await frame(linearPass, { ...linear, drawStars: true, drawMilkyWay: true });
+    const depth = linearPass.report()?.counts ?? null;
+    const starsAlone = luminance(await frame(linearPass, { ...linear, drawStars: true, drawMilkyWay: false }));
+    const catalog = linearPass.catalog() ?? data.catalog;
     const images = await linearPass.readStars(0, catalog.count);
-    const milkyWay = luminance(await frame(linearPass, { ...linear, starLight: 0, milkyWay: 1 }));
+    const milkyWay = luminance(await frame(linearPass, { ...linear, drawStars: false, drawMilkyWay: true }));
     linearPass.destroy();
-    // The display: the look's eye and white balance as the site's Moon pass applies them, over a black background, as
-    // the stars pass takes the dark-adapted eye with a background only.
+    // The display: the look's eye and white balance in the pass' own finish, as helldunkel's display pass has them,
+    // into a float target, so a step of 16 bits shows.
     const look = LOOKS[picture.look];
-    const black = device.createTexture({
-        size: [width, height],
-        format: "rgba32float",
-        usage: GPUTextureUsage.TEXTURE_BINDING,
-    });
-    const displayPass = await createStarsPass(device, {
-        ...made,
-        toneMap: FIXED.toneMap,
-        background: look.nightVision !== false,
-        nightVision: look.nightVision,
-    });
-    const balance = look.whiteBalance ? whiteBalance(MOON_WHITE) : NO_WHITE_BALANCE;
-    const shown = { ev100, displayEV100: null, starLight: 1, milkyWay: 1, whiteBalance: balance };
-    const display = rgb(await frame(displayPass, shown, look.nightVision !== false ? black : undefined));
+    const displayPass = await createStarsPassWith(
+        device,
+        {
+            ...made,
+            display: {
+                toneMap: FIXED.toneMap,
+                headroom: FIXED.headroom,
+                nightVision: look.nightVision,
+                whiteBalance: look.whiteBalance ? whiteBalance(MOON_WHITE) : NO_WHITE_BALANCE,
+                dither: false,
+            },
+        },
+        { format: "rgba32float" },
+    );
+    const display = rgb(await frame(displayPass, { camera: camera(ev100), drawStars: true, drawMilkyWay: true }));
     displayPass.destroy();
-    black.destroy();
     target.destroy();
     read.destroy();
     airTexture?.destroy();

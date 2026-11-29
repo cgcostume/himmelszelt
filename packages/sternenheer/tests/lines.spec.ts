@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { createStarsPass, loadCatalog, loadConstellations, type StarsParams } from "../dist/index.js";
+import { createStarsPass, loadCatalog, loadConstellations, type StarsParams } from "../dist-internal/internal.js";
 import { gpuDevice } from "./gpu.js";
 
 // The loaders fetch; here the package's files come off the disk.
@@ -21,8 +21,11 @@ function orion(): Partial<StarsParams> {
     const t = Math.tan(Math.PI / 6);
     return {
         skyRotation: new Float32Array([0, 1, 2].flatMap((j) => [d[j] ?? 0, e2[j] ?? 0, e3[j] ?? 0])),
-        inverseViewProjection: new Float32Array([0, -t, 0, 0, 0, 0, t, 0, 0, 0, 0, 1, 1, 0, 0, 0]),
-        ev100: -6,
+        camera: {
+            inverseViewProjection: new Float32Array([0, -t, 0, 0, 0, 0, t, 0, 0, 0, 0, 1, 1, 0, 0, 0]),
+            size: [SIZE, SIZE],
+            ev100: -6,
+        },
     };
 }
 
@@ -117,13 +120,17 @@ test("switched off, the lines make no buffer and no pipeline, and the compose pa
     if (!device) return;
     const [catalog, constellations] = [await loadCatalog(), await loadConstellations()];
     const made = recording(device);
-    const options = { format: "rgba32float", toneMap: false, background: false, catalog } as const;
+    const options = { output: "scene", format: "rgba32float", catalog } as const;
     const pass = await createStarsPass(made.counting, { ...options, constellations });
     const plain = await createStarsPass(device, options);
     pass.update(orion());
     plain.update(orion());
     const lineBuffers = /line/i;
-    const off = [{ constellations: [] }, { constellations: null, constellationOpacity: 0 }];
+    const off = [
+        { constellations: false },
+        { constellations: { names: null, opacity: 0 } },
+        { constellations: { names: [] } },
+    ] as const;
     for (const params of off) {
         pass.update(params);
         const drawn = await frame(device, pass);
@@ -140,7 +147,7 @@ test("switched off, the lines make no buffer and no pipeline, and the compose pa
     expect(compose?.code).not.toMatch(/@binding\((9|10|11|17)\)/);
 
     // On, the lines come with their own buffers and pipelines, and draw over the stars.
-    pass.update({ constellations: ["Ori"], constellationOpacity: 0.5 });
+    pass.update({ constellations: { names: ["Ori"], opacity: 0.5 } });
     const on = await frame(device, pass);
     expect(on.passes).toContain("sternenheer:lines");
     expect(made.alive(lineBuffers)).toBeGreaterThan(0);
@@ -157,10 +164,10 @@ test("switched off, the lines make no buffer and no pipeline, and the compose pa
 
     // Off again, the buffers go, and the pipelines are kept for the next time.
     const compiled = made.pipelines.length;
-    pass.update({ constellations: [] });
+    pass.update({ constellations: { names: [] } });
     await frame(device, pass);
     expect(made.alive(lineBuffers)).toBe(0);
-    pass.update({ constellations: null });
+    pass.update({ constellations: { names: null } });
     expect((await frame(device, pass)).passes).toContain("sternenheer:lines");
     expect(made.pipelines.length).toBe(compiled);
     await device.queue.onSubmittedWorkDone();

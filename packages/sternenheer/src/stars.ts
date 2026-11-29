@@ -1,162 +1,252 @@
+import { type Seeing, seeingUniformData } from "@himmelszelt/dunstkreis";
 import {
     blueNoiseTexture,
-    type NightVisionOption,
+    type DisplayFormat,
+    type DisplayOptions,
     NO_WHITE_BALANCE,
     nightVisionParams,
     TONE_CURVE_IDS,
-    type ToneCurve,
     type WhiteBalance,
 } from "@himmelszelt/helldunkel";
+import { CAMERA_SIZE, type Camera, cameraData, cameraRay, type Rgb, type Vec3 } from "../../../reisszeug/hz.js";
 import {
     COMPACT_STAR_WORDS,
     DEEP_STEPS,
     type DeepStars,
     isCompact,
     type PackedStars,
-    packedStarAt,
     packedStarColors,
     STAR_FIELDS,
     type StarCatalog,
 } from "./catalog.js";
-import { type ConstellationLines, constellationMask } from "./constellations.js";
-import { illuminanceFromMagnitude, limitingMagnitude } from "./light.js";
+import { type ConstellationLines, constellationMask, matchConstellations } from "./constellations.js";
+import { cutoffMagnitude, illuminanceFromMagnitude } from "./light.js";
 import { CELL_FROM, CELL_LEVELS, CELL_STEP, CELLS, type MilkyWay, type MilkyWayCells } from "./milkyway.js";
-import { depthDrawn, type StarDepth } from "./tiers.js";
+import { type QualityLevel, STARS_QUALITY } from "./quality.js";
+import { depthDrawn, type StarDepth, type StarSet, type Stars, type StarTier, starSet } from "./tiers.js";
 import * as wgsl from "./wgsl/internal.js";
 
+/** A texture to write or read, or a view of one with its size: a cube map's face, a layer, a mip level. */
+export type StarsTexture = GPUTexture | { view: GPUTextureView; width: number; height: number };
+
+/** A stars pass' settings, fixed when it is made. */
 export interface StarsPassOptions {
-    /** Format of the target `encode` writes, with `STORAGE_BINDING` usage: rgba8unorm for a display, bgra8unorm with
-     *  "bgra8unorm-storage", rgba16float or rgba32float for linear output, or an HDR canvas. */
-    format: GPUTextureFormat;
-    /** The stars to draw, `loadCatalog`; without, the Milky Way alone. Compact or full: the pass decodes the layout it
-     *  is made with, and `setCatalog` takes that one. */
-    catalog?: StarCatalog | null;
-    /** Faint stars to draw besides the catalog's, `loadFaintStars`: the Hipparcos catalogue's, compact in cells or
-     *  full, brightest first. Drawn with `catalog` only. */
-    faintStars?: PackedStars | null;
-    /** Stars by the million to draw besides, `loadDeepStars`: the Tycho-2 catalogue's. Each one's light is added to
-     *  the pixels around it, so they fill no tile, and only the cells of the sky in view are read. Drawn with
-     *  `catalog` only. */
-    deepStars?: DeepStars | null;
-    /** How deep the stars go, `starsPassOptions`' `depth`. With it each frame draws to the camera's limiting magnitude,
-     *  from its exposure and field of view, the last half magnitude faded in, never past `completeTo`. With the package's
-     *  map too, its cells, the Milky Way gives up in each direction the light of the stars drawn there and carries that
-     *  of those left out, so map and stars add up to what the calibration showed there. */
-    depth?: StarDepth | null;
-    /** The constellations' lines, `loadConstellations`, between stars of `catalog`; without, none are drawn. */
+    /**
+     * What the pass writes. "display", the default: a finished image, white balanced, tone mapped, sRGB encoded and
+     * dithered by the `display` group, with alpha 1, for a canvas; nothing composes over it. "scene": the frame's
+     * layer, light in cd/m² times the camera's exposure, linear and nothing else, with alpha 1, since stars hide
+     * nothing behind them: for a Moon and clouds composed over it and one finish by helldunkel's display pass. A value
+     * above 65504, the largest half float, is scaled down to it, color kept.
+     */
+    output?: "display" | "scene";
+    /**
+     * Format of the target, which needs `STORAGE_BINDING` usage. Display output: "rgba8unorm", the default;
+     * "bgra8unorm" on a device with the "bgra8unorm-storage" feature; "rgba16float" for an HDR canvas with a
+     * `headroom`. Scene output: "rgba16float", the default, or "rgba32float" for a frame kept in cd/m², its camera's
+     * exposure at 1, an `ev100` of -log2(1.2), and `displayEV100` naming the exposure it is shown at.
+     */
+    format?: DisplayFormat | "rgba32float";
+    /**
+     * How display output is shown, helldunkel's display options: the tone curve, "neutral" by default; the display's
+     * `headroom`, 1, above it only into "rgba16float"; `dither` against banding, on by default for an 8-bit target;
+     * the `whiteBalance`, which `update` may change per frame; and `nightVision`, the sky as the eye sees it at night
+     * rather than a camera, off by default, `true` for helldunkel's default model: each star judged by its own light,
+     * so a bright one keeps its color at any exposure, the Milky Way and the background by each pixel's. Scene output
+     * takes none.
+     */
+    display?: DisplayOptions;
+    /** The blue noise to dither by, helldunkel's `blueNoiseTexture(device)` by default: one for a frame's passes. */
+    blueNoise?: GPUTexture;
+    /**
+     * The frame's camera on the GPU, 128 bytes of `HzCamera` with `UNIFORM` usage, shared by a frame's passes: the pass
+     * reads rays, size and exposure from it and never writes it, so an exposure metered on the GPU reaches the stars'
+     * limit, cut-off, knee and spread without the CPU. `update` still takes the same `Camera`: its `ev100` is then a
+     * hint, by which the CPU picks the cells of deep stars to draw, a magnitude deeper than it says. Without one the
+     * pass keeps a camera of its own.
+     */
+    camera?: GPUBuffer;
+    /** The stars to draw, `loadStars`: Tycho-2's tiers, the Yale catalog, or a list of one's own. Without, the Milky
+     *  Way alone. `setStars` replaces them, as a deeper tier arrives. */
+    stars?: Stars | null;
+    /** The constellations' lines, `loadConstellations`, drawn between the stars held at their ends; without, none. */
     constellations?: ConstellationLines | null;
     /** The Milky Way, `loadMilkyWay`; without, the stars alone. */
     milkyWay?: MilkyWay | null;
-    /** Tone map for a display, as dunstkreis' sky pass: "neutral" by default, "agx", "filmic", "clip"; `false` writes the
-     *  exposed luminance, linear, for a renderer that composes more over it, the Moon say. */
-    toneMap?: ToneCurve | false;
-    /** How many times SDR white an HDR display shows, 1 by default. */
-    headroom?: number;
-    /** Dither the tone mapped output against banding by a step of helldunkel's blue noise, false by default: for an
-     *  8-bit target over smooth gradients. */
-    dither?: boolean;
-    /** The blue noise to dither by, helldunkel's `blueNoiseTexture(device)` by default: one for a frame's passes. */
-    blueNoise?: GPUTexture;
-    /** Whether `encode` composes over a background in cd/m², true by default. Without, it writes the stars' light
-     *  alone, with alpha 0, for a renderer that adds it. */
-    background?: boolean;
-    /** The stars and the sky behind them as the eye sees them at night rather than a camera, by helldunkel's
-     *  `hdNightVision`, on the composed light before the exposure: off by default, `true` for its default model, a model
-     *  by name, or one with its dials. With a background only. */
-    nightVision?: NightVisionOption;
-    /** The tiles the stars are binned into, 16 pixels by default, and how many stars a tile holds, 64: a full tile
-     *  keeps its brightest, the same ones every frame, and drops the faintest. */
+    /** The quality level, `STARS_QUALITY`: "medium" by default. */
+    quality?: QualityLevel;
+    /** Advanced, over the level's: the tiles the stars are binned into, in pixels, 16 by default; how many stars a
+     *  tile holds, a full one keeping its brightest, the same ones every frame; and the exposed luminance, in units of
+     *  display white, below which a star's image is cut off. */
     tileSize?: number;
     capacity?: number;
-    /** Keeps what the passes leave between them readable, for `inspect`, and times each pass on the GPU's clock where the
-     *  device has "timestamp-query": for a figure or a debugger, off by default, and nothing is kept or timed then. */
-    debug?: boolean;
+    threshold?: number;
+    /** @deprecated Until the tiers are published: the catalogs of `loadCatalog`, `loadFaintStars` and `loadDeepStars`
+     *  in place of `stars`. */
+    catalog?: StarCatalog | null;
+    /** @deprecated See `catalog`. */
+    faintStars?: PackedStars | null;
+    /** @deprecated See `catalog`. */
+    deepStars?: DeepStars | null;
 }
 
-/** Everything that can change per frame. Directions ENU (x east, y north, z up). */
+/** A point of light of the frame's own, drawn as the stars are: a planet, a satellite. */
+export interface StarPoint {
+    /** Towards it, the true direction, a unit vector in ENU: the pass lifts it by the air. */
+    direction: Vec3;
+    /** Its light at the eye above the air, in lux: `illuminanceFromMagnitude` of its apparent magnitude. */
+    illuminance: number;
+    /** Its color, linear sRGB at unit luminance, as `colorFromColorIndex` gives a star's; white by default. */
+    color?: Rgb;
+}
+
+/** The constellations' lines as drawn: a hint on the display rather than light in the sky, the same at any exposure. */
+export interface ConstellationStyle {
+    /** The constellations to draw, by their abbreviations, "Ori" or `ZODIAC`; null, all of them, the default. */
+    names: readonly string[] | null;
+    /** How much of their color shows, 0 to 1; 0.1 by default. */
+    opacity: number;
+    /** Their color in linear sRGB, units of display white; a muted blue gray by default, [0.45, 0.6, 0.85]. */
+    color: Rgb;
+    /** Their width in pixels, times `pixelRatio`; 1.25 by default. */
+    widthPixels: number;
+    /** How many pixels from a star they stop, times `pixelRatio`; 4 by default. */
+    gapPixels: number;
+}
+
+/** Everything that can change per frame. Every field has a default, so `update` takes any part of it. Directions ENU
+ *  (x east, y north, z up). */
 export interface StarsParams {
+    /**
+     * The frame's camera, as every himmelszelt pass takes it (`Camera`): the matrix that turns pixels back into rays,
+     * the target's size, the bend towards a fisheye, and the exposure's `ev100`, from which the limiting magnitude, a
+     * star's cut-off, its knee and its spread follow. By default a camera looking north with a 90° field of view at
+     * EV100 14, a sunny day, at the target's own size: a night sky wants some -6.5.
+     */
+    camera: Camera;
     /** The rotation from the catalog's J2000 equatorial frame into ENU, nine numbers column major: sternzeit's
      *  `stars.horizontalMatrix` for the moment and the place. Identity by default: the equinox east on the horizon. */
     skyRotation: Float32Array;
     /** Years since J2000.0, for the stars' proper motion; 0 by default. */
     years: number;
-    /** Inverse view-projection, column major, and the projection's bend, as `@himmelszelt/dunstkreis`' sky pass. */
-    inverseViewProjection: Float32Array;
-    projectionDistance: number;
-    /** Exposure in EV100: a moonless sky meters around -9, a moonlit one around -6. */
-    ev100: number;
-    /** A white balance, `@himmelszelt/helldunkel`'s `whiteBalance(white)`, on the composed light, background included,
-     *  before the exposure: `NO_WHITE_BALANCE` by default, the identity. */
-    whiteBalance: WhiteBalance;
-    /** The exposure in EV100 the image is finally shown at, for the cut-off, the knee and the spread light, when a later pass
-     *  exposes what this one writes linear; null by default, `ev100`. */
+    /**
+     * For a frame kept in cd/m², whose camera holds an exposure of 1 and a later pass exposes ("rgba32float" scene
+     * output): the EV100 the frame is finally shown at, for the limiting magnitude, the cut-off, the knee and the
+     * spread light. Null by default: the camera's own exposure.
+     */
     displayEV100: number | null;
+    /** The white balance of display output, helldunkel's `whiteBalance(white)`, free per frame unlike the rest of the
+     *  `display` group, whose own it is by default. Scene output takes none. */
+    whiteBalance: WhiteBalance;
     /** The z below which a ray hits the ground; -1 by default, the whole sphere. */
     horizonZ: number;
-    /** What hides the stars behind it, the Moon say: towards its center as it shows, ENU, and its angular diameter
-     *  in degrees. Null by default, nothing. */
-    occluder: { direction: ArrayLike<number>; angularDiameter: number } | null;
     /** The air: `@himmelszelt/dunstkreis`' air table for the observer's height, as `createAirTexture` makes it, and the
      *  table's `horizon` in degrees, the lowest ray that still reaches space. It lifts every star near the horizon,
      *  dims and reddens it and thins a point's light where it squeezes the sky, looks the Milky Way up along the
      *  unbent ray, dimmed alone, and hides what lies below that horizon. Null by default, no air. */
     air: { texture: GPUTexture; horizon: number } | null;
-    /** The width of a star's core on the target, in pixels: the standard deviation of its Gaussian point spread, 0.7
-     *  by default. Never under 0.6, so no star falls between pixels. On the sky the core narrows as the view zooms in,
-     *  and the star brightens, as it does in a telescope. */
+    /** The width of a star's core on the target, in device pixels: the standard deviation of its Gaussian point spread,
+     *  0.7 by default. Never under 0.6, so no star falls between pixels. On the sky the core narrows as the view zooms
+     *  in, and the star brightens, as it does in a telescope. */
     psfPixels: number;
-    /** The exposed luminance, in units of display white, at which a star's core stops brightening, 1 by default: the
-     *  core stays a point, and the light beyond goes into its spread light. */
+    /** The exposed luminance, in units of display white, at which a star's core stops brightening: the display's
+     *  `headroom` by default, 1 in scene output. The core stays a point, and the light beyond goes into its spread. */
     knee: number;
-    /** How much of the light beyond the knee its spread light shows, 1 by default, all of it, 0 for none, which also skips the
-     *  spread passes and frees their memory. The spread light moves that light, and adds none: it is a sign that a star is
-     *  brighter than the display shows, as a glow in the eye or a lens around a bright light, and grows wider with the
-     *  star's light. */
+    /** How much of the light beyond the knee its spread light shows, 1 by default, all of it, 0 for none, which also
+     *  skips the spread passes and frees their memory. The spread moves that light, and adds none: it is a sign that a
+     *  star is brighter than the display shows, as a glow in the eye or a lens around a bright light, and grows wider
+     *  with the star's light. Quality "low" has none. */
     spread: number;
-    /** How the air's turbulence makes the stars twinkle: `@himmelszelt/dunstkreis`' `seeingUniformData(seeing)`, the
-     *  `DkSeeing` block, with the observer's speed in `speed` from above the atmosphere. Null by default, no
-     *  twinkling; the stars twinkle through the air only. */
-    seeing: Float32Array | null;
+    /** How the air's turbulence makes the stars twinkle: `@himmelszelt/dunstkreis`' `Seeing`, with the observer's
+     *  `speed` from above the atmosphere. Null by default, no twinkling; the stars twinkle through the `air` only. */
+    seeing: Seeing | null;
     /** How strongly the stars twinkle, 1 for what the seeing gives, 0 for none: the variance of their flicker scales
-     *  by its square. And the time in seconds the twinkling runs on, which a renderer advances per frame. */
+     *  by its square. */
     scintillation: number;
-    time: number;
+    /** The time in seconds the twinkling runs on, which a renderer advances per frame; 0 by default. */
+    timeS: number;
     /** The viewer's eye's veil around a bright star, CIE's glare equation by the angle on the viewer's own field of
-     *  view, 1 for the eye's own, 0 for none, a camera. */
+     *  view, 1 for the eye's own, 0 for none, a camera, the default. */
     glare: number;
-    /** How many degrees of the viewer's field of view the target's height spans, for the veil and the spread light: 30 by
-     *  default, a screen at arm's length. */
+    /** How many degrees of the viewer's field of view the target's height spans, for the veil and the spread light: 30
+     *  by default, a screen at arm's length. */
     viewerFov: number;
-    /** What the stars' light is multiplied by, and the Milky Way's, 1 for as measured. */
-    starLight: number;
-    milkyWay: number;
+    /** Device pixels per CSS pixel, `devicePixelRatio`, so the constellations' lines keep their width on screen. 1 by
+     *  default. */
+    pixelRatio: number;
+    /** Whether the stars are drawn, and the Milky Way: both true by default. */
+    drawStars: boolean;
+    drawMilkyWay: boolean;
     /** Artistic offsets in stops, 0 by default, which is physical: the stars' light and the Milky Way's multiplied by
      *  2^stops before the exposure, +1 twice as bright, -1 half. Anything else is a deliberate departure from the
      *  calibration, for a filmic or a designed sky. The stars' offset acts before the knee, so bright stars grow their
-     *  spread light and fainter ones come up, as in a longer exposure; the faint and the deep stars follow it too. */
+     *  spread light and fainter ones come up, as in a longer exposure; the camera's limiting magnitude follows it. */
     starCompensation: number;
     milkyWayCompensation: number;
-    /** Stars fainter than this magnitude are left out; 99 by default, all of them. */
+    /** Stars fainter than this magnitude are left out, whatever the camera would reach; Infinity by default. */
     magnitudeLimit: number;
-    /** How many of the faint stars are drawn, the brightest first, of compact ones to the sixteenth of a magnitude the
-     *  last of them has; Infinity by default, all the pass got. */
-    faintStars: number;
-    /** The magnitude down to which the deep stars are drawn; Infinity by default, all the pass got, 0 for none. */
-    deepStars: number;
-    /** Below this exposed luminance, in units of display white, a star's image is cut off: 1/2048 by default. */
-    threshold: number;
-    /** The constellations to draw lines of, by their abbreviations, "Ori" or `ZODIAC`; null, all of them; none by
-     *  default. They show only where the pass got `constellations`. */
-    constellations: readonly string[] | null;
-    /** The lines as a hint on the display rather than light in the sky, the same at any exposure: how much of their
-     *  color shows, 0.1 by default, the color in linear sRGB, units of display white, a muted blue gray, their width in
-     *  pixels, 1.25, and how many pixels from a star they stop, 4. */
-    constellationOpacity: number;
-    constellationColor: readonly [number, number, number];
-    constellationWidth: number;
-    constellationGap: number;
-    /** No star's image, veil included, grows past this radius in pixels, 256 by default. */
-    maxRadius: number;
+    /** The constellations' lines, where the pass got `constellations`: how they are drawn, any part of
+     *  `ConstellationStyle`, the rest as before; `false` for none, the default. */
+    constellations: ConstellationStyle | false;
+    /** Points of light of the frame's own, the planets say, drawn as the stars are: lifted, dimmed and reddened by the
+     *  air, with core, knee and spread, but without twinkling, as a planet's disc averages it out. 64 at most, in a
+     *  pass with `stars`. None by default. */
+    points: readonly StarPoint[];
+}
+
+/** What one `encode` takes besides its target. */
+export interface StarsEncodeOptions {
+    /** The frame's layer behind the stars, the sky's: light times the camera's exposure as scene output holds it, the
+     *  target's size, a float texture with `TEXTURE_BINDING` usage. With one the pass writes the stars over it. */
+    background?: StarsTexture;
+    /** Timestamps of the pass: of the compute passes a call records, the beginning on its first and the end on its
+     *  last. */
+    timestampWrites?: GPUComputePassTimestampWrites;
+}
+
+/** What `StarsPass.report` tells of the last frame prepared. */
+export interface StarsReport {
+    counts: {
+        /** The magnitude the camera's display cuts off at, `cutoffMagnitude`, from its exposure and field of view; with
+         *  a shared camera buffer from the `ev100` `update` was given. */
+        cutoffMagnitude: number;
+        /** The magnitude drawn to: the camera's, held to what the stars are complete to and to `magnitudeLimit`. */
+        drawnMagnitude: number;
+        /** How many stars of the whole sky that takes. */
+        stars: number;
+        /** What the Milky Way's map is multiplied by over the whole sky, the light of the stars drawn taken out of it;
+         *  1 without the map's cells. */
+        milkyWay: number;
+    };
+}
+
+/**
+ * A stars pass: compute passes over the stars, binning every star's image into the tiles of the target it reaches,
+ * over the deep stars, the constellations' lines and the spread pyramid, and over the pixels, summing them and the
+ * Milky Way behind, over a background where one is given, into a target the caller owns. It creates no device, canvas
+ * or context of its own, and owns only what it makes: the stars, maps, air table and blue noise stay the caller's.
+ */
+export interface StarsPass {
+    /**
+     * Takes the frame's parameters, any part of them, and holds them for every `encode` until the next. Nested
+     * `constellations` merge one level deep; arrays are replaced. Throws on a value that cannot take effect. It
+     * records nothing into `encoder` and always returns false: the stars keep no table an output depends on.
+     */
+    update(
+        params: Partial<Omit<StarsParams, "constellations">> & { constellations?: Partial<ConstellationStyle> | false },
+        encoder?: GPUCommandEncoder,
+    ): boolean;
+    /**
+     * Records the stars into `target`, of the pass' format with `STORAGE_BINDING` usage and the camera's size. Several
+     * calls before one submit each keep their own parameters, up to 64 different ones: the pass writes no buffer it
+     * has bound before.
+     */
+    encode(encoder: GPUCommandEncoder, target: StarsTexture, options?: StarsEncodeOptions): void;
+    /** Replaces the stars, drawn from the next `encode` on: the same with a deeper tier appended, or others. */
+    setStars(stars: Stars | null): void;
+    /** What the last frame prepared drew, from the CPU's side: how deep, how many stars. Null before a frame. */
+    report(): StarsReport | null;
+    /** Frees what the pass made; idempotent. Every other call throws after it. */
+    destroy(): void;
 }
 
 /** One star as the last frame drew it, `readStars`: whether it was drawn, where on the target in pixels, its light at
@@ -205,28 +295,9 @@ export interface StarsInspection {
     milliseconds: Record<string, number> | null;
 }
 
-export interface EncodeOptions {
-    /** The sky behind the stars, in cd/m², the target's size: a float texture with `TEXTURE_BINDING` usage. */
-    background?: GPUTexture;
-    /** Timestamps around the compose pass, for timing it. */
-    timestampWrites?: GPUComputePassTimestampWrites;
-}
-
-/** A stars pass: compute passes over the catalog, binning every star's image into the tiles of the target it reaches,
- *  over the deep stars, the constellations' lines and the spread pyramid, and over the pixels, summing them and the
- *  Milky Way behind, over a background, into a target the caller owns. It creates no device, canvas or context of its
- *  own. */
-export interface StarsPass {
-    /** Takes the parameters over and writes the uniforms. */
-    update(params: Partial<StarsParams>): void;
-    /** How deep the last frame drew, with `depth`: the camera's limiting magnitude, the one drawn to, how many stars of
-     *  the sky that takes, and what the Milky Way's map was multiplied by over the whole sky, 1 without its cells. Null
-     *  without `depth` or before a frame. */
-    depth(): StarsDepth | null;
-    /** Records the stars into `target`, which needs `STORAGE_BINDING` usage and the pass' format. */
-    encode(encoder: GPUCommandEncoder, target: GPUTexture, options?: EncodeOptions): void;
-    /** Replaces the catalog, its stars drawn from the next frame on; the faint and the deep stars stay as made. */
-    setCatalog(catalog: StarCatalog | null): void;
+/** What a pass made by `createStarsPassWith` adds, outside the public surface: for the tests and the site's figures
+ *  that look inside a frame. */
+export interface StarsDebug {
     /** The catalog's stars `first` to `first + count` as the last submitted frame drew them. */
     readStars(first?: number, count?: number): Promise<StarImage[]>;
     /** What the last submitted frame left between the passes; with `debug` only. */
@@ -234,21 +305,27 @@ export interface StarsPass {
     /** The last submitted frame's milliseconds per pass, as `inspect` has them and nothing else, cheap enough to call
      *  per frame; null without `debug` or without "timestamp-query". */
     timings(): Promise<Record<string, number> | null>;
-    destroy(): void;
+    /** The stars as the pass holds them: the catalog drawn through the tiles, with their proper motions. */
+    catalog(): StarCatalog | null;
 }
 
-/** What `StarsPass.depth` reports. */
-export interface StarsDepth {
-    camera: number;
-    drawn: number;
-    stars: number;
-    milkyWay: number;
+/** What `createStarsPassWith` takes that no public entry does. */
+export interface StarsInternals {
+    /** Keeps what the passes leave between them readable, for `inspect`, and times each pass on the GPU's clock where
+     *  the device has "timestamp-query". */
+    debug?: boolean;
+    /** Which of the tiers held are drawn, all by default: for looking at each alone. */
+    tiers?: readonly StarTier[];
+    /** The stars as the pass holds them, in place of `stars`: for a test's own catalog, deep stars and depth. */
+    set?: StarSet;
+    /** A target format the public options do not take: "rgba32float" in display output, for a test to read. */
+    format?: GPUTextureFormat;
 }
 
-/** Byte size of ShParams in params.wgsl: a mat4x4, a mat3x3 of three padded columns, eight vec4-sized rows, the
- *  seeing's two, the white balance, another padded mat3x3, the spread's twelve weights, and the fade padded to a row. */
-export const PARAMS_SIZE = (16 + 12 + 32 + 8 + 12 + 12 + 4) * 4;
-/** The magnitudes before the limit over which a pass with `depth` fades the stars out: the twinkling's margin. */
+/** Byte size of ShParams in params.wgsl: a padded mat3x3, seven rows of four, the seeing's two, the white balance,
+ *  another padded mat3x3, and the spread's twelve weights. */
+export const PARAMS_SIZE = (12 + 28 + 8 + 12 + 12) * 4;
+/** The magnitudes before the limit over which a pass fades the stars out: the twinkling's margin. */
 const FADE = 0.5;
 /** Byte size of ShLineParams in lineparams.wgsl: the lines' color, opacity, width and gap, and the constellations. */
 export const LINE_PARAMS_SIZE = 48;
@@ -256,47 +333,64 @@ const PIECE_SIZE = 48;
 const LINE_PIECES = 8;
 const LINE_CAPACITY = 16;
 const SPLAT_SIZE = 48;
+/** No star's image, veil included, grows past this radius in pixels. */
+const MAX_RADIUS = 256;
+/** How many points a frame may hold, `SH_MAX_POINTS`, and a point's bytes. */
+const MAX_POINTS = 64;
+const POINT_SIZE = 32;
+/** The EV100 of an exposure of 1, at which a frame holds cd/m². */
+const UNIT_EV100 = -Math.log2(1.2);
+
+/** How many different frames may be encoded before a submit, and where a frame's uniforms lie in its slot, each at an
+ *  offset a uniform binding may start at: the camera, the params, the lines', the deep stars' and the points. */
+const SLOTS = 64;
+const SLOT = { camera: 0, params: 256, lines: 768, deep: 1024, points: 1280, size: 1280 + MAX_POINTS * POINT_SIZE };
+
+const DEFAULT_LINES: ConstellationStyle = {
+    names: null,
+    opacity: 0.1,
+    color: [0.45, 0.6, 0.85],
+    widthPixels: 1.25,
+    gapPixels: 4,
+};
+
+/** The default camera: north, a 90° field of view, EV100 14; a size of 0, the target's own. */
+const DEFAULT_CAMERA: Camera = {
+    inverseViewProjection: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0],
+    size: [0, 0],
+};
+
+const defaults = (knee: number, whiteBalance: WhiteBalance): StarsParams => ({
+    camera: DEFAULT_CAMERA,
+    skyRotation: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]),
+    years: 0,
+    displayEV100: null,
+    whiteBalance,
+    horizonZ: -1,
+    air: null,
+    psfPixels: 0.7,
+    knee,
+    spread: 1,
+    seeing: null,
+    scintillation: 1,
+    timeS: 0,
+    glare: 0,
+    viewerFov: 30,
+    pixelRatio: 1,
+    drawStars: true,
+    drawMilkyWay: true,
+    starCompensation: 0,
+    milkyWayCompensation: 0,
+    magnitudeLimit: Number.POSITIVE_INFINITY,
+    constellations: false,
+    points: [],
+});
 
 /** The spread's width, in arcminutes of the viewer's field of view as `viewerFov` sets it: its light falls to a third at
  *  this radius and with the cube of the distance beyond. Fitted to photographs: so narrow that the spread light is the finest
  *  level of its grid, some 1.2 pixels, and widens with a star's light alone. Fixed, as the levels a width needs change
  *  in steps a slider would show. */
 const SPREAD_WIDTH = 0.1;
-
-const DEFAULTS: StarsParams = {
-    skyRotation: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]),
-    years: 0,
-    inverseViewProjection: new Float32Array([1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0]),
-    projectionDistance: 0,
-    ev100: -6,
-    whiteBalance: NO_WHITE_BALANCE,
-    displayEV100: null,
-    horizonZ: -1,
-    occluder: null,
-    air: null,
-    psfPixels: 0.7,
-    knee: 1,
-    spread: 1,
-    seeing: null,
-    scintillation: 1,
-    time: 0,
-    glare: 0,
-    viewerFov: 30,
-    starLight: 1,
-    milkyWay: 1,
-    starCompensation: 0,
-    milkyWayCompensation: 0,
-    magnitudeLimit: 99,
-    faintStars: Number.POSITIVE_INFINITY,
-    deepStars: Number.POSITIVE_INFINITY,
-    threshold: 1 / 2048,
-    constellations: [],
-    constellationOpacity: 0.1,
-    constellationColor: [0.45, 0.6, 0.85],
-    constellationWidth: 1.25,
-    constellationGap: 4,
-    maxRadius: 256,
-};
 
 const SPREAD_SCALE = 2;
 const SPREAD_MARGIN = 64;
@@ -318,7 +412,7 @@ function erf(x: number): number {
 }
 
 /** A spread's width in pixels of a target `height` pixels high, from arcminutes of the viewer's field. */
-function spreadPixels(params: StarsParams, height: number): number {
+function spreadPixels(params: Pick<StarsParams, "viewerFov">, height: number): number {
     return (SPREAD_WIDTH * height) / (60 * params.viewerFov);
 }
 
@@ -355,29 +449,29 @@ export function spreadWeights(width: number, levels: number): Float64Array {
 }
 
 /** The flags and sizes the pass sets per frame besides the parameters. */
-interface Frame {
+export interface Frame {
     width: number;
     height: number;
     tileSize: number;
     capacity: number;
+    threshold: number;
+    /** How many stars the catalog holds, whether they are drawn, and how many faint ones follow them. */
+    catalogCount: number;
     stars: boolean;
+    faintCount: number;
+    /** The luminance a texel of 1 of the Milky Way's map stands for, null without a map, and the stops it spans. */
     milkyWay: number | null;
-    /** The stops the Milky Way's map spans, 0 by default, read linear. */
-    milkyWayStops?: number;
-    /** How many faint stars the pass holds; 0 by default. */
-    faintStars?: number;
-    /** How many of them are drawn, and the magnitude below which, for a compact layout; by default `faintStars` of the
-     *  parameters, and 99. */
-    faintDrawn?: number;
-    faintLimit?: number;
-    /** Whether the deep stars' sums hold this frame's light; false by default. */
-    deepStars?: boolean;
-    /** How many bits a tile entry gives the star's index, `tileIndexBits`; 17 by default. */
-    indexBits?: number;
-    /** The magnitude stars are drawn to, and how many magnitudes before it they fade: by default the parameters'
-     *  `magnitudeLimit`, and 0, a hard cut. */
-    magnitudeLimit?: number;
-    magnitudeFade?: number;
+    milkyWayStops: number;
+    /** Whether the deep stars' sums hold this frame's light, and whether a background is read. */
+    deepStars: boolean;
+    background: boolean;
+    /** How many bits a tile entry gives the star's index, `tileIndexBits`. */
+    indexBits: number;
+    /** The magnitude no star is drawn past, the camera's limit at an exposure of 1, 1e30 for none, and how many
+     *  magnitudes before the limit the stars fade. */
+    magnitudeLimit: number;
+    limitAtUnit: number;
+    magnitudeFade: number;
 }
 
 /** How many bits a tile entry gives the index of `stars` stars, the rest for their brightness, 8 at least. */
@@ -387,42 +481,22 @@ export function tileIndexBits(stars: number): number {
     return bits;
 }
 
-const DEEP_PARAMS_SIZE = 32;
-
-type Vec3 = [number, number, number];
-
-/** The ray through a clip-space point, as dunstkreis' `hzProjectRay`: for what the pass culls on the CPU. */
-function projectRay(m: Float32Array, x: number, y: number, d: number): Vec3 {
-    const unproject = (px: number, py: number): Vec3 => {
-        const at = (row: number) =>
-            (m[row] ?? 0) * px + (m[4 + row] ?? 0) * py + (m[8 + row] ?? 0) * 0.5 + (m[12 + row] ?? 0);
-        const ray = [0, 1, 2].map((row) => at(row) / at(3) - (m[8 + row] ?? 0) / (m[11] ?? 1));
-        const length = Math.hypot(...ray);
-        return [(ray[0] ?? 0) / length, (ray[1] ?? 0) / length, (ray[2] ?? 0) / length];
-    };
-    const view = unproject(x, y);
-    if (d <= 0) return view;
-    const center = unproject(0, 0);
-    const along = view[0] * center[0] + view[1] * center[1] + view[2] * center[2];
-    const offset = view.map((c, i) => c - (center[i] ?? 0) * along);
-    const length = Math.hypot(...offset);
-    const k = length / along / (d + 1);
-    if (k < 1e-7) return center;
-    const cosTheta = (Math.sqrt(1 + k * k * (1 - d * d)) - k * k * d) / (1 + k * k);
-    const sinTheta = Math.sqrt(Math.max(1 - cosTheta * cosTheta, 0));
-    return [0, 1, 2].map((i) => (center[i] ?? 0) * cosTheta + ((offset[i] ?? 0) / length) * sinTheta) as Vec3;
-}
+type V3 = [number, number, number];
 
 /** The view as a cone: its axis, the angle from it of the target's farthest corner in radians, and the most pixels a
- *  radian of sky spans anywhere on a target `height` pixels high, along the radius and across it, as the shader
- *  measures a star's. */
-function viewCone(
-    params: StarsParams,
-    height: number,
-): { axis: Vec3; angle: number; pixelsPerRadian: number; acrossPerRadian: number } {
-    const d = Math.min(Math.max(params.projectionDistance, 0), 1);
-    const ray = (x: number, y: number) => projectRay(params.inverseViewProjection, x, y, d);
-    const between = (a: Vec3, b: Vec3) => Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+ *  radian of sky spans anywhere on the target, along the radius and across it, as the shader measures a star's. */
+export function viewCone(camera: Camera): {
+    axis: V3;
+    angle: number;
+    pixelsPerRadian: number;
+    acrossPerRadian: number;
+} {
+    const [width, height] = camera.size;
+    const d = Math.min(Math.max(camera.projectionDistance ?? 0, 0), 1);
+    // In clip space, whatever the jitter: the frame's corners and the middles of its edges.
+    const still = { ...camera, jitter: [0, 0] as const };
+    const ray = (x: number, y: number) => cameraRay(still, [((x + 1) / 2) * width, ((1 - y) / 2) * height]) as V3;
+    const between = (a: V3, b: V3) => Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
     const axis = ray(0, 0);
     const corners: [number, number][] = [
         [1, 1],
@@ -445,17 +519,18 @@ function viewCone(
 }
 
 /**
- * The blocks of deep stars a frame draws, into `blocks`: those of the cells that reach into the view's cone and above
- * the horizon, as deep as the magnitude `limit` asks. Returns how many, and the cosine past which no star shows.
+ * The blocks of deep stars a frame draws, into `blocks` from `first` on: those of the cells that reach into the view's
+ * cone and above the horizon, as deep as the magnitude `limit` asks. Returns how many, and the cosine past which no
+ * star shows.
  */
 export function deepStarBlocks(
     stars: DeepStars,
-    params: StarsParams,
-    height: number,
+    params: Pick<StarsParams, "camera" | "air" | "horizonZ" | "skyRotation">,
     limit: number,
     blocks: Uint32Array,
-): { count: number; axis: Vec3; cosCone: number } {
-    const view = viewCone(params, height);
+    first = 0,
+): { count: number; axis: V3; cosCone: number } {
+    const view = viewCone(params.camera);
     // Room for the air's lift near the horizon, and for a star's image past the target's edge.
     const margin = params.air ? 0.035 : 0.01;
     const cone = view.angle + margin;
@@ -466,10 +541,10 @@ export function deepStarBlocks(
     const at = (array: ArrayLike<number>, i: number) => array[i] ?? 0;
     let count = 0;
     for (let cell = 0; step >= 0 && cell < stars.cellBlocks.length - 1; cell++) {
-        const first = at(stars.cellBlocks, cell);
+        const start = at(stars.cellBlocks, cell);
         const drawn =
             step >= DEEP_STEPS
-                ? at(stars.cellBlocks, cell + 1) - first
+                ? at(stars.cellBlocks, cell + 1) - start
                 : at(stars.cellDepths, cell * DEEP_STEPS + step);
         if (drawn === 0) continue;
         const x = at(cones, cell * 4);
@@ -481,82 +556,78 @@ export function deepStarBlocks(
         const up = at(r, 2) * x + at(r, 5) * y + at(r, 8) * z;
         const off = Math.acos(Math.max(-1, Math.min(1, east * ax + north * ay + up * az)));
         if (off > cone + radius || Math.asin(Math.max(-1, Math.min(1, up))) + radius < horizon) continue;
-        for (let block = 0; block < drawn; block++) blocks[count++] = first + block;
+        for (let block = 0; block < drawn; block++) blocks[first + count++] = start + block;
     }
     return { count, axis: view.axis, cosCone: cone >= Math.PI ? -2 : Math.cos(cone) };
 }
 
-/** Packs `params` as ShParams, for a consumer's own pipeline as much as for the pass. */
-export function paramsData(params: StarsParams, frame: Frame): ArrayBuffer {
-    const data = new ArrayBuffer(PARAMS_SIZE);
-    const f = new Float32Array(data);
-    const u = new Uint32Array(data);
-    f.set(params.inverseViewProjection, 0);
-    for (let col = 0; col < 3; col++) f.set(params.skyRotation.subarray(col * 3, col * 3 + 3), 16 + col * 4);
-    f[28] = 1 / (1.2 * 2 ** params.ev100);
-    f[29] = params.horizonZ;
-    f[30] = params.years;
-    f[31] = params.psfPixels;
+/** Packs `params` as ShParams into `data`, `PARAMS_SIZE` bytes from `offset` on. */
+export function paramsData(
+    params: StarsParams,
+    frame: Frame,
+    data = new ArrayBuffer(PARAMS_SIZE),
+    offset = 0,
+): ArrayBuffer {
+    const f = new Float32Array(data, offset, PARAMS_SIZE / 4);
+    const u = new Uint32Array(data, offset, PARAMS_SIZE / 4);
+    f.fill(0);
+    for (let col = 0; col < 3; col++) f.set(params.skyRotation.subarray(col * 3, col * 3 + 3), col * 4);
+    f[12] = params.years;
+    f[13] = params.psfPixels;
+    f[14] = params.horizonZ;
+    f[15] = params.timeS;
     const { air, seeing } = params;
     const twinkle = air !== null && seeing !== null && params.scintillation > 0;
-    u[32] = frame.indexBits ?? 17;
-    f[33] = params.time;
-    f[34] = frame.milkyWayStops ?? 0;
-    f[35] = params.glare;
-    f[36] = params.starLight * 2 ** params.starCompensation;
-    f[37] = params.milkyWay * 2 ** params.milkyWayCompensation;
-    f[38] = frame.magnitudeLimit ?? params.magnitudeLimit;
-    f[39] = params.projectionDistance;
-    u[40] =
+    u[16] = frame.indexBits;
+    f[17] = frame.milkyWayStops;
+    f[18] = params.glare;
+    f[19] = 2 ** params.starCompensation;
+    f[20] = 2 ** params.milkyWayCompensation;
+    f[21] = Math.min(frame.magnitudeLimit, 99);
+    f[22] = frame.limitAtUnit;
+    f[23] = frame.magnitudeFade;
+    u[24] =
         (air ? 1 : 0) |
-        (frame.milkyWay !== null ? 2 : 0) |
-        (frame.stars ? 4 : 0) |
+        (frame.milkyWay !== null && params.drawMilkyWay ? 2 : 0) |
+        (frame.stars && params.drawStars ? 4 : 0) |
         (frame.deepStars ? 8 : 0) |
-        (twinkle ? 16 : 0);
-    u[41] = frame.tileSize;
-    u[42] = Math.ceil(frame.width / frame.tileSize);
-    u[43] = frame.capacity;
-    f[44] = params.threshold;
-    f[45] = params.maxRadius;
-    u[48] = frame.width;
-    u[49] = frame.height;
-    f[50] = frame.milkyWay ?? 0;
-    f[51] = params.viewerFov / frame.height;
-    f[52] = 1 / (1.2 * 2 ** (params.displayEV100 ?? params.ev100));
-    f[53] = params.knee;
-    f[54] = params.spread;
+        (twinkle ? 16 : 0) |
+        (frame.background ? 32 : 0);
+    u[25] = frame.tileSize;
+    u[26] = Math.ceil(frame.width / frame.tileSize);
+    u[27] = frame.capacity;
+    f[28] = frame.threshold;
+    f[29] = MAX_RADIUS;
+    u[30] = frame.faintCount;
+    u[31] = frame.stars ? Math.min(params.points.length, MAX_POINTS) : 0;
+    f[32] = frame.milkyWay ?? 0;
+    f[33] = params.viewerFov / frame.height;
+    f[34] = params.displayEV100 === null ? 0 : 1 / (1.2 * 2 ** params.displayEV100);
+    f[35] = params.knee;
+    f[36] = params.spread;
     const width = spreadPixels(params, frame.height);
     const levels = spreadLevels(width, spreadGrid(frame.width, frame.height).levels);
-    u[55] = levels;
-    f[46] = frame.faintLimit ?? 99;
-    u[47] = frame.faintDrawn ?? Math.max(0, Math.min(Math.floor(params.faintStars), frame.faintStars ?? 0));
-    const { occluder } = params;
-    f.set(
-        occluder
-            ? [...Array.from(occluder.direction), Math.cos((occluder.angularDiameter * Math.PI) / 360)]
-            : [0, 0, 1, 2],
-        56,
-    );
+    u[37] = levels;
+    u[38] = frame.catalogCount;
     if (twinkle) {
-        f.set(seeing.subarray(0, 8), 60);
-        f[61] = (seeing[1] ?? 0) * params.scintillation ** 2;
+        f.set(seeingUniformData(seeing), 40);
+        f[41] = (f[41] ?? 0) * params.scintillation ** 2;
     }
     const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = params.whiteBalance;
-    f.set([m0, m1, m2, 0, m3, m4, m5, 0, m6, m7, m8], 68);
-    f.set(spreadWeights(width, levels), 80);
-    f[92] = frame.magnitudeFade ?? 0;
+    f.set([m0, m1, m2, 0, m3, m4, m5, 0, m6, m7, m8], 48);
+    f.set(spreadWeights(width, levels), 60);
     return data;
 }
 
-/** Packs the constellations' lines of `params` as ShLineParams, for the passes that draw them. */
-export function lineParamsData(params: StarsParams): ArrayBuffer {
-    const data = new ArrayBuffer(LINE_PARAMS_SIZE);
-    const f = new Float32Array(data);
-    f.set(params.constellationColor, 0);
-    f[3] = params.constellationOpacity;
-    f[4] = params.constellationWidth;
-    f[5] = params.constellationGap;
-    new Uint32Array(data).set(constellationMask(params.constellations), 8);
+/** Packs the constellations' lines of `params` as ShLineParams into `data`, from `offset` on. */
+export function lineParamsData(params: StarsParams, data = new ArrayBuffer(LINE_PARAMS_SIZE), offset = 0): ArrayBuffer {
+    const style = params.constellations || { ...DEFAULT_LINES, opacity: 0, names: [] };
+    const f = new Float32Array(data, offset, LINE_PARAMS_SIZE / 4);
+    f.set(style.color, 0);
+    f[3] = style.opacity;
+    f[4] = style.widthPixels * params.pixelRatio;
+    f[5] = style.gapPixels * params.pixelRatio;
+    new Uint32Array(data, offset + 32, 4).set(constellationMask(style.names));
     return data;
 }
 
@@ -591,37 +662,81 @@ function milkyWayTable(depth: StarDepth, cells: MilkyWayCells): Float32Array {
     return table;
 }
 
-export async function createStarsPass(device: GPUDevice, options: StarsPassOptions): Promise<StarsPass> {
+const texture = (t: StarsTexture) => ("view" in t ? t : { view: t.createView(), width: t.width, height: t.height });
+
+/** Makes a stars pass: see `StarsPass`. Resolves once it can draw, its pipelines compiled without blocking. */
+export function createStarsPass(device: GPUDevice, options: StarsPassOptions = {}): Promise<StarsPass> {
+    return createStarsPassWith(device, options);
+}
+
+/** `createStarsPass` with what no public entry takes, and what the tests and the site's figures read back. */
+export async function createStarsPassWith(
+    device: GPUDevice,
+    options: StarsPassOptions = {},
+    internals: StarsInternals = {},
+): Promise<StarsPass & StarsDebug> {
+    const { output = "display", milkyWay = null, constellations = null, quality = "medium", tileSize = 16 } = options;
+    const { debug = false } = internals;
+    if (output !== "display" && output !== "scene")
+        throw new Error(`sternenheer: output "${output}"; "display" or "scene"`);
+    const scene = output === "scene";
+    if (!(quality in STARS_QUALITY))
+        throw new Error(`sternenheer: quality "${quality}"; "low", "medium", "high" or "ultra"`);
+    const level = STARS_QUALITY[quality];
+    const { capacity = level.capacity, threshold = level.threshold } = options;
+    if (!(Number.isInteger(tileSize) && tileSize >= 4))
+        throw new Error(`sternenheer: a tile size of ${tileSize}; whole pixels, 4 or more`);
+    if (!(Number.isInteger(capacity) && capacity >= 1))
+        throw new Error(`sternenheer: a capacity of ${capacity}; a whole number of stars, 1 or more`);
+    if (!(threshold > 0)) throw new Error(`sternenheer: a threshold of ${threshold}; above 0, in display white`);
+    const format = internals.format ?? options.format ?? (scene ? "rgba16float" : "rgba8unorm");
+    const formats = scene ? ["rgba16float", "rgba32float"] : ["rgba8unorm", "bgra8unorm", "rgba16float"];
+    if (!internals.format && !formats.includes(format)) {
+        const allowed = formats.map((f) => `"${f}"`).join(", ");
+        throw new Error(`sternenheer: format "${format}" for ${output} output; ${allowed}`);
+    }
+    if (format === "bgra8unorm" && !device.features.has("bgra8unorm-storage"))
+        throw new Error(`sternenheer: format "bgra8unorm" on a device without "bgra8unorm-storage"; "rgba8unorm"`);
+    if (scene && options.display)
+        throw new Error("sternenheer: a `display` group in scene output; the finish is helldunkel's");
     const {
-        format,
-        milkyWay = null,
-        constellations = null,
-        faintStars = null,
-        depth = null,
         toneMap = "neutral",
         headroom = 1,
-        background = true,
+        dither = format !== "rgba16float",
         nightVision = false,
-        tileSize = 16,
-        capacity = 64,
-        debug = false,
-    } = options;
-    if (nightVision !== false && !background)
-        throw new Error("sternenheer: night vision without a background; it works on the composed light");
-    let catalog = options.catalog ?? null;
-    const dither = options.dither ?? false;
+        whiteBalance = NO_WHITE_BALANCE,
+    } = options.display ?? {};
+    if (!(toneMap in TONE_CURVE_IDS)) throw new Error(`sternenheer: tone curve "${toneMap}"; a ToneCurve`);
+    if (headroom !== 1 && (!(headroom > 1) || format !== "rgba16float"))
+        throw new Error(`sternenheer: a headroom of ${headroom}; 1, or more into an "rgba16float" target`);
+    const sharedCamera = options.camera ?? null;
+    if (sharedCamera && (sharedCamera.size < CAMERA_SIZE || !(sharedCamera.usage & GPUBufferUsage.UNIFORM)))
+        throw new Error(
+            `sternenheer: a camera buffer of ${sharedCamera.size} bytes; ${CAMERA_SIZE} with UNIFORM usage`,
+        );
+    const old = options.catalog !== undefined || options.faintStars !== undefined || options.deepStars !== undefined;
+    if (old && options.stars) throw new Error("sternenheer: `stars` and a catalog of the old loaders; one of them");
+    const initial: StarSet | null = internals.set
+        ? internals.set
+        : old
+          ? {
+                catalog: options.catalog ?? null,
+                faint: options.catalog ? (options.faintStars ?? null) : null,
+                deep: options.catalog ? (options.deepStars ?? null) : null,
+                depth: null,
+            }
+          : options.stars
+            ? starSet(options.stars, internals.tiers)
+            : null;
+    if (initial?.deep && initial.deep.blockSize !== 64) throw new Error("sternenheer: deep stars come in blocks of 64");
     // Bound whatever `dither` says: the binding stays in the layout.
     const blueNoise = options.blueNoise ?? blueNoiseTexture(device);
-    const storable = ["rgba8unorm", "rgba16float", "rgba32float"].includes(format);
-    if (!storable && !(format === "bgra8unorm" && device.features.has("bgra8unorm-storage"))) {
-        throw new Error(`sternenheer: the pass writes ${format} as a storage texture, which this device cannot`);
-    }
     // With `debug`, what the passes leave between them can be copied out.
     const readable = debug ? GPUBufferUsage.COPY_SRC : 0;
-    const shared = [wgsl.air, wgsl.seeing, wgsl.params, wgsl.hz, wgsl.glare];
+    const shared = [wgsl.air, wgsl.seeing, wgsl.params, wgsl.hz, wgsl.frame, wgsl.glare];
     const binModule = device.createShaderModule({
         label: "sternenheer:bin",
-        code: [...shared, wgsl.bin, wgsl.stars].join("\n"),
+        code: [...shared, wgsl.whitebalance, wgsl.vision, wgsl.bin, wgsl.stars].join("\n"),
     });
     const composeCode = [
         wgsl.starsOutput(format),
@@ -635,139 +750,122 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
     const composeModule = device.createShaderModule({ label: "sternenheer:compose", code: composeCode.join("\n") });
     const spreadModule = device.createShaderModule({
         label: "sternenheer:spread",
-        code: [wgsl.air, wgsl.seeing, wgsl.params, wgsl.spread].join("\n"),
+        code: [wgsl.air, wgsl.seeing, wgsl.params, wgsl.hz, wgsl.spread].join("\n"),
     });
-    const pipeline = (module: GPUShaderModule, entryPoint: string, label = entryPoint) =>
-        device.createComputePipelineAsync({
-            label: `sternenheer:${label}`,
-            layout: "auto",
-            compute: { module, entryPoint, ...(module === spreadModule ? {} : { constants: layouts }) },
-        });
-    const deepStars = catalog ? (options.deepStars ?? null) : null;
-    if (deepStars && deepStars.blockSize !== 64) throw new Error("sternenheer: deep stars come in blocks of 64");
-    // Each catalog's layout, decoded by the branch its constant picks, the other folded away.
-    const compactCatalog = catalog?.compact ?? true;
-    const compactFaint = faintStars !== null && isCompact(faintStars);
+    // Each catalog's layout, decoded by the branch its constant picks, the other folded away: compact for the stars of
+    // `loadStars`, as given for the old loaders'.
+    const compactCatalog = initial?.catalog?.compact ?? true;
+    const compactFaint = initial?.faint ? isCompact(initial.faint) : true;
+    const compactDeep = initial?.deep?.compact !== false;
     const layouts = {
         SH_COMPACT_CATALOG: compactCatalog ? 1 : 0,
         SH_COMPACT_FAINT: compactFaint ? 1 : 0,
-        SH_COMPACT_DEEP: deepStars?.compact !== false ? 1 : 0,
+        SH_COMPACT_DEEP: compactDeep ? 1 : 0,
     };
-    const vision = nightVisionParams(nightVision);
-    const composeConstants = {
-        SH_TONE_MAP: toneMap === false ? 0 : TONE_CURVE_IDS[toneMap],
-        SH_HEADROOM: headroom,
-        SH_DITHER: dither ? 1 : 0,
-        SH_BACKGROUND: background ? 1 : 0,
+    const vision = nightVisionParams(scene ? false : nightVision);
+    const visionConstants = {
         SH_NIGHT_VISION: vision.model,
         SH_NIGHT_STRENGTH: vision.strength,
         SH_NIGHT_LOW_LOG10: vision.lowLog10,
         SH_NIGHT_DECADES: vision.decades,
     };
-    const [binPipeline, preparePipeline, placePipeline, deepPipeline, spreadDown, spreadUp, composePipeline] =
-        await Promise.all([
-            pipeline(binModule, "shBin"),
-            pipeline(binModule, "shTilePrepare"),
-            pipeline(binModule, "shTilePlace"),
-            deepStars ? pipeline(binModule, "shDeepSplat", "deep") : null,
-            pipeline(spreadModule, "shSpreadDown"),
-            pipeline(spreadModule, "shSpreadUp"),
-            device.createComputePipelineAsync({
-                label: "sternenheer:compose",
-                layout: "auto",
-                compute: { module: composeModule, entryPoint: "shCompose", constants: composeConstants },
-            }),
-        ]);
-    const uniform = device.createBuffer({
-        label: "sternenheer:params",
-        size: PARAMS_SIZE,
+    const composeConstants = {
+        SH_DISPLAY: scene ? 0 : 1,
+        SH_TONE_MAP: TONE_CURVE_IDS[toneMap],
+        SH_HEADROOM: headroom,
+        SH_DITHER: !scene && dither ? 1 : 0,
+        SH_CEILING: scene && format === "rgba16float" ? 65504 : 0,
+        ...visionConstants,
+    };
+    const pipeline = (
+        module: GPUShaderModule,
+        entryPoint: string,
+        constants: Record<string, number>,
+        label = entryPoint,
+    ) =>
+        device.createComputePipelineAsync({
+            label: `sternenheer:${label}`,
+            layout: "auto",
+            compute: { module, entryPoint, constants },
+        });
+    const cellModule = milkyWay?.cells
+        ? device.createShaderModule({
+              label: "sternenheer:cells",
+              code: [wgsl.air, wgsl.seeing, wgsl.params, wgsl.hz, wgsl.frame, wgsl.cells].join("\n"),
+          })
+        : null;
+    const [
+        binPipeline,
+        preparePipeline,
+        placePipeline,
+        deepPipeline,
+        spreadDown,
+        spreadUp,
+        composePipeline,
+        cellPipeline,
+    ] = await Promise.all([
+        pipeline(binModule, "shBin", { ...layouts, ...visionConstants }),
+        pipeline(binModule, "shTilePrepare", {}),
+        pipeline(binModule, "shTilePlace", {}),
+        pipeline(binModule, "shDeepSplat", { ...layouts, ...visionConstants }, "deep"),
+        pipeline(spreadModule, "shSpreadDown", {}),
+        pipeline(spreadModule, "shSpreadUp", {}),
+        pipeline(composeModule, "shCompose", composeConstants, "compose"),
+        cellModule ? pipeline(cellModule, "shMilkyWayCells", {}, "milkyWayCells") : null,
+    ]);
+    // The frames' uniforms, a slot each: no buffer a recorded frame has bound is written again before 64 others.
+    const ring = device.createBuffer({
+        label: "sternenheer:frames",
+        size: SLOTS * SLOT.size,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
+    const scratch = new ArrayBuffer(SLOT.size);
     // The Milky Way's factors per cell of the sky, remade when the limit moves; one texel of 1 without its cells.
-    const table = depth && milkyWay?.cells ? milkyWayTable(depth, milkyWay.cells) : null;
-    const factors = device.createTexture({
-        label: "sternenheer:milkyWayFactors",
-        size: table ? [CELLS + 2, CELLS + 2] : [1, 1],
+    const one = device.createTexture({
+        label: "sternenheer:milkyWayWhole",
+        size: [1, 1],
         format: "rgba16float",
-        usage: GPUTextureUsage.TEXTURE_BINDING | (table ? GPUTextureUsage.STORAGE_BINDING : GPUTextureUsage.COPY_DST),
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
     });
-    const cellPass = table
-        ? {
-              pipeline: await device.createComputePipelineAsync({
-                  label: "sternenheer:milkyWayCells",
-                  layout: "auto",
-                  compute: {
-                      module: device.createShaderModule({ label: "sternenheer:cells", code: wgsl.cells }),
-                      entryPoint: "shMilkyWayCells",
-                  },
-              }),
-              table: device.createBuffer({
-                  label: "sternenheer:milkyWayTable",
-                  size: table.byteLength,
-                  usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-              }),
-              params: device.createBuffer({
-                  label: "sternenheer:milkyWayCells",
-                  size: 32,
-                  usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-              }),
-              limit: Number.NaN,
-          }
-        : null;
-    if (cellPass && table) device.queue.writeBuffer(cellPass.table, 0, table);
-    else device.queue.writeTexture({ texture: factors }, new Uint16Array([0x3c00, 0, 0, 0x3c00]), {}, [1, 1]);
-    /** What the map is multiplied by over the whole sky at magnitude `limit`, as the cells pass makes it. */
-    function milkyWaySky(limit: number): number {
-        if (!table || !milkyWay?.cells) return 1;
-        const at = Math.min(Math.max((limit - CELL_FROM) / CELL_STEP, 0), CELL_LEVELS - 1);
-        const level = Math.min(Math.floor(at), CELL_LEVELS - 2);
-        let [shown, map] = [0, 0];
-        for (let cell = 0; cell < CELLS * CELLS; cell++) {
-            const m = milkyWay.cells.map[cell] ?? 0;
-            const a = table[cell * CELL_LEVELS + level] ?? 0;
-            const b = table[cell * CELL_LEVELS + level + 1] ?? 0;
-            shown += m * Math.max(1 + a + (b - a) * (at - level), 0);
-            map += m;
-        }
-        return map > 0 ? shown / map : 1;
+    device.queue.writeTexture({ texture: one }, new Uint16Array([0x3c00, 0, 0, 0x3c00]), {}, [1, 1]);
+    const cellPass =
+        cellPipeline && milkyWay?.cells
+            ? {
+                  pipeline: cellPipeline,
+                  cells: milkyWay.cells,
+                  factors: device.createTexture({
+                      label: "sternenheer:milkyWayFactors",
+                      size: [CELLS + 2, CELLS + 2],
+                      format: "rgba16float",
+                      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING,
+                  }),
+                  table: device.createBuffer({
+                      label: "sternenheer:milkyWayTable",
+                      size: CELLS * CELLS * CELL_LEVELS * 4,
+                      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+                  }),
+                  params: device.createBuffer({
+                      label: "sternenheer:milkyWayCells",
+                      size: 16,
+                      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+                  }),
+                  // What the factors were last made for: a frame's key.
+                  madeFor: "",
+              }
+            : null;
+    if (cellPass) {
+        const data = new ArrayBuffer(16);
+        new Float32Array(data, 0, 2).set([CELL_FROM, CELL_STEP]);
+        new Uint32Array(data, 8, 2).set([CELL_LEVELS, CELLS]);
+        device.queue.writeBuffer(cellPass.params, 0, data);
     }
-    // Of compact faint stars every place of their blocks, the empty ones too.
-    const faintCount = !catalog || !faintStars ? 0 : isCompact(faintStars) ? faintStars.blocks * 64 : faintStars.count;
-    const faintBuffer = device.createBuffer({
-        label: "sternenheer:faintStars",
-        size: Math.max(faintStars && faintCount > 0 ? faintStars.data.byteLength : 0, 16),
-        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-    });
-    if (faintStars && faintCount > 0) device.queue.writeBuffer(faintBuffer, 0, faintStars.data);
     const faintColors = device.createBuffer({
         label: "sternenheer:faintColors",
         size: 512 * 16,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
     });
     device.queue.writeBuffer(faintColors, 0, packedStarColors());
-    // The deep stars, the blocks of them a frame draws, and what else their pass takes.
-    const deep = deepStars
-        ? {
-              stars: device.createBuffer({
-                  label: "sternenheer:deepStars",
-                  size: deepStars.data.byteLength,
-                  usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-              }),
-              blocks: device.createBuffer({
-                  label: "sternenheer:deepBlocks",
-                  size: Math.max(deepStars.blocks, 1) * 4,
-                  usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-              }),
-              params: device.createBuffer({
-                  label: "sternenheer:deepParams",
-                  size: DEEP_PARAMS_SIZE,
-                  usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-              }),
-              list: new Uint32Array(Math.max(deepStars.blocks, 1)),
-          }
-        : null;
-    if (deep && deepStars) device.queue.writeBuffer(deep.stars, 0, deepStars.data);
-    // Bound where there are no deep stars, and as the spread grid where there are no spread light: the passes name them
+    // Bound where there are no deep stars, and as the spread grid where there is no spread light: the passes name them
     // whatever the flags say.
     const noSums = device.createBuffer({ label: "sternenheer:noDeepSums", size: 16, usage: GPUBufferUsage.STORAGE });
     let sums: { buffer: GPUBuffer; width: number; height: number } | null = null;
@@ -785,93 +883,96 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         };
         return sums.buffer;
     }
-    /** How deep a frame draws, with `depth`: to the camera's limit, held to what is complete and to `magnitudeLimit`,
-     *  and the Milky Way's luminance for it, the light of the stars not drawn. The stars' on and off, `starLight`, moves
-     *  neither: the camera's limit is its exposure's alone. */
-    let lastDepth: StarsDepth | null = null;
-    function depthFor(height: number): { limit: number; milkyWay: number | null } {
-        const luminance = milkyWay?.luminance ?? null;
-        if (!depth) return { limit: params.magnitudeLimit, milkyWay: luminance };
-        const camera = limitingMagnitude({
-            ev100: params.displayEV100 ?? params.ev100,
-            pixelsPerRadian: viewCone(params, height).acrossPerRadian,
-            psfPixels: params.psfPixels,
-            threshold: params.threshold,
-            starLight: 2 ** params.starCompensation,
-        });
-        const drawn = Math.min(camera, depth.completeTo, params.magnitudeLimit);
-        if (lastDepth?.drawn !== drawn || lastDepth.camera !== camera)
-            lastDepth = { camera, drawn, stars: depthDrawn(depth, drawn, FADE).stars, milkyWay: milkyWaySky(drawn) };
-        return { limit: drawn, milkyWay: luminance };
-    }
-    /** The blocks of deep stars this frame draws, written for their pass; 0 where the exposure shows none of them. */
-    function deepBlocks(height: number, drawnTo: number): number {
-        if (!deep || !deepStars || params.starLight <= 0) return 0;
-        const limit = Math.min(params.deepStars, drawnTo);
-        // Neither the brightest of them alone nor all of the richest cell together, four times over, reach a sixteenth
-        // of the threshold: by day, say.
-        const exposure =
-            (params.starLight * 2 ** params.starCompensation) / (1.2 * 2 ** (params.displayEV100 ?? params.ev100));
-        const sigma = Math.max(params.psfPixels, 0.6);
-        const peak = viewCone(params, height).pixelsPerRadian ** 2 / (2 * Math.PI * sigma * sigma);
-        const shows =
-            Math.max(illuminanceFromMagnitude(deepStars.brightest) * peak, 4 * deepStars.luminance) * exposure;
-        if (shows < params.threshold / 16) return 0;
-        const { count, axis, cosCone } = deepStarBlocks(deepStars, params, height, limit, deep.list);
-        if (count === 0) return 0;
-        device.queue.writeBuffer(deep.blocks, 0, deep.list, 0, count);
-        device.queue.writeBuffer(deep.params, 0, new Float32Array([...axis, cosCone, limit, 0, 0, 0]));
-        return count;
-    }
-    // The catalog and one splat per star, one star at least, so the buffers exist whatever the catalog; the faint stars
-    // follow the catalog's.
+
+    // The stars held, on the GPU: the catalog and one splat per star, one star at least, so the buffers exist whatever
+    // the stars; the faint stars after the catalog's, then room for the frame's points; the deep stars, and the
+    // blocks of them frames draw, a ring four frames long.
+    let held: StarSet = { catalog: null, faint: null, deep: null, depth: null };
     let catalogBuffer: GPUBuffer | null = null;
+    let faintBuffer: GPUBuffer | null = null;
     let splats: GPUBuffer | null = null;
     let count = 0;
+    let faintCount = 0;
     let indexBits = 1;
-    function takeCatalog(next: StarCatalog | null) {
-        if (next && next.compact !== compactCatalog)
+    let deep: { stars: GPUBuffer; blocks: GPUBuffer; list: Uint32Array; words: number; next: number } | null = null;
+    let table: Float32Array | null = null;
+    let matched: { count: number; data: Uint32Array } | null = null;
+    let version = 0;
+    const sized = (buffer: GPUBuffer | null, label: string, size: number, usage: number) => {
+        if (buffer?.size === size) return buffer;
+        buffer?.destroy();
+        return device.createBuffer({ label, size, usage });
+    };
+    function takeStars(next: StarSet) {
+        const { catalog, faint, deep: deepStars } = next;
+        if (catalog && catalog.compact !== compactCatalog)
             throw new Error(`sternenheer: the pass was made for a ${compactCatalog ? "compact" : "full"} catalog`);
-        catalog = next;
+        if ((faint && isCompact(faint) !== compactFaint) || (deepStars && deepStars.compact !== compactDeep))
+            throw new Error("sternenheer: the pass was made for stars of another layout");
+        if (deepStars && deepStars.blockSize !== 64) throw new Error("sternenheer: deep stars come in blocks of 64");
+        held = next;
+        const { STORAGE, COPY_DST, COPY_SRC } = GPUBufferUsage;
         const words = compactCatalog ? COMPACT_STAR_WORDS : STAR_FIELDS;
-        const size = Math.max(next?.count ?? 0, 1) * words * 4;
-        if (catalogBuffer?.size !== size) {
-            catalogBuffer?.destroy();
-            catalogBuffer = device.createBuffer({
-                label: "sternenheer:catalog",
-                size,
-                usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-            });
+        const stars = Math.max(catalog?.count ?? 0, 1);
+        catalogBuffer = sized(catalogBuffer, "sternenheer:catalog", stars * words * 4, STORAGE | COPY_DST);
+        if (catalog) device.queue.writeBuffer(catalogBuffer, 0, catalog.data, 0, catalog.count * words);
+        // Of compact faint stars every place of their blocks, the empty ones too.
+        faintCount = !catalog || !faint ? 0 : isCompact(faint) ? faint.blocks * 64 : faint.count;
+        const faintBytes = Math.max(faint && faintCount > 0 ? faint.data.byteLength : 0, 16);
+        faintBuffer = sized(faintBuffer, "sternenheer:faintStars", faintBytes, STORAGE | COPY_DST);
+        if (faint && faintCount > 0) device.queue.writeBuffer(faintBuffer, 0, faint.data);
+        count = stars + faintCount;
+        indexBits = tileIndexBits(count + MAX_POINTS);
+        splats = sized(splats, "sternenheer:splats", (count + MAX_POINTS) * SPLAT_SIZE, STORAGE | COPY_SRC);
+        if (deepStars && catalog) {
+            const size = deepStars.data.byteLength;
+            // Each frame's list starts at a block of 64 words, where a storage binding may.
+            const words = Math.ceil(Math.max(deepStars.blocks, 1) / 64) * 64 * 4;
+            if (deep?.stars.size !== size || deep.words !== words) {
+                deep?.stars.destroy();
+                deep?.blocks.destroy();
+                deep = {
+                    stars: device.createBuffer({ label: "sternenheer:deepStars", size, usage: STORAGE | COPY_DST }),
+                    blocks: device.createBuffer({
+                        label: "sternenheer:deepBlocks",
+                        size: words * 4,
+                        usage: STORAGE | COPY_DST,
+                    }),
+                    list: new Uint32Array(words),
+                    words,
+                    next: 0,
+                };
+            }
+            device.queue.writeBuffer(deep.stars, 0, deepStars.data);
+        } else {
+            deep?.stars.destroy();
+            deep?.blocks.destroy();
+            deep = null;
         }
-        if (next) device.queue.writeBuffer(catalogBuffer, 0, next.data, 0, next.count * words);
-        count = Math.max(next?.count ?? 0, 1) + faintCount;
-        indexBits = tileIndexBits(count);
-        if (splats?.size !== count * SPLAT_SIZE) {
-            splats?.destroy();
-            splats = device.createBuffer({
-                label: "sternenheer:splats",
-                size: count * SPLAT_SIZE,
-                usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
-            });
+        table = next.depth && cellPass ? milkyWayTable(next.depth, cellPass.cells) : null;
+        if (table && cellPass) {
+            device.queue.writeBuffer(cellPass.table, 0, table);
+            cellPass.madeFor = "";
         }
+        matched = constellations && catalog ? matchConstellations(constellations, catalog) : null;
+        freeLines();
+        lastReport = null;
+        version++;
     }
-    takeCatalog(catalog);
-    // Compact faint stars lie by cell, not brightest first: the first so many are those up to a magnitude, all places
-    // of the blocks run, the empty ones and the fainter ones skipped. The stars per magnitude code, counted up.
-    const faintCodes = new Uint32Array(256);
-    if (faintStars && compactFaint)
-        for (let slot = 0; slot < faintCount; slot++) {
-            const magnitude = packedStarAt(faintStars, slot).magnitude;
-            const code = Math.round((magnitude + 2) / 0.0625);
-            if (Number.isFinite(magnitude)) faintCodes[code] = (faintCodes[code] ?? 0) + 1;
+    /** What the map is multiplied by over the whole sky at magnitude `limit`, as the cells pass makes it. */
+    function milkyWaySky(limit: number): number {
+        if (!table || !cellPass) return 1;
+        const at = Math.min(Math.max((limit - CELL_FROM) / CELL_STEP, 0), CELL_LEVELS - 1);
+        const level = Math.min(Math.floor(at), CELL_LEVELS - 2);
+        let [shown, map] = [0, 0];
+        for (let cell = 0; cell < CELLS * CELLS; cell++) {
+            const m = cellPass.cells.map[cell] ?? 0;
+            const a = table[cell * CELL_LEVELS + level] ?? 0;
+            const b = table[cell * CELL_LEVELS + level + 1] ?? 0;
+            shown += m * Math.max(1 + a + (b - a) * (at - level), 0);
+            map += m;
         }
-    function faintFor(wanted: number): { faintDrawn: number; faintLimit: number } {
-        const all = Math.max(0, Math.min(Math.floor(wanted), faintCount));
-        if (!compactFaint || !faintStars || all === 0) return { faintDrawn: all, faintLimit: 99 };
-        if (wanted >= faintStars.count) return { faintDrawn: faintCount, faintLimit: 99 };
-        let code = 0;
-        for (let sum = faintCodes[0] ?? 0; sum < wanted && code < 255; sum += faintCodes[++code] ?? 0);
-        return { faintDrawn: faintCount, faintLimit: code * 0.0625 - 2 + 0.03 };
+        return map > 0 ? shown / map : 1;
     }
     // The constellations' lines, made when a frame first draws them: their pipelines, kept once compiled, and their
     // buffers and tiles, freed when a frame draws none. Off, nothing of theirs exists, nor any of their code in compose.
@@ -879,19 +980,18 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
     type Lines = {
         data: GPUBuffer;
         pieces: GPUBuffer;
-        params: GPUBuffer;
         counts: GPUBuffer;
         entries: GPUBuffer;
+        count: number;
         width: number;
         height: number;
     };
     let lines: Lines | null = null;
     function freeLines() {
-        for (const buffer of lines ? [lines.data, lines.pieces, lines.params, lines.counts, lines.entries] : [])
-            buffer.destroy();
+        for (const buffer of lines ? [lines.data, lines.pieces, lines.counts, lines.entries] : []) buffer.destroy();
         lines = null;
     }
-    function linesFor(width: number, height: number, set: ConstellationLines): Lines {
+    function linesFor(width: number, height: number, set: { count: number; data: Uint32Array }): Lines {
         if (lines && lines.width === width && lines.height === height) return lines;
         freeLines();
         if (!linePipelines) {
@@ -918,21 +1018,21 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         }
         const n = Math.ceil(width / tileSize) * Math.ceil(height / tileSize);
         const buffer = (label: string, size: number, usage: number) => device.createBuffer({ label, size, usage });
-        const { STORAGE, COPY_DST, UNIFORM } = GPUBufferUsage;
+        const { STORAGE, COPY_DST } = GPUBufferUsage;
         lines = {
             width,
             height,
+            count: set.count,
             data: buffer("sternenheer:lines", set.data.byteLength, STORAGE | COPY_DST),
             pieces: buffer("sternenheer:linePieces", set.count * LINE_PIECES * PIECE_SIZE, STORAGE),
-            params: buffer("sternenheer:lineParams", LINE_PARAMS_SIZE, UNIFORM | COPY_DST),
             counts: buffer("sternenheer:lineCounts", n * 4, STORAGE | COPY_DST | readable),
             entries: buffer("sternenheer:lineEntries", n * LINE_CAPACITY * 4, STORAGE),
         };
         device.queue.writeBuffer(lines.data, 0, set.data);
         return lines;
     }
-    // Bound where there is no map, or no background, or no spread light: the bindings stay in the layout whatever the flags
-    // say.
+    // Bound where there is no map, or no background, or no spread light: the bindings stay in the layout whatever the
+    // flags say.
     const blank = device.createTexture({
         label: "sternenheer:blank",
         size: [1, 1],
@@ -1017,8 +1117,19 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         return pyramid;
     }
 
+    /** A frame's camera and params, as its passes bind them. */
+    const cameraOf = (slot: number): GPUBufferBinding =>
+        sharedCamera
+            ? { buffer: sharedCamera, size: CAMERA_SIZE }
+            : { buffer: ring, offset: slot * SLOT.size, size: CAMERA_SIZE };
+    const paramsOf = (slot: number): GPUBufferBinding => ({
+        buffer: ring,
+        offset: slot * SLOT.size + SLOT.params,
+        size: PARAMS_SIZE,
+    });
+
     /** The spread grid halved level by level, as far as `levels`, then added back up, each level its share. */
-    function encodeSpread(pass: GPUComputePassEncoder, h: SpreadGrid, levels: number) {
+    function encodeSpread(pass: GPUComputePassEncoder, h: SpreadGrid, levels: number, slot: number) {
         const run = (pipeline: GPUComputePipeline, entries: GPUBindGroupEntry[], target: GPUTexture, at: number) => {
             pass.setPipeline(pipeline);
             const step = { binding: 6, resource: { buffer: h.steps, offset: STEP * at, size: 16 } };
@@ -1027,8 +1138,8 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
             pass.dispatchWorkgroups(Math.ceil(target.width / 8), Math.ceil(target.height / 8));
         };
         const common = [
-            { binding: 0, resource: { buffer: uniform } },
             { binding: 1, resource: { buffer: h.sums } },
+            { binding: 7, resource: cameraOf(slot) },
         ];
         for (let at = 1; at < levels; at++) {
             const target = h.down[at] as GPUTexture;
@@ -1049,6 +1160,7 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                 spreadUp,
                 [
                     ...common,
+                    { binding: 0, resource: paramsOf(slot) },
                     { binding: 2, resource: target.createView() },
                     { binding: 3, resource: (h.down[at] ?? noBackground).createView() },
                     { binding: 4, resource: (h.up[at + 1] ?? noBackground).createView() },
@@ -1059,7 +1171,7 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
             );
         }
     }
-    const params: StarsParams = { ...DEFAULTS };
+    const params: StarsParams = defaults(scene ? 1 : headroom, whiteBalance);
 
     function tilesFor(width: number, height: number) {
         if (tiles && tiles.width === width && tiles.height === height) return tiles;
@@ -1084,6 +1196,135 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         return tiles;
     }
 
+    // A frame as prepared: its slot of uniforms, written once for the parameters, the stars, the target's size and
+    // whether a background is read, and what its passes need to know of it.
+    type Prepared = {
+        key: string;
+        slot: number;
+        levels: number;
+        deepFirst: number;
+        deepCount: number;
+        drawsLines: boolean;
+        spreads: boolean;
+        pointCount: number;
+    };
+    let prepared: Prepared | null = null;
+    let nextSlot = 0;
+    let lastReport: StarsReport | null = null;
+    function prepare(width: number, height: number, background: boolean): Prepared {
+        const key = `${version} ${width} ${height} ${background}`;
+        if (prepared?.key === key) return prepared;
+        const given = params.camera.size;
+        if (given[0] !== 0 && (given[0] !== width || given[1] !== height))
+            throw new Error(
+                `sternenheer: a target of ${width} by ${height}; the camera's size, ${given[0]} by ${given[1]}`,
+            );
+        const camera: Camera = { ...params.camera, size: [width, height] };
+        const frame = { ...params, camera };
+        const slot = nextSlot;
+        nextSlot = (nextSlot + 1) % SLOTS;
+        const { catalog, depth } = held;
+        const cone = viewCone(camera);
+        // On the CPU the exposure is the camera's as `update` got it: exact with a camera of the pass' own, a hint with
+        // a shared one, which the GPU may have moved since.
+        const ev100 = params.displayEV100 ?? camera.ev100 ?? 14;
+        const view = { pixelsPerRadian: cone.acrossPerRadian, psfPixels: params.psfPixels, threshold };
+        const limit = (at: number) =>
+            cutoffMagnitude({ ...view, ev100: at, starCompensation: params.starCompensation });
+        const cutoff = depth ? limit(ev100) : Number.POSITIVE_INFINITY;
+        const most = Math.min(depth?.completeTo ?? Number.POSITIVE_INFINITY, params.magnitudeLimit);
+        const drawnMagnitude = Math.min(cutoff, most);
+        // The blocks of deep stars the frame draws: none where neither the brightest of them alone nor all of the
+        // richest cell together, four times over, reach a sixteenth of the threshold, by day, say. With a shared camera
+        // a magnitude deeper than the hint, so an exposure that moved since costs time, never a star.
+        let [deepFirst, deepCount] = [0, 0];
+        const deepData = new Float32Array(scratch, SLOT.deep, 4);
+        if (deep && held.deep && catalog && params.drawStars) {
+            const margin = sharedCamera && params.displayEV100 === null ? 1 : 0;
+            const exposure = (2 ** params.starCompensation * 10 ** (0.4 * margin)) / (1.2 * 2 ** ev100);
+            const sigma = Math.max(params.psfPixels, 0.6);
+            const peak = cone.pixelsPerRadian ** 2 / (2 * Math.PI * sigma * sigma);
+            const shows =
+                Math.max(illuminanceFromMagnitude(held.deep.brightest) * peak, 4 * held.deep.luminance) * exposure;
+            if (shows >= threshold / 16) {
+                const blocks = deepStarBlocks(held.deep, frame, Math.min(drawnMagnitude + margin, most), deep.list);
+                if (blocks.count > 0) {
+                    if (deep.next + blocks.count > deep.words) deep.next = 0;
+                    deepFirst = deep.next;
+                    deepCount = blocks.count;
+                    device.queue.writeBuffer(deep.blocks, deepFirst * 4, deep.list, 0, deepCount);
+                    deep.next = Math.ceil((deepFirst + deepCount) / 64) * 64;
+                    deepData.set([...blocks.axis, blocks.cosCone]);
+                }
+            }
+        }
+        if (!sharedCamera) cameraData(camera, new Float32Array(scratch, SLOT.camera, CAMERA_SIZE / 4));
+        paramsData(
+            frame,
+            {
+                width,
+                height,
+                tileSize,
+                capacity,
+                threshold,
+                catalogCount: catalog?.count ?? 0,
+                stars: catalog !== null,
+                faintCount,
+                milkyWay: milkyWay?.luminance ?? null,
+                milkyWayStops: milkyWay?.stops ?? 0,
+                deepStars: deepCount > 0,
+                background,
+                indexBits,
+                magnitudeLimit: most,
+                limitAtUnit: depth ? limit(UNIT_EV100) : 1e30,
+                magnitudeFade: depth ? FADE : 0,
+            },
+            scratch,
+            SLOT.params,
+        );
+        lineParamsData(frame, scratch, SLOT.lines);
+        const pointCount = catalog ? params.points.length : 0;
+        const points = new Float32Array(scratch, SLOT.points, pointCount * (POINT_SIZE / 4));
+        for (const [i, point] of params.points.entries()) {
+            if (i >= pointCount) break;
+            const [x, y, z] = point.direction;
+            const length = Math.hypot(x, y, z);
+            const [r, g, b] = point.color ?? [1, 1, 1];
+            const lux = point.illuminance;
+            points.set([x / length, y / length, z / length, 0, r * lux, g * lux, b * lux, 0], i * 8);
+        }
+        const bytes = pointCount > 0 ? SLOT.points + pointCount * POINT_SIZE : SLOT.points;
+        device.queue.writeBuffer(ring, slot * SLOT.size, scratch, 0, bytes);
+        const style = params.constellations;
+        const drawsLines =
+            catalog !== null &&
+            matched !== null &&
+            matched.count > 0 &&
+            style !== false &&
+            style.opacity > 0 &&
+            (style.names === null || style.names.length > 0);
+        if (depth)
+            lastReport = {
+                counts: {
+                    cutoffMagnitude: cutoff,
+                    drawnMagnitude,
+                    stars: depthDrawn(depth, drawnMagnitude, FADE).stars,
+                    milkyWay: milkyWaySky(drawnMagnitude),
+                },
+            };
+        prepared = {
+            key,
+            slot,
+            levels: spreadLevels(spreadPixels(params, height), spreadGrid(width, height).levels),
+            deepFirst,
+            deepCount,
+            drawsLines,
+            spreads: catalog !== null && level.spread && params.spread > 0 && params.drawStars,
+            pointCount,
+        };
+        return prepared;
+    }
+
     // With `debug` and the device's clock: two timestamps per pass, resolved after the last.
     const clock =
         debug && device.features.has("timestamp-query")
@@ -1106,23 +1347,6 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         levels: number;
     } | null = null;
 
-    function begin(encoder: GPUCommandEncoder, name: (typeof PASS_NAMES)[number], ran: Set<string>) {
-        ran.add(name);
-        const at = PASS_NAMES.indexOf(name) * 2;
-        return encoder.beginComputePass({
-            label: `sternenheer:${name}`,
-            ...(clock
-                ? {
-                      timestampWrites: {
-                          querySet: clock.queries,
-                          beginningOfPassWriteIndex: at,
-                          endOfPassWriteIndex: at + 1,
-                      },
-                  }
-                : {}),
-        });
-    }
-
     async function read(copies: (encoder: GPUCommandEncoder, buffer: GPUBuffer) => void, size: number) {
         const buffer = device.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
         const encoder = device.createCommandEncoder({ label: "sternenheer:read" });
@@ -1135,15 +1359,48 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         return bytes;
     }
 
+    let destroyed = false;
+    const alive = () => {
+        if (destroyed) throw new Error("sternenheer: the stars pass was destroyed");
+    };
+    takeStars(initial ?? held);
+
     return {
         update(patch) {
-            Object.assign(params, patch);
+            alive();
+            const { constellations: style, ...rest } = patch;
+            if (scene && rest.whiteBalance !== undefined)
+                throw new Error("sternenheer: a `whiteBalance` in scene output; the finish is helldunkel's");
+            if (rest.points && rest.points.length > MAX_POINTS)
+                throw new Error(`sternenheer: ${rest.points.length} points; ${MAX_POINTS} at most`);
+            if (rest.points && rest.points.length > 0 && !held.catalog)
+                throw new Error("sternenheer: points in a pass without stars; they are drawn as the stars are");
+            if (rest.camera && rest.camera.inverseViewProjection.length < 16)
+                throw new Error("sternenheer: a camera without its 16 numbers of `inverseViewProjection`");
+            if (rest.skyRotation && rest.skyRotation.length < 9)
+                throw new Error(`sternenheer: a sky rotation of ${rest.skyRotation.length} numbers; 9, column major`);
+            for (const [name, value] of Object.entries(rest))
+                if (value === undefined) delete (rest as Record<string, unknown>)[name];
+            Object.assign(params, rest);
+            if (style !== undefined) {
+                if (style !== false && style.names) constellationMask(style.names);
+                params.constellations =
+                    style === false ? false : { ...(params.constellations || DEFAULT_LINES), ...style };
+            }
+            version++;
+            return false;
         },
-        depth: () => lastDepth,
-        setCatalog(next) {
-            takeCatalog(next);
+        report: () => {
+            alive();
+            return lastReport;
         },
+        setStars(next) {
+            alive();
+            takeStars(next ? starSet(next, internals.tiers) : { catalog: null, faint: null, deep: null, depth: null });
+        },
+        catalog: () => held.catalog,
         async readStars(first = 0, length = 1) {
+            alive();
             const from = Math.max(0, Math.min(first, count));
             const n = Math.max(0, Math.min(length, count - from));
             if (n === 0 || !splats) return [];
@@ -1168,6 +1425,7 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
             });
         },
         async timings() {
+            alive();
             if (!clock || !last) return null;
             const { resolved } = clock;
             const ran = last.ran;
@@ -1182,6 +1440,7 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
             return milliseconds;
         },
         async inspect() {
+            alive();
             if (!debug) throw new Error("sternenheer: inspect needs a pass made with debug");
             if (!last || !tiles || !splats) throw new Error("sternenheer: no frame drawn to inspect");
             const t = tiles;
@@ -1270,142 +1529,167 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                     lines: new Uint32Array(bytes.slice(offsets[1] ?? 0, (offsets[1] ?? 0) + t.tiles * 4)),
                     lineCapacity: LINE_CAPACITY,
                 },
-                stars: { count: catalog ? count : 0, drawn, spreading },
+                stars: { count: held.catalog ? count : 0, drawn, spreading },
                 spread,
                 milliseconds,
             };
         },
         encode(encoder, target, encodeOptions = {}) {
-            const { width, height } = target;
+            alive();
+            const { view: targetView, width, height } = texture(target);
+            const background = encodeOptions.background ? texture(encodeOptions.background) : null;
+            if (background && (background.width !== width || background.height !== height))
+                throw new Error(
+                    `sternenheer: a background of ${background.width} by ${background.height}; the target's ${width} by ${height}`,
+                );
+            const frame = prepare(width, height, background !== null);
+            const { slot } = frame;
             const t = tilesFor(width, height);
             const ran = new Set<string>();
-            const { faintDrawn, faintLimit } = faintFor(params.faintStars);
-            const drawnTo = depthFor(height);
-            const deepDrawn = deepBlocks(height, drawnTo.limit);
-            device.queue.writeBuffer(
-                uniform,
-                0,
-                paramsData(params, {
-                    width,
-                    height,
-                    tileSize,
-                    capacity,
-                    stars: catalog !== null,
-                    milkyWay: drawnTo.milkyWay,
-                    milkyWayStops: milkyWay?.stops ?? 0,
-                    faintStars: faintCount,
-                    faintDrawn,
-                    faintLimit,
-                    deepStars: deepDrawn > 0,
-                    indexBits,
-                    magnitudeLimit: drawnTo.limit,
-                    magnitudeFade: depth ? FADE : 0,
-                }),
-            );
+            // The caller's timestamps: the beginning on the first pass recorded, the end on the last, compose.
+            const stamps = encodeOptions.timestampWrites;
+            let first = true;
+            const begin = (name: (typeof PASS_NAMES)[number] | "milkyWayCells") => {
+                const at = PASS_NAMES.indexOf(name as (typeof PASS_NAMES)[number]) * 2;
+                if (at >= 0) ran.add(name);
+                const lastPass = name === "compose";
+                const writes: GPUComputePassTimestampWrites | undefined = stamps
+                    ? first || lastPass
+                        ? {
+                              querySet: stamps.querySet,
+                              ...(first && stamps.beginningOfPassWriteIndex !== undefined
+                                  ? { beginningOfPassWriteIndex: stamps.beginningOfPassWriteIndex }
+                                  : {}),
+                              ...(lastPass && stamps.endOfPassWriteIndex !== undefined
+                                  ? { endOfPassWriteIndex: stamps.endOfPassWriteIndex }
+                                  : {}),
+                          }
+                        : undefined
+                    : clock && at >= 0
+                      ? { querySet: clock.queries, beginningOfPassWriteIndex: at, endOfPassWriteIndex: at + 1 }
+                      : undefined;
+                first = false;
+                const stamped =
+                    writes &&
+                    (writes.beginningOfPassWriteIndex !== undefined || writes.endOfPassWriteIndex !== undefined);
+                return encoder.beginComputePass({
+                    label: `sternenheer:${name}`,
+                    ...(stamped ? { timestampWrites: writes } : {}),
+                });
+            };
+            const uniform = paramsOf(slot);
+            const camera = { binding: 19, resource: cameraOf(slot) };
             const air = { binding: 15, resource: (params.air?.texture ?? noAir).createView() };
             const stars = catalogBuffer as GPUBuffer;
+            const faint = faintBuffer as GPUBuffer;
             const splatBuffer = splats as GPUBuffer;
-            const drawsLines =
-                catalog !== null &&
-                params.constellationOpacity > 0 &&
-                (params.constellations === null || params.constellations.length > 0);
-            const l = drawsLines && constellations ? linesFor(width, height, constellations) : null;
+            const lineParams = { buffer: ring, offset: slot * SLOT.size + SLOT.lines, size: LINE_PARAMS_SIZE };
+            const l = frame.drawsLines && matched ? linesFor(width, height, matched) : null;
             if (!l) freeLines();
-            if (l && linePipelines && constellations) {
-                device.queue.writeBuffer(l.params, 0, lineParamsData(params));
+            if (l && linePipelines) {
                 encoder.clearBuffer(l.counts);
                 const bind = device.createBindGroup({
                     layout: linePipelines.pieces.getBindGroupLayout(0),
                     entries: [
-                        { binding: 0, resource: { buffer: uniform } },
+                        { binding: 0, resource: uniform },
                         { binding: 1, resource: { buffer: stars } },
                         { binding: 2, resource: { buffer: l.data } },
                         { binding: 3, resource: { buffer: l.pieces } },
                         { binding: 4, resource: { buffer: l.counts } },
                         { binding: 5, resource: { buffer: l.entries } },
-                        { binding: 6, resource: { buffer: faintBuffer } },
+                        { binding: 6, resource: { buffer: faint } },
                         air,
-                        { binding: 17, resource: { buffer: l.params } },
+                        { binding: 17, resource: lineParams },
+                        camera,
                     ],
                 });
-                const pass = begin(encoder, "lines", ran);
+                const pass = begin("lines");
                 pass.setPipeline(linePipelines.pieces);
                 pass.setBindGroup(0, bind);
-                pass.dispatchWorkgroups(Math.ceil((constellations.count * LINE_PIECES) / 64));
+                pass.dispatchWorkgroups(Math.ceil((l.count * LINE_PIECES) / 64));
                 pass.end();
             }
             encoder.clearBuffer(t.counts);
             encoder.clearBuffer(t.placed);
-            // The spread light only where a frame draws them: none, and nothing of theirs is made or run.
-            const h = catalog && params.spread > 0 && params.starLight > 0 ? spreadFor(width, height) : null;
+            // The spread light only where a frame draws it: none, and nothing of its is made or run.
+            const h = frame.spreads ? spreadFor(width, height) : null;
             if (!h) freeSpread();
             if (h) encoder.clearBuffer(h.sums);
             const spreadSums = h ? h.sums : noSums;
-            if (catalog) {
+            if (held.catalog) {
                 const buffers: Record<number, GPUBindingResource> = {
-                    0: { buffer: uniform },
+                    0: uniform,
                     1: { buffer: stars },
                     2: { buffer: splatBuffer },
                     3: { buffer: t.counts },
                     4: { buffer: t.entries },
                     5: { buffer: spreadSums },
-                    6: { buffer: faintBuffer },
+                    6: { buffer: faint },
                     7: { buffer: faintColors },
                     12: { buffer: t.placed },
                     15: air.resource,
+                    19: camera.resource,
+                    20: { buffer: ring, offset: slot * SLOT.size + SLOT.points, size: MAX_POINTS * POINT_SIZE },
                 };
                 const entries = (...bindings: number[]) =>
                     bindings.map((binding) => ({ binding, resource: buffers[binding] as GPUBindingResource }));
+                const threads = Math.max(held.catalog.count, 0) + faintCount + frame.pointCount;
                 // The tile of each star counted first, so a full one is known before any star is placed into it.
                 const steps: [GPUComputePipeline, GPUBindGroupEntry[], number][] = [
-                    [binPipeline, entries(0, 1, 2, 3, 5, 6, 7, 15), catalog.count + faintDrawn],
-                    [preparePipeline, entries(0, 3, 4), t.tiles],
-                    [placePipeline, entries(0, 1, 2, 3, 4, 12), catalog.count + faintDrawn],
+                    [binPipeline, entries(0, 1, 2, 3, 5, 6, 7, 15, 19, 20), threads],
+                    [preparePipeline, entries(0, 3, 4, 19), t.tiles],
+                    [placePipeline, entries(0, 2, 3, 4, 12, 19), threads],
                 ];
-                const pass = begin(encoder, "bin", ran);
-                for (const [pipeline, bound, threads] of steps) {
+                const pass = begin("bin");
+                for (const [pipeline, bound, n] of steps) {
                     pass.setPipeline(pipeline);
                     const layout = pipeline.getBindGroupLayout(0);
                     pass.setBindGroup(0, device.createBindGroup({ layout, entries: bound }));
-                    pass.dispatchWorkgroups(Math.ceil(threads / 64));
+                    pass.dispatchWorkgroups(Math.ceil(n / 64));
                 }
                 pass.end();
             }
-            if (deep && deepPipeline && deepDrawn > 0) {
+            if (deep && frame.deepCount > 0) {
                 // The compose pass empties the sums as it reads them: nothing to clear.
                 const deepSums = sumsFor(width, height);
                 const bind = device.createBindGroup({
                     layout: deepPipeline.getBindGroupLayout(0),
                     entries: [
-                        { binding: 0, resource: { buffer: uniform } },
+                        { binding: 0, resource: uniform },
                         { binding: 5, resource: { buffer: spreadSums } },
                         { binding: 7, resource: { buffer: faintColors } },
-                        { binding: 8, resource: { buffer: deep.params } },
+                        { binding: 8, resource: { buffer: ring, offset: slot * SLOT.size + SLOT.deep, size: 16 } },
                         { binding: 9, resource: { buffer: deep.stars } },
-                        { binding: 10, resource: { buffer: deep.blocks } },
+                        {
+                            binding: 10,
+                            resource: {
+                                buffer: deep.blocks,
+                                offset: frame.deepFirst * 4,
+                                size: Math.ceil(frame.deepCount / 64) * 256,
+                            },
+                        },
                         { binding: 11, resource: { buffer: deepSums } },
                         air,
+                        camera,
                     ],
                 });
-                const pass = begin(encoder, "deep", ran);
+                const pass = begin("deep");
                 pass.setPipeline(deepPipeline);
                 pass.setBindGroup(0, bind);
-                pass.dispatchWorkgroups(deepDrawn);
+                pass.dispatchWorkgroups(frame.deepCount);
                 pass.end();
             }
-            const levels = spreadLevels(spreadPixels(params, height), spreadGrid(width, height).levels);
             if (h) {
-                const pass = begin(encoder, "spread", ran);
-                encodeSpread(pass, h, levels);
+                const pass = begin("spread");
+                encodeSpread(pass, h, frame.levels, slot);
                 pass.end();
             }
-            if (cellPass && milkyWay && drawnTo.limit !== cellPass.limit) {
-                cellPass.limit = drawnTo.limit;
-                const data = new ArrayBuffer(32);
-                new Float32Array(data, 0, 3).set([drawnTo.limit, CELL_FROM, CELL_STEP]);
-                new Uint32Array(data, 12, 2).set([CELL_LEVELS, CELLS]);
-                device.queue.writeBuffer(cellPass.params, 0, data);
-                const pass = encoder.beginComputePass({ label: "sternenheer:milkyWayCells" });
+            // The Milky Way's factors for the frame's limit: made again where the frame is another, and with a shared
+            // camera every time, as its exposure may have moved on the GPU.
+            const factors = cellPass && table && milkyWay ? cellPass.factors : one;
+            if (cellPass && table && milkyWay && (sharedCamera || cellPass.madeFor !== frame.key)) {
+                cellPass.madeFor = frame.key;
+                const pass = begin("milkyWayCells");
                 pass.setPipeline(cellPass.pipeline);
                 pass.setBindGroup(
                     0,
@@ -1414,7 +1698,9 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                         entries: [
                             { binding: 0, resource: { buffer: cellPass.params } },
                             { binding: 1, resource: { buffer: cellPass.table } },
-                            { binding: 2, resource: factors.createView() },
+                            { binding: 2, resource: cellPass.factors.createView() },
+                            { binding: 3, resource: uniform },
+                            { binding: 4, resource: cameraOf(slot) },
                         ],
                     }),
                 );
@@ -1428,57 +1714,54 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                       { binding: 9, resource: { buffer: l.pieces } },
                       { binding: 10, resource: { buffer: l.counts } },
                       { binding: 11, resource: { buffer: l.entries } },
-                      { binding: 17, resource: { buffer: l.params } },
+                      { binding: 17, resource: lineParams },
                   ]
                 : [];
             const bind = device.createBindGroup({
                 layout: compose.getBindGroupLayout(0),
                 entries: [
-                    { binding: 0, resource: { buffer: uniform } },
+                    { binding: 0, resource: uniform },
                     { binding: 2, resource: { buffer: splatBuffer } },
                     { binding: 3, resource: { buffer: t.counts } },
                     { binding: 4, resource: { buffer: t.entries } },
                     { binding: 5, resource: (milkyWay?.texture ?? blank).createView() },
                     { binding: 6, resource: sampler },
-                    { binding: 7, resource: (encodeOptions.background ?? noBackground).createView() },
+                    { binding: 7, resource: background?.view ?? noBackground.createView() },
                     { binding: 8, resource: (h ? (h.up[0] as GPUTexture) : noBackground).createView() },
                     ...lineEntries,
-                    { binding: 14, resource: { buffer: deepDrawn > 0 && sums ? sums.buffer : noSums } },
+                    { binding: 14, resource: { buffer: frame.deepCount > 0 && sums ? sums.buffer : noSums } },
                     air,
                     { binding: 16, resource: blueNoise.createView() },
                     { binding: 18, resource: factors.createView() },
+                    camera,
                 ],
             });
-            const output = device.createBindGroup({
+            const out = device.createBindGroup({
                 layout: compose.getBindGroupLayout(1),
-                entries: [{ binding: 0, resource: target.createView() }],
+                entries: [{ binding: 0, resource: targetView }],
             });
-            const pass = encodeOptions.timestampWrites
-                ? encoder.beginComputePass({
-                      label: "sternenheer:compose",
-                      timestampWrites: encodeOptions.timestampWrites,
-                  })
-                : begin(encoder, "compose", ran);
+            const pass = begin("compose");
             pass.setPipeline(compose);
             pass.setBindGroup(0, bind);
-            pass.setBindGroup(1, output);
+            pass.setBindGroup(1, out);
             pass.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
             pass.end();
-            if (clock) encoder.resolveQuerySet(clock.queries, 0, PASS_NAMES.length * 2, clock.resolved, 0);
-            if (debug) last = { width, height, ran, pyramid: h, lines: l, levels };
+            if (clock && !stamps) encoder.resolveQuerySet(clock.queries, 0, PASS_NAMES.length * 2, clock.resolved, 0);
+            if (debug) last = { width, height, ran, pyramid: h, lines: l, levels: frame.levels };
         },
         destroy() {
-            uniform.destroy();
+            if (destroyed) return;
+            destroyed = true;
+            ring.destroy();
             catalogBuffer?.destroy();
+            faintBuffer?.destroy();
             splats?.destroy();
             tiles?.counts.destroy();
             tiles?.placed.destroy();
             tiles?.entries.destroy();
-            faintBuffer.destroy();
             faintColors.destroy();
             deep?.stars.destroy();
             deep?.blocks.destroy();
-            deep?.params.destroy();
             sums?.buffer.destroy();
             noSums.destroy();
             freeLines();
@@ -1488,7 +1771,8 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
             blank.destroy();
             noAir.destroy();
             noBackground.destroy();
-            factors.destroy();
+            one.destroy();
+            cellPass?.factors.destroy();
             cellPass?.table.destroy();
             cellPass?.params.destroy();
         },

@@ -8,8 +8,9 @@ import {
     liftedDirection,
     seeingUniformData,
 } from "@himmelszelt/dunstkreis";
+import type { DisplayOptions } from "@himmelszelt/helldunkel";
 import { expect, test } from "@playwright/test";
-import { createStarsPass, illuminanceFromMagnitude, type StarsParams } from "../dist/index.js";
+import { createStarsPassWith, illuminanceFromMagnitude, type StarsParams } from "../dist-internal/internal.js";
 import { starsOutput } from "../src/wgsl/output.js";
 import { compileWgsl, gpuDevice } from "./gpu.js";
 
@@ -36,15 +37,15 @@ function wgslSource(name: string): string {
 }
 
 // Each pass with exactly the fragments its header names, so none grows a dependency it does not declare.
+const SHARED = ["air", "seeing", "params", "hz", "frame", "glare"];
+const FINISH = [...SHARED, "whitebalance", "tonemap", "vision", "compose", "stars"];
 const PASSES: Record<string, readonly string[]> = {
-    bin: ["air", "seeing", "params", "hz", "glare", "bin", "stars"],
-    compose: ["air", "seeing", "params", "hz", "glare", "whitebalance", "tonemap", "vision", "compose", "stars"],
-    spread: ["air", "seeing", "params", "spread"],
-    lines: ["air", "seeing", "params", "lineparams", "hz", "lines", "stars"],
-    composelines: [
-        ...["air", "seeing", "params", "hz", "glare", "whitebalance", "tonemap", "vision", "compose", "stars"],
-        ...["lineparams", "composelines"],
-    ],
+    bin: [...SHARED, "whitebalance", "vision", "bin", "stars"],
+    compose: FINISH,
+    spread: ["air", "seeing", "params", "hz", "spread"],
+    cells: ["air", "seeing", "params", "hz", "frame", "cells"],
+    lines: [...SHARED, "lineparams", "lines", "stars"],
+    composelines: [...FINISH, "lineparams", "composelines"],
 };
 
 for (const [name, fragments] of Object.entries(PASSES)) {
@@ -75,76 +76,97 @@ test("the params pack to the uniform's size with the flags, the tiles' index bit
     const { LINE_PARAMS_SIZE, lineParamsData, PARAMS_SIZE, paramsData } = await starsSource();
     const seeing = seeingUniformData({ speed: 7700 });
     const params = {
+        camera: { inverseViewProjection: new Float32Array(16), size: [640, 480] },
         skyRotation: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]),
         years: 26,
-        inverseViewProjection: new Float32Array(16),
-        projectionDistance: 0,
-        ev100: -6,
         whiteBalance: [1.1, 0, 0, 0, 1, 0, 0.2, 0, 0.9],
         displayEV100: null,
         horizonZ: -0.01,
-        occluder: null,
         // The texture is bound by the pass, not packed.
         air: { texture: {} as GPUTexture, horizon: -0.5 },
         psfPixels: 0.8,
         knee: 1,
         spread: 1,
-        seeing,
+        seeing: { speed: 7700 },
         scintillation: 0.5,
-        time: 0,
+        timeS: 0,
         glare: 1,
         viewerFov: 30,
-        starLight: 1,
-        milkyWay: 0.5,
+        pixelRatio: 2,
+        drawStars: true,
+        drawMilkyWay: true,
         starCompensation: 1,
-        milkyWayCompensation: -1,
+        milkyWayCompensation: -2,
         magnitudeLimit: 6.5,
-        faintStars: 0,
-        deepStars: 0,
-        threshold: 1 / 2048,
-        constellations: ["Ori", "UMa"],
-        constellationOpacity: 0.3,
-        constellationColor: [0.45, 0.6, 0.85],
-        constellationWidth: 1.25,
-        constellationGap: 7,
-        maxRadius: 256,
+        constellations: {
+            names: ["Ori", "UMa"],
+            opacity: 0.3,
+            color: [0.45, 0.6, 0.85],
+            widthPixels: 1.25,
+            gapPixels: 3.5,
+        },
+        points: [],
     } satisfies StarsParams;
-    const frame = { width: 640, height: 480, tileSize: 16, capacity: 64, stars: true, milkyWay: 1.7e-3, faintDrawn: 7 };
-    const data = paramsData(params, { ...frame, indexBits: 14 });
+    const frame = {
+        width: 640,
+        height: 480,
+        tileSize: 16,
+        capacity: 64,
+        threshold: 1 / 2048,
+        catalogCount: 9110,
+        stars: true,
+        faintCount: 7,
+        milkyWay: 1.7e-3,
+        milkyWayStops: 12,
+        deepStars: false,
+        background: false,
+        indexBits: 14,
+        magnitudeLimit: 6.5,
+        limitAtUnit: 1e30,
+        magnitudeFade: 0,
+    };
+    const data = paramsData(params, frame);
     expect(data.byteLength).toBe(PARAMS_SIZE);
     const u = new Uint32Array(data);
     const f = new Float32Array(data);
-    // The air, the Milky Way, the stars and the twinkling.
-    expect(u[40]).toBe(1 + 2 + 4 + 16);
-    expect(u[32]).toBe(14);
-    expect(u[42]).toBe(40);
-    expect(f[52]).toBeCloseTo(f[28] ?? 0, 6);
+    // The air, the Milky Way, the stars and the twinkling; with a background, its flag.
+    expect(u[24]).toBe(1 + 2 + 4 + 16);
+    expect(new Uint32Array(paramsData(params, { ...frame, background: true }))[24]).toBe(1 + 2 + 4 + 16 + 32);
+    expect(u[16]).toBe(14);
+    expect(u[26]).toBe(40);
+    // The camera's own exposure: none named for the display.
+    expect(f[34]).toBe(0);
+    expect(new Float32Array(paramsData({ ...params, displayEV100: -6 }, frame))[34]).toBeCloseTo(
+        1 / (1.2 * 2 ** -6),
+        4,
+    );
     // 640 by 480 and a margin of 64 either side at half size: 384 by 304, room for eight levels, of which spread light 0.1
     // arcminutes of a 30° field wide, a thirty-eighth of a pixel, needs two.
-    expect(u[55]).toBe(2);
-    // The artistic offsets in stops on the multipliers: twice the stars, half of half the Milky Way.
-    expect([f[36], f[37]]).toEqual([2, 0.25]);
+    expect(u[37]).toBe(2);
+    // The artistic offsets in stops: twice the stars, a quarter of the Milky Way.
+    expect([f[19], f[20]]).toEqual([2, 0.25]);
+    expect([f[21], f[22], f[23]]).toEqual([6.5, Math.fround(1e30), 0]);
+    expect([u[30], u[31], u[38]]).toEqual([7, 0, 9110]);
     // The spread's shares, finest level first, all of its light.
-    const shares = Array.from(f.subarray(80, 88));
+    const shares = Array.from(f.subarray(60, 68));
     expect(shares.reduce((sum, w) => sum + w, 0)).toBeCloseTo(1, 5);
-    expect(f[85]).toBe(0);
-    expect(u[47]).toBe(7);
-    expect(u[48]).toBe(640);
-    expect(f[28]).toBeCloseTo(1 / (1.2 * 2 ** -6), 4);
-    // The seeing as given, its variance by the square of the strength, the speed in orbit.
-    expect(f[60]).toBeCloseTo(seeing[0] ?? 0, 9);
-    expect(f[61]).toBeCloseTo((seeing[1] ?? 0) * 0.25, 9);
-    expect(f[65]).toBe(7700);
+    expect(f[65]).toBe(0);
+    // The seeing as dunstkreis packs it, its variance by the square of the strength, the speed in orbit.
+    expect(f[40]).toBeCloseTo(seeing[0] ?? 0, 9);
+    expect(f[41]).toBeCloseTo((seeing[1] ?? 0) * 0.25, 9);
+    expect(f[45]).toBe(7700);
     // The white balance in three padded columns.
-    expect([f[68], f[72], f[76], f[78], f[71]]).toEqual([Math.fround(1.1), 0, Math.fround(0.2), Math.fround(0.9), 0]);
-    // The lines in a uniform of their own: Orion and the Great Bear, the 60th and the 83rd of the 88, a bit each.
+    expect([f[48], f[52], f[56], f[58], f[51]]).toEqual([Math.fround(1.1), 0, Math.fround(0.2), Math.fround(0.9), 0]);
+    // The lines in a uniform of their own, width and gap in device pixels: Orion and the Great Bear, the 60th and the
+    // 83rd of the 88, a bit each.
     const lines = lineParamsData(params);
     expect(lines.byteLength).toBe(LINE_PARAMS_SIZE);
-    expect(Array.from(new Float32Array(lines, 0, 6))).toEqual([0.45, 0.6, 0.85, 0.3, 1.25, 7].map(Math.fround));
+    expect(Array.from(new Float32Array(lines, 0, 6))).toEqual([0.45, 0.6, 0.85, 0.3, 2.5, 7].map(Math.fround));
     expect(Array.from(new Uint32Array(lines, 32, 4))).toEqual([0, 1 << (59 - 32), 1 << (82 - 64), 0]);
-    // No twinkling without the air, nor without a seeing.
-    expect(new Uint32Array(paramsData({ ...params, air: null }, frame))[40]).toBe(2 + 4);
-    expect(new Uint32Array(paramsData({ ...params, seeing: null }, frame))[40]).toBe(1 + 2 + 4);
+    // No twinkling without the air, nor without a seeing; neither stars nor Milky Way switched off.
+    expect(new Uint32Array(paramsData({ ...params, air: null }, frame))[24]).toBe(2 + 4);
+    expect(new Uint32Array(paramsData({ ...params, seeing: null }, frame))[24]).toBe(1 + 2 + 4);
+    expect(new Uint32Array(paramsData({ ...params, drawStars: false, drawMilkyWay: false }, frame))[24]).toBe(1 + 16);
 });
 
 /** Draws `stars` (magnitude, right ascension, declination, all white) into a float target and reads it back. */
@@ -152,20 +174,29 @@ async function drawStars(
     device: GPUDevice,
     stars: readonly (readonly [number, number, number])[],
     size: number,
-    options: { capacity?: number; toneMap?: false | "neutral"; dither?: boolean; blueNoise?: GPUTexture },
-    params: Partial<StarsParams>,
+    options: {
+        capacity?: number;
+        tileSize?: number;
+        threshold?: number;
+        display?: DisplayOptions;
+        blueNoise?: GPUTexture;
+    },
+    params: Partial<StarsParams> & { view: Float32Array; ev100?: number },
 ): Promise<Float32Array> {
     const data = new Float32Array(stars.length * 8);
     for (const [i, [magnitude, ra, de]] of stars.entries()) data.set([magnitude, ra, de, 0, 0, 1, 1, 1], i * 8);
-    const pass = await createStarsPass(device, {
-        format: "rgba32float",
-        catalog: { count: stars.length, data, compact: false },
-        toneMap: false,
-        background: false,
-        ...options,
-    });
-    // Written in cd/m², an exposure of 1, no spread light.
-    pass.update({ ev100: -Math.log2(1.2), spread: 0, ...params });
+    const pass = await createStarsPassWith(
+        device,
+        {
+            output: options.display ? "display" : "scene",
+            catalog: { count: stars.length, data, compact: false },
+            ...options,
+        },
+        { format: "rgba32float" },
+    );
+    // Written in cd/m², an exposure of 1, unless the frame names one; no spread light.
+    const { view, ev100 = -Math.log2(1.2), ...rest } = params;
+    pass.update({ spread: 0, ...rest, camera: { inverseViewProjection: view, size: [size, size], ev100 } });
     const target = device.createTexture({
         size: [size, size],
         format: "rgba32float",
@@ -214,14 +245,12 @@ test("a star low over the horizon lands where dunstkreis' table lifts it, dimmed
         device,
         [[0, 0, 1]],
         size,
-        {},
+        { threshold: 1e-9 },
         {
-            inverseViewProjection: camera(shown, fov),
+            view: camera(shown, fov),
             air: { texture, horizon: table.horizon },
             // Every core whole, none of its light given to spread light.
             knee: 1e30,
-            threshold: 1e-9,
-            maxRadius: 16,
         },
     );
     let [sum, x, y] = [[0, 0, 0], 0, 0];
@@ -249,8 +278,8 @@ test("a full tile keeps its brightest stars, whichever order they come in", asyn
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
-    // Forty stars of distinct magnitudes within 3 pixels of a tile's middle, the pixel (40, 40) of 64 over a degree
-    // looking east, each drawn no further than 4 pixels: they all fall into that one tile.
+    // Forty stars of distinct magnitudes within 3 pixels of the pixel (40, 40) of 64 over a degree looking east, the
+    // target one tile.
     const [size, fov] = [64, 1 * DEG];
     const scale = 1 / size;
     const stars = Array.from({ length: 40 }, (_, i) => {
@@ -258,8 +287,9 @@ test("a full tile keeps its brightest stars, whichever order they come in", asyn
         return [1 + ((i * 7) % 40) * 0.1, (360 - dx * scale) % 360, -dy * scale] as const;
     });
     const brightest = [...stars].sort((a, b) => a[0] - b[0]).slice(0, 8);
-    const view = { inverseViewProjection: camera([1, 0, 0], fov), maxRadius: 4, threshold: 1e-6 };
-    const draw = (list: typeof stars, capacity: number) => drawStars(device, list, size, { capacity }, view);
+    const view = { view: camera([1, 0, 0], fov) };
+    const draw = (list: typeof stars, capacity: number) =>
+        drawStars(device, list, size, { capacity, tileSize: 64, threshold: 1e-6 }, view);
     const full = await draw(stars, 8);
     const reversed = await draw([...stars].reverse(), 8);
     const alone = await draw(brightest, 64);
@@ -291,8 +321,8 @@ test("without dither the noise is never read; with it, no channel moves by a ste
             device,
             [[2, 0, 0]],
             size,
-            { toneMap: "neutral", dither, ...(blueNoise ? { blueNoise } : {}) },
-            { inverseViewProjection: camera([1, 0, 0], 1 * DEG), ev100: -6, threshold: 1e-9, maxRadius: 32 },
+            { display: { toneMap: "neutral", dither }, threshold: 1e-9, ...(blueNoise ? { blueNoise } : {}) },
+            { view: camera([1, 0, 0], 1 * DEG), ev100: -6 },
         );
     const plain = await draw(false);
     expect(new Uint32Array((await draw(false, white)).buffer)).toEqual(new Uint32Array(plain.buffer));

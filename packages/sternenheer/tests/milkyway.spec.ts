@@ -11,7 +11,8 @@ import {
     type MilkyWay,
     type MilkyWayFiles,
     type MilkyWayImage,
-} from "../dist/index.js";
+    type StarDepth,
+} from "../dist-internal/internal.js";
 import { gpuDevice } from "./gpu.js";
 
 const DEG = Math.PI / 180;
@@ -25,6 +26,13 @@ function camera(forward: readonly number[], fov: number): Float32Array {
     const t = Math.tan(fov / 2);
     return new Float32Array([...right.map((c) => c * t), 0, ...up.map((c) => c * t), 0, 0, 0, 0, 1, x, y, z, 0]);
 }
+
+/** The frame's camera for a matrix, in cd/m²: an exposure of 1. */
+const view = (inverseViewProjection: Float32Array, size: number) => ({
+    inverseViewProjection,
+    size: [size, size] as const,
+    ev100: -Math.log2(1.2),
+});
 
 /** The direction of a right ascension and declination in degrees, under the default rotation: J2000 is ENU. */
 const towards = (ra: number, de: number) => [
@@ -43,13 +51,12 @@ async function drawMilkyWay(
 ) {
     // One star, too faint to show.
     const pass = await createStarsPass(device, {
+        output: "scene",
         format: "rgba32float",
         catalog: { count: 1, data: new Float32Array([30, 0, -89, 0, 0, 1, 1, 1]), compact: false },
         milkyWay,
-        toneMap: false,
-        background: false,
     });
-    pass.update({ ev100: -Math.log2(1.2), spread: 0, inverseViewProjection: camera(forward, fov) });
+    pass.update({ spread: 0, camera: view(camera(forward, fov), size) });
     const target = device.createTexture({
         size: [size, size],
         format: "rgba32float",
@@ -126,7 +133,7 @@ test("the 8K map, where built, shows the sky the 4K map does, on both sides of i
     const files = MILKY_WAY_MAPS["8k"];
     const image = await decode(files);
     test.skip(image === null, `not built: ${files.build}`);
-    const reference = await decode(MILKY_WAY_MAPS.large);
+    const reference = await decode(MILKY_WAY_MAPS["4k"]);
     if (!image || !reference) return;
     const [large, map] = [createMilkyWay(device, reference), createMilkyWay(device, image)];
     expect([map.stops, map.texture.width, map.texture.mipLevelCount]).toEqual([MILKY_WAY_STOPS, files.width, 14]);
@@ -175,8 +182,8 @@ function cellsFile(map: number, stars: number): ArrayBuffer {
 
 test("the shipped cells: the map's mean over the calibration's band is what the stars leave of the starlight", async () => {
     const { readFileSync } = await import("node:fs");
-    const { MILKY_WAY_BAND } = await import("../dist/index.js");
-    const bytes = new Uint8Array(readFileSync(MILKY_WAY_MAPS.small.cells as URL)).buffer;
+    const { MILKY_WAY_BAND } = await import("../dist-internal/internal.js");
+    const bytes = new Uint8Array(readFileSync(MILKY_WAY_MAPS["2k"].cells as URL)).buffer;
     const head = new Uint32Array(bytes, 0, 3);
     expect([head[0], head[1], head[2], new Float32Array(bytes, 12, 1)[0]]).toEqual([0x574d4853, 1, CELLS, 6.5]);
     const map = new Float32Array(bytes, 16, CELLS * CELLS);
@@ -196,7 +203,7 @@ test("the shipped cells: the map's mean over the calibration's band is what the 
 });
 
 test("the depth table: the light of the stars fainter than V 6.5 a frame draws to 13.875, faded, summed over the sky", async () => {
-    const { starsFromList, starsPassOptions, illuminanceFromMagnitude } = await import("../dist/index.js");
+    const { starsFromList, starSet, illuminanceFromMagnitude } = await import("../dist-internal/internal.js");
     const magnitudes = [5, 6.6, 7, 7.2, 7.9, 8.1];
     const list = magnitudes.map((magnitude, k) => ({
         magnitude,
@@ -206,7 +213,7 @@ test("the depth table: the light of the stars fainter than V 6.5 a frame draws t
         properMotionDeclination: 0,
         color: [1, 1, 1] as [number, number, number],
     }));
-    const { depth } = starsPassOptions(starsFromList(list));
+    const depth = starSet(starsFromList(list)).depth as StarDepth;
     const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
     for (let level = 0; level < 60; level++) {
         const limit = 6.5 + level * 0.125;
@@ -224,7 +231,7 @@ test("the swap rule on the GPU: the map gives up the drawn stars' light, never b
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
-    const { starsFromList, starsPassOptions, illuminanceFromMagnitude } = await import("../dist/index.js");
+    const { starsFromList, illuminanceFromMagnitude } = await import("../dist-internal/internal.js");
     // Fifty stars of V 6.8 in the middle of one cell, one of V 8 far away so the stars are complete to 8.
     const [ra, de] = cellMiddle(10, 17);
     const star = (magnitude: number, rightAscension: number, declination: number) => ({
@@ -236,23 +243,15 @@ test("the swap rule on the GPU: the map gives up the drawn stars' light, never b
         color: [1, 1, 1] as [number, number, number],
     });
     const list = [...Array.from({ length: 50 }, () => star(6.8, ra, de)), star(8, (ra + 180) % 360, -de)];
-    const { catalog, depth } = starsPassOptions(starsFromList(list));
+    const stars = starsFromList(list);
     const [map, reference] = [MILKY_WAY_LUMINANCE, 2e-4];
     const drawn = (50 * illuminanceFromMagnitude(6.8)) / CELL_SOLID_ANGLE;
     const milkyWay = createMilkyWay(
         device,
         blankMap(256, 128, () => 255),
-        undefined,
-        cellsFile(map, reference),
+        { cells: cellsFile(map, reference) },
     );
-    const pass = await createStarsPass(device, {
-        format: "rgba32float",
-        catalog,
-        depth,
-        milkyWay,
-        toneMap: false,
-        background: false,
-    });
+    const pass = await createStarsPass(device, { output: "scene", format: "rgba32float", stars, milkyWay });
     const size = 16;
     const target = device.createTexture({
         size: [size, size],
@@ -266,12 +265,11 @@ test("the swap rule on the GPU: the map gives up the drawn stars' light, never b
     const gpu = device;
     async function factor(limit: number) {
         pass.update({
-            ev100: -Math.log2(1.2),
             displayEV100: -12,
-            starLight: 0,
+            drawStars: false,
             spread: 0,
             magnitudeLimit: limit,
-            inverseViewProjection: camera(towards(ra, de), 0.1 * DEG),
+            camera: view(camera(towards(ra, de), 0.1 * DEG), size),
         });
         const encoder = gpu.createCommandEncoder();
         pass.encode(encoder, target);
@@ -298,24 +296,15 @@ test("the swap rule on the GPU: the map gives up the drawn stars' light, never b
     const dark = createMilkyWay(
         device,
         blankMap(256, 128, () => 255),
-        undefined,
-        cellsFile(map / 100, 0),
+        { cells: cellsFile(map / 100, 0) },
     );
-    const darkPass = await createStarsPass(device, {
-        format: "rgba32float",
-        catalog,
-        depth,
-        milkyWay: dark,
-        toneMap: false,
-        background: false,
-    });
+    const darkPass = await createStarsPass(device, { output: "scene", format: "rgba32float", stars, milkyWay: dark });
     darkPass.update({
-        ev100: -Math.log2(1.2),
         displayEV100: -12,
-        starLight: 0,
+        drawStars: false,
         spread: 0,
         magnitudeLimit: 7.5,
-        inverseViewProjection: camera(towards(ra, de), 0.1 * DEG),
+        camera: view(camera(towards(ra, de), 0.1 * DEG), size),
     });
     const encoder = device.createCommandEncoder();
     darkPass.encode(encoder, target);

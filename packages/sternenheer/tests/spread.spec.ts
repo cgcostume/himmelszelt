@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 import {
-    createStarsPass,
+    createStarsPassWith,
     illuminanceFromMagnitude,
     type StarsParams,
     spreadLevelWidth,
     spreadWeights,
-} from "../dist/index.js";
+} from "../dist-internal/internal.js";
 import { gpuDevice } from "./gpu.js";
 
 const DEG = Math.PI / 180;
@@ -24,15 +24,15 @@ function eastward(fov: number): Float32Array {
 /** One white star of `magnitude` at the view's center, drawn into a square float target of `size` pixels over `fov`
  *  and read back, with what the pass says of its light and what it left between its passes. */
 async function drawOne(device: GPUDevice, size: number, fov: number, magnitude: number, params: Partial<StarsParams>) {
-    const pass = await createStarsPass(device, {
-        format: "rgba32float",
-        catalog: { count: 1, data: new Float32Array([magnitude, 0, 0, 0, 0, 1, 1, 1]), compact: false },
-        toneMap: false,
-        background: false,
-        debug: true,
-    });
+    const catalog = { count: 1, data: new Float32Array([magnitude, 0, 0, 0, 0, 1, 1, 1]), compact: false };
+    const pass = await createStarsPassWith(
+        device,
+        { output: "scene", format: "rgba32float", catalog },
+        { debug: true },
+    );
     const displayEV100 = -9;
-    pass.update({ ev100: UNIT_EV100, displayEV100, inverseViewProjection: eastward(fov), ...params });
+    const camera = { inverseViewProjection: eastward(fov), size: [size, size] as const, ev100: UNIT_EV100 };
+    pass.update({ camera, displayEV100, ...params });
     const target = device.createTexture({
         size: [size, size],
         format: "rgba32float",
@@ -159,19 +159,19 @@ test("without spread light nothing of it is made or run", async () => {
             return typeof value === "function" ? value.bind(target) : value;
         },
     });
-    const pass = await createStarsPass(counting, {
-        format: "rgba32float",
-        catalog: { count: 1, data: new Float32Array([-1.5, 0, 0, 0, 0, 1, 1, 1]), compact: false },
-        toneMap: false,
-        background: false,
-    });
+    const catalog = { count: 1, data: new Float32Array([-1.5, 0, 0, 0, 0, 1, 1, 1]), compact: false };
+    const pass = await createStarsPassWith(counting, { output: "scene", format: "rgba32float", catalog });
     const target = device.createTexture({
         size: [256, 256],
         format: "rgba32float",
         usage: GPUTextureUsage.STORAGE_BINDING,
     });
     const frame = (spread: number) => {
-        pass.update({ spread, displayEV100: -9, inverseViewProjection: eastward(40 * DEG) });
+        pass.update({
+            spread,
+            displayEV100: -9,
+            camera: { inverseViewProjection: eastward(40 * DEG), size: [256, 256], ev100: UNIT_EV100 },
+        });
         const passes: string[] = [];
         const encoder = device.createCommandEncoder();
         const watched = new Proxy(encoder, {
