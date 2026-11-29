@@ -316,7 +316,7 @@ export const FORMATION_MARCH: LabSlider[] = [
 // The sliders of the voxel cloudscape's designer.
 export const VOXEL: LabSlider[] = [
     ["v.coverage", "coverage", 0, 1, 0.01, 0.42, "How much of the sky the clouds cover"],
-    ["v.softness", "softness", 0, 1, 0.01, 0.5, "How soft the clouds' edges are, the same in both models"],
+    ["v.softness", "softness", 0, 1, 0.01, 0.4, "How soft the clouds' edges are, the same in both models"],
     ["v.sharpness", "sharpness", 0, 0.9, 0.01, 0.35, "How steeply the clouds rise from their outlines"],
     [
         "v.size",

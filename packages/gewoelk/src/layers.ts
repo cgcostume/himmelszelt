@@ -222,7 +222,7 @@ export const CLOUD_TYPES = {
             extinction: 25,
             anvil: 0.15,
             rain: 6,
-            softness: 0.35,
+            softness: 0.4,
         },
         /** Towering cumulus that has not reached its ceiling: no anvils yet. */
         congestus: { kind: "towers", coverage: 0.35, depthKm: 6, sizeKm: 4, extinction: 30, anvil: 0 },
