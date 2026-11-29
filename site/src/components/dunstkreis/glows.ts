@@ -9,9 +9,8 @@ import { paintRange } from "../range";
 import { drawSvg, LABEL_GAP, svgText } from "../sternzeit/figure";
 import { onChange, state } from "../sternzeit/state";
 import { gpu, gpuDevice, onTables, quality, tables } from "./atmosphere";
-import { rampAt, wholeSkyEV100 } from "./exposureramp";
+import { wholeSkyEV100 } from "./exposureramp";
 import { clampObserverHeight } from "./height";
-import { PHOTO_RAMP } from "./ramps";
 
 // The glows around the Sun over the angle from its center. The sky and the aureole are read from two sky passes of the
 // figure's own, a strip of pixels through the Sun with and without the aureole; the disc, the Sun's corona, the veils,
@@ -153,9 +152,9 @@ async function read(made: NonNullable<typeof passes>, key: string) {
         made.glowing.readLights(),
     ]).catch(() => [null, null, null] as const);
     if (!plain || !glowing || !lights || reading !== key || passes !== made) return;
-    // Exposed as the sky's figure is: the whole sky's reading, with the site's ramp over the day.
+    // Exposed as the sky's figure is: the whole sky's reading.
     const sunlight = lights.sunIlluminance;
-    const ev100 = wholeSkyEV100(lights, rampAt(PHOTO_RAMP, sunDirection, observerHeightM).compensation);
+    const ev100 = wholeSkyEV100(lights);
 
     const illuminance = luminanceOf(...sunlight);
     const radius = sunAngularDiameter / 2;

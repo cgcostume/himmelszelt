@@ -15,10 +15,8 @@ import { paintRange, snapMark } from "../range";
 import { onChange, state } from "../sternzeit/state";
 import { gpuMissing } from "../webgpu";
 import { configureCanvas, display, gpu, gpuDevice, onDisplay, onTables, quality, SDR } from "./atmosphere";
-import { rampAt } from "./exposureramp";
 import { HAZE_RANGE, hazeAt } from "./hazes";
 import { clampObserverHeight } from "./height";
-import { PHOTO_RAMP } from "./ramps";
 
 // The haze of the air, from polar air to a polluted city's: the sky over the horizon below the Sun, in an air of its own
 // made by `aerosolLayer`, its tables computed anew whenever the slider settles on another.
@@ -97,7 +95,6 @@ const draw = onDemand(() => {
                 originKm: [0, 0, heightM / 1000],
             },
             pixelRatio: dpr,
-            exposureCompensation: rampAt(PHOTO_RAMP, sunDirection, heightM).compensation,
         },
         encoder,
     );
