@@ -3,12 +3,12 @@
     "title": "Your idea: the landing page as a sky compositor",
     "kind": "choice",
     "state": "ready",
-    "ask": "You proposed the landing page as an editor: add each part of the sky, configure it, try it, then export a script that imports the libraries, with adapters for three.js, Cesium, Babylon or none. I think it is the right landing page. The open point is how much of it belongs in 1.0.",
-    "recommend": "Yes, and it replaces Example 1 instead of adding to it: M3 needs a harness that composes every package anyway, so the compositor is that harness with a panel. For 1.0 the export covers plain WebGPU and three.js, each exported script built and run in CI. Babylon and Cesium follow after 1.0.",
+    "ask": "You want the landing page as a sky compositor, part of 1.0, and proposed the order: M6 the editor, M7 the chapters, M8 the release. I agree with the order. The open points are whether its core is built already in M3, and which engines the export covers in 1.0.",
+    "recommend": "Editor before chapters, with its core pulled forward into M3: the compose milestone needs a page that puts every package together, and building that twice makes no sense. For 1.0 the export covers plain WebGPU and three.js, each exported script built and run in CI; Babylon and Cesium follow after 1.0. Please put your spec into the braindump before M3 starts: the configuration object it edits is the umbrella package's input.",
     "options": [
-        "The compositor is Example 1 and the landing page; export for plain WebGPU and three.js in 1.0 (recommended)",
-        "The same, with Babylon and Cesium in 1.0 too",
-        "After 1.0: the landing page stays as planned in M7"
+        "M3 builds the editor's core as Example 1; M6 the export, adapters and polish; M7 chapters; M8 release (recommended)",
+        "M6 the whole editor, M7 chapters, M8 release, as you proposed; M3 builds its own throwaway harness",
+        "After 1.0: the landing page stays as planned"
     ],
     "look": [
         "An exported script is code we promise works. It rots with every API change unless CI builds and runs each export, so every engine is a standing cost, not a one-time one.",
@@ -17,5 +17,11 @@
         "The landing page is the first thing a visitor loads: nothing is fetched or built until a part is added, and it needs a still picture where WebGPU is missing.",
         "It also settles the data question nicely: the export lists what to fetch (star tiers, the Milky Way, the Moon's maps) and the package scripts that make it.",
         "Adapters as examples in the repository first, not as npm packages: a package is a promise of support."
+    ],
+    "asked": [
+        {
+            "question": "Where does the editor fit? Proposed: M6 the editor's design and implementation, M7 the chapters, M8 the release.",
+            "answer": "Before the chapters, yes: figures can then link into it and share its panel. One change: its core is not a late milestone. M3 needs a page that composes every package anyway, so the editor's core (add parts, configure, one configuration object) is built there as Example 1, and M6 adds what is the editor's own: the export, the engine adapters, the tests of each export in CI, the polish. Its configuration object is the umbrella package's input, so the spec is needed before M3 starts, not at M6."
+        }
     ]
 }
