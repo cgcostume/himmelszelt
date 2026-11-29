@@ -19,7 +19,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-73** Clouds against your seven references: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-73)
 - [ ] **Q-75** The swap's table: in the npm package or beside the tiers: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-75)
 - [ ] **Q-76** What "elongation" means, for the Moon and the planets: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-76)
-- [ ] **Q-85** The Milky Way is too faint: its light was counted wrong: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-85)
 - [ ] **Q-86** NASA's Milky Way map in the MIT package: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-86)
 - [ ] **Q-87** The cloud tile as built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-87)
 - [ ] **Q-88** The Moon's disc is a fifth too dark: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-88)
@@ -65,6 +64,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-82** Clouds showing through clouds: fixed. Yes, it looks right now (2026-11-29).
 - [x] **Q-83** Far clouds popping with the camera's tilt: fixed. Fixed, looks really good now towards the horizon (2026-11-29).
 - [x] **Q-84** sternenheer is frozen: the stars under night vision. Go: the right side is right, remake the 18 display references once (sh-091) (2026-11-29).
+- [x] **Q-85** The Milky Way is too faint: its light was counted wrong. As recommended, go (2026-11-29).
 <!-- /questions -->
 
 
