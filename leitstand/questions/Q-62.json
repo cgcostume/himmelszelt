@@ -2,10 +2,11 @@
     "id": "Q-62",
     "title": "gewoelk: delete the two research figures",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "gw Fig. 11 and gw Fig. 12 run 1,700 lines of their own shaders, which the library's layered model and high sheet have since replaced. Delete them now, or port them onto the library in M6?",
     "recommend": "Delete. gw Fig. 2 to gw Fig. 6 show the same models from the library.",
     "options": ["Delete (recommended)", "Port in M6"],
     "look": ["Open the gewoelk chapter under pnpm dev and scroll to \"Research figures\"."],
-    "report": "leitstand/reviews/2026-11-29-gewoelk-freeze-plan.md"
+    "report": "leitstand/reviews/2026-11-29-gewoelk-freeze-plan.md",
+    "answer": "Keep them: \"we need these for cloud design and preset creation\". Refine them in M6 and keep them as designers for others, perhaps as one figure with a choice of cloud type. Daniel, 2026-11-29."
 }

@@ -14,7 +14,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 
 <!-- questions -->
 - [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-61)
-- [ ] **Q-62** gewoelk: delete the two research figures: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-62)
 - [ ] **Q-63** gewoelk's freeze: sixteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-63)
 - [ ] **Q-69** Deep twilight is too dark: the fix: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-69)
 - [ ] **Q-71** rb Fig. 2: how to show the spherical harmonics: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-71)
@@ -44,6 +43,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-58** Constellation names in 1.0. Planets in 1.0. The constellations are already listed by the IAU's standard, its 88 three-letter abbreviations with their Latin names (`CONSTELLATIONS`); that is the id and the name. Drawing the names as labels on the sky comes after 1.0 unless you say otherwise. Daniel, 2026-11-29.
 - [x] **Q-59** sternenheer's freeze: eleven API choices. All good. Daniel, 2026-11-29.
 - [x] **Q-60** gewoelk: the default cloud model. No default: both models as equals, the application must choose. Daniel, 2026-11-29.
+- [x] **Q-62** gewoelk: delete the two research figures. Keep them: "we need these for cloud design and preset creation". Refine them in M6 and keep them as designers for others, perhaps as one figure with a choice of cloud type. Daniel, 2026-11-29.
 - [x] **Q-64** nachtgestirn's freeze: eighteen API choices. All ok. Daniel, 2026-11-29.
 - [x] **Q-65** sternzeit: what a Date means once leap seconds end. (a), as recommended: from the end of leap seconds on a Date is UTC, and UT1 follows from ΔT inside. Daniel, 2026-11-29.
 - [x] **Q-66** sternzeit throws on impossible input. Decided by Claude on 2026-11-29 as stated and built (sz-062). Object and it reopens.

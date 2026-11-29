@@ -4,6 +4,10 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-29
 
+- **Nothing goes to npm before the chapters and the clouds are refined.** 1.0.0 of every package is published in M7,
+  after M6's chapter work and reviews, never earlier for a single package that happens to be frozen.
+- **Q-62**: gw Fig. 11 and gw Fig. 12 stay. They are the tools for designing clouds and making presets. M6 refines
+  them and keeps them as designers for others, perhaps as one figure with a choice of cloud type (gw-114).
 - **The stars' limiting magnitude is always the camera's**, from its exposure and field, with night vision on or off:
   a camera set up like the eye is the eye, and one rule is enough (sh-073). At night at wide fields the deep tiers
   show, so their cost matters (sh-077).

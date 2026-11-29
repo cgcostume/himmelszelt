@@ -371,3 +371,4 @@ Plan: `reviews/2026-11-29-gewoelk-freeze-plan.md`, six passes. Pass 1's report: 
 - [ ] **gw-111** [P1] M4, weathers to add or retune: "fair" without the mackerel sheet and with softer heaps, a broken sky for the golden hour, an overcast rain without the front, `showers` larger and closer
 - [ ] **gw-112** [P2] Outside the clouds' pass, for M3 or after 1.0: light in the air in front of clouds and its shafts, fog and cloud against the scene's depth, lightning, rain streaks (Q-73, sheets 2, 3, 5)
 - [ ] **gw-113** [P1] Soft settings in the layered model at night leave a bright outline around clouds (Q-73, sheet 7, the best layered panel)
+- [ ] **gw-114** [P1] M6: gw Fig. 11 and gw Fig. 12 stay as the designers for clouds and presets (Q-62). Refine them and keep them usable by others; try one figure with a choice of cloud type in place of two. Their 1,700 lines of own shaders: port onto the library where it does not cost the designing
