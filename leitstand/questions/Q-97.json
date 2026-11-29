@@ -21,34 +21,17 @@
         "`profileDepthKm` leaves the voxel model's description; `sharpness` and `detail` stay, since measured they do not set the edge's width."
     ],
     "numbers": [
-        {
-            "label": "Edge width at 0 / 0.25 / 0.5 / 0.75 / 1, layered",
-            "value": "0.148° / 0.194° / 0.243° / 0.311° / 0.367°"
-        },
-        {
-            "label": "The same, voxel",
-            "value": "0.125° / 0.194° / 0.243° / 0.330° / 0.364°"
-        },
-        {
-            "label": "Fair: 0.3 set / 0.5 set",
-            "value": "layered +17 % / +31 % · voxel +21 % / +32 %"
-        },
-        {
-            "label": "Scattered",
-            "value": "layered +24 % / +35 % · voxel +18 % / +29 %"
-        },
-        {
-            "label": "Towering",
-            "value": "layered +16 % / +23 % · voxel +7 % / +21 %"
-        },
-        {
-            "label": "Overcast",
-            "value": "layered +21 % / +46 % · voxel +51 % / +64 %"
-        },
-        {
-            "label": "Fair in ms at 2560x1440, today",
-            "value": "layered 1.29 · voxel 1.04"
-        }
+        ["", "Layered", "Voxel"],
+        [
+            "Edge width at softness 0 / 0.25 / 0.5 / 0.75 / 1",
+            "0.148° / 0.194° / 0.243° / 0.311° / 0.367°",
+            "0.125° / 0.194° / 0.243° / 0.330° / 0.364°"
+        ],
+        ["Fair today, 2560x1440", "1.29 ms", "1.04 ms"],
+        ["Fair: 0.3 set / 0.5 set", "+17 % / +31 %", "+21 % / +32 %"],
+        ["Scattered", "+24 % / +35 %", "+18 % / +29 %"],
+        ["Towering", "+16 % / +23 %", "+7 % / +21 %"],
+        ["Overcast", "+21 % / +46 %", "+51 % / +64 %"]
     ],
     "pictures": [
         {

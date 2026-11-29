@@ -18,22 +18,17 @@
         "The 8.5 km is a fitted height; I found no paper that gives one, only Mallama's remark that clouds on the limb block the lowest light."
     ],
     "numbers": [
-        {
-            "label": "Clear air (2 km, factor 1)",
-            "value": "2028: -3.21 · 2022: -2.71 · 2008 photographs: +0.04 early, +0.71 late · color matches"
-        },
-        {
-            "label": "Factor 0.25 (on main now)",
-            "value": "2028: -1.71 · 2022: -1.20 · 2008 photographs: -1.99 early, -1.40 late · color unchanged"
-        },
-        {
-            "label": "Clouds 8.5 km, factor 1",
-            "value": "2028: -2.43 · 2022: -1.01 · 2008 photographs: -0.60 early, +0.23 late · green over red 1.31 of the photograph's"
-        },
-        {
-            "label": "Targets",
-            "value": "2028: -1.5 (model) to -2.2 (fit) · 2022: -0.5 to -1.5 · 2008: the photographs, 0 stops"
-        }
+        ["Default", "2028, magnitude", "2022, magnitude", "2008 photographs, early / late", "Color"],
+        ["Clear air (2 km, factor 1)", "-3.21", "-2.71", "+0.04 / +0.71 stops", "matches"],
+        ["Factor 0.25 (on main now)", "-1.71", "-1.20", "-1.99 / -1.40 stops", "unchanged"],
+        [
+            "Clouds at 8.5 km, factor 1",
+            "-2.43",
+            "-1.01",
+            "-0.60 / +0.23 stops",
+            "green over red 1.31 of the photograph's"
+        ],
+        ["Targets", "-1.5 (model) to -2.2 (fit)", "-0.5 to -1.5", "0, the photographs", ""]
     ],
     "pictures": [
         {
