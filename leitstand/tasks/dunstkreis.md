@@ -23,6 +23,7 @@ From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's 
 - [ ] **dk-006** [P0] Replace the four light readback promises with one `readLight()` over one staging buffer (`sky.ts:587-752`) (10.P0.5)
 - [ ] **dk-007** [P0] Move the ground grid to the site: `groundgrid.ts`, `wgsl.groundgrid`, `wgsl.groundgridlayer` (`index.ts:144-146`) (10.P0.6)
       Only the site's flight figure uses it.
+      Reversed 2026-11-29 (Q-47): the ground grid stays public, as a pass of its own. What is left of this task is its place in the API and its docs.
 - [ ] **dk-008** [P0] Drop or keep the re-exported helldunkel and rundbild values (`index.ts:43-47`, `wgsl/index.ts:58-59`) (10.P0.7)
       Dropping them after 1.0 is breaking; nobody imports them from dunstkreis. Needs decision D2.
 - [ ] **dk-009** [P1] Narrow `SkyPassOptions.format` to a literal union like the cube's, and validate the shimmer's (10.P1.10)
@@ -47,6 +48,8 @@ From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's 
 - [ ] **dk-020** [P2] Type the camera matrix one way: `Float32Array` (`pass.ts:53`, `shimmer.ts:36`) vs `ArrayLike<number>` (sec. 3)
 - [ ] **dk-021** [P2] Reserve a sky-view filler option name now, for example `skyView: "hillaire" | "bruneton"` (sec. 11)
       Needs decision D7.
+- [ ] **dk-053** [P0] The debug overlay becomes the sky grid, public: `debugGrid` renamed, the twin of the ground grid, with finer altitude and azimuth lines as the field of view narrows (Q-47)
+      Today: altitude lines every 10 degrees, the compass directions and a mark where the Sun truly stands. In the freeze pass.
 
 ## Quality
 

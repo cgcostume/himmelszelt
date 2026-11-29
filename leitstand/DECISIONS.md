@@ -51,6 +51,9 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
   break the API is wanted before 1.0, not after. Started with helldunkel the same day.
 - **Q-44**: a single sky pass keeps a fixed exposure by default, the camera's EV100. `autoExposure` stays as a
   fallback one asks for, for display output, with compensation and a range. The ramp's keys and tints leave the pass.
+- **Q-47**: figure-only things leave dunstkreis' public API, the osgHimmel and RGB models included, but two stay
+  because others will use them: the ground grid, and the debug overlay under a better name, the sky grid, with finer
+  lines when zoomed in. Heights are clamped inside the library where a function needs it; the helper for callers goes.
 - **Questions are cards.** Daniel, overwhelmed by details and choices in the chat: each question gets one card on
   `/leitstand` (a file in `questions/`) with the same layout: what is asked, the recommendation, where to look, the
   pictures, the report behind it. The chat is for feedback and for pointing him to a card or a report, not for the
