@@ -1,0 +1,1398 @@
+//#region ../helldunkel/dist/index.d.ts
+/** A white balance as a 3x3 matrix over linear sRGB, nine numbers column-major, as WGSL's `mat3x3f` takes them. */
+type WhiteBalance = readonly [number, number, number, number, number, number, number, number, number];
+//#endregion
+//#region src/tonemap.d.ts
+/**
+ * A tone curve for a display: "neutral", after Khronos PBR Neutral, which keeps colors as they are up to 0.76 and
+ * compresses only above, its offset in the blacks a scale by the brightest channel and with an HDR variant, both
+ * helldunkel's own; "agx", Sobotka's, whose bright colors fade towards white as film does, flatter and grayer by day;
+ * "filmic", as Filament names it, Narkowicz's fit of ACES 1.0's SDR output, not ACES 1.3 or 2.0: saturated, shifting
+ * bright hues towards yellow; or "clip", none at all, cut off at SDR white, to see what the curves make of the light.
+ *
+ * One middle gray for all four: each multiplies the exposed light, where 1 saturates the sensor and a metered average
+ * lands at 1 / 9.6, by 1.728 first, so the scene's middle gray enters at 0.18 as each curve's reference expects it
+ * (Filmic then by Narkowicz's 0.6, as his fit of pre-exposed light asks). Middle gray shows at 0.14 of SDR white
+ * through Neutral and Filmic, 0.18 through clip and 0.21 through AgX, linear.
+ *
+ * Every curve is the curve and the sRGB encoding in one function: its values are encoded, AgX by the construction of
+ * its fit, whose reference decodes with a power of 2.2, so about sRGB. A renderer writes them to a plain `*unorm` or
+ * float target; a `*-srgb` one, or a canvas view of such a format, would encode them twice. Neutral and clip compress
+ * into an HDR display's headroom too; AgX and Filmic are SDR only and ignore it.
+ */
+type ToneCurve = "neutral" | "agx" | "filmic" | "clip";
+//#endregion
+//#region src/contrails.d.ts
+/**
+ * Contrails: streaks of ice behind aircraft, drawn into the high sheet at its altitude. The library draws streaks and
+ * lays one behind an aircraft; where the aircraft are, and whether the air up there is moist enough for a trail to
+ * last, is the caller's to say.
+ */
+/** A streak over the ground, in km east and north of where the observer started: from its young end to its old one. */
+interface Contrail {
+  fromKm: readonly [number, number];
+  toKm: readonly [number, number];
+  /** Its width at either end, in km: a trail starts some 0.03 wide and spreads to a few km. */
+  fromWidthKm: number;
+  toWidthKm: number;
+  /** The optical depth straight through its middle at the young end, about 0.3: it thins slowly as it spreads, and
+   *  fades out over its last third. */
+  opticalDepth: number;
+}
+//#endregion
+//#region src/corona.d.ts
+/** A corona: the droplets' radius in micrometers and how far their sizes vary, as a share of it. */
+interface Corona {
+  /** The droplets' radius in micrometers: the smaller, the wider the corona. 10 gives a glow 2° in radius. */
+  dropletRadiusUm: number;
+  /** The standard deviation of the droplets' radii as a share of the radius: 0 for rings without end, 0.3 for none. */
+  spread: number;
+}
+/** Droplets of 10 µm, varying by 25 %, an ordinary cloud's: a glow out to 2° with a brownish red rim, and no ring. */
+export declare const DEFAULT_CORONA: Corona;
+//#endregion
+//#region src/layers.d.ts
+/** A layer of cloud from `baseKm` up, shaped by a map of its own: scattered heaps or a closed deck, by its coverage. */
+interface CloudLayer {
+  /** How much of the sky the layer's clouds cover, 0 to 1: at 0 there is none, so a layer blends in and out. */
+  coverage: number;
+  baseKm: number;
+  /** How deep the layer is: its tallest clouds. */
+  depthKm: number;
+  /** A cloud's size across, and one tile of the layer's map, which repeats beyond it. */
+  sizeKm: number;
+  tileKm: number;
+  /** Extinction per km at full density. */
+  extinction: number;
+  /** How far the detail noise's billows heap the surface out, 0 to 1. */
+  detail: number;
+  /** How hard the map's edges are, 0 to 1. */
+  sharpness: number;
+  /** How deep the cells on top cut, 0 to 1: the turrets of a heap or a tower, the pillows of a deck. */
+  lumps: number;
+  /** How far the flanks bulge in and out as they rise, 0 to 1. */
+  bulge: number;
+}
+/** The deep layer: towers with anvils, tiled like the others, or a front, placed in the world and not repeated. */
+interface DeepLayer extends CloudLayer {
+  kind: "towers" | "front";
+  /** How far the anvils of tall towers stretch downwind, in towers' spacings. */
+  anvil: number;
+  /** A front's leading edge along its bearing, negative once it has passed overhead, and how far back it reaches. */
+  frontKm: number;
+  frontDepthKm: number;
+  /** Where the front stands, from north through east. */
+  frontBearing: number;
+  /** How hard it rains under the tall columns, the towers of a shower or a front's wall, in mm an hour: 0 for none. */
+  rain: number;
+}
+/** The sheet of high cloud: patches and bands of puffs, ripples, ribs and veil, baked into one map and read once. */
+interface HighSheet {
+  /** How much of the sky the sheet's patches and bands cover, 0 to 1: at 0 there is none. */
+  coverage: number;
+  altitudeKm: number;
+  /** The optical depth straight through the sheet where its map reads 1. */
+  opticalDepth: number;
+  /** One tile of the map, which repeats beyond it: larger tiles, coarser texels. */
+  tileKm: number;
+  /** The distance over the ground at which the sheet has thinned out to none, patch by patch: 0 for a sheet to the horizon. */
+  reachKm: number;
+  /** A patch's size across, how many times as long as wide it is, a band, and the bands' angle to the wind. */
+  patchKm: number;
+  bandStretch: number;
+  bandAngle: number;
+  /** How far a patch thins out towards its edge, where the puffs shrink, 0 to 1. */
+  edge: number;
+  /** How far the patches break up into flakes with clear sky between, 0 to 1, and a flake's size across. */
+  flakes: number;
+  flakeKm: number;
+  /** How much of the sheet is puffs, the cells of cirrocumulus and altocumulus, and a puff's size across the wind. */
+  puffs: number;
+  puffKm: number;
+  /** How many times as long along the wind as across the puffs are, and how regular they stand, 0 scattered to 1 in rows. */
+  elongation: number;
+  rows: number;
+  /** How far lumps and a fine grain break each puff, and how far it fades out past its rim, 0 a hard edge. */
+  grain: number;
+  softness: number;
+  /** How deep billows eat into the puffs from their rims, read per pixel, and the largest billows' size. */
+  billows: number;
+  billowKm: number;
+  /** How far lanes of sky across the wind cut the puffs into rows, from crest to crest `rippleKm`, and how far the rows bend. */
+  ripples: number;
+  rippleKm: number;
+  curve: number;
+  /** How far billows across a band break it into ribs, each with a sharp front and a tail, and the ribs' spacing. */
+  ribs: number;
+  ribKm: number;
+  /** How much of the sheet is a veil without puffs, how far it is drawn into fine lines along the wind, in the map and again pixel by pixel, and how many times as long as wide those are. */
+  veil: number;
+  striation: number;
+  stretch: number;
+  /** Steps of combing along the wind, each letting what lies upwind trail a little farther, how slowly a trail fades and how far it bends off the wind. */
+  combing: number;
+  trails: number;
+  trailBend: number;
+  /** How far a puff's sunward neighbors shade it, and the forward lobe's asymmetry, Henyey and Greenstein's g. */
+  relief: number;
+  forwardG: number;
+}
+/** A sky of the layered model, every number set. */
+interface LayeredSky {
+  low: CloudLayer;
+  deep: DeepLayer;
+  middle: CloudLayer;
+  high: HighSheet;
+}
+export declare const DEFAULT_LOW_LAYER: CloudLayer;
+export declare const DEFAULT_DEEP_LAYER: DeepLayer;
+export declare const DEFAULT_MIDDLE_LAYER: CloudLayer;
+export declare const DEFAULT_HIGH_SHEET: HighSheet;
+export declare const DEFAULT_LAYERED_SKY: LayeredSky;
+/** The kinds of cloud each place of a sky can hold: what a kind sets, over the place's defaults. */
+export declare const CLOUD_TYPES: {
+  low: {
+    /** A few small heaps, far apart. */
+    few: {
+      coverage: number;
+      depthKm: number;
+      sizeKm: number;
+      extinction: number;
+      lumps: number;
+    };
+    /** Fair-weather cumulus: small and flat. */
+    fair: {
+      coverage: number;
+      depthKm: number;
+      sizeKm: number;
+      extinction: number;
+      lumps: number;
+    };
+    /** Heaps ahead of a front, thinning out under its shield. */
+    scattered: {
+      coverage: number;
+      depthKm: number;
+      sizeKm: number;
+      extinction: number;
+      lumps: number;
+    };
+    /** Swelling cumulus, as between towers on a summer afternoon. */
+    heaps: {
+      coverage: number;
+      depthKm: number;
+      sizeKm: number;
+      extinction: number;
+      lumps: number;
+    };
+    /** A closed deck of stratocumulus, pillows on top. */
+    deck: {
+      coverage: number;
+      depthKm: number;
+      sizeKm: number;
+      extinction: number;
+      lumps: number;
+    };
+  };
+  deep: {
+    /** Towering cumulus and cumulonimbus, the tallest with anvils. */
+    towers: {
+      kind: "towers";
+      coverage: number;
+      depthKm: number;
+      sizeKm: number;
+      extinction: number;
+      rain: number;
+    };
+    /** Showers: towers close together with little anvil, rain under each, and gaps the sun shines through. */
+    showers: {
+      kind: "towers";
+      coverage: number;
+      depthKm: number;
+      sizeKm: number;
+      extinction: number;
+      anvil: number;
+      rain: number;
+    };
+    /** Towering cumulus that has not reached its ceiling: no anvils yet. */
+    congestus: {
+      kind: "towers";
+      coverage: number;
+      depthKm: number;
+      sizeKm: number;
+      extinction: number;
+      anvil: number;
+    };
+    /** Thunderstorms, far apart, under wide anvils. */
+    storms: {
+      kind: "towers";
+      coverage: number;
+      depthKm: number;
+      sizeKm: number;
+      tileKm: number;
+      extinction: number;
+      anvil: number;
+      rain: number;
+    };
+    /** A front coming on, its leading edge 12 km ahead. */
+    frontAhead: {
+      kind: "front";
+      coverage: number;
+      depthKm: number;
+      sizeKm: number;
+      extinction: number;
+      frontKm: number;
+      frontDepthKm: number;
+      rain: number;
+    };
+    /** The same front overhead: its shield from horizon to horizon. */
+    frontOverhead: {
+      kind: "front";
+      coverage: number;
+      depthKm: number;
+      sizeKm: number;
+      extinction: number;
+      frontKm: number;
+      frontDepthKm: number;
+      rain: number;
+    };
+  };
+  middle: {
+    /** A few flakes of altocumulus. */
+    few: {
+      coverage: number;
+      sizeKm: number;
+      lumps: number;
+    };
+    /** Patches of altocumulus. */
+    patches: {
+      coverage: number;
+      sizeKm: number;
+      lumps: number;
+    };
+    /** Altocumulus ahead of a front, in larger fields. */
+    fields: {
+      coverage: number;
+      sizeKm: number;
+      lumps: number;
+    };
+    /** A sky of altocumulus, small cells apart. */
+    altocumulus: {
+      coverage: number;
+      sizeKm: number;
+      lumps: number;
+    };
+    /** A closed deck of altostratus. */
+    deck: {
+      coverage: number;
+      sizeKm: number;
+      lumps: number;
+    };
+  };
+  high: {
+    /** A mackerel sky: cirrocumulus, puffs in rows. */
+    mackerel: {
+      coverage: number;
+      patchKm: number;
+      bandStretch: number;
+      bandAngle: number;
+      edge: number;
+      puffs: number;
+      puffKm: number;
+      rows: number;
+      elongation: number;
+      grain: number;
+      ripples: number;
+      rippleKm: number;
+      curve: number;
+      ribs: number;
+      veil: number;
+      striation: number;
+      stretch: number;
+      combing: number;
+      trails: number;
+      trailBend: number;
+      opticalDepth: number;
+    };
+    /** A patch of fine ripples. */
+    ripples: {
+      coverage: number;
+      patchKm: number;
+      bandStretch: number;
+      bandAngle: number;
+      edge: number;
+      puffs: number;
+      puffKm: number;
+      rows: number;
+      elongation: number;
+      grain: number;
+      ripples: number;
+      rippleKm: number;
+      curve: number;
+      ribs: number;
+      veil: number;
+      striation: number;
+      stretch: number;
+      combing: number;
+      trails: number;
+      trailBend: number;
+      opticalDepth: number;
+    };
+    /** A ribbed band: a veil broken into ribs across it. */
+    ribbed: {
+      coverage: number;
+      patchKm: number;
+      bandStretch: number;
+      bandAngle: number;
+      edge: number;
+      puffs: number;
+      puffKm: number;
+      rows: number;
+      elongation: number;
+      grain: number;
+      ripples: number;
+      rippleKm: number;
+      curve: number;
+      ribs: number;
+      ribKm: number;
+      veil: number;
+      striation: number;
+      stretch: number;
+      combing: number;
+      trails: number;
+      trailBend: number;
+      opticalDepth: number;
+      flakes: number;
+    };
+    /** Puffs under a veil with trails. */
+    puffsAndVeil: {
+      coverage: number;
+      patchKm: number;
+      bandStretch: number;
+      bandAngle: number;
+      edge: number;
+      puffs: number;
+      puffKm: number;
+      rows: number;
+      elongation: number;
+      grain: number;
+      ripples: number;
+      rippleKm: number;
+      curve: number;
+      ribs: number;
+      veil: number;
+      striation: number;
+      stretch: number;
+      combing: number;
+      trails: number;
+      trailBend: number;
+      opticalDepth: number;
+    };
+    /** A veil of cirrostratus, combed along the wind. */
+    veil: {
+      coverage: number;
+      patchKm: number;
+      bandStretch: number;
+      bandAngle: number;
+      edge: number;
+      puffs: number;
+      ripples: number;
+      ribs: number;
+      veil: number;
+      striation: number;
+      stretch: number;
+      combing: number;
+      trails: number;
+      trailBend: number;
+      opticalDepth: number;
+      flakes: number;
+    };
+  };
+};
+type Place = keyof LayeredSky;
+type Choice<P extends Place> = keyof (typeof CLOUD_TYPES)[P] | Partial<LayeredSky[P]> | null;
+/** A sky as the kind of cloud in each of its places: a kind's name, numbers of its own over the defaults, or none. */
+interface Sky {
+  low?: Choice<"low">;
+  deep?: Choice<"deep">;
+  middle?: Choice<"middle">;
+  high?: Choice<"high">;
+}
+/** What the whole sky is turned by: every layer's coverage and density times these, 1 by default. */
+interface SkyDials {
+  coverage?: number;
+  density?: number;
+}
+/**
+ * The numbers of `sky`: each place's defaults under its kind of cloud, a place left out or set to none with a coverage
+ * of 0, and the dials applied, the coverage kept to 1 at most.
+ */
+export declare function layeredSky(sky: Sky, dials?: SkyDials): LayeredSky;
+/**
+ * `a` blended towards `b` by `t`, 0 to 1, number by number. Where the deep layers differ in kind, towers cannot turn
+ * into a front: the one fades out over the first half and the other in over the second.
+ */
+export declare function mixLayeredSky(a: LayeredSky, b: LayeredSky, t: number): LayeredSky;
+/** A layered sky and what moves and bounds it. Winds are east and north, in m/s. */
+interface LayeredParams {
+  sky: LayeredSky;
+  /** The wind the low layer drifts with: the deep clouds at 0.6 of it, the middle ones at 1.8. A front comes on with it. */
+  wind: readonly [number, number];
+  /** The wind up where the sheet is: its map's x axis runs along it, and it drifts with it. */
+  highWind: readonly [number, number];
+  /** How far the clouds lean with the wind as they rise, in km per km of height. */
+  shear: number;
+  /** How fast the maps change, in changes per hour, looping every 8: 0 keeps them, and nothing is baked again. */
+  evolution: number;
+  /** Where the evolution stands at time 0, none by default: to go on from where the maps stood. */
+  evolutionOffset?: number;
+  /** The seconds between two changes of the maps, 0 by default for one every frame: the maps are baked that often, and
+   *  drift and billows go on between, free. */
+  evolutionEveryS?: number;
+  seed: number;
+  /** The distance at which the last cloud is gone, so the horizon stays clear, 0 for clouds all the way, and from where they thin out. */
+  clearingKm: number;
+  clearingFromKm: number;
+  /**
+   * Where the clearing is centered, in km east and north of the observer, around the observer by default: set off,
+   * it leaves a patch of cloud that stays where it is while the observer moves about it.
+   */
+  clearingCenterKm?: readonly [number, number];
+  /** The time the drift and the evolution are taken at, in seconds. */
+  timeS: number;
+  /** Contrails at the high sheet's altitude, none by default, 16 at most: drawn with a sheet or without. */
+  contrails?: readonly Contrail[];
+}
+export declare const DEFAULT_LAYERED_PARAMS: LayeredParams;
+//#endregion
+//#region src/params.d.ts
+/**
+ * What the clouds are made of and lit by, as plain numbers: a cloudscape of low clouds in a voxel volume, the layered
+ * model's high sheet and deep layer with it, and the light. Lengths in km unless named otherwise, directions ENU (x east,
+ * y north, z up), the sun's light in lux, luminance in cd/m².
+ */
+/** The voxel volume the low clouds live in: a slab repeating east and north, modeled from the cloud map. */
+interface CloudscapeParams {
+  enabled: boolean;
+  /** The slab repeats every `extentKm` east and north, lies `baseKm` above the ground and is `heightKm` tall, its ordinary clouds' layer. */
+  extentKm: number;
+  baseKm: number;
+  heightKm: number;
+  coverage: number;
+  sharpness: number;
+  /** The share of the height the bottoms dip below the base level, 0 to 0.9: a quarter keeps them flat. */
+  offset: number;
+  wind: readonly [number, number];
+  evolution: number;
+  /** Where the drift and the evolution start from at time 0, for continuity when the wind or the evolution change. */
+  driftOffsetKm?: readonly [number, number];
+  evolutionOffset?: number;
+  seed: number;
+  octaves: number;
+  cells: number;
+  /** Extinction per km of full density, 20 to 100 for water clouds, and the single scattering albedo, near 1. */
+  extinction: number;
+  albedo: number;
+  /** One tile of the detail noise, in km. */
+  noiseScaleKm: number;
+  /** How far inside a cloud the dimensional profile reaches 1, and how far outside the distance field reaches, at most
+   *  a quarter of the extent. */
+  profileDepthKm: number;
+  sdfRangeKm: number;
+  /** The smallest step inside a cloud, in km, and the growth of steps with the square root of the distance. */
+  stepMinKm: number;
+  stepGrowth: number;
+  /** The phase function's forward and backward lobes, four parts to one, and each further order of scattering's share
+   *  of the one before, 0 for single scattering alone: the octaves of Wrenninge and Hillaire, each through
+   *  max(0.5, multiScatter) of the depth of the one before, so they keep energy. */
+  forwardG: number;
+  backwardG: number;
+  multiScatter: number;
+  /** How far the detail noise erodes the profile: 0 leaves the voxels' shape, 1 is Nubis3's full erosion. */
+  detail: number;
+  /** Where the clouds have cleared away, in km over the ground from the observer: a clear horizon, under which a low
+   *  sun lights them. 0 lets them reach the horizon. Within `clearingFromKm` they are all there, half of
+   *  `clearingKm` by default; beyond, they grow fewer steadily towards it. */
+  clearingKm?: number;
+  clearingFromKm?: number;
+  /** Where the clearing is centered, in km east and north of the observer, [0, 0] by default: a patch of clouds that
+   *  stays where it is while a camera moves about it. */
+  clearingCenterKm?: readonly [number, number];
+  /** How much of the cloudscape grows into towers that rise through the slab and spread at the top, 0 to 1, and how
+   *  deep billows heap up its surface, as a share of its height, each about `billowKm` across: 0 keeps the map's
+   *  smooth mounds. */
+  towers?: number;
+  billows?: number;
+  billowKm?: number;
+  /** How many times taller than `heightKm` the towers may grow, 1 to 4: the slab grows with them, its voxels coarser. */
+  towerScale?: number;
+  /** How far a broad field of noise thins the clouds out in places, 0 to 1, and its size in km: the volume repeats
+   *  every `extentKm`, the gaps the field leaves do not, so the repetition hides towards the horizon. It wanes as
+   *  the coverage rises past a half and is gone at full coverage, which stays a closed deck. */
+  variation?: number;
+  variationKm?: number;
+  /** How much larger the clouds are, every length of them but the base's height: 1 as given. Their extinction
+   *  falls by as much, so a cloud as a whole lets as much light through. */
+  size?: number;
+  /** How far the detail noise has moved up through the clouds, in km: the billows' own motion, which costs nothing,
+   *  as no volume is rebuilt for it. The caller adds to it over time, at half a meter a second, say. */
+  detailShiftKm?: number;
+}
+type Rgb = readonly [number, number, number];
+/** Everything that may change per frame. */
+interface CloudParams {
+  /** Unit vector towards the sun in the observer's ENU frame, as `@himmelszelt/sternzeit`'s `sun.direction`. */
+  sunDirection: readonly [number, number, number];
+  /** The sun's illuminance at the observer, per channel in lux, as `SkyPass.sunIlluminance()` of
+   *  `@himmelszelt/dunstkreis` gives it: what lights the clouds without a `sunlight` table. */
+  sunIlluminance: Rgb;
+  /** The sun's illuminance aloft, in lux, at the altitudes and elevations `sunlightRows` names, row after row,
+   *  32 each: clouds far towards the sun stay lit after the near ones, reddened, and the planet's
+   *  shadow climbs them at dusk. Without it, `sunIlluminance` where the sun clears the horizon, cut off beyond: an
+   *  update keeps what it is not given, `null` clears it. */
+  sunlight?: readonly Rgb[] | null;
+  /** The rows `sunlight` was made for, so a table that comes late, after the sun moved on, keeps its values at their
+   *  elevations rather than stretched over the current rows. The current ones where left out. */
+  sunlightRows?: readonly SunlightRow[] | null;
+  /** Unit vector towards the Moon, as `@himmelszelt/sternzeit`'s `moon.direction`, and its illuminance at the observer,
+   *  per channel in lux, as `SkyPass.moonIlluminance()` of `@himmelszelt/dunstkreis` gives it: what its `corona` is lit
+   *  by. The clouds themselves are lit by the sun alone. None by default. */
+  moonDirection?: readonly [number, number, number];
+  moonIlluminance?: Rgb;
+  /** The corona thin cloud lays around the Sun and the Moon, its droplets diffracting their light into a glow with a
+   *  red rim, where the cloud lets some of it through: `DEFAULT_CORONA` by default, `false` for none. */
+  corona?: Corona | false;
+  /** The sky's luminance along the horizon, in cd/m²: what far clouds fade into. */
+  horizonLuminance: readonly [number, number, number];
+  /** The sky's irradiance on a surface facing up and the lit ground's on one facing down, in lux. */
+  skyIrradiance: readonly [number, number, number];
+  groundIrradiance: readonly [number, number, number];
+  observerHeightM: number;
+  /** As `@himmelszelt/dunstkreis`' sky pass takes them: the clouds then sit on the same rays as the sky. */
+  inverseViewProjection: Float32Array;
+  projectionDistance: number;
+  /** Exposure in EV100, applied when the pass composes; the cloud layer itself stays in cd/m². */
+  ev100: number;
+  /** A white balance, helldunkel's `whiteBalance(white)`, applied with the exposure to clouds and background alike:
+   *  `NO_WHITE_BALANCE` by default, the identity. A background from dunstkreis' sky pass is then written without one. */
+  whiteBalance?: WhiteBalance;
+  /** Seconds, for the wind's drift and the evolution: any epoch, the same every frame. */
+  timeS: number;
+  /** The distance at which a cloud has faded to 1/e into the sky behind it, in km: the air in between. */
+  horizonFadeKm: number;
+  planetRadiusKm: number;
+  /** How far the first step is jittered, 0 to 1 step, against banding. */
+  jitter: number;
+  cloudscape: CloudscapeParams;
+  /** The layered model's sheet of high cloud over the cloudscape, for a pass made with `high`: none by default, and
+   *  `null` takes it away. With it, its wind, east and north in m/s, how fast its map changes, in changes per hour,
+   *  and its seed; it clears towards the horizon as the cloudscape does. */
+  high?: HighSheet | null;
+  highWind?: readonly [number, number];
+  /** Where the observer stands over the ground the high sheet was laid out on, in km east and north, [0, 0] by
+   *  default: an observer who moves passes under it. */
+  observerKm?: readonly [number, number];
+  highEvolution?: number;
+  highSeed?: number;
+  /** Contrails at the high sheet's altitude, for a pass made with `high`: none by default, drawn with a sheet or without. */
+  contrails?: readonly Contrail[];
+  /** The layered model's deep layer with the cloudscape, for a pass made with `deep`: a front or towers, none by
+   *  default, and `null` takes it away. It drifts with the cloudscape's wind and clears with it; `deepSeed` is
+   *  another layer of the same kind. A front stands where its numbers place it at `deepSinceS`, a time as `timeS`,
+   *  0 by default, and has come on with the wind since. */
+  deep?: DeepLayer | null;
+  deepSeed?: number;
+  deepSinceS?: number;
+}
+export declare const DEFAULT_CLOUD_PARAMS: CloudParams;
+/** A row of the sunlight table: an altitude, and the sun's elevations above the local horizon it runs over. */
+interface SunlightRow {
+  altitudeKm: number;
+  fromRad: number;
+  toRad: number;
+}
+//#endregion
+//#region src/weather.d.ts
+type Numeric<T> = { [K in keyof T as T[K] extends number | undefined ? K : never]?: number; };
+/**
+ * The shape of a weather: for the voxel model the cloudscape's numbers it sets, the rest left as they are, and for the
+ * layered model its sky.
+ */
+interface Weather {
+  cloudscape: Numeric<CloudscapeParams>;
+  layers?: Sky;
+}
+/**
+ * A kind of voxel cloudscape: the numbers of its shape, and the volume that holds it without waste, voxels east and
+ * north and levels up. A pass is made with one volume: `createCloudPass({ grid })` takes the largest of the kinds it
+ * is to show.
+ */
+interface CloudscapeType {
+  shape: Numeric<CloudscapeParams>;
+  grid: {
+    size: number;
+    layers: number;
+  };
+}
+/** Kinds of low cloud for the voxel model, by their genus and species, as `CLOUD_TYPES` holds the layered model's. */
+export declare const CLOUDSCAPE_TYPES: {
+  /** Cumulus humilis: small, flat heaps of fair weather. */
+  humilis: {
+    shape: {
+      coverage: number;
+      sharpness: number;
+      towers: number;
+      towerScale: number;
+      billows: number;
+      baseKm: number;
+      heightKm: number;
+      offset: number;
+    };
+    grid: {
+      size: number;
+      layers: number;
+    };
+  };
+  /** Cumulus mediocris: scattered heaps, some of them growing. */
+  mediocris: {
+    shape: {
+      coverage: number;
+      sharpness: number;
+      towers: number;
+      towerScale: number;
+      billows: number;
+      baseKm: number;
+      heightKm: number;
+      offset: number;
+    };
+    grid: {
+      size: number;
+      layers: number;
+    };
+  };
+  /** Cumulus congestus: tall, heaped towers, which need the most levels. */
+  congestus: {
+    shape: {
+      coverage: number;
+      sharpness: number;
+      towers: number;
+      towerScale: number;
+      billows: number;
+      baseKm: number;
+      heightKm: number;
+      offset: number;
+    };
+    grid: {
+      size: number;
+      layers: number;
+    };
+  };
+  /** Stratocumulus: a closed, lumpy deck, flat enough for half the levels. */
+  stratocumulus: {
+    shape: {
+      coverage: number;
+      sharpness: number;
+      towers: number;
+      towerScale: number;
+      billows: number;
+      baseKm: number;
+      heightKm: number;
+      offset: number;
+    };
+    grid: {
+      size: number;
+      layers: number;
+    };
+  };
+  /** Stratus: a low, even layer with next to no relief, which a coarse volume holds. */
+  stratus: {
+    shape: {
+      coverage: number;
+      sharpness: number;
+      towers: number;
+      towerScale: number;
+      billows: number;
+      baseKm: number;
+      heightKm: number;
+      offset: number;
+    };
+    grid: {
+      size: number;
+      layers: number;
+    };
+  };
+};
+type CloudscapeTypeName = keyof typeof CLOUDSCAPE_TYPES;
+/** Presets, from a clear sky to a closed deck. Coverage 0 stands for none, so a layer blends in and out. */
+export declare const WEATHER: {
+  /** Blue sky, a few wisps. */
+  clear: {
+    cloudscape: {
+      coverage: number;
+      sharpness: number;
+      towers: number;
+      towerScale: number;
+      billows: number;
+      baseKm: number;
+      heightKm: number;
+    };
+    layers: {
+      high: {
+        patchKm: number;
+        bandStretch: number;
+        bandAngle: number;
+        edge: number;
+        puffs: number;
+        ripples: number;
+        ribs: number;
+        veil: number;
+        striation: number;
+        stretch: number;
+        combing: number;
+        trails: number;
+        trailBend: number;
+        flakes: number;
+        coverage: number;
+        opticalDepth: number;
+      };
+    };
+  };
+  /** Fair-weather cumulus: small, flat, spread out. */
+  fair: {
+    cloudscape: {
+      coverage: number;
+      sharpness: number;
+      towers: number;
+      towerScale: number;
+      billows: number;
+      baseKm: number;
+      heightKm: number;
+      offset: number;
+    };
+    layers: {
+      low: "fair";
+      middle: "patches";
+      high: "mackerel";
+    };
+  };
+  /** Scattered cumulus, some of it growing. */
+  scattered: {
+    cloudscape: {
+      coverage: number;
+      sharpness: number;
+      towers: number;
+      towerScale: number;
+      billows: number;
+      baseKm: number;
+      heightKm: number;
+      offset: number;
+    };
+    layers: {
+      low: "heaps";
+      middle: "few";
+      high: "puffsAndVeil";
+    };
+  };
+  /** Towering cumulus, congestus: tall, heaped, an afternoon in summer. */
+  towering: {
+    cloudscape: {
+      coverage: number;
+      sharpness: number;
+      towers: number;
+      towerScale: number;
+      billows: number;
+      baseKm: number;
+      heightKm: number;
+      offset: number;
+    };
+    layers: {
+      low: "heaps";
+      deep: "towers";
+      middle: "few";
+      high: "mackerel";
+    };
+  };
+  /** A deck of stratocumulus under a veil of cirrostratus. */
+  overcast: {
+    cloudscape: {
+      coverage: number;
+      sharpness: number;
+      towers: number;
+      towerScale: number;
+      billows: number;
+      baseKm: number;
+      heightKm: number;
+      offset: number;
+    };
+    layers: {
+      low: "deck";
+      middle: "deck";
+      high: "veil";
+    };
+  };
+  /** A mackerel sky: cirrocumulus in ripples across the wind, over a few low clouds. */
+  mackerel: {
+    cloudscape: {
+      coverage: number;
+      sharpness: number;
+      towers: number;
+      towerScale: number;
+      billows: number;
+      heightKm: number;
+    };
+    layers: {
+      low: "few";
+      high: "mackerel";
+    };
+  };
+  /** High cloud ahead of a front: cirrus spreading over a few low clouds. */
+  cirrus: {
+    cloudscape: {
+      coverage: number;
+      sharpness: number;
+      towers: number;
+      towerScale: number;
+      billows: number;
+      heightKm: number;
+    };
+    layers: {
+      low: "few";
+      high: "ribbed";
+    };
+  };
+  /** A sky of altocumulus over a few low heaps. */
+  altocumulus: {
+    cloudscape: {
+      coverage: number;
+      sharpness: number;
+      towers: number;
+      towerScale: number;
+      billows: number;
+      heightKm: number;
+    };
+    layers: {
+      low: "few";
+      middle: "altocumulus";
+      high: "ripples";
+    };
+  };
+  /** Showers under an open sky: rain under every tower, and its bows where a low sun behind the observer reaches it. */
+  showers: {
+    cloudscape: {
+      coverage: number;
+      sharpness: number;
+      towers: number;
+      towerScale: number;
+      billows: number;
+      baseKm: number;
+      heightKm: number;
+    };
+    layers: {
+      low: "few";
+      deep: "showers";
+    };
+  };
+  /** A front coming on: its shield ahead, the low clouds thinning out under it. */
+  frontAhead: {
+    cloudscape: {
+      coverage: number;
+      sharpness: number;
+      towers: number;
+      towerScale: number;
+      billows: number;
+      baseKm: number;
+      heightKm: number;
+    };
+    layers: {
+      low: "scattered";
+      deep: "frontAhead";
+      middle: "fields";
+      high: "veil";
+    };
+  };
+  /** Under the front: a closed, dark sky, ragged cloud hanging low. */
+  underFront: {
+    cloudscape: {
+      coverage: number;
+      sharpness: number;
+      towers: number;
+      towerScale: number;
+      billows: number;
+      baseKm: number;
+      heightKm: number;
+      offset: number;
+    };
+    layers: {
+      low: "deck";
+      deep: "frontOverhead";
+      middle: "deck";
+      high: "veil";
+    };
+  };
+};
+type WeatherName = keyof typeof WEATHER;
+/**
+ * `a` blended towards `b` by `t`, 0 to 1, number by number; a number only one of them sets is taken as it is. The
+ * layered model's sky is names, not numbers: the nearer one's is kept, and `mixLayeredSky` blends two once resolved.
+ */
+export declare function mixWeather(a: Weather, b: Weather, t: number): Weather;
+//#endregion
+//#region src/highsheet.d.ts
+/** What an update of the high sheet may take besides its parameters. */
+interface HighSheetUpdateOptions {
+  /** Where the observer stands over the ground, in km east and north of where they started, there by default. */
+  observerKm?: readonly [number, number];
+  /** Timestamps around the bake, where the map is baked. */
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+/** What the high sheet is read with: the frame's `GwParams` and `GwSunlight` as the voxel passes take them, a size. */
+interface HighSheetEncodeOptions {
+  params: GPUBuffer;
+  sunlight: GPUBuffer;
+  width: number;
+  height: number;
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+/** The sheet of high cloud as a pass of its own: a map baked when its shape changes, read once per pixel. */
+interface HighSheetPass {
+  /** The sheet as last read, rgba16float: its light in cd/m² as it reaches the eye, and in alpha what it lets through
+   *  of what lies behind, less where its shadow lies on the ground. Another texture after a change of size. */
+  readonly texture: GPUTexture;
+  /** The baked map with its levels, rgba8unorm, in the wind's frame: puffs, veil, broad field and billows' noise. */
+  readonly map: GPUTexture;
+  /** `GwHighSheet` as the sheet is read by, `wgsl.highsheet`'s: for a pass that reads the map itself. */
+  readonly uniforms: GPUBuffer;
+  /** Bytes of the textures the pass holds: the map with its levels, the one it is combed through once a sheet is
+   *  combed, and the output. */
+  readonly memoryBytes: number;
+  /** Writes the uniforms and records the map's bake into `encoder` where its shape changed; returns whether so. */
+  update(params: LayeredParams, encoder: GPUCommandEncoder, options?: HighSheetUpdateOptions): boolean;
+  /** Records the sheet's read into `encoder`, into `texture` at the given size. */
+  encode(encoder: GPUCommandEncoder, options: HighSheetEncodeOptions): void;
+  destroy(): void;
+}
+//#endregion
+//#region src/layerpass.d.ts
+/**
+ * The layered model's march: three layers of cloud, each read from a map of its own, marched together per pixel with
+ * no volume built first. It writes the layers alone, as the voxel march writes its cloudscape, from the same frame
+ * uniform and sunlight table, for a compose pass that takes either.
+ */
+/** How the layers are marched and lit. Lengths in km. */
+interface LayerMarchSettings {
+  /** The first step's length, and how steps grow with the distance, per km. */
+  stepKm: number;
+  stepGrowth: number;
+  /** How far the march goes through the layers. */
+  reachKm: number;
+  /** The distance at which a cloud has faded to 1/e into the horizon's light: the air in between. */
+  fadeKm: number;
+  /** One tile of the detail noise. */
+  noiseKm: number;
+  /** Each further order of scattering's share of the one before, 0 for single scattering alone. */
+  multiScatter: number;
+  /** What the sky's and the ground's light on the clouds is multiplied by. */
+  ambient: number;
+  /**
+   * Whether a ray's jitter is helldunkel's blue noise, the same every frame, not interleaved gradient noise: grain
+   * without a lattice at the clouds' edges, where a few steps decide what a ray sees.
+   */
+  blueNoise: boolean;
+}
+/** What an update may change besides the sky. */
+interface LayerUpdateOptions {
+  /** Settings of the march to change, kept from then on. */
+  settings?: Partial<LayerMarchSettings>;
+  /** Where the observer stands over the ground the layers were laid out on, km east and north; kept, [0, 0] at first. */
+  observerKm?: readonly [number, number];
+  /** Timestamps around the maps' bake, where one runs. */
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+/** A frame's inputs to the march: the voxel march's uniform and sunlight table, and the size to march at. */
+interface LayerEncodeOptions {
+  /** `GwParams`, as `paramsData` packs it, and `GwSunlight`, as `sunlightData` does: uniform buffers. */
+  params: GPUBuffer;
+  sunlight: GPUBuffer;
+  width: number;
+  height: number;
+  /** Timestamps around the pass, for timing it. */
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+/** A layer march: its maps baked when their shape changes, and the layers marched into a texture of its own. */
+interface LayerMarch {
+  /** The layers as last marched, premultiplied luminance in cd/m² and what they let through, rgba16float. */
+  readonly texture: GPUTexture;
+  /**
+   * x the distances in km of what each pixel of `texture` shows, summed by their shares of the pixel, y those shares:
+   * their quotient is the mean distance; rgba16float.
+   */
+  readonly depth: GPUTexture;
+  /** `GwLayered` as the march reads it, `wgsl.layerread`'s: for a pass that reads the layers' maps itself. */
+  readonly uniforms: GPUBuffer;
+  /** The layers' maps, an array of the low, the deep and the middle layer's: for inspection. */
+  readonly maps: GPUTexture;
+  /** The detail noise the layers' surfaces are heaped by, rgba8unorm, a volume that tiles: its own or the shared one. */
+  readonly detail: GPUTexture;
+  /** Bytes of the textures the march holds: the maps, its output and depth, and the detail noise where it is its own. */
+  readonly memoryBytes: number;
+  /** Writes the uniforms for `params` and bakes the maps whose shape changed; returns whether any was baked. */
+  update(params: LayeredParams, encoder: GPUCommandEncoder, options?: LayerUpdateOptions): boolean;
+  /** Records the march into `texture`, sized `width` by `height`. */
+  encode(encoder: GPUCommandEncoder, options: LayerEncodeOptions): void;
+  destroy(): void;
+}
+//#endregion
+//#region src/clouds.d.ts
+/** The cloudscape's voxel grid: `size` voxels east and north over its extent, `layers` over its height. */
+interface GridOptions {
+  size?: number;
+  layers?: number;
+}
+interface CloudPassOptions {
+  /** Format of the target `encode` composes into, with `STORAGE_BINDING` usage: rgba8unorm for a display, bgra8unorm
+   *  with "bgra8unorm-storage", rgba16float or rgba32float for linear output or an HDR canvas. */
+  format: GPUTextureFormat;
+  /** Tone map for a display, as dunstkreis' sky pass: "neutral" by default, "agx", "filmic", "clip"; `false` writes the
+   *  exposed luminance, linear. */
+  toneMap?: ToneCurve | false;
+  headroom?: number;
+  /**
+   * Dither the tone mapped output against banding by a step of helldunkel's blue noise, false by default: for an
+   * 8-bit target over smooth gradients.
+   */
+  dither?: boolean;
+  /** The blue noise to dither by, helldunkel's `blueNoiseTexture(device)` by default: one for a frame's passes. */
+  blueNoise?: GPUTexture;
+  /** Whether `encode` composes over a background in cd/m², true by default. Without, it writes the clouds alone,
+   *  premultiplied, with their transmittance in alpha, for a renderer that composites itself. */
+  background?: boolean;
+  /** Texels across a cloud map, 512 by default. */
+  mapSize?: number;
+  /** The cloudscape's voxel grid, 256 x 256 x 32 by default. */
+  grid?: GridOptions;
+  /** Texels on a side of the detail noise, 128 by default. */
+  detailSize?: number;
+  /** The cloud layer's size as a share of the target's, 1 by default: at 0.5, a quarter of the rays. */
+  scale?: number;
+  /** Steps a ray takes at most through the cloudscape, 256 by default, and detailed light samples per step, 2. */
+  maxSteps?: number;
+  nearLightSamples?: number;
+  /** The distance within which the detail noise is read a second time, five times finer, in km, 0 by default for
+   *  never: for an observer who flies among the clouds, at one more read of the noise per sample there. */
+  nearDetailKm?: number;
+  /** The air the sunlight comes through, for the sunlight table computed here on the GPU, in the frame's own encoder,
+   *  as the sun moves: dunstkreis' `AtmosphereLUTs` as they are. A `sunlight` table given to `update` overrides it. */
+  atmosphere?: SunlightAtmosphere;
+  /** Whether the pass has the layered model's sheet of high cloud, set with `high` in `update`, false by default: its
+   *  map is baked at `mapSize` texels across, 1024 where not given, and held with its levels. */
+  high?: boolean | {
+    mapSize?: number;
+  };
+  /** Whether the pass has the layered model's deep layer, set with `deep` in `update`, false by default: a front or
+   *  towers too wide and too tall for the cloudscape's voxels, marched apart from a map `mapSize` texels across, 512
+   *  where not given, at `scale` of the target's size, a half, and composed with the cloudscape by their distances. */
+  deep?: boolean | {
+    mapSize?: number;
+    scale?: number;
+    maxSteps?: number;
+  };
+  /** Whether the cloudscape changes by keyframes, false by default: its volumes are then built ahead, over as many
+   *  frames as the caller likes, and the march reads a blend of the last two, see `keyframes`. Three more sets of
+   *  the volumes in memory. */
+  keyframes?: boolean;
+  /**
+   * How far the sun may move, in degrees, before the cloudscape's summed light and the deck's means are computed again
+   * (a keyframe's too): "auto" by default, a quarter of a voxel of a shadow's shift, at least 0.05°; 0 recomputes on
+   * any change. Everything else of the light follows the sun every frame. 0 or more.
+   */
+  lightTolerance?: number | "auto";
+  /** Timestamps around the detail noise's pass, the one thing computed at creation, for timing it. */
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+/** Where a keyframe's passes go and how they are timed: the frame's own encoder, or one submitted at once. */
+interface KeyframeOptions {
+  encoder?: GPUCommandEncoder;
+  /** Timestamps from the first pass of the call to its last; a step that only copies has no pass. */
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+/**
+ * The cloudscape by keyframes: the clouds as last updated are built into a set of volumes of their own, step by step,
+ * while the march reads a blend of the two sets before it. The caller paces it: `begin` when `stale`, `advance` a few
+ * steps a frame, `blend` towards the newest every frame, and `promote` the one that waits once the blend reached 1.
+ */
+interface Keyframes {
+  /** Whether the cloudscape as last updated differs from the newest keyframe, built or being built. */
+  readonly stale: boolean;
+  /** Steps left of the build that runs, 0 for none. */
+  readonly pending: number;
+  /** Whether a built keyframe waits to be promoted. */
+  readonly ready: boolean;
+  /** Starts a build of the cloudscape as last updated; false while one runs or waits, or with the cloudscape off. */
+  begin(): boolean;
+  /** Runs up to `count` steps of the build and returns their names; those of plain copies start with "copy:". */
+  advance(count: number, options?: KeyframeOptions): string[];
+  /** The keyframe that waits becomes the one blended towards, the one before it the one blended from. */
+  promote(): void;
+  /** Writes the volumes the march reads, between the last two keyframes: `t` 0 for the older, 1 for the newer. */
+  blend(t: number, options?: KeyframeOptions): void;
+}
+/**
+ * The air for the sunlight table: dunstkreis' `DkAtmosphere` uniform, its transmittance table and the sampler for it,
+ * as its `AtmosphereLUTs` hold them, of the dunstkreis version gewoelk was built with. The table's rays start in the
+ * sun's apparent direction: `apparentElevation` lifts a true elevation in radians at an altitude in km to it, none by
+ * default, as dunstkreis' `refractionAngle` traces it.
+ */
+interface SunlightAtmosphere {
+  atmosphereBuffer: GPUBuffer;
+  transmittance: GPUTexture;
+  sampler: GPUSampler;
+  apparentElevation?: (altitudeKm: number, elevation: number) => number;
+}
+/**
+ * An aerial perspective volume: the `aerialPerspective` of dunstkreis' sky pass as it is, made for the same camera.
+ * Froxels over the camera's frustum in linear sRGB, two 3D rgba16float textures that hold their own reach and
+ * exponent, as dunstkreis' `wgsl.aerial` lays them out; its lookup is bundled here.
+ */
+interface AerialPerspective {
+  luminance: GPUTexture;
+  transmittance: GPUTexture;
+}
+interface EncodeOptions {
+  /** The sky behind the clouds, in cd/m², the target's size: a float texture with `TEXTURE_BINDING` usage. */
+  background?: GPUTexture;
+  /** The air between the camera and the clouds, for their aerial perspective; without, they fade into the
+   *  background, or into `horizonLuminance` without one, by `horizonFadeKm`. */
+  aerialPerspective?: AerialPerspective;
+  /** Timestamps around the pass, for timing it. */
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+/**
+ * A cloud pass: compute passes that write the clouds along every pixel's ray and compose them over a background, into a
+ * target the caller owns. It creates no device, canvas or context of its own.
+ */
+interface CloudPass {
+  /** The clouds as last rendered, premultiplied luminance in cd/m² and transmittance, rgba16float, at the scaled size. */
+  readonly cloudsTexture: GPUTexture | null;
+  /** The cloudscape's cloud map, an array of one layer, and its voxel grids: Nubis3's modeling data, its summed light
+   *  towards the sun at four elevations, and towards the sky and the ground. For inspection; nothing in a render
+   *  path needs them. */
+  readonly mapTexture: GPUTexture;
+  readonly modelingTexture: GPUTexture;
+  readonly lightTexture: GPUTexture;
+  readonly ambientTexture: GPUTexture;
+  /** The detail noise, 3D, four channels of billows and wisps. */
+  readonly detailTexture: GPUTexture;
+  /** The sheet of high cloud's pass, with `high`, for its map; null without. */
+  readonly high: HighSheetPass | null;
+  /** The deep layer's march, with `deep`, for its map; null without. */
+  readonly deep: LayerMarch | null;
+  /** The cloudscape's keyframes, with `keyframes`; null without. */
+  readonly keyframes: Keyframes | null;
+  /** Bytes of the textures the pass holds: maps, volumes, the flood's and the detail noise. */
+  readonly memoryBytes: number;
+  /**
+   * Takes the parameters over and writes the uniforms, and rebuilds what they changed: a cloud map when its shape
+   * evolved, the cloudscape's voxels and distance field after its map, and its light after that or when the sun
+   * moved past `lightTolerance`. Submitted on its own, or recorded into `encoder` to go with the frame's own submission. With `keyframes`
+   * the cloudscape is left to them, but for the first, built here at once unless `firstKeyframe` is false and the
+   * caller builds that too. Returns whether anything was rebuilt in a pass of its own, which `timestampWrites` then
+   * times.
+   */
+  update(params: Partial<CloudParams>, encoder?: GPUCommandEncoder, options?: {
+    timestampWrites?: GPUComputePassTimestampWrites;
+    firstKeyframe?: boolean;
+  }): boolean;
+  /** Records the clouds into `target`, which needs `STORAGE_BINDING` usage and the pass' format. */
+  encode(encoder: GPUCommandEncoder, target: GPUTexture, options?: EncodeOptions): void;
+  destroy(): void;
+}
+export declare function createCloudPass(device: GPUDevice, options: CloudPassOptions): Promise<CloudPass>;
+//#endregion
+//#region src/layered.d.ts
+/** How finely the layered clouds are made: the marched layers' share of the target, their steps, and the maps' texels. */
+interface LayeredQuality {
+  /** The marched layers' size as a share of the target's: at 0.5, a quarter of the rays. */
+  scale: number;
+  /** Steps a ray takes at most through the layers. */
+  maxSteps: number;
+  /** Texels across a layer's map, and across the high sheet's, a power of two. */
+  mapSize: number;
+  highMapSize: number;
+}
+/** Qualities to pick from by name: for a phone, a laptop, and a desktop's graphics card. */
+export declare const LAYERED_QUALITY: {
+  low: {
+    scale: number;
+    maxSteps: number;
+    mapSize: number;
+    highMapSize: number;
+  };
+  medium: {
+    scale: number;
+    maxSteps: number;
+    mapSize: number;
+    highMapSize: number;
+  };
+  high: {
+    scale: number;
+    maxSteps: number;
+    mapSize: number;
+    highMapSize: number;
+  };
+};
+interface LayeredCloudPassOptions {
+  /** Format of the target `encode` composes into, with `STORAGE_BINDING` usage, as for `createCloudPass`. */
+  format: GPUTextureFormat;
+  /** A quality by name, "medium" by default, or its numbers, those left out as "medium" has them. */
+  quality?: keyof typeof LAYERED_QUALITY | Partial<LayeredQuality>;
+  /** Tone map for a display, "neutral" by default, "agx", "filmic", "clip"; `false` writes the exposed luminance, linear. */
+  toneMap?: ToneCurve | false;
+  headroom?: number;
+  /**
+   * Dither the tone mapped output by a step of helldunkel's blue noise, false by default, and the noise to take, for
+   * the dither and for the march's jitter where its `blueNoise` is set.
+   */
+  dither?: boolean;
+  blueNoise?: GPUTexture;
+  /** Whether `encode` composes over a background in cd/m², true by default; without, the clouds alone, premultiplied. */
+  background?: boolean;
+  /** How the layers are marched and lit, where it differs from the defaults. */
+  march?: Partial<LayerMarchSettings>;
+  /** A detail noise to share, as a cloud pass' `detailTexture`; without, the pass makes its own. */
+  detail?: GPUTexture;
+}
+/**
+ * What the layered clouds are told, all of it optional and kept until told otherwise: the sky, as a weather's name,
+ * the kinds of cloud in its places or its numbers, turned by `coverage` and `density`; what moves and bounds it; and
+ * the light and the camera as the voxel model takes them.
+ */
+interface LayeredCloudParams extends Partial<Omit<CloudParams, "cloudscape">>, SkyDials, Partial<Omit<LayeredParams, "sky" | "timeS">> {
+  weather?: WeatherName | Sky | LayeredSky;
+  /** Where the observer stands over the ground the clouds were laid out on, in km east and north: [0, 0] at first. */
+  observerKm?: readonly [number, number];
+  /** How the layers are marched and lit, where it is to change. */
+  march?: Partial<LayerMarchSettings>;
+  /**
+   * Whether the marched layers are brought to the target's size by a box of three of their texels at every pixel, false
+   * by default: the march's grain then evens out at any `scale`, not at 1 alone, for a little more blur. Without, at a
+   * share of the frame the grain shows as a raster of dots along the clouds' edges and in far rain.
+   */
+  boxFilter?: boolean;
+  /**
+   * The sun's illuminance in lux at an altitude in km for the sun's elevation there in radians, for a sunlight table
+   * of the caller's own air: clouds aloft stay lit after sunset on the ground. It stands in for `sunlight`; `null`
+   * clears it.
+   */
+  sunlightAt?: ((altitudeKm: number, elevation: number) => readonly [number, number, number]) | null;
+}
+interface LayeredUpdateOptions {
+  /** Timestamps around the bake of the layers' maps and of the high sheet's, where one runs. */
+  timestampWrites?: {
+    maps?: GPUComputePassTimestampWrites;
+    highMap?: GPUComputePassTimestampWrites;
+  };
+}
+interface LayeredEncodeOptions {
+  /** The sky behind the clouds, in cd/m², the target's size: a float texture with `TEXTURE_BINDING` usage. */
+  background?: GPUTexture;
+  /** Timestamps around the march, the sheet's read and the composition, for timing each. */
+  timestampWrites?: {
+    march?: GPUComputePassTimestampWrites;
+    high?: GPUComputePassTimestampWrites;
+    compose?: GPUComputePassTimestampWrites;
+  };
+}
+/** The layered model as one pass: three marched layers and a sheet of high cloud, composed over a background. */
+interface LayeredCloudPass {
+  /** The sky's numbers as last resolved from the weather and the dials. */
+  readonly sky: LayeredSky;
+  /** The marched layers and the high sheet, each a pass of its own: for their maps and their output. */
+  readonly layers: LayerMarch;
+  readonly high: HighSheetPass;
+  readonly memoryBytes: number;
+  /** Takes the parameters over, writes the uniforms and bakes the maps whose shape changed; returns whether any was. */
+  update(params: LayeredCloudParams, encoder: GPUCommandEncoder, options?: LayeredUpdateOptions): boolean;
+  /** Records the clouds into `target`, which needs `STORAGE_BINDING` usage and the pass' format. */
+  encode(encoder: GPUCommandEncoder, target: GPUTexture, options?: LayeredEncodeOptions): void;
+  destroy(): void;
+}
+/**
+ * The layered model's clouds: `update` them with a weather and the frame's light, `encode` them into a target. Creates
+ * no device, canvas or context of its own.
+ */
+export declare function createLayeredCloudPass(device: GPUDevice, options: LayeredCloudPassOptions): Promise<LayeredCloudPass>;
+//#endregion
+//#region src/quality.d.ts
+type QualityLevel = "low" | "medium" | "high" | "ultra";
+/** A level for each dial: those left out are "medium". */
+interface CloudQuality {
+  /** How far the clouds reach before they thin out to a clear horizon. */
+  reach?: QualityLevel;
+  /** The share of the frame the clouds are marched at, a ray's steps, and the sizes of the volumes and maps. */
+  sampling?: QualityLevel;
+  /** How the clouds' shape changes: not at all at "low", where they still drift and billow, to every frame at "ultra". */
+  motion?: QualityLevel;
+}
+/** What a quality comes to, for either model. */
+interface ResolvedQuality {
+  /** Options for `createCloudPass`. */
+  voxel: Pick<CloudPassOptions, "scale" | "maxSteps" | "nearLightSamples" | "nearDetailKm" | "grid" | "detailSize" | "mapSize" | "keyframes">;
+  /** The `quality` of `createLayeredCloudPass`, and its march's reach. */
+  layered: LayeredQuality;
+  march: Pick<LayerMarchSettings, "reachKm">;
+  /** The clearing, for the cloudscape's parameters and the layered sky's. */
+  clearing: {
+    clearingKm: number;
+    clearingFromKm: number;
+  };
+  /** Whether the shape evolves: without, pass `evolution: 0`. With keyframes, the build steps to `advance` a frame. */
+  evolves: boolean;
+  stepsPerFrame: number;
+  /** `evolutionEveryS` of the layered model's parameters. */
+  evolutionEveryS: number;
+}
+/** The numbers of `quality`: one level for all three dials, or a level for each. */
+export declare function cloudQuality(quality?: QualityLevel | CloudQuality): ResolvedQuality;
+//#endregion
+//#region src/rainbow.d.ts
+/**
+ * Rainbows: what raindrops send of the sun's light into every scattering angle, as a table. A drop reflects light off
+ * its outside, lets it through, and sends it back after one reflection inside, the primary bow, or two, the secondary.
+ * Each of the two has a least deviation, at which its light piles up: there Airy's theory takes the place of the rays,
+ * with the supernumerary bows it brings, and joins them again farther in. Per wavelength, over drops of many sizes and
+ * over the sun's disc. Angles in degrees, directions unit vectors, x east, y north, z up.
+ */
+/** The rain a bow stands in, the sun that lights it, and how finely the table holds it. */
+interface Rainbow {
+  /** The drops' mean radius in mm, each drop counted by the cross-section it shows: 0.5 for a shower of 5 mm/h. */
+  dropRadiusMm: number;
+  /** The standard deviation of the radii as a share of the mean, on a gamma distribution: 0 for drops of one size. */
+  spread: number;
+  /** The sun's diameter in degrees, by which the bow is blurred: 0 for a point. */
+  sunDiameter: number;
+  /** Texels over the table's range. */
+  texels: number;
+}
+/**
+ * A shower's drops under the sun: half a millimeter, their sizes as widely spread as rain's are, between Marshall and
+ * Palmer's 0.58 and the 0.4 of a narrower gamma distribution, at an eighth of a degree per texel.
+ */
+export declare const DEFAULT_RAINBOW: Rainbow;
+/** A table of the rain's phase function over the scattering angle, one row of rgba texels. */
+interface RainbowTable {
+  /** Per texel the phase for red, green and blue in linear sRGB and for luminance, each per steradian. */
+  data: Float32Array;
+  width: number;
+  /** The scattering angles at the row's left and right edges: a texel's center lies half a texel in. */
+  from: number;
+  to: number;
+}
+/**
+ * The rain's phase function over the scattering angle, per steradian in red, green, blue and luminance: the light
+ * reflected off the drops, let through them, and sent back after one and two reflections inside, the two bows by Airy's
+ * theory. Times the sun's illuminance and the rain's optical depth along a ray, where that is thin, the rain's light in
+ * cd/m²; the optical depth counts the drops' cross-sections. The four orders hold 99.7 % of what
+ * a drop scatters; colors no screen shows are drawn towards gray at their luminance.
+ */
+export declare function rainbowTable(options?: Partial<Rainbow>): RainbowTable;
+//#endregion
+export type { AerialPerspective, CloudLayer, CloudParams, CloudPass, CloudPassOptions, CloudQuality, CloudscapeType, CloudscapeTypeName, Corona, DeepLayer, EncodeOptions, GridOptions, HighSheet, LayeredCloudParams, LayeredCloudPass, LayeredCloudPassOptions, LayeredEncodeOptions, LayeredParams, LayeredQuality, LayeredSky, LayeredUpdateOptions, QualityLevel, Rainbow, RainbowTable, ResolvedQuality, Sky, SkyDials, SunlightAtmosphere, Weather, WeatherName };

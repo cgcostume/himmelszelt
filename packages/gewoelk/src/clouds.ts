@@ -74,12 +74,12 @@ export interface CloudPassOptions {
      *  where not given, at `scale` of the target's size, a half, and composed with the cloudscape by their distances. */
     deep?: boolean | { mapSize?: number; scale?: number; maxSteps?: number };
     /** Whether the cloudscape changes by keyframes, false by default: its volumes are then built ahead, over as many
-     *  frames as the caller likes, and the march reads a blend of the last two, see `Keyframes`. Three more sets of
+     *  frames as the caller likes, and the march reads a blend of the last two, see `keyframes`. Three more sets of
      *  the volumes in memory. */
     keyframes?: boolean;
     /**
      * How far the sun may move, in degrees, before the cloudscape's summed light and the deck's means are computed again
-     * (a keyframe's too): "auto" by default, `defaultLightTolerance`, a quarter of a voxel of a shadow's shift; 0 recomputes on
+     * (a keyframe's too): "auto" by default, a quarter of a voxel of a shadow's shift, at least 0.05°; 0 recomputes on
      * any change. Everything else of the light follows the sun every frame. 0 or more.
      */
     lightTolerance?: number | "auto";
@@ -199,7 +199,7 @@ type Vec3 = readonly [x: number, y: number, z: number];
  * The light's default tolerance, in degrees: the sun's move that shifts the shadow of a cloud 1 km above by a quarter
  * of a voxel across, h Δe / sin² e at elevation e, at least 0.05°. 0.29° at 35° for 16 km over 256 voxels, 0.05° at 10°.
  */
-export function defaultLightTolerance(cloudscape: CloudscapeParams, gridSize: number, sunDirection: Vec3): number {
+function defaultLightTolerance(cloudscape: CloudscapeParams, gridSize: number, sunDirection: Vec3): number {
     const [casterKm, shiftKm] = [1, sizedCloudscape(cloudscape).extentKm / gridSize / 4];
     const sine = sunDirection[2] / Math.max(Math.hypot(...sunDirection), 1e-12);
     return Math.max(0.05, (((shiftKm * sine * sine) / casterKm) * 180) / Math.PI);

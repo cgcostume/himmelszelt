@@ -1,0 +1,143 @@
+type PanoramaProjection = "equirectangular" | "octahedral" | "fisheye" | "sphere";
+interface PanoramaPassOptions {
+  projection?: PanoramaProjection;
+  format?: "rgba16float" | "rgba32float";
+  samples?: number;
+  azimuthOffset?: number;
+  cubified?: boolean;
+  sourceFormat?: "rgba16float" | "rgba32float";
+}
+interface PanoramaEncodeOptions {
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+interface PanoramaPass {
+  encode(encoder: GPUCommandEncoder, source: GPUTexture, target: GPUTexture, options?: PanoramaEncodeOptions): void;
+  readonly memoryBytes: number;
+  destroy(): void;
+}
+export declare function createPanoramaPass(device: GPUDevice, options?: PanoramaPassOptions): Promise<PanoramaPass>;
+interface CubeTextureOptions {
+  format?: "rgba16float" | "rgba32float";
+  mips?: boolean;
+  usage?: GPUTextureUsageFlags;
+  label?: string;
+}
+export declare function cubeFaceSizeFor(panoramaWidth: number): number;
+export declare function createCubeTexture(device: GPUDevice, size: number, options?: CubeTextureOptions): GPUTexture;
+interface CubeMipPassOptions {
+  format?: "rgba16float" | "rgba32float";
+}
+interface CubeMipEncodeOptions {
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+interface CubeMipPass {
+  encode(encoder: GPUCommandEncoder, cube: GPUTexture, options?: CubeMipEncodeOptions): void;
+  readonly memoryBytes: number;
+  destroy(): void;
+}
+export declare function createCubeMipPass(device: GPUDevice, options?: CubeMipPassOptions): Promise<CubeMipPass>;
+interface EnvironmentEncodeOptions {
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+interface CubeFromPanoramaPassOptions {
+  projection?: PanoramaProjection;
+  azimuthOffset?: number;
+  samples?: number;
+  cubify?: boolean;
+  sourceFormat?: "rgba16float" | "rgba32float";
+}
+interface CubeFromPanoramaPass {
+  encode(encoder: GPUCommandEncoder, source: GPUTexture, target: GPUTexture, options?: EnvironmentEncodeOptions): void;
+  readonly memoryBytes: number;
+  destroy(): void;
+}
+export declare function createCubeFromPanoramaPass(device: GPUDevice, options?: CubeFromPanoramaPassOptions): Promise<CubeFromPanoramaPass>;
+interface EnvironmentBlendPassOptions {
+  aCubified?: boolean;
+  bCubified?: boolean;
+  cubify?: boolean;
+  sourceFormat?: "rgba16float" | "rgba32float";
+}
+interface EnvironmentBlendPass {
+  encode(encoder: GPUCommandEncoder, a: GPUTexture, b: GPUTexture, target: GPUTexture, options: EnvironmentBlendEncodeOptions): void;
+  readonly memoryBytes: number;
+  destroy(): void;
+}
+interface EnvironmentBlendEncodeOptions extends EnvironmentEncodeOptions {
+  t: number;
+  scaleA?: number;
+  scaleB?: number;
+}
+export declare function createEnvironmentBlendPass(device: GPUDevice, options?: EnvironmentBlendPassOptions): Promise<EnvironmentBlendPass>;
+export declare function mixCoefficients(a: ArrayLike<number>, b: ArrayLike<number>, t: number): Float32Array;
+interface IrradiancePassOptions {
+  size?: number;
+  convolve?: boolean;
+  cubified?: boolean;
+  sourceFormat?: "rgba16float" | "rgba32float";
+}
+interface IrradiancePass {
+  readonly sh: GPUBuffer;
+  readonly irradiance: GPUTexture;
+  encode(encoder: GPUCommandEncoder, source: GPUTexture, options?: IrradianceEncodeOptions): void;
+  readSH(): Promise<Float32Array>;
+  readonly memoryBytes: number;
+  destroy(): void;
+}
+interface IrradianceEncodeOptions {
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+export declare function shIrradiance(sh: ArrayLike<number>, normal: readonly [number, number, number]): [number, number, number];
+export declare function createIrradiancePass(device: GPUDevice, options?: IrradiancePassOptions): Promise<IrradiancePass>;
+interface SpecularPassOptions {
+  size?: number;
+  levels?: number;
+  samples?: number;
+  cubified?: boolean;
+  sourceFormat?: "rgba16float" | "rgba32float";
+  splitSumSize?: number;
+}
+interface SpecularEncodeOptions {
+  level?: number;
+  face?: number;
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+interface SpecularPass {
+  readonly prefiltered: GPUTexture;
+  readonly splitSum: GPUTexture;
+  encode(encoder: GPUCommandEncoder, source: GPUTexture, options?: SpecularEncodeOptions): void;
+  readonly memoryBytes: number;
+  destroy(): void;
+}
+export declare function createSpecularPass(device: GPUDevice, options?: SpecularPassOptions): Promise<SpecularPass>;
+interface Bc6hPassOptions {
+  quality?: "fast" | "high";
+}
+interface Bc6hEncodeOptions {
+  layer?: number;
+  level?: number;
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+interface Bc6hPass {
+  encode(encoder: GPUCommandEncoder, source: GPUTexture, target: GPUTexture, options?: Bc6hEncodeOptions): void;
+  readonly memoryBytes: number;
+  destroy(): void;
+}
+export declare function createBc6hPass(device: GPUDevice, options?: Bc6hPassOptions): Promise<Bc6hPass>;
+export declare function encodeRgbe(pixels: Float32Array, width: number, height: number): Uint8Array<ArrayBuffer>;
+interface RgbeImage<Pixels extends Float32Array<ArrayBuffer> | Uint16Array<ArrayBuffer> = Float32Array<ArrayBuffer>> {
+  width: number;
+  height: number;
+  pixels: Pixels;
+}
+interface RgbeDecodeOptions {
+  half?: boolean;
+}
+export declare function decodeRgbe(file: ArrayBuffer | Uint8Array, options?: {
+  half?: false;
+}): RgbeImage;
+export declare function decodeRgbe(file: ArrayBuffer | Uint8Array, options: {
+  half: true;
+}): RgbeImage<Uint16Array<ArrayBuffer>>;
+export declare function decodeRgbe(file: ArrayBuffer | Uint8Array, options?: RgbeDecodeOptions): RgbeImage | RgbeImage<Uint16Array<ArrayBuffer>>;
+export type { Bc6hEncodeOptions, Bc6hPass, Bc6hPassOptions, CubeFromPanoramaPass, CubeFromPanoramaPassOptions, CubeMipEncodeOptions, CubeMipPass, CubeMipPassOptions, CubeTextureOptions, EnvironmentBlendEncodeOptions, EnvironmentBlendPass, EnvironmentBlendPassOptions, EnvironmentEncodeOptions, IrradianceEncodeOptions, IrradiancePass, IrradiancePassOptions, PanoramaEncodeOptions, PanoramaPass, PanoramaPassOptions, PanoramaProjection, RgbeDecodeOptions, RgbeImage, SpecularEncodeOptions, SpecularPass, SpecularPassOptions };

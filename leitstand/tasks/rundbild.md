@@ -53,7 +53,7 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
       Same checks as `panorama.ts:103-114`: format, layers, usage, square. README:31's rgba16float rule is unchecked.
 - [x] **rb-018** [P2] Throw on truncated scanlines in `decodeRgbe`'s RLE loop (`rgbe.ts:60-83`) (10.P2.9)
       Done 2026-11-29. Throws on truncated files and on runs past a scanline.
-- [ ] **rb-019** [P2] Check `samples` on cube-from-panorama as `panorama.ts:62` does (`environment.ts:79`) (10.P2.10)
+- [x] **rb-019** [P2] Check `samples` on cube-from-panorama as `panorama.ts:62` does (`environment.ts:79`) (10.P2.10)
 
 ## Composable
 
@@ -88,7 +88,7 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 - [x] **rb-040** [P2] Multiple scattering for `rbSpecularLight` (Fdez-Aguera 2019): rough metals lose light without it. Needs a decision.
       Decided 2026-11-29 (Q-32): yes, as an option. The maps do not change: it is a few lines in the lighting snippet from the same split-sum table, beside the single-scattering one.
       Done 2026-11-29: `rbSpecularLightMultiscattered`, after the paper's eq. 18, without its roughness-dependent Fresnel; a white furnace returns 1 within 1.2e-7, single scattering 0.31 at roughness 1 head-on.
-- [ ] **rb-041** [P2] The split-sum table's grazing column is not converged, on the GPU and in the test's reference alike; the test skips it
+- [x] **rb-041** [P2] The split-sum table's grazing column is not converged, on the GPU and in the test's reference alike; the test skips it
 - [ ] **rb-042** [P2] Family rules left: no `rundbildRequirements`, `samples` is a raw number and no quality level, nothing throws after `destroy`
 - [ ] **rb-043** [P2] The specular pass was tuned on one HDRI, a synthetic Sun and one GPU: repeat on more HDRIs before its numbers are quoted
 
@@ -101,27 +101,27 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 - [x] **rb-027** [P1] Test irradiance and SH against closed forms: constant L gives E = pi L, `sh[0]` = 2 sqrt(pi) L (10.P1.10)
       Done 2026-11-28 (e09ad1e): constant and linear environments, within 0.5 % (`tests/ibl.spec.ts`).
       Plus a linear environment and the `readSH` layout; `tests/passes.spec.ts:8` only compiles today.
-- [ ] **rb-028** [P2] Test blend `scales`, `mixCoefficients`, `rbCubeMip`, and panorama alpha at the rim with `samples` > 1 (sec. 9)
+- [x] **rb-028** [P2] Test blend `scales`, `mixCoefficients`, `rbCubeMip`, and panorama alpha at the rim with `samples` > 1 (sec. 9)
 - [ ] **rb-029** [P2] Test the rgba32float paths with and without "float32-filterable", and malformed RGBE files (sec. 9)
 
 ## Sources
 
-- [ ] **rb-030** [P2] Credit petrocket (forward) and Nowell (inverse) for the cube mapping together in one place (sec. 8)
+- [x] **rb-030** [P2] Credit petrocket (forward) and Nowell (inverse) for the cube mapping together in one place (sec. 8)
       `cube.wgsl:5` names petrocket, README:38 Nowell.
 
 ## Docs
 
-- [ ] **rb-031** [P2] Fix `index.ts:2` to "records into the caller's command encoder" (10.P2.11)
-- [ ] **rb-032** [P2] Update the README: `azimuthOffset`, `size`, `sh`/`irradiance`, `readSH`; drop the "Status" heading (10.P2.12)
+- [x] **rb-031** [P2] Fix `index.ts:2` to "records into the caller's command encoder" (10.P2.11)
+- [x] **rb-032** [P2] Update the README: `azimuthOffset`, `size`, `sh`/`irradiance`, `readSH`; drop the "Status" heading (10.P2.12)
       README:30, 43, 60.
-- [ ] **rb-033** [P2] Add JSDoc to the 5 undocumented exports, both `destroy`, and the WGSL module comment (10.P2.13)
+- [x] **rb-033** [P2] Add JSDoc to the 5 undocumented exports, both `destroy`, and the WGSL module comment (10.P2.13)
       `environment.ts:55, 75, 118, 145`, `ibl.ts:5`; `wgsl/index.ts:1-7` omits `environment`, `spiral`, `workgroupSum`,
       `cubeOutput`.
-- [ ] **rb-034** [P2] State that only documented WGSL names are API (`rbSignNotZero`, `rbPanoramaLocal`, `RB_PANORAMA_PI`) (10.P2.15)
+- [x] **rb-034** [P2] State that only documented WGSL names are API (`rbSignNotZero`, `rbPanoramaLocal`, `RB_PANORAMA_PI`) (10.P2.15)
 
 ## Licenses
 
-- [ ] **rb-035** [P2] Credit Narkowicz' MIT BC6H code in `packages/rundbild/LICENSE` or the README (10.P2.14)
+- [x] **rb-035** [P2] Credit Narkowicz' MIT BC6H code in `packages/rundbild/LICENSE` or the README (10.P2.14)
 
 ## Decisions for Daniel
 
@@ -152,3 +152,16 @@ rule for every package, the snippet's parameter saying so (fam-008).
 
 - [ ] **rb-036** [P2] The BC6H encoder is 18.7 KB of a 55.7 KB dist and one figure uses it: its own subpath or a lab module
       Audit: `reviews/2026-11-28-illustration-only-features.md`.
+
+## Hardening (2026-11-29)
+
+State of the art check: `reviews/2026-11-29-rundbild-sota.md`. At the state of the art, ahead on refresh cost, the convolved irradiance, BC6H and the ground.
+
+- [x] **rb-045** [P0] Words only: `half: true` clips a Sun at 65504 and says so; the levels' roughness and the table's axes read only through `rbSpecularLevel` and `rbSplitSum`; worst cases beside the README's means (given to the hardening pass)
+- [ ] **rb-046** [P1] A Sun in an HDRI: extracted as a directional light by one helper, which cures the clipping, the ghost Suns of the prefilter (1.55 stops at roughness 0.125 with 32 samples) and the ringing; additive, after 1.0 unless cheap
+- [ ] **rb-047** [P2] The roughness of each level: a point light's peak is up to 1.24 stops high between levels with halving, 0.89 with Unreal's spacing; only a small strong light shows it
+- [ ] **rb-048** [P2] Ultra HDR, gain maps and KTX2 as inputs; the missing lobes (clear coat, sheen, anisotropy); all additive
+- [x] **rb-049** [P0] Hardening pass: the mip pass no longer drops the last row and column below an odd level, the split-sum table's edge column 2.5e-3 from the closed form (1.06e-2 before), the cube mapping's credits the right way round, silent failures throw, a surface snapshot, the README's quick start as a test; 79 GPU tests
+      Done 2026-11-29. Report: `reviews/2026-11-29-rundbild-hardening.md`. Power-of-two cubes, dunstkreis' included, are bitwise as before.
+- [x] **rb-050** [P1] `IrradiancePassOptions.sourceFormat` narrowed to the two formats the other passes take (changes the d.ts; before 1.0)
+- [ ] **rb-051** [P2] Radiance's old run-length scheme decodes wrong without an error; the blend aliases when its source is much larger than its target

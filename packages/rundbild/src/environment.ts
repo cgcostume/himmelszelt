@@ -310,7 +310,12 @@ export async function createEnvironmentBlendPass(
     };
 }
 
-/** Spherical harmonics coefficients of two environments mixed: light adds, so the coefficients do as well. */
+/**
+ * Spherical harmonics coefficients of two environments mixed: light adds, so the coefficients do as well. Throws unless
+ * both are as long and t is finite.
+ */
 export function mixCoefficients(a: ArrayLike<number>, b: ArrayLike<number>, t: number): Float32Array {
+    if (a.length !== b.length) throw new Error(`rundbild: ${a.length} coefficients mixed with ${b.length}`);
+    if (!Number.isFinite(t)) throw new Error(`rundbild: coefficients mixed at ${t}`);
     return Float32Array.from({ length: a.length }, (_, i) => (a[i] as number) * (1 - t) + (b[i] as number) * t);
 }

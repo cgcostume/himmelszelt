@@ -1,4 +1,4 @@
-import { type Contrail, type ContrailAir, contrailBehind } from "@himmelszelt/gewoelk";
+import { type Contrail, type ContrailAir, contrailBehind } from "../../../../../packages/gewoelk/src/contrails.js";
 
 /**
  * Air routes over the observer, invented: gewoelk draws trails and lays one behind an aircraft, and where the aircraft

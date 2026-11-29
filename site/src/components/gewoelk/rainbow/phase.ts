@@ -1,11 +1,5 @@
-import {
-    bowRadius,
-    DEFAULT_RAINBOW,
-    type RainbowTable,
-    rainbowPhase,
-    rainbowTable,
-    rainDropRadius,
-} from "@himmelszelt/gewoelk";
+import { DEFAULT_RAINBOW, type RainbowTable, rainbowTable } from "@himmelszelt/gewoelk";
+import { bowRadius, rainbowPhase, rainDropRadius } from "../../../../../packages/gewoelk/src/rainbow.js";
 import { find } from "../../dom";
 import { onDemand } from "../../frame";
 import { drawSvg, LABEL_GAP as GAP, svgText } from "../../sternzeit/figure";

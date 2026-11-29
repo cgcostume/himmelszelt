@@ -1,4 +1,4 @@
-import { bowRadius, waterIndex } from "@himmelszelt/gewoelk";
+import { bowRadius, waterIndex } from "../../../../../packages/gewoelk/src/rainbow.js";
 import { find } from "../../dom";
 import { onDemand } from "../../frame";
 import { paintRange } from "../../range";

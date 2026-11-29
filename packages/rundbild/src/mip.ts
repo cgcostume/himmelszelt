@@ -12,7 +12,10 @@ export interface CubeMipEncodeOptions {
     timestampWrites?: GPUComputePassTimestampWrites;
 }
 
-/** A pass that fills a cube map's mip levels below the first, each texel the mean of the four it covers above. */
+/**
+ * A pass that fills a cube map's mip levels below the first, each texel the mean of what it covers in the level above:
+ * four texels of an even one, and of an odd one, 2n + 1 across for n, three by three by the shares it covers.
+ */
 export interface CubeMipPass {
     /**
      * Records levels 1 and down of `cube`, a square 2D texture of six layers in the pass' format with `STORAGE_BINDING`

@@ -123,3 +123,34 @@ test("eclipse.solar zenithPositionAngle runs counterclockwise from up, as moon.b
         expect(state.zenithPositionAngle).toBeLessThan(360);
     }
 });
+
+test("eclipse.solar, from one chain, is bit for bit the state its public parts compose to", () => {
+    const places = [
+        { latitude: 45, longitude: 0 },
+        { latitude: -33.9, longitude: 180, heightM: 408_000 },
+        { latitude: 80, longitude: -120, heightM: 1_000 },
+    ];
+    for (const ns of [precise, approx]) {
+        for (let i = 0; i < 400; i++) {
+            // Half around the eclipse of 2024-04-08, half spread over 1900 to 2100.
+            const ms =
+                i % 2 ? Date.UTC(2024, 3, 8, 15) + (i - 200) * 97_000 : Date.UTC(1900, 0, 1) + i * 15_778_463_000;
+            const [time, observer] = [new Date(ms), places[i % places.length] as precise.Observer];
+            const sh = ns.sun.horizontalPosition(time, observer);
+            const mh = ns.moon.horizontalPosition(time, observer);
+            const sunRadius = ns.sun.angularDiameter(ns.julianEphemerisDay(time)) / 2;
+            const moonRadius = ns.moon.topocentricAngularDiameter(time, observer) / 2;
+            const separation = ns.angularSeparation(sh.azimuth, sh.altitude, mh.azimuth, mh.altitude);
+            const [inner, outer] = [Math.abs(sunRadius - moonRadius), sunRadius + moonRadius];
+            const state = ns.eclipse.solar(time, observer);
+            expect(state.separation).toBe(separation);
+            expect(state.zenithPositionAngle).toBe(
+                ns.positionAngle(-sh.azimuth, sh.altitude, -mh.azimuth, mh.altitude),
+            );
+            expect(state.magnitude).toBe((outer - separation) / (2 * sunRadius));
+            const phase =
+                separation <= inner ? 0.5 * (separation / inner) : 0.5 + (0.5 * (separation - inner)) / (outer - inner);
+            expect(state.phase).toBe(phase);
+        }
+    }
+});

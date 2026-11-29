@@ -384,7 +384,7 @@ export interface LayeredParams {
     highWind: readonly [number, number];
     /** How far the clouds lean with the wind as they rise, in km per km of height. */
     shear: number;
-    /** How fast the maps change, in changes per hour, looping every `EVOLUTION_PERIOD`: 0 keeps them, and nothing is baked again. */
+    /** How fast the maps change, in changes per hour, looping every 8: 0 keeps them, and nothing is baked again. */
     evolution: number;
     /** Where the evolution stands at time 0, none by default: to go on from where the maps stood. */
     evolutionOffset?: number;
@@ -402,7 +402,7 @@ export interface LayeredParams {
     clearingCenterKm?: readonly [number, number];
     /** The time the drift and the evolution are taken at, in seconds. */
     timeS: number;
-    /** Contrails at the high sheet's altitude, none by default, `MAX_CONTRAILS` at most: drawn with a sheet or without. */
+    /** Contrails at the high sheet's altitude, none by default, 16 at most: drawn with a sheet or without. */
     contrails?: readonly Contrail[];
 }
 

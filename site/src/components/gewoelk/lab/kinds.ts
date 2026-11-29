@@ -2,13 +2,12 @@ import {
     CLOUD_TYPES,
     CLOUDSCAPE_TYPES,
     type CloudLayer,
-    type CloudscapeParams,
-    DEFAULT_CLOUDSCAPE,
     DEFAULT_LAYERED_SKY,
     type DeepLayer,
     type HighSheet,
     type LayeredSky,
 } from "@himmelszelt/gewoelk";
+import { type CloudscapeParams, DEFAULT_CLOUDSCAPE } from "../../../../../packages/gewoelk/src/params.js";
 import type { Presets } from "./lab";
 
 /**

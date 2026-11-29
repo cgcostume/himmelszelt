@@ -1,7 +1,7 @@
 // The passes that bake from the noise, each built from the baseline's shaders and from the working tree's, timed
-// interleaved: ms per bake, medians of 41. And what the sheets ask of the noise per pixel and frame.
+// interleaved: ms per bake, medians of 41.
 import { gpu, layerMapGroups, pipelineOf, SIDES, time } from "./lib.mjs";
-import { cloudModel, highModel, layerModel, sheetBench, storageFormat } from "./models.mjs";
+import { cloudModel, highModel, layerModel, storageFormat } from "./models.mjs";
 
 const { device } = await gpu();
 
@@ -23,7 +23,6 @@ const detailOut = device.createTexture({
 });
 const layerOut = device.createTexture({ size: [512, 512, 3], format: "rgba16float", usage: STORAGE });
 const cloudOut = device.createTexture({ size: [512, 512, 2], format: "rgba16float", usage: STORAGE });
-const sheetOut = device.createTexture({ size: [1920, 1080], format: "r32float", usage: STORAGE });
 const array = { dimension: "2d-array" };
 
 const cases = [];
@@ -79,15 +78,6 @@ for (const side of SIDES) {
             "gwCloudMap",
             [uniform(cloudModel(towers)), cloudOut.createView(array)],
             [64, 64],
-        );
-    const sheet = side.shader("sheet.wgsl");
-    for (const footprint of ["0.001", "0.05", "0.3"])
-        await add(
-            `sheet noise 1080p, ${footprint} km px`,
-            `${noise}\n${sheetBench(sheet, footprint)}`,
-            "bench",
-            [sheetOut.createView()],
-            [240, 135],
         );
 }
 const result = await time(device, cases, 41);

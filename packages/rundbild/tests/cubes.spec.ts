@@ -1,11 +1,13 @@
 import { expect, test } from "@playwright/test";
 import {
+    createBc6hPass,
     createCubeFromPanoramaPass,
     createCubeMipPass,
     createCubeTexture,
     createIrradiancePass,
     createPanoramaPass,
     cubeFaceSizeFor,
+    mixCoefficients,
     shIrradiance,
 } from "../dist/index.js";
 import { cubeDirection, filledCube, gpuDevice, readLevel } from "./gpu.js";
@@ -142,4 +144,138 @@ test("shIrradiance on the CPU gives what the irradiance cube map holds", async (
     expect(ibl.memoryBytes).toBe(144 + 8 * 6 * (64 + 16 + 4 + 1));
     source.destroy();
     ibl.destroy();
+});
+
+test("below an odd level each texel is the mean over its footprint, so a face's last row counts as its first", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const mips = await createCubeMipPass(device, { format: "rgba32float" });
+    for (const size of [9, 81]) {
+        const cube = createCubeTexture(device, size, {
+            format: "rgba32float",
+            usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC,
+        });
+        const texels = Float32Array.from({ length: size * size * 24 }, (_, i) => ((i * 0.6180339887) % 1) + 0.25);
+        device.queue.writeTexture({ texture: cube }, texels, { bytesPerRow: size * 16, rowsPerImage: size }, [
+            size,
+            size,
+            6,
+        ]);
+        const encoder = device.createCommandEncoder();
+        mips.encode(encoder, cube);
+        device.queue.submit([encoder.finish()]);
+        const below = await readLevel(device, cube, 1);
+        const n = (size - 1) / 2;
+        // Texel i of n covers [i, i + 1] (2n + 1) / n above: 2i, 2i + 1 and 2i + 2 by (n - i, n, i + 1) / (2n + 1).
+        const weights = (i: number) => [(n - i) / size, n / size, (i + 1) / size];
+        let worst = 0;
+        for (let face = 0; face < 6; ++face) {
+            for (let y = 0; y < n; ++y) {
+                for (let x = 0; x < n; ++x) {
+                    for (let c = 0; c < 4; ++c) {
+                        let mean = 0;
+                        weights(y).forEach((wy, j) => {
+                            weights(x).forEach((wx, i) => {
+                                mean +=
+                                    wx *
+                                    wy *
+                                    (texels[((face * size + 2 * y + j) * size + 2 * x + i) * 4 + c] as number);
+                            });
+                        });
+                        worst = Math.max(worst, Math.abs((below[((face * n + y) * n + x) * 4 + c] as number) - mean));
+                    }
+                }
+            }
+        }
+        expect(worst, `${size} to ${n}`).toBeLessThan(1e-6);
+        // The mean over each face is kept, as a box filter keeps it.
+        const faceMean = (values: Float32Array, edge: number, face: number) =>
+            values.subarray(face * edge * edge * 4, (face + 1) * edge * edge * 4).reduce((sum, v) => sum + v, 0) /
+            (edge * edge);
+        for (let face = 0; face < 6; ++face)
+            expect(faceMean(below, n, face)).toBeCloseTo(faceMean(texels, size, face), 5);
+        cube.destroy();
+    }
+});
+
+test("mixCoefficients mixes light linearly and throws on what it cannot mix", () => {
+    const a = [1, 2, 3, 4];
+    const b = [3, 2, 1, 0];
+    expect([...mixCoefficients(a, b, 0)]).toEqual(a);
+    expect([...mixCoefficients(a, b, 1)]).toEqual(b);
+    expect([...mixCoefficients(a, b, 0.25)]).toEqual([1.5, 2, 2.5, 3]);
+    expect(() => mixCoefficients(a, [1, 2], 0.5)).toThrow(/4 coefficients mixed with 2/);
+    expect(() => mixCoefficients(a, b, Number.NaN)).toThrow(/mixed at NaN/);
+});
+
+test("the fisheye's and the sphere map's alpha is the share of a texel inside the circle, with several lookups", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const cube = filledCube(device, 16, "vec4f(1.0)");
+    for (const projection of ["fisheye", "sphere"] as const) {
+        const pass = await createPanoramaPass(device, { projection, samples: 16, format: "rgba32float" });
+        const target = device.createTexture({
+            size: [64, 64],
+            format: "rgba32float",
+            usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC,
+        });
+        const encoder = device.createCommandEncoder();
+        pass.encode(encoder, cube, target);
+        device.queue.submit([encoder.finish()]);
+        const texels = await readLevel(device, target);
+        const alphas = Array.from({ length: 64 * 64 }, (_, i) => texels[i * 4 + 3] as number);
+        // Every alpha a share of the 16 lookups, partial ones only on the rim, and all of them the circle's area.
+        expect(alphas.every((a) => Number.isInteger(a * 16))).toBe(true);
+        alphas.forEach((a, i) => {
+            const r = Math.hypot(((i % 64) + 0.5) / 32 - 1, (Math.floor(i / 64) + 0.5) / 32 - 1);
+            if (a > 0 && a < 1) expect(Math.abs(r - 1), projection).toBeLessThan(1.5 / 32);
+        });
+        expect(alphas.reduce((sum, a) => sum + a, 0) / (64 * 64)).toBeCloseTo(Math.PI / 4, 2);
+        // Beyond the circle the texels hold what lies at the rim, the light of 1 everywhere here.
+        expect(texels[0]).toBeCloseTo(1, 3);
+        target.destroy();
+    }
+    cube.destroy();
+});
+
+test("every pass throws on a source or a layer it cannot read, rather than a validation error later", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const flat = device.createTexture({
+        size: [16, 16],
+        format: "rgba16float",
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING,
+    });
+    const unbound = device.createTexture({
+        size: [16, 16, 6],
+        format: "rgba16float",
+        usage: GPUTextureUsage.STORAGE_BINDING,
+    });
+    const panorama = await createPanoramaPass(device);
+    const encoder = device.createCommandEncoder();
+    expect(() => panorama.encode(encoder, flat, flat)).toThrow(/reads a cube map/);
+    expect(() => panorama.encode(encoder, unbound, flat)).toThrow(/TEXTURE_BINDING/);
+    const irradiance = await createIrradiancePass(device);
+    expect(() => irradiance.encode(encoder, unbound)).toThrow(/TEXTURE_BINDING/);
+    irradiance.destroy();
+    await expect(createIrradiancePass(device, { size: 0 })).rejects.toThrow(/of 0 texels/);
+    await expect(createIrradiancePass(device, { size: 12.5 })).rejects.toThrow(/of 12.5 texels/);
+    if (device.features.has("texture-compression-bc")) {
+        const bc6h = await createBc6hPass(device, { quality: "fast" });
+        const cube = createCubeTexture(device, 16);
+        const target = device.createTexture({
+            size: [16, 16, 6],
+            format: "bc6h-rgb-ufloat",
+            usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
+        });
+        expect(() => bc6h.encode(encoder, cube, target, { layer: 6 })).toThrow(/layers 0 to 5 here, not 6/);
+        expect(() => bc6h.encode(encoder, cube, target, { level: 1 })).toThrow(/levels 0 to 0 here, not 1/);
+        expect(() => bc6h.encode(encoder, unbound, target)).toThrow(/TEXTURE_BINDING/);
+        bc6h.destroy();
+        for (const t of [cube, target]) t.destroy();
+    }
+    for (const t of [flat, unbound]) t.destroy();
 });

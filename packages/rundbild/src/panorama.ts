@@ -119,6 +119,12 @@ export async function createPanoramaPass(device: GPUDevice, options: PanoramaPas
             if (source.format !== sourceFormat) {
                 throw new Error(`rundbild: this panorama pass reads ${sourceFormat}, not ${source.format}`);
             }
+            if (source.dimension !== "2d" || source.depthOrArrayLayers !== 6 || source.width !== source.height) {
+                throw new Error("rundbild: the panorama pass reads a cube map, a square 2D texture of six layers");
+            }
+            if (!(source.usage & GPUTextureUsage.TEXTURE_BINDING)) {
+                throw new Error("rundbild: the panorama pass needs TEXTURE_BINDING usage on what it reads");
+            }
             if (target.dimension !== "2d" || target.depthOrArrayLayers !== 1) {
                 throw new Error("rundbild: a panorama is a 2D texture of one layer");
             }

@@ -87,6 +87,9 @@ shader adds per star. The catalog itself, its colors and its light in lux are
   ephemeris time (TT, a `JulianEphemerisDay`, named `jde`), except in the time conversions (`deltaT`,
   `julianEphemerisDay`, `fromJulianDay`, `dateFromJulianDay`), which take one in UT. `julianEphemerisDay` converts
   either to TT. Events return a `Date`.
+- Impossible input throws a `RangeError` that names the function and the value: a latitude beyond ±90°, a search
+  window (`withinDays`, `withinYears`) that is infinite or negative. A NaN is a missing value, not a wrong one, and
+  gives NaN, an invalid `Date` or null, without a throw. Longitudes of any size wrap.
 - The approximate entry holds the Sun within 37" and the Moon within 7.2' of JPL from 1900 to 2100, within 75" and
   9.1' from 1400 to 2200; further out it drifts, by 0.3° for the Sun and 2.5° for the Moon at -1000. The precise one
   holds the Sun within 2.1" and the Moon within 2.6' from -1000 to 3000 (`tests/horizons.spec.ts`).

@@ -4,7 +4,6 @@ import type {
     CloudParams,
     CloudPass,
     DeepLayer,
-    LayerMotion,
     QualityLevel,
     ResolvedQuality,
     Weather,
@@ -13,15 +12,18 @@ import type {
 import {
     CLOUD_TYPES,
     cloudQuality,
-    continuedMotion,
     createCloudPass,
-    DEFAULT_CLOUDSCAPE,
     DEFAULT_HIGH_SHEET,
     layeredSky,
-    SUNLIGHT_ENTRIES,
     WEATHER,
 } from "@himmelszelt/gewoelk";
 import { fromJulianDay, julianEphemerisDay, sun } from "@himmelszelt/sternzeit";
+import {
+    continuedMotion,
+    DEFAULT_CLOUDSCAPE,
+    type LayerMotion,
+    SUNLIGHT_ENTRIES,
+} from "../../../../packages/gewoelk/src/params.js";
 import { find } from "../dom";
 import {
     bindHdr,

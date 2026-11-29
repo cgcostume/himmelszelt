@@ -5,10 +5,12 @@ import {
     DEFAULT_CLOUD_PARAMS,
     drift,
     evolutionAt,
+    PARAMS_SIZE,
+    paramsData,
     SUNLIGHT_ENTRIES,
+    sunlightData,
     sunlightRows,
-} from "../dist/index.js";
-import { PARAMS_SIZE, paramsData, sunlightData } from "../src/params.js";
+} from "../src/params.js";
 
 /**
  * Walks a WGSL struct's members by the uniform layout rules, so the packer and params.wgsl cannot drift apart: nothing

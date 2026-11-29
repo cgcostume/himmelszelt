@@ -1,4 +1,5 @@
-import { type CloudPass, createCloudPass, DEFAULT_CLOUD_PARAMS, DEFAULT_CLOUDSCAPE } from "@himmelszelt/gewoelk";
+import { type CloudPass, createCloudPass, DEFAULT_CLOUD_PARAMS } from "@himmelszelt/gewoelk";
+import { DEFAULT_CLOUDSCAPE } from "../../../../../packages/gewoelk/src/params.js";
 import { display, HDR, onTables, tables } from "../../dunstkreis/atmosphere";
 import { createStarsRenderer, type FrameLight, skyAt } from "../../sternenheer/renderer";
 import { bindStarGroups, offsetOf } from "../../sternenheer/stargroups";

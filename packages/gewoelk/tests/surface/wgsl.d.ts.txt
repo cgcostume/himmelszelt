@@ -1,0 +1,14 @@
+//#region src/wgsl/corona.wgsl.d.ts
+declare const source: string;
+//#endregion
+//#region src/wgsl/rainbow.wgsl.d.ts
+declare const source$1: string;
+//#endregion
+//#region src/wgsl/index.d.ts
+/** reisszeug's phase functions under the prefix `gw`, `gwHenyeyGreenstein`. */
+export declare const phase: string;
+/** The noise, reisszeug's hashes and noises under the prefix `gw`, with the cell patterns the maps are drawn from and
+ *  the jitter a march starts its rays by: `gwPerlin`, `gwPerlin2`, `gwFbm`, `gwAlligator`, `gwCurl`, `gwBumps`. */
+export declare const noise: string;
+//#endregion
+export { source as corona, source$1 as rainbow };

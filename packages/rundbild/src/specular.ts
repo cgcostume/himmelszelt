@@ -6,9 +6,8 @@ export interface SpecularPassOptions {
     /** Edge of each face of the prefiltered cube map's first level, the mirror's, in texels, 128 by default. */
     size?: number;
     /**
-     * Mip levels of the prefiltered cube map, each a roughness, the mirror's at the first, 1 at the last and half the
-     * next one's in between: by default as many as halve the size down to 8 texels, 5 for 128. At least 2, at most down
-     * to 1 texel.
+     * Mip levels of the prefiltered cube map, each a roughness, the mirror's at the first and 1 at the last: by default
+     * as many as halve the size down to 8 texels, 5 for 128. At least 2, at most down to 1 texel.
      */
     levels?: number;
     /**
@@ -48,15 +47,16 @@ export interface SpecularEncodeOptions {
  */
 export interface SpecularPass {
     /**
-     * The prefiltered light, a cube map, rgba16float, in the source's units: level 0 holds the mirror and level i from 1
-     * on roughness 2^(i - levels + 1), 0.125, 0.25, 0.5 and 1 for 5 levels. Sample it with a sampler filtering linearly
-     * between levels, at the level `rbSpecularLevel` gives.
+     * The prefiltered light, a cube map, rgba16float, in the source's units: level 0 holds the mirror, the last
+     * roughness 1. Sample it with a sampler filtering linearly between levels, at the level `rbSpecularLevel` gives,
+     * or through `rbPrefilteredLight`. Which roughness each level holds in between is an implementation detail that may
+     * improve in a minor release; today each holds half the next one's, 0.125, 0.25, 0.5 and 1 for 5 levels.
      */
     readonly prefiltered: GPUTexture;
     /**
-     * The split-sum table, rgba16float, the scale in red and the bias in green to F0, with the cosine to the eye
-     * across, 0 to 1 over the first to the last texel's center, and the roughness down the same way. Made when the
-     * pass is, the same for every environment. Read it with `rbSplitSum`.
+     * The split-sum table, rgba16float, the scale and the bias to F0 for every cosine to the eye and roughness. Made
+     * when the pass is, the same for every environment. Read it only with `rbSplitSum`: how its texels lay out cosine
+     * and roughness is an implementation detail that may improve in a minor release.
      */
     readonly splitSum: GPUTexture;
     /**
@@ -126,7 +126,7 @@ export async function createSpecularPass(device: GPUDevice, options: SpecularPas
     const { size = 128, samples = 32, cubified = false, sourceFormat = "rgba16float", splitSumSize = 32 } = options;
     if (!Number.isInteger(size) || size < 1) throw new Error(`rundbild: a cube face of ${size} texels`);
     const finest = Math.floor(Math.log2(size)) + 1;
-    const { levels = Math.max(2, Math.min(finest, finest - 3)) } = options;
+    const { levels = Math.max(2, finest - 3) } = options;
     if (!Number.isInteger(levels) || levels < 2 || levels > finest) {
         throw new Error(`rundbild: a ${size} cube map holds 2 to ${finest} roughness levels, not ${levels}`);
     }

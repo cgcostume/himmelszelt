@@ -17,17 +17,17 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-40** The Sun's aureole: a table or the exact march: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-40)
 - [ ] **Q-48** dunstkreis' quality levels: to look at, preparing. [Card](http://localhost:4321/leitstand/#Q-48)
 - [ ] **Q-51** The Milky Way under the deeper tiers: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-51)
-- [ ] **Q-53** Night vision: one blue, or the rods: to look at, preparing. [Card](http://localhost:4321/leitstand/#Q-53)
+- [ ] **Q-53** Night vision: one blue, or the rods: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-53)
 - [ ] **Q-55** The deep stars summed by tile: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-55)
 - [ ] **Q-58** Planets and constellation names in 1.0: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-58)
 - [ ] **Q-59** sternenheer's freeze: eleven API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-59)
-- [ ] **Q-60** gewoelk: the default cloud model: to look at, preparing. [Card](http://localhost:4321/leitstand/#Q-60)
+- [ ] **Q-60** gewoelk: the default cloud model: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-60)
 - [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-61)
 - [ ] **Q-62** gewoelk: delete the two research figures: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-62)
 - [ ] **Q-63** gewoelk's freeze: sixteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-63)
 - [ ] **Q-64** nachtgestirn's freeze: eighteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-64)
 - [ ] **Q-65** sternzeit: what a Date means once leap seconds end: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-65)
-- [ ] **Q-66** sternzeit throws on impossible input: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-66)
+- [ ] **Q-67** The Moon's disc under night vision: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-67)
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
 - [x] **Q-42** No name reserved for Bruneton's table. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
 - [x] **Q-43** The view-weighted meter moves into dunstkreis. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
@@ -40,6 +40,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-54** The tone curve "aces" becomes "filmic". Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
 - [x] **Q-56** rundbild's additions as built. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
 - [x] **Q-57** The night sky lights the ground. No. The libraries stay with what is physically reasonable to light by; a ground lit at the scale of a millilux is not needed, and an application adds its own light where it wants one. Daniel, 2026-11-29.
+- [x] **Q-66** sternzeit throws on impossible input. Decided by Claude on 2026-11-29 as stated and built (sz-062). Object and it reopens.
 <!-- /questions -->
 
 

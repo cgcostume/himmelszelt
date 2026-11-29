@@ -2,11 +2,38 @@
     "id": "Q-53",
     "title": "Night vision: one blue, or the rods",
     "kind": "look",
-    "state": "preparing",
-    "ask": "helldunkel's night vision blends towards one blue, the bluest of the published night grays (Jensen 2000). Newer work models the rods. First the figures must stop doubling the blue (the site's adoption of helldunkel's pass); then both models side by side on the night pictures. A second part, found by nachtgestirn's plan: in a composed frame the Moon's disc reaches night vision already dimmed by the eye's local adaptation, so a dimmed Moon may turn bluish. Pictures for both parts come together.",
-    "recommend": "Make the public names model-neutral now; choose the model by the pictures.",
-    "report": "reviews/2026-11-29-helldunkel-sota.md",
+    "state": "ready",
+    "ask": "How does the eye's night look? Three models side by side, each once over the whole frame. A is today's: everything blends towards one blue, red stars included. B1 is the rod model Filament ships: it follows the exposure, turns the sky deep blue already at a Sun of -4° and cannot ship as it is. B2 is the newer measured rod model (Wanat and Mantiuk 2014): nothing changes in early twilight, the color fades smoothly, and the night ends gray with almost no blue. All three cost the same.",
+    "recommend": "B2 as the default, since it is the measured one, and A kept as a second model to choose, since the blue night is a look people expect. The public names become model-neutral either way (`nightVision` with a strength and a range).",
+    "report": "leitstand/reviews/2026-11-29-night-vision-models.md",
     "look": [
-        "Being prepared: the night pictures in both models, and the Moon three ways (today, through the display pass with the dimming, without it)."
-    ]
+        "Sheet 1 and 2: the stars without and with the Moon; look at Betelgeuse and Rigel in the 4x row.",
+        "Sheet 3: twilight, a Sun from -4° to -16°: where the color goes.",
+        "Sheet 4: the hero by moonlight. One step over the whole frame also ends the golden clouds under a blue sky."
+    ],
+    "options": [
+        "B2 (gray) by default, A (blue) selectable (recommended)",
+        "A stays the only model",
+        "B2 becomes the only model",
+        "Something between: B2 with a slight blue, which no paper gives"
+    ],
+    "pictures": [
+        {
+            "file": "Q-53/1-stars-moonless.png",
+            "caption": "A moonless night: off, A, B1, B2"
+        },
+        {
+            "file": "Q-53/2-stars-moonlit.png",
+            "caption": "Under the Moon"
+        },
+        {
+            "file": "Q-53/3-twilight.png",
+            "caption": "Twilight steps"
+        },
+        {
+            "file": "Q-53/4-hero-moonlit.png",
+            "caption": "The hero by moonlight"
+        }
+    ],
+    "numbers": [["1080p", "off", "A", "B1", "B2"], ["GPU time", "0.012 ms", "0.014 ms", "0.013 ms", "0.015 ms"]]
 }

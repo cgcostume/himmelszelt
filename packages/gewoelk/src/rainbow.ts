@@ -306,7 +306,7 @@ function discKernel(radius: number): Float64Array {
  * The rain's phase function over the scattering angle, per steradian in red, green, blue and luminance: the light
  * reflected off the drops, let through them, and sent back after one and two reflections inside, the two bows by Airy's
  * theory. Times the sun's illuminance and the rain's optical depth along a ray, where that is thin, the rain's light in
- * cd/m²; the optical depth counts the drops' cross-sections, see `rainExtinction`. The four orders hold 99.7 % of what
+ * cd/m²; the optical depth counts the drops' cross-sections. The four orders hold 99.7 % of what
  * a drop scatters; colors no screen shows are drawn towards gray at their luminance.
  */
 export function rainbowTable(options: Partial<Rainbow> = {}): RainbowTable {

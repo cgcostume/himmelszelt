@@ -3,13 +3,16 @@
 //
 // Equirectangular (1), as HDRIs are shared: the azimuth across, north at the left edge, east a quarter in, south in the
 // middle and west three quarters in, the zenith angle down, the zenith at the top and the nadir at the bottom, 2:1.
-// Seen from inside, as the sky is: facing south, east is on the left.
+// Seen from inside, as the sky is: facing south, east is on the left. The plate carrée, a texel's solid angle in
+// proportion to the sine of its zenith angle.
 // Octahedral (2): the sphere onto an octahedron, unfolded into a square, the zenith in the middle, the upper hemisphere
-// in the inner diamond and the lower one folded into the corners.
+// in the inner diamond and the lower one folded into the corners, after Engelhardt & Dachsbacher 2008, "Octahedron
+// Environment Maps".
 // Fisheye (3), as an all-sky camera sees the upper hemisphere: azimuthal equidistant, the zenith in the middle, the
 // horizon on the inscribed circle, the distance from the middle in proportion to the zenith angle.
 // Sphere map (4), as a mirror ball shows the whole sphere: the zenith in the middle, the horizon at 0.71 of the radius
-// and the nadir all round the inscribed circle, the distance from the middle sin(zenith angle / 2), equal in area.
+// and the nadir all round the inscribed circle, the distance from the middle sin(zenith angle / 2): Lambert's azimuthal
+// equal-area projection, which a mirror ball seen from afar shows (Miller & Hoffman 1984).
 // Octahedral, fisheye and sphere map are laid out as a sky chart held overhead: north at the top, east on the left.
 // The fisheye takes a direction below the horizon to its top left corner, beyond the circle, where the sky pass stores
 // the ground; its other texels beyond the circle hold the horizon, as the sphere map's hold the nadir, so a filtered

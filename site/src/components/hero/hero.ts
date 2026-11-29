@@ -3,7 +3,6 @@ import {
     createCloudPass,
     createLayeredCloudPass,
     DEFAULT_CLOUD_PARAMS,
-    DEFAULT_CLOUDSCAPE,
     type LayeredCloudPass,
     layeredSky,
     type ResolvedQuality,
@@ -205,7 +204,7 @@ export async function heroFigure(root: HTMLElement) {
     let making = "";
     // gewoelk's quality dial by dial, as `cloudQuality` gives it for a level: each number from a control of its own.
     const dial = (name: string, preset: number) => (lab.choice(name) === "" ? preset : Number(lab.choice(name)));
-    const dials = (): ResolvedQuality & { godRays: boolean } => {
+    const dials = (): ResolvedQuality => {
         const [grid, map, clearingKm] = [dial("grid", 256), dial("map", 512), dial("clearAt", 150)];
         const [changes, everyS] = [lab.choice("change") !== "off", Number(lab.choice("change")) || 0];
         const scale = dial("scale", 0.5) < 0.4 ? 1 / 3 : dial("scale", 0.5);
@@ -227,7 +226,7 @@ export async function heroFigure(root: HTMLElement) {
             layered: { scale, maxSteps: dial("steps", 256), mapSize: map, highMapSize: dial("highMap", 1024) },
             march: { reachKm: dial("reach", 160) },
             clearing: { clearingKm, clearingFromKm: clearingKm > 0 ? Math.min(dial("clearFrom", 40), clearingKm) : 0 },
-            ...{ evolves: changes, stepsPerFrame: 0, evolutionEveryS: everyS, godRays: lab.pressed("godRays.on") },
+            ...{ evolves: changes, stepsPerFrame: 0, evolutionEveryS: everyS },
         };
     };
     const clouds = () => {
@@ -238,7 +237,6 @@ export async function heroFigure(root: HTMLElement) {
             model,
             model === "voxel" ? quality.voxel : quality.layered,
             quality.layered.highMapSize,
-            quality.godRays,
         ]);
         if (made?.key === key || making === key) return made;
         making = key;
@@ -258,7 +256,6 @@ export async function heroFigure(root: HTMLElement) {
                       toneMap: false,
                       background: false,
                       quality: quality.layered,
-                      godRays: quality.godRays,
                   }).then((layered) => ({ key, voxel: null, layered }));
         creating.then((next) => {
             const superseded = making !== key;
@@ -415,7 +412,7 @@ export async function heroFigure(root: HTMLElement) {
                 (e, i) => GROUND_ALBEDO * (e * Math.max(sunDirection[2], 0) + (fromSky[i] ?? 0)),
             ) as Rgb;
             // The meter exposes for the sky and does not see the clouds: darker where the Sun on their tops outshines it.
-            const cloudscape = { ...DEFAULT_CLOUDSCAPE, ...weather.cloudscape };
+            const cloudscape = { ...DEFAULT_CLOUD_PARAMS.cloudscape, ...weather.cloudscape };
             const tops = pass.voxel
                 ? [{ coverage: cloudscape.coverage, topKm: cloudscape.baseKm + cloudscape.heightKm }]
                 : [sky.low, sky.deep, sky.middle].map((l) => ({ coverage: l.coverage, topKm: l.baseKm + l.depthKm }));

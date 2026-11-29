@@ -9,9 +9,9 @@ RX 7900 XT under RADV. Differences under some 15% are noise.
 | script | what it does |
 |---|---|
 | `micro.mjs` | each noise function alone, ns per evaluation |
-| `passes.mjs` | the passes that bake from it, ms per bake, and the sheets' noise per pixel and frame |
+| `passes.mjs` | the passes that bake from it, ms per bake |
 | `verify.mjs` | does each function still tile, and how it spreads: mean, deviation, range, the seam (`PERIOD=40` for many cells) |
-| `examples.mjs` | before and now side by side in `out/`, the functions, the maps, the sheets |
+| `examples.mjs` | before and now side by side in `out/`, the functions and the maps |
 | `spread.mjs` | how widely gwPerlin's slices spread against gwPerlin2, what `GW_PERLIN2_HEIGHT` is set by |
 | `hashq.mjs` | chi squares of the bits a gradient is picked by, against its neighbors' and the next seed's |
 
@@ -31,6 +31,8 @@ BASELINE=HEAD node passes.mjs
 | layer map 512², front | 1.10 ms | 0.35 ms | 3.1x |
 | cloud map 512², with towers | 0.67 ms | 0.29 ms | 2.3x |
 | the sheets' noise at 1080p, per sheet and frame | 0.99 ms | 0.52 ms | 1.9x |
+
+The sheets' row is history: the old sheets left the package with 3a44e87, and their benches with it.
 
 What was slow, and what changed:
 

@@ -117,3 +117,42 @@ test("the cube's texel directions run as WebGPU samples a cube map", async () =>
         );
     });
 });
+
+test("a cubified face's texels span at most 4/3 of one another's solid angle, a plain face's up to 5.2 times", async () => {
+    const size = 48;
+    const corners: Vec4[] = [];
+    for (let j = 0; j <= size; ++j)
+        for (let i = 0; i <= size; ++i) corners.push([(2 * i) / size - 1, (2 * j) / size - 1, 1, 0]);
+    const plain = await evaluate("vec4f(normalize(input.xyz), 0.0)", corners);
+    if (plain.length === 0) return;
+    const even = await evaluate("vec4f(rbSphereFromCube(input.xyz), 0.0)", corners);
+    // A texel's solid angle as two spherical triangles between its corners (Van Oosterom and Strackee 1983).
+    const triangle = (a: number[], b: number[], c: number[]) => {
+        const dot = (u: number[], v: number[]) =>
+            (u[0] ?? 0) * (v[0] ?? 0) + (u[1] ?? 0) * (v[1] ?? 0) + (u[2] ?? 0) * (v[2] ?? 0);
+        const cross = [
+            (b[1] ?? 0) * (c[2] ?? 0) - (b[2] ?? 0) * (c[1] ?? 0),
+            (b[2] ?? 0) * (c[0] ?? 0) - (b[0] ?? 0) * (c[2] ?? 0),
+            (b[0] ?? 0) * (c[1] ?? 0) - (b[1] ?? 0) * (c[0] ?? 0),
+        ];
+        return 2 * Math.atan2(dot(a, cross), 1 + dot(a, b) + dot(b, c) + dot(c, a));
+    };
+    for (const [points, low, high] of [
+        [plain, 4.8, 5.2],
+        [even, 1.25, 4 / 3],
+    ] as const) {
+        const at = (i: number, j: number) => points[j * (size + 1) + i] as number[];
+        const angles: number[] = [];
+        for (let j = 0; j < size; ++j) {
+            for (let i = 0; i < size; ++i) {
+                const [a, b, c, d] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+                angles.push(triangle(a, b, c) + triangle(a, c, d));
+            }
+        }
+        const ratio = Math.max(...angles) / Math.min(...angles);
+        expect(ratio).toBeGreaterThan(low);
+        expect(ratio).toBeLessThan(high);
+        // The face covers a sixth of the sphere, so the corners lie on it either way.
+        expect(angles.reduce((sum, a) => sum + a, 0)).toBeCloseTo((4 * Math.PI) / 6, 4);
+    }
+});

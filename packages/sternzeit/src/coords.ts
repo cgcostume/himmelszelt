@@ -1,4 +1,5 @@
 // Terms used here are explained in the himmelszelt site's glossary (site/src/data/glossary.json).
+import { checkObserver } from "./checks.js";
 import { DEG_TO_RAD, normalizeDegrees, RAD_TO_DEG } from "./math.js";
 
 /** A place on the celestial sphere against Earth's equator and the vernal equinox (Meeus ch. 13). */
@@ -60,8 +61,10 @@ export interface Observer {
 export function equatorialToHorizontal(
     equ: EquatorialCoords,
     siderealTime: number,
-    { latitude, longitude }: Observer,
+    observer: Observer,
 ): HorizontalCoords {
+    checkObserver("equatorialToHorizontal", observer);
+    const { latitude, longitude } = observer;
     // Local hour angle: H = θ - α (Meeus ch. 13).
     const H = (siderealTime + longitude - equ.rightAscension) * DEG_TO_RAD;
     const declination = equ.declination * DEG_TO_RAD;
@@ -107,8 +110,10 @@ export function equatorialToTopocentric(
     position: EquatorialCoords,
     parallax: number,
     siderealTime: number,
-    { latitude, longitude, heightM = 0 }: Observer,
+    observer: Observer,
 ): EquatorialCoords {
+    checkObserver("equatorialToTopocentric", observer);
+    const { latitude, longitude, heightM = 0 } = observer;
     const H = (siderealTime + longitude - position.rightAscension) * DEG_TO_RAD;
     const { rhoSinPhi, rhoCosPhi } = observerGeocentric(latitude, heightM);
     const pi = parallax * DEG_TO_RAD;
@@ -173,6 +178,7 @@ export function vectorToEquatorial([x, y, z]: Vector3): EquatorialCoords {
  * catalog at once. The celestial pole lands in the north at the latitude's altitude.
  */
 export function equatorialToHorizontalMatrix(siderealTime: number, observer: Observer): Matrix3 {
+    checkObserver("equatorialToHorizontalMatrix", observer);
     return new Float32Array(horizonRotation(siderealTime, observer));
 }
 

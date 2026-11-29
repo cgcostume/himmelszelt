@@ -55,7 +55,8 @@ fn rbCubeDiffuseLight(irradiance: texture_cube<f32>, filtered: sampler, normal: 
 
 // The mip level of a prefiltered cube map for `roughness`. The first level is the mirror, the last holds roughness 1
 // and each in between half the roughness of the next, so the sharp lobes, which change fastest, lie closest together;
-// below the second level the mirror blends into it linearly.
+// below the second level the mirror blends into it linearly. That mapping is an implementation detail of the pass and
+// this function together, and may improve in a minor release: read the levels through this function only.
 fn rbSpecularLevel(prefiltered: texture_cube<f32>, roughness: f32) -> f32 {
     let last = f32(textureNumLevels(prefiltered) - 1u);
     let r = clamp(roughness, 0.0, 1.0);
@@ -70,7 +71,7 @@ fn rbPrefilteredLight(prefiltered: texture_cube<f32>, filtered: sampler, directi
 
 // The scale and the bias to the reflectance at normal incidence, F0, of the GGX lobe of `roughness` lit by a white
 // environment at the cosine `nDotV` to the eye: the second of the split sum's factors. The table holds texel centers at
-// the ends, cosines and roughnesses 0 and 1 exactly.
+// the ends, cosines and roughnesses 0 and 1 exactly; its layout may improve in a minor release, read it through this.
 fn rbSplitSum(table: texture_2d<f32>, filtered: sampler, nDotV: f32, roughness: f32) -> vec2f {
     let size = vec2f(textureDimensions(table));
     let uv = (clamp(vec2f(nDotV, roughness), vec2f(0.0), vec2f(1.0)) * (size - 1.0) + 0.5) / size;

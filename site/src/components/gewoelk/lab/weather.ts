@@ -224,8 +224,8 @@ export async function weatherFigure(root: HTMLElement) {
         ];
     };
 
-    // The pass of the chosen quality and options, made when it is first asked for: its maps' sizes, its steps, god rays and
-    // the adaptive stride are fixed at creation. Blue noise and the box filter are switched from frame to frame.
+    // The pass of the chosen quality, made when it is first asked for: its maps' sizes and its steps are fixed at
+    // creation. Blue noise and the box filter are switched from frame to frame.
     const passes = new Map<string, LayeredCloudPass | Promise<LayeredCloudPass>>();
     // The figure's dials of quality, gewoelk's: a designer has none and is "medium".
     const level = (dial: string) => (lab.choice(dial) || "medium") as QualityLevel;
@@ -246,9 +246,7 @@ export async function weatherFigure(root: HTMLElement) {
     if (reaches.length > 0) reach(false);
     const clouds = () => {
         const chosen = quality();
-        const godRays = lab.pressed("rays.on");
-        const adaptiveStride = lab.pressed("stride.adaptive");
-        const key = JSON.stringify([chosen, godRays, adaptiveStride]);
+        const key = JSON.stringify(chosen);
         const made = passes.get(key);
         if (made && !(made instanceof Promise)) return made;
         if (!made) {
@@ -257,8 +255,6 @@ export async function weatherFigure(root: HTMLElement) {
                 toneMap: false,
                 background: false,
                 quality: chosen,
-                godRays,
-                adaptiveStride,
             });
             passes.set(key, making);
             making.then((pass) => {
