@@ -135,8 +135,10 @@ fn shIlluminance(magnitude: f32) -> f32 {
     return SH_MAGNITUDE_ZERO_LUX * pow(10.0, -0.4 * magnitude);
 }
 
-// How many pixels a radian of sky spans at a direction: the image of a direction turned a little.
-fn shPixelsPerRadian(direction: vec3f, pixel: vec2f) -> f32 {
+// How many pixels a steradian of sky spans at a direction: the area between the images of two small turns at right
+// angles, across the line to the view's center and along it. A rectilinear view stretches along that line by one over
+// the cosine of the angle from its axis more than across it, so a pixel off the axis spans less sky than its width says.
+fn shPixelsPerSteradian(direction: vec3f, pixel: vec2f) -> f32 {
     let center = hzUnproject(shCamera.inverseViewProjection, vec2f(0.0));
     var across = cross(direction, center);
     if (length(across) < 1e-4) {
@@ -145,8 +147,10 @@ fn shPixelsPerRadian(direction: vec3f, pixel: vec2f) -> f32 {
     if (length(across) < 1e-4) {
         across = cross(direction, vec3f(1.0, 0.0, 0.0));
     }
-    let turned = normalize(direction + normalize(across) * 1e-3);
-    return length(hzCameraProject(shCamera, turned).xy - pixel) / 1e-3;
+    across = normalize(across);
+    let a = hzCameraProject(shCamera, normalize(direction + across * 1e-3)).xy - pixel;
+    let b = hzCameraProject(shCamera, normalize(direction + cross(across, direction) * 1e-3)).xy - pixel;
+    return abs(a.x * b.y - a.y * b.x) / 1e-6;
 }
 
 // The size of the spread grid in texels: the target and its margin, at the grid's scale.

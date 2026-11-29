@@ -97,11 +97,12 @@ struct ShImage {
     // many times its peak passes the threshold.
     radius: f32,
     ratio: f32,
-    // The core's light in lux per channel, the luminance at its center per lux, and the share the knee leaves it; the
-    // star's whole light in its brightest channel, before the knee, and as a luminance, and what its spread light shows of it.
+    // The core's light in lux per channel, the luminance at its center per lux, the pixels a steradian spans there, and
+    // the share the knee leaves it; the star's whole light in its brightest channel, before the knee, and as a
+    // luminance, and what its spread light shows of it.
     light: vec3f,
     peak: f32,
-    pixelsPerRadian: f32,
+    pixelsPerSteradian: f32,
     core: f32,
     brightest: f32,
     whole: f32,
@@ -139,15 +140,15 @@ fn shStarImage(seed: u32, illuminance: f32, trueDirection: vec3f, color: vec3f, 
         return image;
     }
     var light = illuminance * shParams.starLight * color * through;
-    let pixelsPerRadian = shPixelsPerRadian(direction, pixel);
+    let pixelsPerSteradian = shPixelsPerSteradian(direction, pixel);
     // The core's width in pixels: the point spread's, at least a little over half a pixel, so no star falls between
     // pixels. On the sky it narrows as the view zooms in, and the star brightens, as it does in a telescope.
     let sigma = max(shParams.psfPixels, 0.6);
     if (SH_NIGHT_VISION != HD_NIGHT_VISION_OFF) {
         light = shStarSeen(light);
     }
-    let sigmaRadians = sigma / pixelsPerRadian;
-    let peak = 1.0 / (2.0 * SH_PI * sigmaRadians * sigmaRadians);
+    // Over the solid angle the image covers, so the pixels' luminance times their solid angles adds up to the light.
+    let peak = pixelsPerSteradian / (2.0 * SH_PI * sigma * sigma);
     let brightest = max(max(light.r, light.g), light.b);
     // The core stays a point: its exposed peak stops at the knee, and whitens as far as it would pass it, as the eye's
     // or a sensor's channels saturate. The light beyond it, which keeps the star's color, goes into the spread grid, a
@@ -177,7 +178,7 @@ fn shStarImage(seed: u32, illuminance: f32, trueDirection: vec3f, color: vec3f, 
     image.ratio = ratio;
     image.light = coreLight;
     image.peak = peak;
-    image.pixelsPerRadian = pixelsPerRadian;
+    image.pixelsPerSteradian = pixelsPerSteradian;
     image.core = core;
     image.brightest = brightest;
     image.whole = dot(light, SH_LUMINANCE);
@@ -363,8 +364,8 @@ fn shDeepSplat(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_in
     if (!image.shown || any(image.pixel < vec2f(-4.0)) || any(image.pixel > shCamera.size + 4.0)) {
         return;
     }
-    // A pixel's exposed luminance per lux and share of the star's light: a pixel's solid angle is 1 / pixelsPerRadian².
-    let exposed = image.light * (image.core * image.pixelsPerRadian * image.pixelsPerRadian * shDisplayExposure());
+    // A pixel's exposed luminance per lux and share of the star's light, over the pixel's solid angle.
+    let exposed = image.light * (image.core * image.pixelsPerSteradian * shDisplayExposure());
     let hash = dkHash(seed);
     if (image.ratio < 1.0 / 3.0) {
         let at = image.pixel - 0.5;

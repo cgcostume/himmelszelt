@@ -43,6 +43,12 @@ The API frozen for 1.0: one stars pass under the family's frame contract. Breaki
   sky's starlight is now 100 S10 with any tiers, was 75; no cell goes black, were half with tiers 1 to 3;
   `milkyway-cells.bin` is version 2, and an older file is refused. `MILKY_WAY_LUMINANCE` keeps its value; its doc no
   longer names Masana's zenith starlight, which is under the air, as what the map was matched to.
+- A star's light off the axis of a wide view. Its luminance was set from the pixels a radian spans across the line
+  to the view's center, squared, where a rectilinear view stretches along that line by one over the cosine more: a
+  star 40° off the axis showed 77 % of its light, one in the corner of an 85° view 47 %, a whole sky drawn as a
+  cube's faces 83 %. It is set from the pixels a steradian spans now, in any projection, so the pixels' luminance
+  times their solid angles adds up to the star's lux within half a percent. Views of 30° and less move by a few
+  percent, wide ones brighten towards their edges.
 - The Yale catalog's large-amplitude variables listed near a maximum (Mira at 3.04, T CrB at its outburst, 2.0): 13
   at Hipparcos' V, their usual brightness, 14 fainter than the catalog's faintest left out; 9,082 stars.
 - The Yale catalog's unaltered file ships as `files` meant: `data/.gitignore` had kept it out of the tarball.
