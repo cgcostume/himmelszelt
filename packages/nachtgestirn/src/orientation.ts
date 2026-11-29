@@ -3,9 +3,10 @@
  * (`@himmelszelt/sternzeit` on the himmelszelt site), which hands over angles and directions.
  */
 
+import type { Rgb, Vec3 } from "../../../reisszeug/hz.js";
 import { DISC_LAW_ANGLES, DISC_LAW_STOPS } from "./disclaw.js";
 
-export type Vec3 = readonly [x: number, y: number, z: number];
+export type { Rgb, Vec3 };
 
 const DEG = Math.PI / 180;
 const cross = (a: Vec3, b: Vec3): Vec3 => [
@@ -101,45 +102,73 @@ export function selenographic(body: Vec3): { longitude: number; latitude: number
     };
 }
 
-/** The Sun's illuminance above the atmosphere, in lux, as `@himmelszelt/dunstkreis` has it. */
+/** The Sun's illuminance above the atmosphere, in lux, as `@himmelszelt/dunstkreis` has it: the luminance of its light,
+ *  one number, which the meter functions take. A pass takes light per channel, `sunlight()`. */
 export const SUN_ILLUMINANCE = 128_000;
 
 /** The Sun's color above the atmosphere, in linear sRGB at unit luminance: a little warmer than D65, about 6,000 K, as
  *  `@himmelszelt/dunstkreis` lights its sky and `@himmelszelt/helldunkel` has it as `SUN_WHITE`. */
-export const SUN_COLOR: Vec3 = [1.091, 0.9771, 0.9589];
+export const SUN_COLOR: Rgb = [1.091, 0.9771, 0.9589];
 
-/** The Moon's geometric albedo, 0.158: its disc at a phase angle of 0°, the opposition surge included, as Kieffer and
- *  Stone's measured Moon gives it carried on to 0° (0.156) and the V(1,0) of -0.08 in NASA's fact sheet (0.161). The
- *  sheet's own 0.12 is the albedo without the surge. */
+/** Sunlight above the atmosphere per channel of linear sRGB, in lux: `illuminance` in `SUN_COLOR`, `SUN_ILLUMINANCE`
+ *  by default. What the Moon pass' `sunIlluminance` is by default. */
+export function sunlight(illuminance = SUN_ILLUMINANCE): Rgb {
+    return [SUN_COLOR[0] * illuminance, SUN_COLOR[1] * illuminance, SUN_COLOR[2] * illuminance];
+}
+
+/**
+ * The Moon's geometric albedo, 0.158: its whole disc at a phase angle of 0°, the opposition surge included, over a flat
+ * white disc of its size lit and seen straight on, as Kieffer and Stone's measured Moon gives it carried on to 0°
+ * (0.156) and the V(1,0) of -0.08 in NASA's fact sheet (0.161). The sheet's own 0.12 is the albedo without the surge.
+ * The maps are scaled to it as their mean normal albedo, under which the pass' law shows the disc 0.99 of it at 0°.
+ */
 export const MOON_GEOMETRIC_ALBEDO = 0.158;
 /** The Moon's mean radius in km, after NASA's fact sheet. */
 export const MOON_RADIUS_KM = 1737.4;
 
-/** Earth's geometric albedo in visible light, 0.434, and mean radius in km, after NASA's fact sheet. */
+/**
+ * Earth's geometric albedo in visible light, by which `earthshineIlluminance` lights the Moon's night side: 0.434, after
+ * NASA's fact sheet. The value is under review against newer measurements and may change with a release; the name
+ * and what it means, Earth's whole disc at full phase over a flat white disc of its size, stay.
+ */
 // biome-ignore lint/suspicious/noApproximativeNumericConstant: an albedo that happens to sit near log10(e)
 export const EARTH_GEOMETRIC_ALBEDO = 0.434;
+/** Earth's mean radius in km, after NASA's fact sheet. */
 export const EARTH_RADIUS_KM = 6371;
 
+/** Earthlight's color over sunlight's, in linear sRGB at unit luminance: the earthlit night side of the Moon measures
+ *  0.15 magnitudes bluer in B-V than the sunlit day side (Thejll et al. 2014), as a power law in wavelength through
+ *  the channels. */
+export const EARTH_COLOR: Rgb = [0.943, 1.005, 1.115];
+
 /**
- * Earthshine: Earth's illuminance at the Moon, in lux, from its phase as the Moon sees it, `phaseAngle` in degrees, 0
- * for a full Earth, which the Moon sees at new moon, 180 - `moon.phaseAngle` of `@himmelszelt/sternzeit`, and its
- * distance in km. Earth as a Lambert sphere of its geometric albedo: a full Earth lights the Moon with some 15 lux,
- * a little over a ten thousandth of the Sun, and about fifty times a full Moon lights Earth.
+ * Earthshine: Earth's illuminance at the Moon per channel of linear sRGB, in lux, from the Moon's phase angle in
+ * degrees, `moon.phaseAngle` of `@himmelszelt/sternzeit`, and its distance in km. The Moon sees Earth at the phase
+ * angle 180° less its own, a full Earth at new moon. Earth as a Lambert sphere of `EARTH_GEOMETRIC_ALBEDO`, lit by
+ * `sunIlluminance`, `sunlight()` by default, and tinted by `EARTH_COLOR`: a full Earth lights the Moon with some 15
+ * lux, a little over a ten thousandth of the Sun, and about forty times a full Moon lights Earth. What the Moon pass'
+ * `earthshine: "auto"` computes.
  */
 export function earthshineIlluminance(
-    phaseAngle: number,
+    moonPhaseAngle: number,
     distanceKm: number,
-    sunIlluminance = SUN_ILLUMINANCE,
-): number {
-    const a = Math.min(Math.max(phaseAngle, 0), 180) * DEG;
+    sunIlluminance: Rgb = sunlight(),
+): Rgb {
+    const a = (180 - Math.min(Math.max(Math.abs(moonPhaseAngle), 0), 180)) * DEG;
     const phase = (Math.sin(a) + (Math.PI - a) * Math.cos(a)) / Math.PI;
-    return EARTH_GEOMETRIC_ALBEDO * phase * sunIlluminance * (EARTH_RADIUS_KM / distanceKm) ** 2;
+    const share = EARTH_GEOMETRIC_ALBEDO * phase * (EARTH_RADIUS_KM / distanceKm) ** 2;
+    return [
+        share * sunIlluminance[0] * EARTH_COLOR[0],
+        share * sunIlluminance[1] * EARTH_COLOR[1],
+        share * sunIlluminance[2] * EARTH_COLOR[2],
+    ];
 }
 
 /**
- * How much of its full brightness the Moon keeps at a phase angle, in degrees: Allen's lunar phase law, a tenth at
- * first and last quarter, a hundredth with a few days to new moon. The measured Moon to hold a law against; the meter
- * below follows the law the pass draws by, which stays within a fifth of a stop of this one from 5° to 160°.
+ * How much of its full brightness the Moon keeps at a phase angle, in degrees: Allen's lunar phase law (Cox 2000), 1
+ * at 0°, a tenth at first and last quarter, a hundredth with a few days to new moon. The measured Moon to hold a law
+ * against; the meter functions follow `discPhaseLaw`, the law the pass draws by, which stays within a fifth of a stop
+ * of this one from 5° to 160°.
  */
 export function phaseLaw(phaseAngle: number): number {
     const a = Math.abs(phaseAngle);
@@ -147,12 +176,14 @@ export function phaseLaw(phaseAngle: number): number {
 }
 
 /**
- * The light of the Moon's whole disc at a phase angle in degrees, over that of a flat disc of its geometric albedo lit
- * and seen straight on: the pass' law, Hapke's, summed over a sphere of even albedo, read from `disclaw.ts` between its
- * entries by a cubic in stops, within 0.02 stops of the sum itself to 177°. 0.99 at 0°, 0.64 at 7°, 0.073 at the
- * quarters. The Moon as mapped strays from it by up to a fifth of a stop, brighter waxing than waning.
+ * The light of the Moon's whole disc at a phase angle in degrees as the pass draws it, over that of a flat disc of its
+ * albedo lit and seen straight on: the pass' law, Hapke's of 2012 with the thin crescent's gain, summed over a sphere of
+ * even albedo, read from a table between its entries by a cubic in stops, within 0.02 stops of the sum itself to 177°.
+ * 0.99 at 0°, 0.64 at 7°, 0.073 at the quarters, 0 at 180°. Not 1 at 0°, unlike `phaseLaw`: the limb is a little
+ * darker than the middle. The Moon as mapped strays from it by up to a fifth of a stop, brighter waxing than waning.
+ * `meanLuminance`, `moonEV100` and `moonIlluminance` follow it, so a sky lit by the Moon and its disc agree.
  */
-export function discLaw(phaseAngle: number): number {
+export function discPhaseLaw(phaseAngle: number): number {
     const a = Math.abs(phaseAngle);
     if (a >= 180) return 0;
     const [x, y] = [DISC_LAW_ANGLES, DISC_LAW_STOPS];
@@ -180,9 +211,9 @@ export function discLaw(phaseAngle: number): number {
 
 /**
  * The luminance of the Moon's disc averaged over all of it, in cd/m², at a phase angle in degrees, as the pass draws
- * it: its geometric albedo's share of the Sun's illuminance like a flat Lambert disc, some 6,400 cd/m² for 128,000 lux
- * at 0°, and 4,100 at 7°, as near as a full Moon comes without an eclipse, dimmed by the disc's phase law and by what
- * the air lets through. For exposing a picture of the Moon by.
+ * it: its geometric albedo's share of the Sun's illuminance in lux like a flat Lambert disc, some 6,400 cd/m² for
+ * 128,000 lux at 0°, and 4,100 at 7°, as near as a full Moon comes without an eclipse, dimmed by `discPhaseLaw` and by
+ * `transmittance`, what the air lets through, 0 to 1. For exposing a picture of the Moon by.
  */
 export function meanLuminance(
     phaseAngle: number,
@@ -190,74 +221,80 @@ export function meanLuminance(
     transmittance = 1,
     geometricAlbedo = MOON_GEOMETRIC_ALBEDO,
 ): number {
-    return ((geometricAlbedo * sunIlluminance) / Math.PI) * discLaw(phaseAngle) * transmittance;
+    return ((geometricAlbedo * sunIlluminance) / Math.PI) * discPhaseLaw(phaseAngle) * transmittance;
 }
 
-/** The EV100 a light meter exposes `luminance` in cd/m² as mid gray with: log2 of luminance times 8. */
+/** The EV100 a light meter exposes `luminance` in cd/m² as mid gray with: log2 of luminance times 8. helldunkel's
+ *  `ev100FromLuminance`, copied for the meter below. */
 export function ev100FromLuminance(luminance: number): number {
     return Math.log2(Math.max(luminance, 1e-6) * 8);
 }
 
 /**
- * The EV100 that exposes the Moon's lit part a stop brighter than mid gray, as a photographer's "looney 11" does, f/11
- * at a shutter of one over the film's speed, EV100 13.6: its mean luminance at a phase angle in degrees spread over the
- * illuminated fraction only, times what the air lets through. `compensation` in EV, +1 twice as bright.
+ * The EV100 that exposes the Moon's lit part `stopsOverMidGray` stops brighter than mid gray, 1 by default, as a
+ * photographer's "looney 11" does, f/11 at a shutter of one over the film's speed, EV100 13.6: its mean luminance at a
+ * phase angle in degrees spread over the illuminated fraction only, 0 to 1, times `transmittance`, what the air lets
+ * through, 1 by default. Some 14 for a full Moon above the air.
  */
 export function moonEV100(
     phaseAngle: number,
     illuminatedFraction: number,
     transmittance = 1,
-    compensation = 1,
+    stopsOverMidGray = 1,
 ): number {
     const lit = meanLuminance(phaseAngle, SUN_ILLUMINANCE, transmittance) / Math.max(illuminatedFraction, 0.01);
-    return ev100FromLuminance(lit) - compensation;
+    return ev100FromLuminance(lit) - stopsOverMidGray;
 }
 
 /**
- * The Moon's illuminance above Earth's air, in lux, at a phase angle in degrees and a distance in km: its mean luminance
- * times the solid angle of its disc, the light of the disc the pass draws. Some 0.26 lux for a full Moon 7° from
- * opposition, a five hundred thousandth of the Sun, and 0.41 at 0°. For lighting a sky by moonlight, as
- * `@himmelszelt/dunstkreis`' `moonIlluminance`.
+ * The Moon's illuminance above Earth's air, in lux, at a phase angle in degrees and a distance in km, 384,400 by
+ * default, under a Sun of `sunIlluminance` lux: its mean luminance times the solid angle of its disc, the light of the
+ * disc the pass draws. Some 0.26 lux for a full Moon 7° from opposition, a five hundred thousandth of the Sun, and
+ * 0.41 at 0°. One number, as `@himmelszelt/dunstkreis`' `moonIlluminance` takes it to light a sky by moonlight.
  */
 export function moonIlluminance(phaseAngle: number, distanceKm = 384_400, sunIlluminance = SUN_ILLUMINANCE): number {
     const sin = Math.min(MOON_RADIUS_KM / distanceKm, 1);
     return meanLuminance(phaseAngle, sunIlluminance) * 2 * Math.PI * (1 - Math.sqrt(1 - sin * sin));
 }
 
-/** How far the air bends rays down over the band of apparent altitudes the Moon's disc lies in, for the pass. */
+/**
+ * How far the air bends rays down over the band of apparent altitudes the Moon's disc lies in, for the pass'
+ * `refraction`: the air without `@himmelszelt/dunstkreis`' air table. Made by `refractionTable`. Angles in degrees.
+ */
 export interface RefractionTable {
-    /** The apparent altitude of the first entry and the spacing, in radians. */
+    /** The apparent altitude of the first entry, and the spacing of the entries. */
     from: number;
     step: number;
-    /** The bend at each, in radians: what the true altitude lies below the apparent one. `REFRACTION_SAMPLES` of them;
-     *  below the horizon, where the rays end on the ground, the first one above it. */
-    bends: Float32Array;
-    /** The apparent altitude below which the rays end on the ground, in radians, found to a hundredth of an arc second:
-     *  the pass hides the Moon there. -π/2 where the whole band reaches space. */
+    /** The bend at each of the 32 entries: what the true altitude lies below the apparent one. Below the horizon,
+     *  where the rays end on the ground, the first one above it. */
+    bends: Float64Array;
+    /** The apparent altitude below which the rays end on the ground, found to a hundredth of an arc second: the pass
+     *  hides the Moon there. -90 where the whole band reaches space. */
     horizon: number;
-    /** What the air lets through at each, per channel, three numbers an entry, with `transmittance`: the lower limb
-     *  near the horizon is dimmer and redder than the upper. Filled below the horizon as the bends are. */
-    transmittances?: Float32Array;
+    /** What the air lets through at each entry, per channel of linear sRGB, three numbers an entry: the lower limb near
+     *  the horizon is dimmer and redder than the upper. Filled below the horizon as the bends are. Without, the air
+     *  dims nothing. */
+    transmittances?: Float64Array;
 }
 
 /** The entries of a `RefractionTable`, `NG_REFRACTION_SAMPLES` in params.wgsl. */
 export const REFRACTION_SAMPLES = 32;
 
 /**
- * The refraction over the band of apparent altitudes the Moon's disc shows in, for the pass' `refraction`: from
- * `bend`, how far the air bends a ray seen at an apparent altitude in degrees down, in degrees, null for one that ends
- * on the ground, such as `@himmelszelt/dunstkreis`' `refractionAngle` for a model and height. Built around the true
- * direction, which the pass then takes as `direction`, and over where its limbs show, found by bisection: all its
- * entries lie on the disc, however hard the air squeezes it, from space to a fifth of its height. The disc stays whole
- * and smooth as it sinks, even with its center below the horizon. With `transmittance`, what the air lets through
- * along a ray seen at an apparent altitude in degrees, per channel, null on the ground, such as dunstkreis'
- * `airTransmittance`, the table holds that over the band too, and the pass dims each ray by its own.
+ * The refraction over the band of apparent altitudes the Moon's disc shows in, for the pass' `refraction`, where the
+ * air does not come as dunstkreis' air table: from `bend`, how far the air bends a ray seen at an apparent altitude in
+ * degrees down, in degrees, null for one that ends on the ground, Bennett's formula say. Built around `trueDirection`,
+ * the Moon's, unit ENU, which the pass takes as `direction`, for a disc of `angularDiameter` degrees, over where its
+ * limbs show, found by bisection: all its entries lie on the disc, however hard the air squeezes it, from the ground to
+ * orbit. The disc stays whole and smooth as it sinks, even with its center below the horizon. With `transmittance`,
+ * what the air lets through along a ray seen at an apparent altitude in degrees, per channel, null on the ground, the
+ * table holds that over the band too, and the pass dims each ray by its own. Make it anew when the Moon has moved.
  */
 export function refractionTable(
     trueDirection: Vec3,
     angularDiameter: number,
     bend: (apparentAltitude: number) => number | null,
-    transmittance?: (apparentAltitude: number) => Vec3 | null,
+    transmittance?: (apparentAltitude: number) => Rgb | null,
 ): RefractionTable {
     const [x, y, z] = trueDirection;
     const altitude = Math.atan2(z, Math.hypot(x, y)) / DEG;
@@ -275,35 +312,43 @@ export function refractionTable(
     };
     const [lower, upper] = [shown(altitude - 1.05 * r), shown(altitude + 1.05 * r)];
     const span = Math.max(upper - lower, 0.02);
-    const from = (lower - 0.1 * span) * DEG;
-    const step = (1.2 * span * DEG) / (REFRACTION_SAMPLES - 1);
-    const values = Array.from({ length: REFRACTION_SAMPLES }, (_, i) => bend((from + i * step) / DEG));
+    const from = lower - 0.1 * span;
+    const step = (1.2 * span) / (REFRACTION_SAMPLES - 1);
+    const values = Array.from({ length: REFRACTION_SAMPLES }, (_, i) => bend(from + i * step));
     const first = values.findIndex((value) => value !== null);
-    if (first < 0) return { from, step, bends: new Float32Array(REFRACTION_SAMPLES), horizon: from + 32 * step };
+    if (first < 0) return { from, step, bends: new Float64Array(REFRACTION_SAMPLES), horizon: from + 32 * step };
     // The horizon between the last ray on the ground and the first one out, by bisection: interpolated towards a ray
     // that has no bend, the disc would be cut off a step above it.
-    let horizon = -Math.PI / 2;
+    let horizon = -90;
     if (first > 0) {
         let [low, high] = [from + (first - 1) * step, from + first * step];
         for (let i = 0; i < 30; i++) {
             const middle = (low + high) / 2;
-            if (bend(middle / DEG) === null) low = middle;
+            if (bend(middle) === null) low = middle;
             else high = middle;
         }
         horizon = high;
     }
-    const bends = new Float32Array(values.map((value, i) => (i < first ? (values[first] ?? 0) : (value ?? 0)) * DEG));
+    const bends = new Float64Array(values.map((value, i) => (i < first ? (values[first] ?? 0) : (value ?? 0))));
     if (!transmittance) return { from, step, bends, horizon };
-    const transmittances = new Float32Array(REFRACTION_SAMPLES * 3);
-    let last: Vec3 = [0, 0, 0];
+    const transmittances = new Float64Array(REFRACTION_SAMPLES * 3);
+    let last: Rgb = [0, 0, 0];
     for (let i = REFRACTION_SAMPLES - 1; i >= 0; i--) {
-        last = (i >= first && transmittance((from + i * step) / DEG)) || last;
+        last = (i >= first && transmittance(from + i * step)) || last;
         transmittances.set(last, i * 3);
     }
     return { from, step, bends, horizon, transmittances };
 }
 
+/** The bend a table gives at an apparent altitude, both in degrees, between its entries. */
+export function tableBend(table: RefractionTable, apparentAltitude: number): number {
+    const x = Math.min(Math.max((apparentAltitude - table.from) / table.step, 0), REFRACTION_SAMPLES - 1);
+    const i = Math.min(Math.floor(x), REFRACTION_SAMPLES - 2);
+    return (table.bends[i] ?? 0) + ((table.bends[i + 1] ?? 0) - (table.bends[i] ?? 0)) * (x - i);
+}
+
 /**
+ * Not on the public entry, where dunstkreis' `liftedDirection(table, direction)` is the one name.
  * Where a true direction shows, lifted by `bend` as `refractionTable` takes it: for aiming a camera at the Moon or
  * measuring the air along its line of sight. Solved by bisection on the apparent altitude, since the true one only
  * grows with it. Below the lowest ray that still reaches space it runs on down at the same rate, so a sinking Moon's

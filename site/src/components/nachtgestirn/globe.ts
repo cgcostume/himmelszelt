@@ -1,4 +1,4 @@
-import { mapWidthFor, moonEV100 } from "@himmelszelt/nachtgestirn";
+import { moonEV100 } from "@himmelszelt/nachtgestirn";
 import { find } from "../dom";
 import { display, gpu, onDisplay, onTables, tables } from "../dunstkreis/atmosphere";
 import { save } from "../dunstkreis/download";
@@ -104,7 +104,8 @@ export function globeFigure(root: HTMLElement) {
         const radius = m.geocentricDiameter / 2;
         // Drawn as the pass' defaults draw a disc of this size: the smallest maps that give a texel to a pixel, shadows
         // and displacement from the pass' own thresholds, and the roughness below the texels once the finest run out.
-        const texelsNeeded = mapWidthFor((2 * width) / across()[0]);
+        // A texel to a pixel at the disc's middle: a map pi times the disc's width.
+        const texelsNeeded = (Math.PI * 2 * width) / across()[0];
         const maps: MapSize = texelsNeeded > MAPS_TEXELS["4k"] ? finest : "auto";
         const frame = {
             luts: table.luts,

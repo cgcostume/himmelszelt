@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+    EARTH_COLOR,
     earthshineIlluminance,
     horizonZ,
     liftedDirection,
@@ -10,7 +11,10 @@ import {
     phaseLaw,
     REFRACTION_SAMPLES,
     refractionTable,
+    SUN_COLOR,
     selenographic,
+    sunlight,
+    tableBend,
     toSelenographic,
     viewFrame,
 } from "../src/orientation.js";
@@ -92,11 +96,23 @@ test("the orientation is a rotation", () => {
 });
 
 test("a full Earth lights the Moon with some 15 lux, a little over a ten thousandth of the Sun", () => {
-    const full = earthshineIlluminance(0, 384_400);
-    expect(full).toBeGreaterThan(15);
-    expect(full).toBeLessThan(15.5);
-    expect(earthshineIlluminance(180, 384_400)).toBeCloseTo(0, 6);
-    expect(earthshineIlluminance(90, 384_400)).toBeCloseTo(full / Math.PI, 3);
+    // Per channel, in the Sun's color tinted by Earth's; its luminance the lux. By the Moon's phase angle: a new Moon
+    // sees a full Earth.
+    const luminance = ([r, g, b]: readonly number[]) => 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
+    const full = earthshineIlluminance(180, 384_400);
+    expect(luminance(full)).toBeGreaterThan(15);
+    expect(luminance(full)).toBeLessThan(15.5);
+    for (const [c, lux] of full.entries())
+        expect(lux / full[1]).toBeCloseTo(
+            ((SUN_COLOR[c] ?? 0) * (EARTH_COLOR[c] ?? 0)) / (SUN_COLOR[1] * EARTH_COLOR[1]),
+            9,
+        );
+    expect(luminance(earthshineIlluminance(0, 384_400))).toBeCloseTo(0, 6);
+    expect(luminance(earthshineIlluminance(90, 384_400))).toBeCloseTo(luminance(full) / Math.PI, 3);
+    expect(earthshineIlluminance(-90, 384_400)).toEqual(earthshineIlluminance(90, 384_400));
+    // Under another Sun, and from another distance.
+    expect(earthshineIlluminance(180, 384_400, sunlight(64_000))[1]).toBeCloseTo(full[1] / 2, 9);
+    expect(earthshineIlluminance(180, 192_200)[1]).toBeCloseTo(full[1] * 4, 9);
 });
 
 test("Allen's law gives a tenth at the quarters; the disc as drawn 6,400 cd/m² at 0° and 4,100 at 7°", () => {
@@ -118,6 +134,8 @@ test("the meter exposes a full Moon by looney 11, f/11 at 1/100 s, and a crescen
     expect(moonEV100(6, 1, 0.8)).toBeCloseTo(Math.log2(121 * 100), 0);
     // Half lit at the quarter: 0.074 of the light at 0° over half the disc, 2.8 stops less.
     expect(moonEV100(0, 1) - moonEV100(90, 0.5)).toBeCloseTo(2.76, 1);
+    // The lit part a stop over mid gray by default, or as many as asked.
+    expect(moonEV100(6, 1, 1, 2)).toBeCloseTo(moonEV100(6, 1) - 1, 9);
 });
 
 test("a full Moon lights the top of the air with a quarter of a lux, a five hundred thousandth of the Sun's", () => {
@@ -136,18 +154,53 @@ test("the refraction table spans the disc and what the air lifts it by, and find
     expect(table.bends.length).toBe(REFRACTION_SAMPLES);
     // Every entry on or just around the disc, which shows lifted, squeezed to some 0.8 of its 0.52°.
     const top = table.from + (REFRACTION_SAMPLES - 1) * table.step;
-    expect(top - table.from).toBeGreaterThan(0.4 * DEG);
-    expect(top - table.from).toBeLessThan(0.6 * DEG);
+    // In degrees, all of it.
+    expect(top - table.from).toBeGreaterThan(0.4);
+    expect(top - table.from).toBeLessThan(0.6);
     const [, uy, uz] = liftedDirection([0, Math.cos(-0.04 * DEG), Math.sin(-0.04 * DEG)], bennett);
-    const at = (Math.atan2(uz, uy) - table.from) / table.step;
+    const at = (Math.atan2(uz, uy) / DEG - table.from) / table.step;
     expect(at).toBeGreaterThan(REFRACTION_SAMPLES / 2);
     expect(at).toBeLessThan(REFRACTION_SAMPLES);
     const i = 10;
-    expect((table.bends[i] ?? 0) / DEG).toBeCloseTo(bennett((table.from + i * table.step) / DEG) ?? 0, 5);
+    expect(table.bends[i] ?? 0).toBeCloseTo(bennett(table.from + i * table.step) ?? 0, 9);
+    expect(tableBend(table, table.from + 10.5 * table.step)).toBeCloseTo(
+        bennett(table.from + 10.5 * table.step) ?? 0,
+        4,
+    );
     // Sunk to -2°, the band's lower part on the ground: its horizon at -1° exactly, and no jump in the bends below it.
     const sunk = refractionTable([0, Math.cos(-2 * DEG), Math.sin(-2 * DEG)], 0.52, bennett);
-    expect(sunk.horizon / DEG).toBeCloseTo(-1, 5);
-    expect(sunk.bends[0]).toBe(sunk.bends[sunk.bends.findIndex((_, k) => sunk.from + k * sunk.step >= -DEG)]);
+    expect(sunk.horizon).toBeCloseTo(-1, 5);
+    expect(sunk.bends[0]).toBe(sunk.bends[sunk.bends.findIndex((_, k) => sunk.from + k * sunk.step >= -1)]);
+    // With what the air lets through, three numbers an entry; a band wholly in space has no horizon.
+    const dimmed = refractionTable([0, Math.cos(40 * DEG), Math.sin(40 * DEG)], 0.52, bennett, () => [0.9, 0.8, 0.7]);
+    expect(dimmed.horizon).toBe(-90);
+    expect([...(dimmed.transmittances?.subarray(93, 96) ?? [])]).toEqual([0.9, 0.8, 0.7]);
+});
+
+test("the refraction table holds from the ground to orbit: the lifted center lies in its band at 1 m, 10 km and 408 km", async () => {
+    const {
+        DEFAULT_ATMOSPHERE_MODEL: model,
+        airTable,
+        liftedDirection: lifted,
+        refractionAngle,
+    } = await import("@himmelszelt/dunstkreis");
+    for (const heightM of [1, 10_000, 408_000]) {
+        const air = airTable(model, heightM);
+        // The Moon's center half a degree over the true horizon of that height.
+        const altitude = air.trueHorizon + 0.5;
+        const direction = [0, Math.cos(altitude * DEG), Math.sin(altitude * DEG)] as const;
+        const table = refractionTable(direction, 0.52, (a) => refractionAngle(model, heightM, a));
+        const shown = lifted(air, direction);
+        const apparent = Math.atan2(shown[2], shown[1]) / DEG;
+        expect(apparent, `${heightM} m`).toBeGreaterThan(table.from);
+        expect(apparent, `${heightM} m`).toBeLessThan(table.from + (REFRACTION_SAMPLES - 1) * table.step);
+        // The table's bend there is the air table's lift, within a thousandth of a degree.
+        expect(tableBend(table, apparent), `${heightM} m`).toBeCloseTo(apparent - altitude, 3);
+        for (let k = 1; k < REFRACTION_SAMPLES; k++)
+            expect(table.from + k * table.step - (table.bends[k] ?? 0)).toBeGreaterThanOrEqual(
+                table.from + (k - 1) * table.step - (table.bends[k - 1] ?? 0) - 1e-9,
+            );
+    }
 });
 
 test("the lifted direction follows the bend and runs on smoothly below the horizon", () => {

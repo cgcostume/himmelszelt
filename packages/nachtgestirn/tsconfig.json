@@ -4,5 +4,5 @@
         "lib": ["ES2022", "DOM"],
         "types": ["@webgpu/types", "node"]
     },
-    "exclude": ["dist"]
+    "exclude": ["dist", "dist-internal"]
 }

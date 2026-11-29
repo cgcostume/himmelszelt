@@ -1,5 +1,6 @@
-import { MOON_RADIUS_KM, typicalUmbra, umbraLightAt } from "@himmelszelt/nachtgestirn";
+import { MOON_RADIUS_KM } from "@himmelszelt/nachtgestirn";
 import { eclipse, fromJulianDay, julianEphemerisDay, moon, sun } from "@himmelszelt/sternzeit";
+import { defaultUmbra, umbraLightAt } from "../../../../packages/nachtgestirn/src/internal.js";
 import { find, fixed } from "../dom";
 import { onTables, tables } from "../dunstkreis/atmosphere";
 import { onDemand } from "../frame";
@@ -55,8 +56,8 @@ export function umbraLightFigure(root: HTMLElement) {
         const y = (s: number) => PLOT.top + (Math.max(s, BOTTOM) / BOTTOM) * (PLOT.height - PLOT.top - PLOT.bottom);
         const stops = (v: number) => Math.log2(Math.max(v, 1e-9));
         const { umbraRadiusKm: umbra, penumbraRadiusKm: penumbra } = SHADOW;
-        // The typical umbra until this eclipse's own is integrated over dunstkreis' air.
-        const light = umbraTable(table.luts.model, umbra, penumbra, DISTANCE_KM) ?? typicalUmbra();
+        // The pass' default umbra until this eclipse's own is integrated over dunstkreis' air.
+        const light = umbraTable(table.luts.model, umbra, penumbra, DISTANCE_KM) ?? defaultUmbra();
         const at = (km: number) => {
             const direct = directSunlight(km, DISTANCE_KM, SUN_RADIUS);
             return umbraLightAt(light, km, penumbra).map((a) => Math.max(direct + a, 0));

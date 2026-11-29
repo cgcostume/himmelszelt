@@ -1,0 +1,275 @@
+type Vec3 = readonly [x: number, y: number, z: number];
+type Rgb = readonly [r: number, g: number, b: number];
+interface Camera {
+  inverseViewProjection: ArrayLike<number>;
+  size: readonly [width: number, height: number];
+  projectionDistance?: number;
+  position?: Vec3;
+  metersPerUnit?: number;
+  originKm?: Vec3;
+  ev100?: number;
+  clearDepth?: number;
+  jitter?: readonly [x: number, y: number];
+  frame?: number;
+}
+interface Lights {
+  sunIlluminance: Rgb;
+  sunDirection: Vec3;
+  moonIlluminance: Rgb;
+  moonDirection: Vec3;
+  skyIrradiance: Rgb;
+  meteredLuminance: number;
+  meteredEV100: number;
+  exposure: number;
+  environmentScale: number;
+}
+export declare const CAMERA_SIZE = 128;
+export declare const LIGHTS_SIZE = 80;
+export declare const CAMERA_OFFSETS: {
+  readonly inverseViewProjection: 0;
+  readonly positionKm: 64;
+  readonly projectionDistance: 76;
+  readonly size: 80;
+  readonly jitter: 88;
+  readonly exposure: 96;
+  readonly pixelAngle: 100;
+  readonly unitKm: 104;
+  readonly clearDepth: 108;
+  readonly frame: 112;
+};
+export declare const LIGHTS_OFFSETS: {
+  readonly sunIlluminance: 0;
+  readonly meteredLuminance: 12;
+  readonly sunDirection: 16;
+  readonly meteredEV100: 28;
+  readonly moonIlluminance: 32;
+  readonly exposure: 44;
+  readonly moonDirection: 48;
+  readonly environmentScale: 60;
+  readonly skyIrradiance: 64;
+};
+export declare function cameraData(camera: Camera, target?: Float32Array): Float32Array;
+export declare function lightsData(lights: Lights, target?: Float32Array): Float32Array;
+export declare function lightsFromData(data: ArrayLike<number>): Lights;
+interface SkyView {
+  forward: Vec3;
+  up?: Vec3;
+  fovY: number;
+  aspect: number;
+  fisheye?: number;
+}
+export declare function skyCamera(view: SkyView): {
+  inverseViewProjection: Float32Array;
+  projectionDistance: number;
+};
+export declare function cameraRay(camera: Camera, pixel: readonly [x: number, y: number]): Vec3;
+export declare function projectDirection(camera: Camera, direction: Vec3): [x: number, y: number] | null;
+interface AirTable {
+  horizon: number;
+  top: number;
+  trueHorizon: number;
+  trueTop: number;
+  observerHeightM: number;
+  data: Float32Array;
+}
+type WhiteBalance = readonly [number, number, number, number, number, number, number, number, number];
+type ToneCurve = "neutral" | "agx" | "filmic" | "clip";
+type NightVisionModel = "wanat-mantiuk" | "kirk-obrien" | "jensen";
+interface NightVision {
+  model?: NightVisionModel;
+  strength?: number;
+  range?: readonly [number, number];
+}
+type NightVisionOption = boolean | NightVisionModel | NightVision;
+type DisplayFormat = "rgba8unorm" | "bgra8unorm" | "rgba16float";
+interface DisplayOptions {
+  toneMap?: ToneCurve;
+  headroom?: number;
+  dither?: boolean;
+  whiteBalance?: WhiteBalance;
+  nightVision?: NightVisionOption;
+}
+interface MoonOrientationInput {
+  direction: Vec3;
+  libration: {
+    longitude: number;
+    latitude: number;
+  };
+  positionAngleOfAxis: number;
+  parallacticAngle: number;
+}
+export declare function viewFrame(direction: Vec3): {
+  right: Vec3;
+  up: Vec3;
+  toward: Vec3;
+};
+export declare function moonOrientation({ direction, libration, positionAngleOfAxis, parallacticAngle }: MoonOrientationInput): Float32Array;
+export declare function toSelenographic(orientation: Float32Array, n: Vec3): Vec3;
+export declare function selenographic(body: Vec3): {
+  longitude: number;
+  latitude: number;
+};
+export declare const SUN_ILLUMINANCE = 128000;
+export declare const SUN_COLOR: Rgb;
+export declare function sunlight(illuminance?: number): Rgb;
+export declare const MOON_GEOMETRIC_ALBEDO = 0.158;
+export declare const MOON_RADIUS_KM = 1737.4;
+export declare const EARTH_GEOMETRIC_ALBEDO = 0.434;
+export declare const EARTH_RADIUS_KM = 6371;
+export declare const EARTH_COLOR: Rgb;
+export declare function earthshineIlluminance(moonPhaseAngle: number, distanceKm: number, sunIlluminance?: Rgb): Rgb;
+export declare function phaseLaw(phaseAngle: number): number;
+export declare function discPhaseLaw(phaseAngle: number): number;
+export declare function meanLuminance(phaseAngle: number, sunIlluminance?: number, transmittance?: number, geometricAlbedo?: number): number;
+export declare function moonEV100(phaseAngle: number, illuminatedFraction: number, transmittance?: number, stopsOverMidGray?: number): number;
+export declare function moonIlluminance(phaseAngle: number, distanceKm?: number, sunIlluminance?: number): number;
+interface RefractionTable {
+  from: number;
+  step: number;
+  bends: Float64Array;
+  horizon: number;
+  transmittances?: Float64Array;
+}
+export declare function refractionTable(trueDirection: Vec3, angularDiameter: number, bend: (apparentAltitude: number) => number | null, transmittance?: (apparentAltitude: number) => Rgb | null): RefractionTable;
+interface MoonMaps {
+  readonly color: GPUTexture;
+  readonly relief: GPUTexture | null;
+  readonly sampler: GPUSampler;
+  readonly albedoScale: number;
+  readonly albedoTint: Rgb;
+  destroy(): void;
+}
+export declare const MOON_COLOR: Rgb;
+interface MoonMapsOptions {
+  color: ImageBitmap;
+  heights?: ImageBitmap;
+  meanReflectance?: number;
+  geometricAlbedo?: number;
+  meanColor?: Rgb | null;
+  moonColor?: Rgb;
+  compress?: boolean;
+}
+export declare function createMoonMaps(device: GPUDevice, options: MoonMapsOptions): MoonMaps;
+type MoonMapSize = "512" | "1k" | "2k" | "4k" | "8k";
+interface MoonMapFiles {
+  color: string | URL;
+  heights?: string | URL;
+  width?: number;
+  meanReflectance?: number;
+  meanColor?: Rgb;
+}
+interface LoadMoonMapsOptions extends Omit<MoonMapsOptions, "color" | "heights"> {
+  onProgress?: (loaded: number, total: number) => void;
+}
+export declare const MOON_MAPS: Readonly<Record<MoonMapSize, Readonly<MoonMapFiles>>>;
+export declare const MOON_MAPS_WHOLE: Readonly<Record<MoonMapSize, Readonly<MoonMapFiles>>>;
+export declare function moonMapsFor(discPixels: number, largest?: MoonMapSize): MoonMapSize;
+export declare function loadMoonMaps(device: GPUDevice, files?: MoonMapFiles, options?: LoadMoonMapsOptions): Promise<MoonMaps>;
+export declare const MOON_ROUGHNESS: Readonly<Record<Exclude<MoonMapSize, "8k">, URL>>;
+export declare const MOON_ROUGHNESS_WHOLE: Readonly<Record<Exclude<MoonMapSize, "8k">, URL>>;
+export declare function createMoonRoughness(device: GPUDevice, image: ImageBitmap): GPUTexture;
+export declare function loadMoonRoughness(device: GPUDevice, from: string | URL): Promise<GPUTexture>;
+type QualityLevel = "low" | "medium" | "high" | "ultra";
+interface MoonQuality {
+  readonly samples: number;
+  readonly terminatorSamples: number;
+  readonly shadowsFrom: number;
+  readonly displacementFrom: number;
+  readonly softShadowsFrom: number;
+  readonly shadowMapTexels: number;
+}
+export declare const MOON_QUALITY: Readonly<Record<QualityLevel, MoonQuality>>;
+type MoonTexture = GPUTexture | {
+  view: GPUTextureView;
+  width: number;
+  height: number;
+};
+interface MoonPassOptions extends Partial<MoonQuality> {
+  output?: "display" | "scene";
+  format?: DisplayFormat | "rgba32float";
+  display?: DisplayOptions;
+  blueNoise?: GPUTexture;
+  camera?: GPUBuffer;
+  maps?: MoonMaps | null;
+  quality?: QualityLevel;
+  onReady?: () => void;
+}
+interface EarthShadow {
+  axis: Vec3;
+  moonCenterKm: Vec3;
+  umbraKm: number;
+  penumbraKm: number;
+  umbraLight?: number;
+  refracted?: Float32Array;
+}
+interface MoonParams {
+  camera: Camera;
+  direction: Vec3;
+  angularDiameter: number;
+  sunDirection: Vec3;
+  sunIlluminance: Rgb;
+  earthshine: Rgb | "auto";
+  orientation: Float32Array;
+  exposureCompensation: number;
+  whiteBalance: WhiteBalance;
+  air: {
+    texture: GPUTexture;
+    table: AirTable;
+  } | null;
+  refraction: RefractionTable | null;
+  albedoMap: boolean;
+  relief: boolean;
+  shadows: boolean;
+  roughnessMap: GPUTexture | null;
+  eclipse: EarthShadow | null;
+  sunAngularDiameter: number;
+  distanceKm: number;
+  earthDirection: Vec3 | null;
+}
+interface MoonEncodeOptions {
+  background?: MoonTexture;
+  behind?: MoonTexture;
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+interface MoonPass {
+  update(params: Partial<MoonParams>, encoder?: GPUCommandEncoder): boolean;
+  encode(encoder: GPUCommandEncoder, target: MoonTexture, options?: MoonEncodeOptions): void;
+  readonly box: readonly [x: number, y: number, width: number, height: number] | null;
+  destroy(): void;
+}
+export declare function createMoonPass(device: GPUDevice, options?: MoonPassOptions): Promise<MoonPass>;
+export declare function selenographicPoint(longitude: number, latitude: number): Vec3;
+export declare function fromSelenographic(orientation: Float32Array, body: Vec3): Vec3;
+interface SurfacePoint {
+  normal: Vec3;
+  facing: number;
+  visible: boolean;
+  sunAltitude: number;
+  lit: boolean;
+}
+export declare function surfacePoint(moon: Pick<MoonParams, "orientation" | "direction" | "sunDirection">, longitude: number, latitude: number): SurfacePoint;
+export declare function surfaceCircle(moon: Pick<MoonParams, "orientation">, longitude: number, latitude: number, diameterKm: number, count?: number): Vec3[];
+interface RefractedSunlightOptions {
+  deflection: (heightKm: number) => number;
+  transmittance: (heightKm: number) => Rgb;
+  umbraKm: number;
+  penumbraKm: number;
+  distanceKm: number;
+  topKm?: number;
+  steps?: number;
+  cloudsKm?: number;
+  earthRadiusKm?: number;
+}
+export declare function refractedSunlight(options: RefractedSunlightOptions): Float32Array;
+interface MoonRequirementOptions {
+  format?: GPUTextureFormat;
+  outputSize?: number;
+  mapWidth?: number;
+  compress?: boolean;
+}
+interface DeviceRequirements {
+  requiredFeatures: GPUFeatureName[];
+  requiredLimits: Record<string, number>;
+}
+export declare function nachtgestirnRequirements(options?: MoonRequirementOptions, adapter?: GPUAdapter): DeviceRequirements;
+export type { AirTable, Camera, DeviceRequirements, DisplayFormat, DisplayOptions, EarthShadow, Lights, LoadMoonMapsOptions, MoonEncodeOptions, MoonMapFiles, MoonMapSize, MoonMaps, MoonMapsOptions, MoonOrientationInput, MoonParams, MoonPass, MoonPassOptions, MoonQuality, MoonRequirementOptions, MoonTexture, QualityLevel, RefractedSunlightOptions, RefractionTable, Rgb, SkyView, SurfacePoint, Vec3 };

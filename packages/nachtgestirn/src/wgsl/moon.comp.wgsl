@@ -1,58 +1,54 @@
-// The Moon's disc along every pixel's ray: linear and premultiplied with its coverage in alpha, or over a background in
-// cd/m², exposed and tone mapped like dunstkreis' sky. Requires `params.wgsl`, `surface.wgsl`, `reflectance.wgsl` or a
-// law of one's own, `camera.wgsl` (dunstkreis'), `whitebalance.wgsl`, `tonemap.wgsl` and `vision.wgsl` (helldunkel's),
-// and the output binding from `moonOutput`.
+// The Moon's disc along every pixel's ray: the frame's layer, light times the camera's exposure, premultiplied, with what
+// the disc leaves of what lies behind it in alpha, or finished for a display. Requires `params.wgsl`, `surface.wgsl`,
+// `reflectance.wgsl` or a law of one's own, `hz.wgsl`, `air.wgsl` (dunstkreis'), `whitebalance.wgsl`, `tonemap.wgsl`
+// and `vision.wgsl` (helldunkel's), and the output binding from `moonOutput`.
 
 // Bindings ------------------------------------------------------------------------------------------------------------
 
 @group(0) @binding(0) var<uniform> ngParams: NgParams;
 @group(0) @binding(1) var<uniform> ngTables: NgTables;
-@group(0) @binding(2) var ngColorMap: texture_2d<f32>;
-@group(0) @binding(3) var ngReliefMap: texture_2d<f32>;
-@group(0) @binding(4) var ngMapSampler: sampler;
-// A strip of the maps at a finer size, where `ngParams.detailRegion` says, read instead of the whole maps within it.
-@group(0) @binding(5) var ngDetailColor: texture_2d<f32>;
-@group(0) @binding(6) var ngDetailRelief: texture_2d<f32>;
+@group(0) @binding(2) var<uniform> ngCamera: HzCamera;
+@group(0) @binding(3) var ngColorMap: texture_2d<f32>;
+@group(0) @binding(4) var ngReliefMap: texture_2d<f32>;
+@group(0) @binding(5) var ngMapSampler: sampler;
 // The share of the Sun's disc each point of the band around the terminator sees, from `shadow.comp.wgsl`.
-@group(0) @binding(7) var ngShadowMap: texture_2d<f32>;
-// The sky behind the Moon, in cd/m², with NG_BACKGROUND.
-@group(0) @binding(8) var ngBackground: texture_2d<f32>;
-// What lies behind the Moon, the stars' light alone in cd/m², which the disc hides by its coverage, with NG_BEHIND.
-@group(0) @binding(14) var ngBehind: texture_2d<f32>;
-// The Moon alone, linear and premultiplied, as the layer pass wrote it: what `shimmer.comp.wgsl` moves about.
-@group(0) @binding(9) var ngLayer: texture_2d<f32>;
+@group(0) @binding(6) var ngShadowMap: texture_2d<f32>;
+// The sky's layer, whose light the air adds in front of the Moon, with NG_FLAG_BACKGROUND, and what lies behind the
+// Moon, the stars' layer, which the disc hides by its coverage, with NG_FLAG_BEHIND.
+@group(0) @binding(7) var ngBackground: texture_2d<f32>;
+@group(0) @binding(8) var ngBehind: texture_2d<f32>;
 // How rough the ground is below the relief's texels, with NG_FLAG_ROUGHNESS: red the median slope over 57 m in tenths of
 // a degree, green the Hurst exponent, 0.5 to 1 (see maps.ts).
-@group(0) @binding(11) var ngRoughnessMap: texture_2d<f32>;
+@group(0) @binding(9) var ngRoughnessMap: texture_2d<f32>;
 // Gradient noise's gradient, for the roughness, from `noise.comp.wgsl`, read between its texels, repeating.
-@group(0) @binding(12) var ngNoise: texture_3d<f32>;
-@group(0) @binding(13) var ngNoiseSampler: sampler;
+@group(0) @binding(10) var ngNoise: texture_3d<f32>;
+@group(0) @binding(11) var ngNoiseSampler: sampler;
+// dunstkreis' air table for the observer's height, with NG_FLAG_AIR, and helldunkel's blue noise, for the dither.
+@group(0) @binding(12) var ngAir: texture_2d<f32>;
+@group(0) @binding(13) var ngBlueNoise: texture_2d<f32>;
 
 // What the pipeline is made with --------------------------------------------------------------------------------------
 
-// The output: tone mapped for a display by Neutral (1), AgX (2), Filmic (3) or clipped (4), and dithered; or, 0, the
-// exposed light, linear.
+// Display output: finished by NG_TONE_MAP, helldunkel's curve by its id, into NG_HEADROOM times SDR white, dithered. 0,
+// scene output: the frame's layer.
 override NG_TONE_MAP: u32 = 0u;
 override NG_HEADROOM: f32 = 1.0;
 override NG_DITHER: bool = false;
-// Over a background, and with it as the eye sees it at night, by `hdNightVision`: the model's id, 0 off, its strength and
-// range, as helldunkel's `nightVisionParams` fills `HdNightVision`. Without one the Moon alone, premultiplied, with its
-// coverage in alpha.
-override NG_BACKGROUND: bool = false;
-override NG_BEHIND: bool = false;
+// Whether a channel of the layer is held to 65504, the largest half float, its color kept.
+override NG_HALF: bool = false;
+// The composed light as the eye sees it at night, by `hdNightVision`: the model's id, 0 off, its strength and range, as
+// helldunkel's `nightVisionParams` fills `HdNightVision`.
 override NG_NIGHT_VISION: u32 = 0u;
 override NG_NIGHT_STRENGTH: f32 = 1.0;
 override NG_NIGHT_LOW_LOG10: f32 = -1.0;
 override NG_NIGHT_DECADES: f32 = 2.0;
-// The Moon alone, linear and premultiplied, for the shimmer's pass to move about and finish.
-override NG_LAYER: bool = false;
+// Whether the layers read hold cd/m², not light times the camera's exposure.
+override NG_UNEXPOSED_INPUTS: bool = false;
 // Rays per pixel, and along a displaced limb and the terminator, there only where the relief is minified.
 override NG_SAMPLES: u32 = 1u;
 override NG_TERMINATOR_SAMPLES: u32 = 4u;
 // Whether magnified maps are read by the cubic B-spline, rather than as the sampler filters them.
 override NG_MAP_BSPLINE: bool = true;
-// Whether the maps have a detail strip.
-override NG_DETAIL: bool = false;
 // The frame's flags fixed, where NG_FIXED: a pipeline made for them, which leaves out what they leave out. Else read
 // from `ngParams`, one pipeline for every frame.
 override NG_FIXED: bool = false;
@@ -138,45 +134,11 @@ fn ngSampleIn(map: texture_2d<f32>, uv: vec2f, dx: vec2f, dy: vec2f) -> vec3f {
     return mix(spline, textureSampleGrad(map, ngMapSampler, uv, dx, dy).rgb, (texels - 0.75) / 0.25);
 }
 
-// Where a point of the whole maps lies in the detail strip, in the strip's own uv, or -1 outside it or without one: a
-// few texels in from its edges, so neither the filter nor the B-spline reaches past them.
-fn ngDetailUv(uv: vec2f) -> vec2f {
-    if (!NG_DETAIL) {
-        return vec2f(-1.0);
-    }
-    let region = ngParams.detailRegion;
-    let inStrip = (uv - region.xy) / (region.zw - region.xy);
-    let margin = 4.0 / vec2f(textureDimensions(ngDetailRelief));
-    if (any(inStrip < margin) || any(inStrip > 1.0 - margin)) {
-        return vec2f(-1.0);
-    }
-    return inStrip;
-}
-
-// How many texels of the strip's relief make one of the whole relief's, as log2: what a level is shifted by.
-fn ngDetailLevels() -> f32 {
-    let region = ngParams.detailRegion;
-    let stripTexels = f32(textureDimensions(ngDetailRelief).y) / (region.w - region.y);
-    return log2(stripTexels / f32(textureDimensions(ngReliefMap).y));
-}
-
-// Whether a point lies in the detail strip, where the relief's levels and texels are the strip's.
-fn ngInDetail(point: vec3f) -> bool {
-    return ngDetailUv(ngMapUv(ngSelenographic(point))).x >= 0.0;
-}
-
-// A map at a point over a ray's footprint, the strip's where it lies in one.
-fn ngSampleMap(map: texture_2d<f32>, detail: texture_2d<f32>, point: vec3f, footprint: NgFootprint) -> vec3f {
+// A map at a point over a ray's footprint.
+fn ngSampleMap(map: texture_2d<f32>, point: vec3f, footprint: NgFootprint) -> vec3f {
     let uv = ngMapUv(ngSelenographic(point));
     let local = ngLocal(point);
-    let dx = ngUvStep(local, footprint.across);
-    let dy = ngUvStep(local, footprint.along);
-    let inStrip = ngDetailUv(uv);
-    if (inStrip.x >= 0.0) {
-        let scale = 1.0 / (ngParams.detailRegion.zw - ngParams.detailRegion.xy);
-        return ngSampleIn(detail, inStrip, dx * scale, dy * scale);
-    }
-    return ngSampleIn(map, uv, dx, dy);
+    return ngSampleIn(map, uv, ngUvStep(local, footprint.across), ngUvStep(local, footprint.along));
 }
 
 // The normal albedo at a point, per channel: the color map's, or the one given, in the Moon's tint.
@@ -184,7 +146,7 @@ fn ngAlbedoAt(point: vec3f, footprint: NgFootprint) -> vec3f {
     if (!ngHas(NG_FLAG_COLOR)) {
         return ngParams.albedoMatrix * vec3f(ngParams.albedo);
     }
-    let encoded = ngSampleMap(ngColorMap, ngDetailColor, point, footprint);
+    let encoded = ngSampleMap(ngColorMap, point, footprint);
     return ngParams.albedoMatrix * ngSrgbToLinear(encoded);
 }
 
@@ -223,7 +185,7 @@ fn ngRoughnessSlope(point: vec3f, footprint: NgFootprint) -> vec3f {
     let radius = ngParams.moonRadiusKm;
     // The pixel's footprint on the ground, the mean of its two widths, in km.
     let pixelKm = sqrt(length(footprint.across) * length(footprint.along)) * radius;
-    var scale = 2.0 * ngReliefTexelKm(ngInDetail(point));
+    var scale = 2.0 * ngReliefTexelKm();
     var resolved = rms57 * pow(scale / 0.057, hurst - 1.0);
     var slope = vec3f(0.0);
     for (var octave = 0; octave < NG_ROUGHNESS_OCTAVES; octave++) {
@@ -247,7 +209,7 @@ fn ngRoughnessSlope(point: vec3f, footprint: NgFootprint) -> vec3f {
 // The surface's normal at a point, in the Moon's frame: the relief's slope tilts it from the sphere's, and with
 // NG_FLAG_ROUGHNESS the slopes below the relief's texels too.
 fn ngNormalAt(point: vec3f, footprint: NgFootprint) -> vec3f {
-    let relief = ngSampleMap(ngReliefMap, ngDetailRelief, point, footprint);
+    let relief = ngSampleMap(ngReliefMap, point, footprint);
     let local = ngLocal(point);
     var normal = point - relief.y * local.east - relief.z * local.north;
     if (ngHas(NG_FLAG_ROUGHNESS)) {
@@ -274,30 +236,20 @@ fn ngHeightIn(map: texture_2d<f32>, uv: vec2f, level: f32, splineBelow: f32, hig
     return select(texel.x, mix(texel.x, texel.w, NG_PEAK_SHARE), highest);
 }
 
-// The height at a point in km at a level, the strip's where `inStrip`; past the strip the whole relief's, its level
-// turned to the whole relief's. `highest` reads the highest the terrain rises within a texel of the level instead of
-// its mean: what casts a shadow.
-fn ngHeightAt(point: vec3f, level: f32, inStrip: bool, splineBelow: f32, highest: bool) -> f32 {
-    let uv = ngMapUv(ngSelenographic(point));
-    if (inStrip) {
-        let stripUv = ngDetailUv(uv);
-        if (stripUv.x >= 0.0) {
-            return ngHeightIn(ngDetailRelief, stripUv, level, splineBelow, highest);
-        }
-        return ngHeightIn(ngReliefMap, uv, level - ngDetailLevels(), splineBelow, highest);
-    }
-    return ngHeightIn(ngReliefMap, uv, level, splineBelow, highest);
+// The height at a point in km at a level. `highest` reads the highest the terrain rises within a texel of the level
+// instead of its mean: what casts a shadow.
+fn ngHeightAt(point: vec3f, level: f32, splineBelow: f32, highest: bool) -> f32 {
+    return ngHeightIn(ngReliefMap, ngMapUv(ngSelenographic(point)), level, splineBelow, highest);
 }
 
-// A texel of the relief along the equator, in km, the strip's where `inStrip`.
-fn ngReliefTexelKm(inStrip: bool) -> f32 {
-    let texelKm = 2.0 * NG_PI * ngParams.moonRadiusKm / f32(textureDimensions(ngReliefMap).x);
-    return select(texelKm, texelKm * exp2(-ngDetailLevels()), inStrip);
+// A texel of the relief along the equator, in km.
+fn ngReliefTexelKm() -> f32 {
+    return 2.0 * NG_PI * ngParams.moonRadiusKm / f32(textureDimensions(ngReliefMap).x);
 }
 
 // The air -------------------------------------------------------------------------------------------------------------
 
-// Where a ray seen at `altitude` falls in the air's table: the entry below it, and the share of the next.
+// Where a ray seen at `altitude` falls in the refraction table: the entry below it, and the share of the next.
 fn ngTableAt(altitude: f32) -> vec2f {
     let last = f32(NG_REFRACTION_SAMPLES - 1u);
     let at = clamp((altitude - ngParams.refractionFrom) / ngParams.refractionStep, 0.0, last);
@@ -314,27 +266,39 @@ fn ngBend(altitude: f32) -> f32 {
     return mix(below, above, at.y);
 }
 
-// What the air lets through along `view`, per channel: from the table with NG_FLAG_AIR, else the one given.
-fn ngTransmittance(view: vec3f) -> vec3f {
-    if (!ngHas(NG_FLAG_AIR)) {
-        return ngParams.transmittance;
-    }
-    let at = ngTableAt(atan2(view.z, length(view.xy)));
-    let i = u32(at.x);
-    return mix(ngTables.airTransmittance[i].rgb, ngTables.airTransmittance[i + 1u].rgb, at.y);
+// A ray through the air: as it left the atmosphere, what the air lets through along it per channel, and whether it
+// reaches space or ends on the ground.
+struct NgThroughAir {
+    ray: vec3f,
+    transmittance: vec3f,
+    shows: bool,
 }
 
-// The ray as it left the atmosphere, with NG_FLAG_AIR: turned down within its vertical plane by the bend the air gave
-// it, the way dunstkreis bends its rays to find the sun disc. The lower limb is lifted more than the upper, so the disc
-// shows squeezed near the horizon.
-fn ngUnbend(view: vec3f) -> vec3f {
+// A ray seen along `view`, through the air: turned down within its vertical plane by the bend the air gave it, the way
+// dunstkreis bends its rays to find the sun disc. The lower limb is lifted more than the upper, so the disc shows
+// squeezed near the horizon, and its light is dimmed and reddened ray by ray. From dunstkreis' air table with
+// NG_FLAG_AIR, from the refraction table with NG_FLAG_REFRACTION, else no air.
+fn ngThroughAir(view: vec3f) -> NgThroughAir {
+    if (ngHas(NG_FLAG_AIR)) {
+        let range = dkAirRange(ngAir);
+        let above = dkAirAbove(view, range.x);
+        let light = dkAirRow(ngAir, DK_AIR_ROW_LIGHT, dkAirEntry(ngAir, above, range.y - range.x));
+        return NgThroughAir(dkAirTurnedUp(view, -light.a), light.rgb, above >= 0.0);
+    }
     let horizontal = length(view.xy);
-    if (!ngHas(NG_FLAG_AIR) || horizontal < 1e-6) {
-        return view;
+    if (!ngHas(NG_FLAG_REFRACTION)) {
+        return NgThroughAir(view, vec3f(1.0), true);
     }
     let apparent = atan2(view.z, horizontal);
+    let at = ngTableAt(apparent);
+    let i = u32(at.x);
+    let transmittance = mix(ngTables.airTransmittance[i].rgb, ngTables.airTransmittance[i + 1u].rgb, at.y);
+    let shows = view.z >= ngParams.horizonZ;
+    if (horizontal < 1e-6) {
+        return NgThroughAir(view, transmittance, shows);
+    }
     let altitude = apparent - ngBend(apparent);
-    return vec3f(view.xy / horizontal * cos(altitude), sin(altitude));
+    return NgThroughAir(vec3f(view.xy / horizontal * cos(altitude), sin(altitude)), transmittance, shows);
 }
 
 // Earth's shadow ------------------------------------------------------------------------------------------------------
@@ -347,7 +311,7 @@ fn ngEarthShadow(pointKm: vec3f) -> vec3f {
     let distanceKm = length(pointKm);
     let toEarth = -pointKm / distanceKm;
     let earthRadius = asin(min(ngParams.earthRadiusKm / distanceKm, 1.0));
-    let sunRadius = ngParams.sunAngularRadius;
+    let sunRadius = ngParams.shadowSunRadius;
     let separation = acos(clamp(dot(toEarth, -ngParams.shadowAxis), -1.0, 1.0));
     let covered = ngLens(earthRadius, sunRadius, separation) / (NG_PI * sunRadius * sunRadius);
     let direct = vec3f(1.0 - covered);
@@ -379,14 +343,14 @@ const NG_SHADOW_GROWTH: f32 = 1.26;
 // marched along the great circle towards it for the highest elevation the terrain reaches above the point's horizontal.
 // Near what casts it that angle changes fast and the shadow's edge is sharp; far from it slowly, and the penumbra widens
 // with the distance, as the Sun's half degree makes it. `level` the relief's level at the point.
-fn ngDiscAboveTerrain(up: vec3f, toward: vec3f, height: f32, level: f32, inStrip: bool, radius: f32) -> f32 {
+fn ngDiscAboveTerrain(up: vec3f, toward: vec3f, height: f32, level: f32, radius: f32) -> f32 {
     let elevation = asin(clamp(dot(toward, up), -1.0, 1.0));
     let along = toward - dot(toward, up) * up;
     if (elevation > NG_SHADOW_ELEVATION || length(along) < 1e-6) {
         return 1.0;
     }
     let ahead = normalize(along);
-    let texelKm = ngReliefTexelKm(inStrip);
+    let texelKm = ngReliefTexelKm();
     let origin = (ngParams.moonRadiusKm + height) * up;
     // The terrain's steepest rise ahead, as a tangent, every step lying ahead; the march stops once nothing of the disc
     // is left above it.
@@ -401,7 +365,7 @@ fn ngDiscAboveTerrain(up: vec3f, toward: vec3f, height: f32, level: f32, inStrip
         // Read as coarse as the steps are apart, so no peak falls between two of them, and the highest within a texel
         // of that level, so no peak is averaged away either.
         let levelThere = max(level, log2(distanceKm * 0.3 / texelKm));
-        let heightThere = ngHeightAt(there, levelThere, inStrip, NG_SPLINE_SHADOWS, true);
+        let heightThere = ngHeightAt(there, levelThere, NG_SPLINE_SHADOWS, true);
         let toThere = (ngParams.moonRadiusKm + heightThere) * there - origin;
         slope = max(slope, dot(toThere, up) / dot(toThere, ahead));
         distanceKm = distanceKm * NG_SHADOW_GROWTH;
@@ -529,9 +493,7 @@ const NG_PARALLAX_STEPS: u32 = 3u;
 // along the line of sight, which near the limb would average the peaks that stand against the sky away.
 fn ngAboveRelief(at: vec3f, sinA: f32, kmToUnits: f32, level: f32) -> f32 {
     let radius = length(at);
-    let point = ngParams.orientation * (at / radius);
-    let inStrip = ngInDetail(point);
-    let height = ngHeightAt(point, select(level, level + ngDetailLevels(), inStrip), inStrip, NG_SPLINE_DISPLACED, false);
+    let height = ngHeightAt(ngParams.orientation * (at / radius), level, NG_SPLINE_DISPLACED, false);
     return radius - (sinA + height * kmToUnits);
 }
 
@@ -565,14 +527,11 @@ fn ngDisplaced(ray: NgRay, sampleAngle: f32, pixelAngle: f32, limb: f32, start: 
         // slopes times the slant's tangent stay below 1.
         if (mu > NG_PARALLAX_MU) {
             // The first reads bilinear from a coarser level, the last as finely as the pixel.
-            let level = log2(max(pixelAngle / kmToUnits / ngReliefTexelKm(false), 1e-4));
+            let level = log2(max(pixelAngle / kmToUnits / ngReliefTexelKm(), 1e-4));
             var at = onSphere;
             for (var i = 0u; i < NG_PARALLAX_STEPS; i = i + 1u) {
-                let point = ngParams.orientation * at;
-                let inStrip = ngInDetail(point);
                 let read = select(max(level, 0.5), level, i + 1u == NG_PARALLAX_STEPS);
-                let atLevel = select(read, read + ngDetailLevels(), inStrip);
-                let height = ngHeightAt(point, atLevel, inStrip, NG_SPLINE_DISPLACED, false);
+                let height = ngHeightAt(ngParams.orientation * at, read, NG_SPLINE_DISPLACED, false);
                 at = normalize(ngAlong(ray, ngEnter(ray, sinA + height * kmToUnits)));
             }
             return vec4f(at, limb);
@@ -585,7 +544,7 @@ fn ngDisplaced(ray: NgRay, sampleAngle: f32, pixelAngle: f32, limb: f32, start: 
     let leave = select(-0.5 * ray.w2 + sqrt(top * top - ray.s2), ngEnter(ray, bottom), ray.s2 < bottom * bottom);
     let minStep = max(0.5 * pixelAngle, (leave - enter) / 64.0);
     // Within a few pixels of the terrain as finely as a pixel, farther above it bilinearly from a coarser level.
-    let level = log2(max(pixelAngle / kmToUnits / ngReliefTexelKm(false), 1e-4));
+    let level = log2(max(pixelAngle / kmToUnits / ngReliefTexelKm(), 1e-4));
     let coarse = max(level, 0.5);
 
     var t = max(enter, min(start, leave));
@@ -640,10 +599,11 @@ struct NgMoon {
     coverage: f32,
 }
 
-// One ray's light: `view` as seen and `ray` as it left the air, `hit` where it meets the Moon, as a direction from its
-// center, and how much it covers, and `pixelAngle` the width the maps are filtered over: a ray's share of the pixel, so
-// the rays together filter over the pixel once, and finer slopes than it, the roughness', are resolved and averaged.
-fn ngMoon(view: vec3f, ray: NgRay, hit: vec4f, pixelAngle: f32) -> NgMoon {
+// One ray's light: `ray` as it left the air, which let `transmittance` of it through, `hit` where it meets the Moon, as a
+// direction from its center, and how much it covers, and `pixelAngle` the width the maps are filtered over: a ray's
+// share of the pixel, so the rays together filter over the pixel once, and finer slopes than it, the roughness', are
+// resolved and averaged.
+fn ngMoon(transmittance: vec3f, ray: NgRay, hit: vec4f, pixelAngle: f32) -> NgMoon {
     if (hit.w <= 0.0) {
         return NgMoon(vec3f(0.0), 0.0);
     }
@@ -671,7 +631,7 @@ fn ngMoon(view: vec3f, ray: NgRay, hit: vec4f, pixelAngle: f32) -> NgMoon {
     // Sunlight, in the Sun's color, as much as the terrain's shadows and Earth's leave of it.
     let sun = ngParams.sunDirection;
     let muSun = dot(normal, sun);
-    var sunlight = ngParams.sunColor * (ngParams.sunIlluminance * ngReflectance(muSun, muView, dot(sun, toViewer)));
+    var sunlight = ngParams.sunIlluminance * ngReflectance(muSun, muView, dot(sun, toViewer));
     if (ngHas(NG_FLAG_SHADOWS) && muSun > 0.0) {
         sunlight = sunlight * ngTerrainShadow(point);
     }
@@ -679,31 +639,26 @@ fn ngMoon(view: vec3f, ray: NgRay, hit: vec4f, pixelAngle: f32) -> NgMoon {
         sunlight = sunlight * ngEarthShadow(ngParams.moonCenterKm + outward * ngParams.moonRadiusKm);
     }
 
-    // Earthshine, from Earth's center, which the Moon sees up to a degree off the observer: near opposition. Bluer
-    // than sunlight, as Earth's air and oceans make it.
+    // Earthshine, from Earth's center, which the Moon sees up to a degree off the observer: near opposition.
     var light = sunlight;
     if (ngHas(NG_FLAG_EARTHSHINE)) {
         let earth = ngParams.earthDirection;
-        let reflected = ngReflectance(dot(normal, earth), muView, dot(earth, toViewer));
-        light = light + ngParams.sunColor * NG_EARTHLIGHT * (ngParams.earthshine * reflected);
+        light = light + ngParams.earthshine * ngReflectance(dot(normal, earth), muView, dot(earth, toViewer));
     }
-    return NgMoon(albedo * ngTransmittance(view) * light, hit.w);
+    return NgMoon(albedo * transmittance * light, hit.w);
 }
-
-// Earthlight's color over sunlight's in linear sRGB, of luminance 1: the earthlit night side measured 0.15 magnitudes
-// bluer in B-V than the sunlit day side (Thejll et al. 2014), as a power law in wavelength through the channels.
-const NG_EARTHLIGHT: vec3f = vec3f(0.943, 1.005, 1.115);
 
 // A pixel -------------------------------------------------------------------------------------------------------------
 
 // How near the terminator a pixel takes the extra rays: the cosine of the Sun's angle over the surface at its center.
 const NG_TERMINATOR_BAND: f32 = 0.35;
 
-// The ray through a point of the target, in pixels from its top left corner, on dunstkreis' camera.
-fn ngPixelRay(position: vec2f, size: vec2u) -> vec3f {
-    let uv = position / vec2f(size);
+// The ray through a point of the target, in pixels from its top left corner, on the frame's camera: `hzCameraRay`,
+// field by field.
+fn ngPixelRay(position: vec2f) -> vec3f {
+    let uv = (position + ngCamera.jitter) / ngCamera.size;
     let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
-    return hzProjectRay(ngParams.inverseViewProjection, ndc, clamp(ngParams.projectionDistance, 0.0, 1.0));
+    return hzProjectRay(ngCamera.inverseViewProjection, ndc, clamp(ngCamera.projectionDistance, 0.0, 1.0));
 }
 
 // Roberts' R2 sequence, centered on the pixel: its first point the pixel's center.
@@ -729,11 +684,12 @@ fn ngNearLimb(ray: NgRay, pixelAngle: f32) -> bool {
 // the smooth limb covered by its distance. Along the terminator, where the Sun stands low over the relief and every
 // crater rim turns from lit to dark within a texel, if a pixel spans more than one, and along a displaced limb,
 // NG_TERMINATOR_SAMPLES rays instead.
-fn ngPixel(pixel: vec2f, size: vec2u) -> NgMoon {
-    let center = ngPixelRay(pixel, size);
-    let pixelAngle = length(ngPixelRay(pixel + vec2f(1.0, 0.0), size) - center);
+fn ngPixel(pixel: vec2f) -> NgMoon {
+    let center = ngPixelRay(pixel);
+    let pixelAngle = length(ngPixelRay(pixel + vec2f(1.0, 0.0)) - center);
     // The refraction moves the disc by up to a degree and squeezes it: tested on the bent ray, with room for both.
-    let middle = ngRayOf(ngUnbend(center));
+    let centerAir = ngThroughAir(center);
+    let middle = ngRayOf(centerAir.ray);
     if (middle.angle > ngParams.angularRadius * 1.3 + 3.0 * pixelAngle) {
         return NgMoon(vec3f(0.0), 0.0);
     }
@@ -761,11 +717,11 @@ fn ngPixel(pixel: vec2f, size: vec2u) -> NgMoon {
     var luminance = vec3f(0.0);
     var coverage = 0.0;
     for (var i = 0u; i < count; i = i + 1u) {
-        var view = center;
+        var air = centerAir;
         var ray = middle;
         if (i > 0u) {
-            view = ngPixelRay(pixel + ngR2(i), size);
-            ray = ngRayOf(ngUnbend(view));
+            air = ngThroughAir(ngPixelRay(pixel + ngR2(i)));
+            ray = ngRayOf(air.ray);
         }
         var hit: vec4f;
         if (i == 0u || !alike) {
@@ -777,10 +733,10 @@ fn ngPixel(pixel: vec2f, size: vec2u) -> NgMoon {
             shift = hit.xyz - onSphere;
         }
         // The ground hides whatever is below the horizon.
-        if (view.z < ngParams.horizonZ) {
+        if (!air.shows) {
             continue;
         }
-        let moon = ngMoon(view, ray, hit, sampleAngle);
+        let moon = ngMoon(air.transmittance, ray, hit, sampleAngle);
         luminance = luminance + moon.luminance * moon.coverage;
         coverage = coverage + moon.coverage;
     }
@@ -789,47 +745,69 @@ fn ngPixel(pixel: vec2f, size: vec2u) -> NgMoon {
 
 // The output ----------------------------------------------------------------------------------------------------------
 
-// The disc's light, premultiplied, at a pixel made what the target shows: over the background where there is one, as
-// the eye sees it at night if asked, white balanced, exposed, tone mapped and dithered, or left linear.
+// The disc's light at a pixel, premultiplied, in cd/m², made what the target holds. Composed as the frame orders its
+// layers, `over(sky, over(moon, behind))`: what lies behind the Moon shows by what the disc leaves, 1 minus its
+// coverage, and the sky's light, the air's, is added in front of both, whole, its alpha hiding them where the ground
+// hides the sky. Then the frame's layer, light times the camera's exposure with what all of it leaves in alpha, or
+// finished for a display: white balanced, as the eye sees it at night if asked, tone mapped and dithered, opaque.
 fn ngFinish(luminance: vec3f, coverage: f32, pixel: vec2u) -> vec4f {
-    var color = luminance * ngParams.discGain;
-    var alpha = coverage;
-    if (NG_BACKGROUND) {
-        var behind = textureLoad(ngBackground, vec2i(pixel), 0).rgb;
-        if (NG_BEHIND) {
-            behind = behind + textureLoad(ngBehind, vec2i(pixel), 0).rgb * (1.0 - coverage);
-        }
-        color = color + behind;
-        alpha = 1.0;
-        if (NG_NIGHT_VISION != HD_NIGHT_VISION_OFF) {
-            // The eye's shift by the light as it is, not as the gain shows it: the sunlit disc keeps its colors.
-            let vision = HdNightVision(NG_NIGHT_VISION, NG_NIGHT_STRENGTH, NG_NIGHT_LOW_LOG10, NG_NIGHT_DECADES);
-            let exposure = ngParams.exposure;
-            let seen = hdNightVision(behind, exposure, vision);
-            color = seen + (hdNightVision(behind + luminance, exposure, vision) - seen) * ngParams.discGain;
-        }
+    let exposure = ngCamera.exposure;
+    // The layers read hold light times the exposure: back to cd/m².
+    let unexposed = select(1.0 / max(exposure, 1e-30), 1.0, NG_UNEXPOSED_INPUTS);
+    var disc = luminance;
+    var around = vec3f(0.0);
+    var alpha = 1.0 - coverage;
+    if (ngHas(NG_FLAG_BEHIND)) {
+        let behind = textureLoad(ngBehind, vec2i(pixel), 0);
+        around = behind.rgb * unexposed * alpha;
+        alpha = alpha * behind.a;
     }
-    color = hdApplyWhiteBalance(color, ngParams.whiteBalance) * ngParams.exposure;
-    if (NG_TONE_MAP != 0u) {
-        color = hdToneMap(color, NG_TONE_MAP, NG_HEADROOM);
-        if (NG_DITHER) {
-            let white = hdEncodeSrgbExtended(vec3f(NG_HEADROOM), NG_HEADROOM);
-            color = clamp(hdDither(color, pixel, 255.0), vec3f(0.0), white);
-        }
+    if (ngHas(NG_FLAG_BACKGROUND)) {
+        let sky = textureLoad(ngBackground, vec2i(pixel), 0);
+        around = sky.rgb * unexposed + sky.a * around;
+        disc = disc * sky.a;
+        alpha = alpha * sky.a;
     }
-    return vec4f(color, alpha);
+    var color = disc * ngParams.discGain + around;
+    if (NG_NIGHT_VISION != HD_NIGHT_VISION_OFF) {
+        // The eye's shift by the light as it is, not as the gain shows it: the sunlit disc keeps its colors. The cones'
+        // share is balanced, the rods' is not.
+        let vision = HdNightVision(NG_NIGHT_VISION, NG_NIGHT_STRENGTH, NG_NIGHT_LOW_LOG10, NG_NIGHT_DECADES);
+        let seen = hdNightVisionBalanced(around, ngParams.whiteBalance, exposure, vision);
+        let whole = hdNightVisionBalanced(around + disc, ngParams.whiteBalance, exposure, vision);
+        color = seen + (whole - seen) * ngParams.discGain;
+    } else {
+        color = hdApplyWhiteBalance(color, ngParams.whiteBalance);
+    }
+    color = color * exposure;
+    if (NG_TONE_MAP == 0u) {
+        let top = max(color.r, max(color.g, color.b));
+        if (NG_HALF && top > 65504.0) {
+            color = color * (65504.0 / top);
+        }
+        return vec4f(color, alpha);
+    }
+    color = hdToneMap(color, NG_TONE_MAP, NG_HEADROOM);
+    if (NG_DITHER) {
+        let white = hdEncodeSrgbExtended(vec3f(NG_HEADROOM), NG_HEADROOM);
+        color = clamp(hdDitherBy(color, hdBlueNoise(ngBlueNoise, pixel, ngCamera.frame), 255.0), vec3f(0.0), white);
+    }
+    return vec4f(color, 1.0);
 }
 
 @compute @workgroup_size(8, 8, 1)
 fn ngCompose(@builtin(global_invocation_id) id: vec3u) {
-    let size = ngOutputSize();
-    if (id.x >= size.x || id.y >= size.y) {
+    let pixel = id.xy + ngParams.origin;
+    if (any(pixel >= ngOutputSize())) {
         return;
     }
-    let moon = ngPixel(vec2f(id.xy) + 0.5, size);
-    if (NG_LAYER) {
-        ngOutputStore(id.xy, vec4f(moon.luminance * ngParams.discGain, moon.coverage));
+    // Rays only where the disc may reach; elsewhere what lies around it, or nothing written where the box is all.
+    let box = ngParams.box;
+    var moon = NgMoon(vec3f(0.0), 0.0);
+    if (all(pixel >= box.xy) && all(pixel < box.zw)) {
+        moon = ngPixel(vec2f(pixel) + 0.5);
+    } else if (ngHas(NG_FLAG_BOX)) {
         return;
     }
-    ngOutputStore(id.xy, ngFinish(moon.luminance, moon.coverage, id.xy));
+    ngOutputStore(pixel, ngFinish(moon.luminance, moon.coverage, pixel));
 }

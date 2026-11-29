@@ -1,3 +1,6 @@
 # The Moon's reference pictures: made on this machine; their manifest is kept.
 tests/reference/*
 !tests/reference/manifest.json
+
+# Everything behind the entry, built for the tests alone.
+dist-internal/

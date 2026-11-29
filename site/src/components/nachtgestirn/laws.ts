@@ -1,4 +1,5 @@
-import { ev100FromLuminance, moonEV100, type Vec3 } from "@himmelszelt/nachtgestirn";
+import { ev100FromLuminance } from "@himmelszelt/helldunkel";
+import { moonEV100, type Vec3 } from "@himmelszelt/nachtgestirn";
 import { find, fixed } from "../dom";
 import { display, onDisplay, onTables, tables } from "../dunstkreis/atmosphere";
 import { onDemand } from "../frame";
