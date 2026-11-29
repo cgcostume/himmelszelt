@@ -4,6 +4,14 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-11-29
 
+- **Q-69**: deep twilight's fix is the multiple-scattering table summed over 120 directions crowded at the limb for
+  each height, not the "8 by 16 at the horizon" first approved: that one was right on the ground only. Within 0.05
+  stops of a converged sum from the ground to orbit (dk-060).
+- **Q-80**: the site's ramp over the day is off by default in every figure; it stays as the switch in dk Fig. 1 and as
+  the grading figure's preset. The libraries never had one.
+- **Q-81**: the default air is a clear day, aerosol optical depth 0.05, with OPAC's clean continental particles.
+- **Q-77**: the clouds' tile is 32 km by default and configurable from 16 km; "read twice" from quality "high" on.
+- **Q-72, Q-37**: four star tiers (to 7, 9.5, 11.5, all), the fourth never fetched by default; they are published.
 - **Nothing goes to npm before the chapters and the clouds are refined.** 1.0.0 of every package is published in M7,
   after M6's chapter work and reviews, never earlier for a single package that happens to be frozen.
 - **Q-62**: gw Fig. 11 and gw Fig. 12 stay. They are the tools for designing clouds and making presets. M6 refines
