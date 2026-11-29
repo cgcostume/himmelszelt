@@ -1,0 +1,508 @@
+{
+    "made": "2026-11-29T11:14:49.422Z",
+    "commit": "051bdfba12d86628aaa7ca8945955448171c5aa3",
+    "sourcesClean": true,
+    "dist": {
+        "gewoelk": "f83a9ea5a71617d437872b4c6ae698ca00e9f7186d5d833267d61b21616517cd",
+        "dunstkreis": "75ae0cbc5b6bf3a415a890dea4fdf6b31b2234666f3655172a5b55c52cb1f711",
+        "helldunkel": "a2e4eda77123b7316256def8a353a2dd7208e980b34cc31fb61c7fa506832032"
+    },
+    "fixed": {
+        "picture": {
+            "width": 1200,
+            "height": 675
+        },
+        "bench": {
+            "width": 2560,
+            "height": 1440
+        },
+        "camera": {
+            "azimuth": 205,
+            "altitude": 20,
+            "fov": 85
+        },
+        "observerHeightM": 20,
+        "wind": {
+            "fromDeg": 250,
+            "mps": 12
+        },
+        "shear": 0.3,
+        "timeS": 3600,
+        "toneMap": "neutral",
+        "headroom": 1
+    },
+    "moments": {
+        "noon": {
+            "label": "noon, Sun 35°",
+            "sun": [180, 35],
+            "ev100": 14.5,
+            "moon": null
+        },
+        "sun3": {
+            "label": "Sun 3°",
+            "sun": [235, 3],
+            "ev100": 13,
+            "moon": null
+        },
+        "fullMoon": {
+            "label": "full Moon",
+            "sun": [340, -30],
+            "ev100": -5,
+            "moon": {
+                "at": [160, 30],
+                "lux": 0.25
+            }
+        }
+    },
+    "pictures": [
+        {
+            "picture": {
+                "name": "noon-fair-layered",
+                "model": "layered",
+                "weather": "fair",
+                "moment": "noon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 14.5,
+            "halfs": "8a0c8ce1eb5d674b5b1d16ebf3b2b5fa9666322c3a4974c4b5c95f296b65a8cb",
+            "png": "c367b511b4acae51fc38904fa5a2e01e8859bf4fe4b00230c4635d29ab3f30d7",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "noon-fair-voxel",
+                "model": "voxel",
+                "weather": "fair",
+                "moment": "noon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 14.5,
+            "halfs": "4a0773f47434d7531ba7ce41e0c0272994208264fa90f180b3ddca6f10794928",
+            "png": "af22dbd66d0ed514acbd04d632d4d2156b0a07e4d56e1094f4b0387402d0f5e8",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "noon-scattered-layered",
+                "model": "layered",
+                "weather": "scattered",
+                "moment": "noon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 14.5,
+            "halfs": "f762b5f90628c1fe46dde8caa8514ce3818ed626a1a797c747a48a651780fd0c",
+            "png": "6522820936b72f7109bb9b0f1706b18a33437ecab812ab627592d1e600e5fc70",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "noon-scattered-voxel",
+                "model": "voxel",
+                "weather": "scattered",
+                "moment": "noon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 14.5,
+            "halfs": "e57319c034f7d6188d9bdf5952aea94bfea7f73b897cc1d7a69eba2280ed92f8",
+            "png": "8d2dc34c0330c886d1cb27024c02e9af163cd0414e0e13e2372f45cebf2f2e06",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "noon-towering-layered",
+                "model": "layered",
+                "weather": "towering",
+                "moment": "noon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 14.5,
+            "halfs": "2ba349dd55858bb02652658be5816f7988d27cffce54f27ff11dd96e577670dd",
+            "png": "c5262bb9ace4490129f8e3643847acbf63637d5356c79fb2ee40a5e9569cd079",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "noon-towering-voxel",
+                "model": "voxel",
+                "weather": "towering",
+                "moment": "noon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 14.5,
+            "halfs": "26ef42f7a5bfd776fe26fedd53facabe2a50be7e17ad5e1bb9fd0347823f96d5",
+            "png": "ca2b55b4915a0b90155a728fe92463e5cf8dc5c92f5771d964c3f2785827e1a0",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "noon-overcast-layered",
+                "model": "layered",
+                "weather": "overcast",
+                "moment": "noon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 14.5,
+            "halfs": "cde6b97b2204142646721707ba375b67c68ca7b02831b12e2a71a01632b5f2b6",
+            "png": "86eea650284039fce2570b021e3203f11028bfefad455cc9f62c656b5e3409af",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "noon-overcast-voxel",
+                "model": "voxel",
+                "weather": "overcast",
+                "moment": "noon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 14.5,
+            "halfs": "c3421c8710e67802ecbff6c7e258476644684b4644631ad2f0242f4d90d338b7",
+            "png": "ef69d9f483a954f5557f78df24800612f9d2ffc86a7678a882663add6c4c5907",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "sun3-fair-layered",
+                "model": "layered",
+                "weather": "fair",
+                "moment": "sun3",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 13,
+            "halfs": "b0ea794f603a1b8d10405e58cb648b4980428d5d14765e9db5742cfdd3ebd4a0",
+            "png": "aaad47da741b83e38dbcfccb9b21bca91c6d3cc66e4ee99bd15a41bd50fec3a5",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "sun3-fair-voxel",
+                "model": "voxel",
+                "weather": "fair",
+                "moment": "sun3",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 13,
+            "halfs": "8fd7ebdd1c57ec593eb7ba4d65e8a0e15f147e1a28e28bfbb301ba4352d2a6a4",
+            "png": "300f1496e1f0af187049901555a2ac5e9697d57a510ed0e216f5b877deab6b62",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "sun3-scattered-layered",
+                "model": "layered",
+                "weather": "scattered",
+                "moment": "sun3",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 13,
+            "halfs": "23e3782e60ff465da917ad814c748176f27000b01284707436309c25981f2369",
+            "png": "dc53b7635c2aaa742fee478efaa55d85f73b98224842dfce7d6018aed3f2d71a",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "sun3-scattered-voxel",
+                "model": "voxel",
+                "weather": "scattered",
+                "moment": "sun3",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 13,
+            "halfs": "ad19e43f29d6e959b81719164402d4e2b47a04b8b2691477c77683ffd6e10a43",
+            "png": "13abb065b52a927d1a7cf265f6b2ed23709f248fdcd85e25b8bc5902fdd7ca3e",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "sun3-towering-layered",
+                "model": "layered",
+                "weather": "towering",
+                "moment": "sun3",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 13,
+            "halfs": "8337538d321cde502679bc94ba4c82300c5471f297c483e9704a1c0dbfa1bd9b",
+            "png": "52902f449ccab4ac5ee4946c639c594e468ac928680725bc4be3fca6e44548c5",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "sun3-towering-voxel",
+                "model": "voxel",
+                "weather": "towering",
+                "moment": "sun3",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 13,
+            "halfs": "2c50a9236c3df0b2f18f09364548a98483957e919d638f3c0ef3efb972a1178d",
+            "png": "a8f44ba4978816d6bf04ba540a453ebdcd79c5736ae47b873856364f6d8e02ed",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "sun3-overcast-layered",
+                "model": "layered",
+                "weather": "overcast",
+                "moment": "sun3",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 13,
+            "halfs": "76aa042414698bb356a9c892ad5f6a656ccf55e0ee6575a82b3d0a7b5a132581",
+            "png": "c060892b106635973f2c517b9547cdd39b44f1f0160e9fc958042eba67025bac",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "sun3-overcast-voxel",
+                "model": "voxel",
+                "weather": "overcast",
+                "moment": "sun3",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 13,
+            "halfs": "0e201e1a0859c78954a057dce2d545e9a6d72c7d5160df9ab570085badc60082",
+            "png": "e5311fa1f92e18677fcad255e42db79bd50f78efa8d330643984d8450289f2cd",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "fullMoon-fair-layered",
+                "model": "layered",
+                "weather": "fair",
+                "moment": "fullMoon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": -5,
+            "halfs": "10b10d73b4ea9b3aa67a6c99a634babfc504cc35a2f0ada5f31d1c283a1234be",
+            "png": "f13b8a8d5d0aa725fca851f979f02a944154fe71a06d1d0e05e670d5564dddd5",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "fullMoon-fair-voxel",
+                "model": "voxel",
+                "weather": "fair",
+                "moment": "fullMoon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": -5,
+            "halfs": "ce878fba9ef55a68006e1e6ff044cda39c06abf6021e791c1210b1915584fff8",
+            "png": "f42e6c139531eef431d46ca6a230960391df82aa4581499dabe4b3f442538c1a",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "fullMoon-scattered-layered",
+                "model": "layered",
+                "weather": "scattered",
+                "moment": "fullMoon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": -5,
+            "halfs": "7b82ee0e0d3dd7f08d4b4b7534cc028cac56fef1bb393f9aea71a848748ffdef",
+            "png": "ad708bd89cac881c086323bf9a143ecd16a97e7a62d78521647bb51bdb4c5244",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "fullMoon-scattered-voxel",
+                "model": "voxel",
+                "weather": "scattered",
+                "moment": "fullMoon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": -5,
+            "halfs": "0ed4448ef80ae7063f5eed96a7148725df7e35a97e5cc9c450450d4dac51d87b",
+            "png": "892d45a8786bbfa40403129475b99e55a8e72ecf1bb389a911ec7bb82a17d517",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "fullMoon-towering-layered",
+                "model": "layered",
+                "weather": "towering",
+                "moment": "fullMoon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": -5,
+            "halfs": "1a7dfa68b122f99d51b16484a9e3d2abfb97cd7858073a9a298549c6bcfed3e1",
+            "png": "230e5d0f47e72802e2b201699e096914fad693d77071b9e7dce8358bc3ce5209",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "fullMoon-towering-voxel",
+                "model": "voxel",
+                "weather": "towering",
+                "moment": "fullMoon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": -5,
+            "halfs": "73d54b70b4be153b398a5473ce81cac44a9fa1d1e6a0bbd568b6452849065e2d",
+            "png": "f41f304fb8ed7998f431786060eb78f665da79c29c17a4eba50d226bdd57e7d3",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "fullMoon-overcast-layered",
+                "model": "layered",
+                "weather": "overcast",
+                "moment": "fullMoon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": -5,
+            "halfs": "f5eb3e6e3e89214e4d0026eeec65f70c722dd055510571b5eb599137ad035261",
+            "png": "7629877b5e68f03d58a8eca40f70467d6792d1382487dd18d9d41c343306a80e",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "fullMoon-overcast-voxel",
+                "model": "voxel",
+                "weather": "overcast",
+                "moment": "fullMoon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": -5,
+            "halfs": "5946325d178eb4b973dd356e2e970f35451e81241be017589df6c506a06d5601",
+            "png": "4b1acae544c9c24e4a97a5f2a12ec3816c616caa6b7c3604e6b8ed5b3eb4f671",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "noon-scattered-layered-linear",
+                "model": "layered",
+                "weather": "scattered",
+                "moment": "noon",
+                "output": "linear",
+                "quality": "medium"
+            },
+            "ev100": 14.5,
+            "halfs": "060c0d1616d7abfbd69aab1a253e57370f07ffeb7744e9634e0e99195f9364d8",
+            "png": "be4c3557d1ef5299c1c46e5b3c14ba66abc09f0b2737ee228066a1c7e33afdb1",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "noon-scattered-voxel-linear",
+                "model": "voxel",
+                "weather": "scattered",
+                "moment": "noon",
+                "output": "linear",
+                "quality": "medium"
+            },
+            "ev100": 14.5,
+            "halfs": "cb6a9952b693ff259bf2cae0dd04db8c14e2a299fb397e6be3344d6149f59c11",
+            "png": "f11dfe1ae57ca58719a8bd48b4911d9d2f6af447e7d8aa8265665127c539588a",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "noon-showers-layered",
+                "model": "layered",
+                "weather": "showers",
+                "moment": "noon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 14.5,
+            "halfs": "c0873b0360832393245e96a6be9aa981dbf25b0eea9db4c09e5a7c330c2de189",
+            "png": "46db1f72896424319e56e124e9b7a373d0389fba3ed824f183a4cf509f27b325",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "noon-frontAhead-layered",
+                "model": "layered",
+                "weather": "frontAhead",
+                "moment": "noon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 14.5,
+            "halfs": "99d3e9ed58e0e512df5cdbf14831529aff3fc289b8f40fbf41ee2a141794da87",
+            "png": "9a596e71739af8570372b524ad830aa14e2a6a75c97c82f2cf195a07d9c2c723",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "noon-frontAhead-voxel",
+                "model": "voxel",
+                "weather": "frontAhead",
+                "moment": "noon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 14.5,
+            "halfs": "c12833944dd241130504189274792f4dadff5945bb8f2692579c4cd02a95f9ce",
+            "png": "fd47b5fccf6b906977825540bef3f9d62e9e5c1fc30dfca2de98f092e3bf68a9",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "noon-cirrus-layered",
+                "model": "layered",
+                "weather": "cirrus",
+                "moment": "noon",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 14.5,
+            "halfs": "d233889daa94e574dab462189efd015896a4af7916e409537039759160e013fa",
+            "png": "36602a4344623f310484a4007b932023b0dc69509267028592b8f64f7e6ea6c4",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "sun3-altocumulus-layered",
+                "model": "layered",
+                "weather": "altocumulus",
+                "moment": "sun3",
+                "output": "display",
+                "quality": "medium"
+            },
+            "ev100": 13,
+            "halfs": "a8b308c0998d0357d474c6d44cdc8a42d8c731de6b9e32cd26751e94a39a98b6",
+            "png": "528aa1527d3272f7ea7893e08498fb8ef18d0bb61f1eb3ed67e8165c771113b2",
+            "repeatable": true
+        },
+        {
+            "picture": {
+                "name": "noon-fair-layered-trails",
+                "model": "layered",
+                "weather": "fair",
+                "moment": "noon",
+                "output": "display",
+                "quality": "medium",
+                "contrails": true
+            },
+            "ev100": 14.5,
+            "halfs": "8d9a7d29327bfe71b09408f34bcf3d626e1b265cad4ecd1ee04a6f2034f8111c",
+            "png": "9e3fb4f4be19b542bc386d3d1fecab439a5ff1fae1e898ae722ca54aa88deccd",
+            "repeatable": true
+        }
+    ]
+}

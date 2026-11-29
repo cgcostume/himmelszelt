@@ -2,12 +2,33 @@
     "id": "Q-60",
     "title": "gewoelk: the default cloud model",
     "kind": "look",
-    "state": "preparing",
-    "ask": "When a caller says nothing, are the low clouds the layered model or the voxel model? Layered is cheaper (62 to 66 MiB against 132, the hero 4.5 ms against 9.8); the voxel heaps look better up close. Both stay in the library either way.",
-    "recommend": "Layered as the default.",
+    "state": "ready",
+    "ask": "When a caller says nothing, are the low clouds the layered model or the voxel model? Both stay in the library either way. Measured now: per frame they cost about the same. The voxel model's price is memory (about 158 MiB against 62 to 66) and its rebuilds (10 to 27 ms each time the weather or the light changes enough; by the full Moon it rebuilds nearly every frame today).",
+    "recommend": "Layered as the default: less than half the memory and no rebuild hitches. One caution when you look: the same weather does not give the same sky in both models yet (the voxel overcast has no middle deck, its towering no deep towers, and the ground is shaded differently), so the sheets compare the presets as well as the models. Making one description serve both is part of the freeze.",
     "look": [
-        "Being prepared: 24 pictures side by side, four weathers at noon, at a low Sun and by a full Moon, in both models, with their cost.",
-        "Until then: the hero at / under pnpm dev has the model switch."
+        "Three sheets below: noon, a Sun at 3°, a full Moon. Rows are the weathers, columns the two models; each cell shows its cost.",
+        "The single pictures are in site/public/leitstand/Q-60/ as <moment>-<weather>-<model>.png.",
+        "Live: the hero at / under pnpm dev has the model switch."
     ],
-    "report": "leitstand/reviews/2026-11-29-gewoelk-freeze-plan.md"
+    "report": "leitstand/reviews/2026-11-29-gewoelk-pass1.md",
+    "pictures": [
+        {
+            "file": "Q-60/sheet-noon.png",
+            "caption": "Noon, Sun at 35°"
+        },
+        {
+            "file": "Q-60/sheet-sun3.png",
+            "caption": "Sun at 3°"
+        },
+        {
+            "file": "Q-60/sheet-fullMoon.png",
+            "caption": "Full Moon"
+        }
+    ],
+    "numbers": [
+        ["", "Layered", "Voxel"],
+        ["Frame at 2560x1440, medium", "1.0 to 3.3 ms", "1.1 to 1.7 ms"],
+        ["Memory", "62 to 66 MiB", "about 158 MiB"],
+        ["Rebuild", "none", "10 to 27 ms each"]
+    ]
 }

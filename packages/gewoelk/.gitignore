@@ -1,0 +1,3 @@
+# The reference pictures and the baselines: made on this machine, some 30 MB; their manifest is kept.
+tests/reference/*
+!tests/reference/manifest.json

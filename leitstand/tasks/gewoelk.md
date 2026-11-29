@@ -345,3 +345,19 @@ Audit: `reviews/2026-11-28-illustration-only-features.md`. Not acted on yet.
       Measured 2026-11-28: no frame time (1.688 against 1.687 ms), 7.5 ms of 96 ms cold compile.
 - [x] **gw-093** [P2] `COPY_SRC` on every texture for inspection: measure whether it costs, and set it only for a debug pass
       Measured 2026-11-28 on RADV: free, 0.2 to 0.4 % in both models. Left as it is; other drivers unmeasured.
+
+## The freeze block (2026-11-29)
+
+Plan: `reviews/2026-11-29-gewoelk-freeze-plan.md`, six passes. Pass 1's report: `reviews/2026-11-29-gewoelk-pass1.md`.
+
+- [x] **gw-096** [P0] Pass 1, the measure: a surface snapshot (96 names on `.`, 7 on `./wgsl`), 32 reference pictures compared bit for bit, baselines, the sheets for Q-60
+      Done 2026-11-29. `pnpm --filter @himmelszelt/gewoelk reference` and `baseline`; the pictures are git-ignored, 20 MB.
+- [ ] **gw-097** [P0] Pass 2, out: god rays, adaptive stride, unexports, foreign WGSL; pictures bit identical
+- [ ] **gw-098** [P0] Pass 3, one description: one factory with `low`, one params type, one quality, kinds and weathers merged, names and units
+- [ ] **gw-099** [P0] Pass 4, upkeep: `motion`, pacing, tolerances, resources on use, shipped rainbow tables
+- [ ] **gw-100** [P0] Pass 5, the contract: hz camera and lights, `output` and `display`, alpha, the key light (needs dunstkreis frozen)
+- [ ] **gw-101** [P0] Pass 6, docs and the lock
+- [ ] **gw-102** [P1] A pass updated twice with the same params draws another picture: a frame counter in its settings moves the sampling noise on every update
+- [ ] **gw-103** [P1] By the full Moon the voxel pass rebuilds nearly every frame (median 16.7 ms)
+- [ ] **gw-104** [P1] `memoryBytes` misses the voxel march's targets (14 MiB at medium, 56 at high); the layered pass' history grows from 61.5 to 65.5 MiB and is never released
+- [ ] **gw-105** [P0] The same weather gives unequal skies in the two models: the ground's shade (scattered at noon: light gray against near black), no middle deck in the voxel overcast, no deep towers in its towering (with pass 3)

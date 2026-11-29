@@ -43,7 +43,9 @@
         "build": "rolldown -c rolldown.config.ts",
         "typecheck": "tsc --noEmit",
         "test": "pnpm build && playwright test",
-        "test:gpu": "pnpm build && GEWOELK_GPU=1 playwright test"
+        "test:gpu": "pnpm build && GEWOELK_GPU=1 playwright test",
+        "reference": "pnpm build && node tests/reference.mjs",
+        "baseline": "pnpm build && node tests/reference.mjs baseline"
     },
     "devDependencies": {
         "@himmelszelt/dunstkreis": "workspace:*",

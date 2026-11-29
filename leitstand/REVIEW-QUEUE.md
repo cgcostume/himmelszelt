@@ -21,7 +21,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-55** The deep stars summed by tile: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-55)
 - [ ] **Q-58** Planets and constellation names in 1.0: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-58)
 - [ ] **Q-59** sternenheer's freeze: eleven API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-59)
-- [ ] **Q-60** gewoelk: the default cloud model: to look at, preparing. [Card](http://localhost:4321/leitstand/#Q-60)
+- [ ] **Q-60** gewoelk: the default cloud model: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-60)
 - [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-61)
 - [ ] **Q-62** gewoelk: delete the two research figures: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-62)
 - [ ] **Q-63** gewoelk's freeze: sixteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-63)
