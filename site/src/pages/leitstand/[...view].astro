@@ -145,6 +145,11 @@ const chapters = (status?.criteria.length ?? 0) - libraries;
                                         ))}
                                     </table>
                                 )}
+                                {q.asked?.map((asked) => (
+                                    <p>
+                                        <strong set:html={inline(asked.question)} /> <span set:html={inline(asked.answer)} />
+                                    </p>
+                                ))}
                                 {q.report && (
                                     <p class="quiet">
                                         Everything behind it: <code>leitstand/{q.report}</code>

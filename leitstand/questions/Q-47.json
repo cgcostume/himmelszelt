@@ -6,5 +6,11 @@
     "ask": "The ground grid, the debug overlay, `scattering`, the research helpers, a few constants, `apparentHorizon`, `clampObserverHeight`, `skyViewTexture` and the osgHimmel and RGB atmosphere models are used by the chapter's figures only. The site keeps them by source path; npm users lose them.",
     "recommend": "Yes to all. The osgHimmel model is yours to keep if you want it public.",
     "report": "reviews/2026-11-29-dunstkreis-freeze-plan.md",
-    "answer": "Yes, with two exceptions that stay public because others will use them: the ground grid, and the debug overlay, which gets a better name (sky grid) and finer lines when zoomed in. The rest of the list leaves, the osgHimmel and RGB models included. `clampObserverHeight` goes because the library clamps inside wherever a function needs it. Daniel, 2026-11-29."
+    "answer": "Yes, with two exceptions that stay public because others will use them: the ground grid, and the debug overlay, which gets a better name (sky grid) and finer lines when zoomed in. The rest of the list leaves, the osgHimmel and RGB models included. `clampObserverHeight` goes because the library clamps inside wherever a function needs it. Daniel, 2026-11-29.",
+    "asked": [
+        {
+            "question": "Does the height need clamping at all?",
+            "answer": "Only inside the library, where a function does not hold outside 1 m to 408 km, and there it clamps by itself. `clampObserverHeight` was a helper for callers to do the same; it is redundant and leaves. The two limits stay as constants."
+        }
+    ]
 }

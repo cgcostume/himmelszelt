@@ -79,6 +79,8 @@ export interface Question {
     pictures?: { file: string; caption: string }[];
     numbers?: string[][];
     report?: string;
+    /** What Daniel asked about it, each with its answer in a sentence or two. */
+    asked?: { question: string; answer: string }[];
     answer?: string;
 }
 
