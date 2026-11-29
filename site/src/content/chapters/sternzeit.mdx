@@ -270,7 +270,7 @@ So far, the Sun is a direction: where it stands at any moment, and the paths it 
 draw it, a renderer also needs its size, and the analemma's uneven loops already hinted that it changes: Earth moves
 faster in January because it is closer to the Sun then (<Tab id="sun" />). Its orbit is almost a circle, at an
 <Term of="Orbital eccentricity">eccentricity</Term> of about 0.0167 <Cite id="meeus1998" />, yet that puts Earth about
-3% closer to the Sun in early January than in early July: `distance` shrinks, and `apparentAngularDiameter`, the width
+3% closer to the Sun in early January than in early July: `distance` shrinks, and `angularDiameter`, the width
 of the Sun's disc, grows by as much.
 
 <Table domain="sun" />
@@ -385,7 +385,7 @@ const waxing = moon.illuminatedFraction(jde + 0.5) > lit;
 const brightLimb = moon.brightLimbAngle(time, observer);
 // For shading: from the Moon's center to the Sun, and Earth's glow.
 const light = moon.sunDirection(time, observer);
-const glow = moon.earthshine(jde);
+const glow = moon.earthshineRatio(jde);
 ```
 
 The tilt, the libration and the earthshine all come together in the Moon below (<Fig id="moon-view" />).
@@ -524,7 +524,7 @@ for (let day = 0; day < days; day++) {
     const q = moon.parallacticAngle(time, observer);
     drawMoonDisc(day, {
         lit: moon.illuminatedFraction(jde),
-        earthshine: moon.earthshine(jde),
+        earthshine: moon.earthshineRatio(jde),
         libration: moon.librations(jde),
         // Counterclockwise from up, already turned into this sky.
         brightLimb: moon.brightLimbAngle(time, observer),

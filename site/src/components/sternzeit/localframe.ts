@@ -225,7 +225,7 @@ function rebuild() {
     addCurve(equator, MUTED, 1);
     equatorLabel.point = skyPoint({ azimuth: latitude >= 0 ? 180 : 0, altitude: 90 - phi });
 
-    // The Sun and the Moon as the sun path diagram shows them, over the visible horizon (see earth.apparentAltitude),
+    // The Sun and the Moon as the sun path diagram shows them, over the visible horizon (see earth.altitudeAboveVisibleHorizon),
     // the same size, the Sun told apart by its rays.
     const time = precise.fromJulianDay(jd);
     const observer = { latitude, longitude, heightM };
@@ -233,7 +233,7 @@ function rebuild() {
         const horizontal = body.horizontalPosition(time, observer);
         return {
             ...horizontal,
-            altitude: precise.earth.apparentAltitude(horizontal.altitude, { heightM }),
+            altitude: precise.earth.altitudeAboveVisibleHorizon(horizontal.altitude, { heightM }),
         };
     };
     const sun = seen(precise.sun);

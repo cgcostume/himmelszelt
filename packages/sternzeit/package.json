@@ -42,7 +42,8 @@
         "build": "rolldown -c rolldown.config.ts",
         "typecheck": "tsc --noEmit",
         "test": "playwright test",
-        "data:deltat": "node scripts/deltat-from-iers.mjs"
+        "data:deltat": "node scripts/deltat-from-iers.mjs",
+        "data:vsop87": "node scripts/vsop87-earth.mjs"
     },
     "devDependencies": {
         "@playwright/test": "^1.62.1",

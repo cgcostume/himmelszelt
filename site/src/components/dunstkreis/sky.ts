@@ -234,7 +234,7 @@ export function skyFigure(root: HTMLElement) {
         const time = fromJulianDay(state.jd);
         const position = sun.horizontalPosition(time, state);
         const sunDirection = sun.direction(time, state);
-        const sunAngularDiameter = sun.apparentAngularDiameter(julianEphemerisDay(time));
+        const sunAngularDiameter = sun.angularDiameter(julianEphemerisDay(time));
         const astronomyMs = performance.now() - started;
 
         const debugGrid = marks() === 2;

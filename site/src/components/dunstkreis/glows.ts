@@ -124,7 +124,7 @@ async function read(made: NonNullable<typeof passes>, key: string) {
     const device = gpuDevice();
     const time = fromJulianDay(state.jd);
     const sunDirection = sun.direction(time, state);
-    const sunAngularDiameter = sun.apparentAngularDiameter(julianEphemerisDay(time));
+    const sunAngularDiameter = sun.angularDiameter(julianEphemerisDay(time));
     const observerHeightM = clampObserverHeight(state.heightM);
     const apparent = apparentDirection(sunDirection, made.luts.model, observerHeightM);
     strips ??= [0, 1].map(() =>

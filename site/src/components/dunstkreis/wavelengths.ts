@@ -408,7 +408,7 @@ function createLive() {
     const draw = onDemand(() => {
         const time = fromJulianDay(state.jd);
         const sunDirection = sun.direction(time, state);
-        const sunAngularDiameter = sun.apparentAngularDiameter(julianEphemerisDay(time));
+        const sunAngularDiameter = sun.angularDiameter(julianEphemerisDay(time));
         const yaw = Math.atan2(sunDirection[0], sunDirection[1]);
         // Looking up, the Sun's azimuth at the bottom: right is a quarter turn on from it, up the opposite.
         const right = [Math.cos(yaw), -Math.sin(yaw), 0];

@@ -392,10 +392,10 @@ const sunView = makeAltAzPanel("#sunView", true);
 const moonView = makeAltAzPanel("#moonView", false);
 
 // The locked views show sunrise and sunset to the second, so their altitudes are over the visible horizon: lifted by
-// refraction, the horizon lowered by the observer's height (see earth.apparentAltitude). The horizon line stays where it is.
+// refraction, the horizon lowered by the observer's height (see earth.altitudeAboveVisibleHorizon). The horizon line stays where it is.
 const seen = (h: HorizontalCoords) => ({
     ...h,
-    altitude: precise.earth.apparentAltitude(h.altitude, state),
+    altitude: precise.earth.altitudeAboveVisibleHorizon(h.altitude, state),
 });
 
 // The bodies' paths across the sky, dimmed, twelve hours either way of the moment: a line in ten-minute steps and a
@@ -626,13 +626,13 @@ function frame() {
     const sunSeen = seen(sunHorizontal);
     const moonSeen = seen(moonHorizontal);
     const lit = precise.moon.illuminatedFraction(ephemerisDay(jd));
-    const earthshine = precise.moon.earthshine(ephemerisDay(jd));
+    const earthshine = precise.moon.earthshineRatio(ephemerisDay(jd));
     // The tilt of the crescent is the observer's, not the panel's: taken from the sky itself, so it matches the
     // Moon's own figure rather than following this panel's stretched projection.
     const sunFrame = sunInViewFrame(time, state);
     const towardsSun = { x: sunFrame.right, y: -sunFrame.up };
     const moonToSun =
-        precise.moon.topocentricAngularDiameter(time, state) / precise.sun.apparentAngularDiameter(ephemerisDay(jd));
+        precise.moon.topocentricAngularDiameter(time, state) / precise.sun.angularDiameter(ephemerisDay(jd));
     updateAltAzPanel(sunView, sunSeen, moonSeen, lit, earthshine, towardsSun, moonToSun);
     updateAltAzPanel(moonView, moonSeen, sunSeen, lit, earthshine, towardsSun, moonToSun);
 

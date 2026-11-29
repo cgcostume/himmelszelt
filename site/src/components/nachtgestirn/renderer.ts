@@ -240,7 +240,7 @@ export function moonAt(
         heightM,
         model,
         sunDirection,
-        sunAngularDiameter: sun.apparentAngularDiameter(jde),
+        sunAngularDiameter: sun.angularDiameter(jde),
         horizontal: geocentric ? centerHorizontal : moon.horizontalPosition(time, observer),
         geocentric,
         trueDirection,
@@ -248,10 +248,8 @@ export function moonAt(
         through,
         direction: liftedDirection(trueDirection, bend),
         /** From the observer, and from Earth's center. */
-        angularDiameter: geocentric
-            ? moon.apparentAngularDiameter(jde)
-            : moon.topocentricAngularDiameter(time, observer),
-        geocentricDiameter: moon.apparentAngularDiameter(jde),
+        angularDiameter: geocentric ? moon.angularDiameter(jde) : moon.topocentricAngularDiameter(time, observer),
+        geocentricDiameter: moon.angularDiameter(jde),
         phaseAngle,
         lit,
         waxing: moon.illuminatedFraction(jde + 0.5) > lit,

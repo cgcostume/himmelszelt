@@ -1,5 +1,7 @@
 // biome-ignore-all assist/source/organizeImports: exports are hand-grouped by domain, not alphabetical
 // The approximate entry, after Jensen et al. 2001: the same names and signatures as `index.ts`, cheaper and coarser.
+// From 1900 to 2100 the Sun is within 37" and the Moon within 6.5' of JPL's; from 1400 to 1900 within 41" and 4';
+// further out it drifts, by 2.3° for the Moon at -1000 (Jensen et al. state five centuries).
 
 // Math auxiliaries, generic enough to be useful to any consumer, not just internally.
 export {
@@ -57,6 +59,17 @@ export {
 
 export type { MoonLibration } from "./moon.js";
 export type { SolarEclipseState, LunarEclipseState } from "./eclipse.js";
+export type {
+    CrossingDirection,
+    EclipseSearchOptions,
+    Lunation,
+    LunarEclipse,
+    LunarEclipseKind,
+    MoonPhase,
+    RiseSetOptions,
+    SolarEclipse,
+    SolarEclipseKind,
+} from "./events.js";
 export type { CatalogStar } from "./stars.js";
 
 /** Earth: its radii, nutation and the obliquity of the ecliptic, the eccentricity of its orbit, and refraction and the

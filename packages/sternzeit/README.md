@@ -40,13 +40,21 @@ Julian Day conversions, ΔT (IERS observations since 1962, Espenak & Meeus'
 polynomials around them), mean and apparent sidereal time, and Sun/Moon/Earth
 position math (coordinates, orbital elements, nutation, apparent position,
 distance, optical and physical libration, parallactic angle, phase and
-elongation, earthshine, eclipses, atmospheric refraction in both directions),
-each with a precise (Meeus) and a cheaper approximate (Jensen et al.) variant.
+elongation, earthshine as a share of sunlight, eclipses, atmospheric refraction
+in both directions and the horizon's dip at any height), each with a precise
+and a cheaper approximate (Jensen et al.) variant. The precise Sun is VSOP87,
+truncated, by Meeus' higher accuracy method: within 0.6" of JPL from 1900 to
+2100; the precise Moon is Meeus' series, within 17".
+Moments too: rising, setting, transit and twilight (`sun.rising`, `moon.setting`,
+`sun.altitudeCrossing`), the Moon's phases (`moon.nextPhase`, `moon.lunation`), and
+eclipses of the Moon and, for one place, of the Sun (`eclipse.nextLunar`,
+`eclipse.nextSolar`), each a `Date` or null.
 Stars too: where a catalog star stands at a date (proper motion, then the
-precession from J2000.0, Meeus ch. 21), its azimuth and altitude, and the one
-rotation, `stars.horizontalMatrix`, that turns a whole J2000 catalog into the
-observer's ENU frame for a renderer, with the precession and the nutation. The
-catalog itself, its colors and its light in lux are
+precession from J2000.0, Meeus ch. 21: `stars.meanPosition`; with the nutation
+and the aberration, ch. 23: `stars.apparentPosition`), its azimuth and altitude,
+and the one rotation, `stars.horizontalMatrix`, that turns a whole J2000 catalog
+into the observer's ENU frame for a renderer, with `stars.aberration` the vector a
+shader adds per star. The catalog itself, its colors and its light in lux are
 [`@himmelszelt/sternenheer`](../sternenheer)'s, which draws them.
 
 ## Units and conventions
@@ -57,15 +65,31 @@ catalog itself, its colors and its light in lux are
   (`MEAN_RADIUS_KM`), parameters (`heightM`, `temperatureC`) and fields (`axisOffsetKm`). A function's
   docstring gives the unit of what it returns (`moon.distance`, in kilometers).
 - A place is an `Observer`: `{ latitude, longitude, heightM? }`, latitude positive north, longitude positive east,
-  the height above sea level in meters. Whatever takes conditions at the observer (`apparentAltitude`) takes an
-  `Observer` as is. Azimuths are compass azimuths, from north through east.
+  the height in meters above the ellipsoid, which is sea level to within 100 m. Whatever takes conditions at the
+  observer (`earth.apparentAltitude`) takes an `Observer` as is. Every function that takes an observer or a height
+  holds from sea level to orbit: refraction and the dip follow the standard atmosphere, parallax the ellipsoid.
+  Azimuths are compass azimuths, from north through east.
+- Altitudes: the true altitude (`horizontalPosition`) is without refraction; `earth.apparentAltitude` adds it, both
+  against the astronomical horizontal; `earth.altitudeAboveVisibleHorizon` counts from the horizon line, which sinks
+  by `earth.refractedHorizonDip` with height. Rising and setting are where it crosses 0 for the upper limb.
 - Directions are unit vectors in the observer's ENU frame: x east, y north, z up. A y-up engine takes them as
   `(x, z, -y)`. They are true directions, without refraction: near the horizon the Sun and the Moon appear up to
   about half a degree higher.
-- A moment is an `AstronomicalTime` (a date and time with its offset from UTC) or a JavaScript `Date`. A bare Julian
-  Day is ephemeris time (TT, a `JulianEphemerisDay`, named `jde`), except in the time conversions (`deltaT`,
+- Geocentric or the observer's: a quantity of the body itself or in a frame fixed to the sky (position, distance,
+  size, orientation, phase) is geocentric under Meeus' name and takes a `jde`, and its docstring opens with
+  "Geocentric" and names its twin; the observer's twin is prefixed `topocentric` and takes `(time, observer)`
+  (`moon.librations`, `moon.topocentricLibrations`). A quantity that only exists in the observer's frame
+  (`horizontalPosition`, `direction`, `parallacticAngle`, `brightLimbAngle`, `eclipse.solar`) is unprefixed, and a
+  geocentric value in that frame is prefixed `geocentric` (`moon.geocentricDirection`). For the Moon on a renderer's
+  disc, take the `topocentric` twins: the geocentric librations are up to 0.96° off.
+- A moment is an `AstronomicalTime` (a date and time with its offset from UTC) or a JavaScript `Date`, read as UT1,
+  which UTC keeps within 0.9 s of: 13.5" of Earth's turn, half an arc second of the Moon. A bare Julian Day is
+  ephemeris time (TT, a `JulianEphemerisDay`, named `jde`), except in the time conversions (`deltaT`,
   `julianEphemerisDay`, `fromJulianDay`, `dateFromJulianDay`), which take one in UT. `julianEphemerisDay` converts
-  either to TT.
+  either to TT. Events return a `Date`.
+- The approximate entry holds the Sun within 37" and the Moon within 6.5' of JPL from 1900 to 2100, within 41" and
+  4' from 1400 to 1900; further out it drifts, by 2.3° for the Moon at -1000. The precise one holds to an arc minute
+  or two for three millennia either way.
 
 ## References
 
@@ -84,17 +108,25 @@ chapter 53 and `Meeus table 22.A` a table of the 2nd edition; `Jensen et al. 200
 - NSSDC planetary fact sheets: [Earth](https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html),
   [Moon](https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html),
   [Sun](https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html): mean radii and similar constants.
+- P. Bretagnon, G. Francou, "Planetary theories in rectangular and spherical variables: VSOP87 solutions" (Astronomy
+  and Astrophysics 202, 1988): the precise Sun, from Earth's VSOP87D series as IMCCE distributes them
+  (`src/data/vsop87.json`, `pnpm data:vsop87`).
 - G. G. Bennett, "The Calculation of Astronomical Refraction in Marine Navigation" (Journal of Navigation,
-  1982), and Þorsteinn Sæmundsson, "Atmospheric Refraction" (Sky and Telescope, 1986): atmospheric refraction.
-  Meeus gives both directions as separate empirical fits: Bennett's (16.3) takes the apparent altitude
+  1982), and Þorsteinn Sæmundsson, "Atmospheric Refraction" (Sky and Telescope, 1986): atmospheric refraction at sea
+  level. Meeus gives both directions as separate empirical fits: Bennett's (16.3) takes the apparent altitude
   (`atmosphericRefractionFromApparent`, what a renderer warping a camera ray needs), Sæmundsson's (16.4) the
-  true one (`atmosphericRefraction`). They differ by ~5' at the horizon and are not interchangeable.
-  `apparentAltitude` adds the latter to a true altitude and lowers the horizon by its dip, for rising and setting.
+  true one (`atmosphericRefraction`). With height, Bennett's is carried by the density of the U.S. Standard
+  Atmosphere 1976, and rays below the horizontal by Bouguer's invariant through their lowest point.
+- B. Edlén, "The Refractive Index of Air" (Metrologia 2, 1966): air's refractivity, for the refracted dip.
+- F. Espenak, NASA's [Five Millennium Catalog of Lunar Eclipses](https://eclipse.gsfc.nasa.gov/LEcat5/LEcatalog.html)
+  (NASA TP-2009-214173) and its [shadow enlargement](https://eclipse.gsfc.nasa.gov/LEcat5/shadow.html): Danjon's
+  enlarged shadow in `eclipse.lunar`; with the solar catalog and the phase tables, what the tests check against.
 - J. Laskar (Astronomy and Astrophysics 157, 1986): the mean obliquity, by way of Meeus 22.3.
 - F. Espenak, J. Meeus, [*Five Millennium Canon of Solar Eclipses*](https://eclipse.gsfc.nasa.gov/SEpubs/5MCSE.html)
   (NASA TP-2006-214141), fitted to L. V. Morrison, F. R. Stephenson (2004): ΔT before 1962 and after the last
   observation; since 1962 the IERS' observed values (`src/data/deltat.json`).
-- H. C. van de Hulst, *Multiple Light Scattering* (1980): earthshine.
+- [NSSDC's Earth fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html): Earth's geometric
+  albedo, 0.434, for the earthshine of a Lambert sphere.
 - Daniel Müller (now Limberger), Juri Engel, Jürgen Döllner,
   ["Single-Pass Rendering of Day and Night Sky Phenomena"](https://diglib.eg.org/items/0b9332fd-d155-452a-b9e0-1c605d557730)
   (VMV 2012): lunar eclipse phase parameterization (`eclipse.ts`).

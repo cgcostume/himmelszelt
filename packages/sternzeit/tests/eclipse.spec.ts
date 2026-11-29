@@ -77,6 +77,8 @@ test("lunarEclipseState phase is above 1 (no eclipse) for an ordinary date", () 
 
 // NASA's Five Millennium Canon gives the ratio of the Moon's apparent diameter to the Sun's at greatest eclipse:
 // 1.0566 for 2024-04-08 (18:17:20 UT, 25.29N 104.13W) and 0.9520 for the annular 2023-10-14 (17:59:39 UT, 11.4N 83.1W).
+// The canon takes the Sun's radius as 959.63" at 1 au, 696,000 km, where sternzeit takes NSSDC's 695,700.
+const CANON_SUN_RADIUS_KM = 696_000;
 test("moon.topocentricAngularDiameter matches the canon's diameter ratios of central eclipses", () => {
     for (const [at, place, k] of [
         [time(2024, 4, 8, 18, 17, 20), { latitude: 25.29, longitude: -104.13 }, 1.0566],
@@ -84,8 +86,8 @@ test("moon.topocentricAngularDiameter matches the canon's diameter ratios of cen
     ] as const) {
         const ratio =
             precise.moon.topocentricAngularDiameter(at, place) /
-            precise.sun.apparentAngularDiameter(precise.julianEphemerisDay(at));
-        expect(ratio).toBeCloseTo(k, 3);
+            precise.sun.angularDiameter(precise.julianEphemerisDay(at));
+        expect((ratio * precise.sun.MEAN_RADIUS_KM) / CANON_SUN_RADIUS_KM).toBeCloseTo(k, 3);
     }
 });
 
@@ -98,12 +100,15 @@ test("eclipse.solar magnitude is 1 or more in totality, below (1 + k) / 2", () =
     ).toBeLessThan(0);
 });
 
-// NASA gives an umbral magnitude of 1.359 for 2022-11-08; the geometric shadow here is the enlarged one's 1-2% smaller.
-test("eclipse.lunar umbral magnitude is a little below the canon's", () => {
+// NASA gives an umbral magnitude of 1.359 for 2022-11-08, with Danjon's enlarged shadow; the geometric one is 1-2%
+// smaller.
+test("eclipse.lunar umbral magnitude is the canon's, its geometric shadow a little smaller", () => {
     const state = precise.eclipse.lunar(LUNAR_ECLIPSE_JD);
-    expect(state.umbralMagnitude).toBeGreaterThan(1.31);
-    expect(state.umbralMagnitude).toBeLessThan(1.359);
+    expect(Math.abs(state.umbralMagnitude - 1.359)).toBeLessThan(0.003);
     expect(state.penumbralMagnitude).toBeGreaterThan(state.umbralMagnitude + 1);
+    expect(state.geometricUmbraRadiusKm / state.umbraRadiusKm).toBeGreaterThan(0.97);
+    expect(state.geometricUmbraRadiusKm / state.umbraRadiusKm).toBeLessThan(0.99);
+    expect(state.geometricPenumbraRadiusKm).toBeLessThan(state.penumbraRadiusKm);
 });
 
 // Before greatest eclipse at Nazas the Moon still stands off the Sun's center: the Sun's bright limb seen from the Moon

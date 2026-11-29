@@ -5,7 +5,9 @@
 import { expect, test } from "@playwright/test";
 import * as A from "astronomia";
 import vsop87Bearth from "astronomia/data/vsop87Bearth";
+import vsop87Dearth from "astronomia/data/vsop87Dearth";
 import { observerGeocentric } from "../src/coords.js";
+import vsop87 from "../src/data/vsop87.json" with { type: "json" };
 import * as S from "../src/index.js";
 
 const R = 180 / Math.PI;
@@ -39,25 +41,50 @@ test("mean and apparent sidereal time agree (12.4, 12.2)", () => {
     }
 });
 
-test("the Sun agrees (chapter 25)", () => {
+test("the Sun's low accuracy elements agree (chapter 25)", () => {
     for (const jd of samples) {
         const T = (jd - S.J2000) / 36525;
         // The mean anomaly comes from 47.3 here and from 25.3 there.
-        expect(Math.abs(angle(S.sun.trueLongitude(jd), A.solar.trueLongitude(T).lon * R))).toBeLessThan(0.001 * ARCSEC);
-        expect(Math.abs(S.sun.distance(jd) / S.ASTRONOMICAL_UNIT_KM - A.solar.radius(T))).toBeLessThan(1e-8);
+        const chain = S.normalizeDegrees(S.sun.meanLongitude(jd) + S.sun.equationOfCenter(jd));
+        expect(Math.abs(angle(chain, A.solar.trueLongitude(T).lon * R))).toBeLessThan(0.001 * ARCSEC);
         expect(S.earth.orbitEccentricity(jd)).toBeCloseTo(A.solar.eccentricity(T), 12);
-        // astronomia takes 25.8's shortcut, the nutation from its largest term only; the full series moves it by 2".
+    }
+});
+
+test("the Sun agrees with the whole VSOP87 to the truncation (chapter 25's higher accuracy method)", () => {
+    const earth = new A.planetposition.Planet(vsop87Dearth);
+    for (const jd of samples) {
+        const geometric = A.solar.trueVSOP87(earth, jd);
+        expect(Math.abs(angle(S.sun.trueLongitude(jd), geometric.lon * R))).toBeLessThan(0.6 * ARCSEC);
+        expect(Math.abs(S.sun.distance(jd) / S.ASTRONOMICAL_UNIT_KM - geometric.range)).toBeLessThan(2.1e-6);
+        const lat = S.sun.apparentEclipticalPosition(jd).latitude;
+        expect(Math.abs(lat - geometric.lat * R)).toBeLessThan(0.3 * ARCSEC);
         const ours = S.sun.apparentPosition(jd);
-        const theirs = A.solar.apparentEquatorial(jd);
-        expect(Math.abs(angle(ours.rightAscension, theirs.ra * R))).toBeLessThan(3 * ARCSEC);
-        expect(Math.abs(ours.declination - theirs.dec * R)).toBeLessThan(1 * ARCSEC);
+        const theirs = A.solar.apparentEquatorialVSOP87(earth, jd);
+        expect(Math.abs(angle(ours.rightAscension, theirs.ra * R)) * Math.cos(ours.declination * D)).toBeLessThan(
+            0.6 * ARCSEC,
+        );
+        expect(Math.abs(ours.declination - theirs.dec * R)).toBeLessThan(0.6 * ARCSEC);
+    }
+});
+
+test("the VSOP87 terms are astronomia's, term for term", () => {
+    const theirs = vsop87Dearth as unknown as Record<"L" | "B" | "R", Record<string, number[][]>>;
+    for (const coordinate of ["L", "B", "R"] as const) {
+        vsop87.series[coordinate].forEach((terms, power) => {
+            const all = theirs[coordinate][String(power)] ?? [];
+            for (const term of terms) {
+                const match = all.find(([a, b, c]) => a === term[0] && b === term[1] && c === term[2]);
+                expect(match, `${coordinate}${power} ${term}`).toBeDefined();
+            }
+        });
     }
 });
 
 test("the Moon agrees (chapter 47)", () => {
     for (const jd of samples) {
         const theirs = A.moonposition.position(jd);
-        const ours = S.moon.position(jd);
+        const ours = S.moon.eclipticalPosition(jd);
         expect(Math.abs(angle(ours.longitude, theirs.lon * R))).toBeLessThan(0.0001 * ARCSEC);
         expect(Math.abs(ours.latitude - theirs.lat * R)).toBeLessThan(0.0001 * ARCSEC);
         expect(Math.abs(S.moon.distance(jd) - theirs.range)).toBeLessThan(0.001);

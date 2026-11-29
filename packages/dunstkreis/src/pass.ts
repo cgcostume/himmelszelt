@@ -79,7 +79,7 @@ export interface SkyParams {
     exposureCompensation: number;
     /** Device pixels per CSS pixel, `devicePixelRatio`, so the debug overlay keeps its size on screen. Default 1. */
     pixelRatio: number;
-    /** The Sun's apparent angular diameter, in degrees, as `@himmelszelt/sternzeit`'s `sun.apparentAngularDiameter`
+    /** The Sun's apparent angular diameter, in degrees, as `@himmelszelt/sternzeit`'s `sun.angularDiameter`
      *  returns it. About 0.53. */
     sunAngularDiameter: number;
     /** Towards the Moon, its true direction like `sunDirection`, for a sky pass made with `moonlight`. */

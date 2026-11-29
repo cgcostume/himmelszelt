@@ -1,7 +1,17 @@
 // The Sun: its orbital elements, apparent position, distance and size, and where it stands in the observer's sky.
 // Approximate, with the same names and signatures as `../precise/sun.ts`.
+
 export {
-    apparentAngularDiameterApprox as apparentAngularDiameter,
+    ASTRONOMICAL_TWILIGHT,
+    CIVIL_TWILIGHT,
+    NAUTICAL_TWILIGHT,
+    sunAltitudeCrossingApprox as altitudeCrossing,
+    sunRisingApprox as rising,
+    sunSettingApprox as setting,
+    sunTransitApprox as transit,
+} from "../events.js";
+export {
+    angularDiameterApprox as angularDiameter,
     apparentEclipticalPositionApprox as apparentEclipticalPosition,
     apparentLongitudeApprox as apparentLongitude,
     apparentPositionApprox as apparentPosition,

@@ -1,13 +1,24 @@
 // The Moon: its mean elements, position after Meeus ch. 47, distance and size, librations, phase, and where it stands
 // in the observer's sky. Approximate, with the same names and signatures as `../precise/moon.ts`.
+
+export { earthshineRatioOf } from "../earthshine.js";
 export {
-    apparentAngularDiameterApprox as apparentAngularDiameter,
+    lunationApprox as lunation,
+    moonAltitudeCrossingApprox as altitudeCrossing,
+    moonRisingApprox as rising,
+    moonSettingApprox as setting,
+    moonTransitApprox as transit,
+    nextPhaseApprox as nextPhase,
+} from "../events.js";
+export {
+    angularDiameterApprox as angularDiameter,
     apparentEclipticalPositionApprox as apparentEclipticalPosition,
     apparentPositionApprox as apparentPosition,
     brightLimbAngleApprox as brightLimbAngle,
     directionApprox as direction,
     distanceApprox as distance,
-    earthshineApprox as earthshine,
+    earthshineRatioApprox as earthshineRatio,
+    eclipticalPositionApprox as eclipticalPosition,
     elongationApprox as elongation,
     equatorialHorizontalParallaxApprox as equatorialHorizontalParallax,
     geocentricDirectionApprox as geocentricDirection,
@@ -26,7 +37,6 @@ export {
     parallacticAngleApprox as parallacticAngle,
     phaseAngleApprox as phaseAngle,
     positionAngleOfAxisApprox as positionAngleOfAxis,
-    positionApprox as position,
     sunDirectionApprox as sunDirection,
     topocentricAngularDiameterApprox as topocentricAngularDiameter,
     topocentricLibrationsApprox as topocentricLibrations,

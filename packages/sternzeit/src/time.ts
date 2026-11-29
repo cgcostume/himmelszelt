@@ -2,7 +2,7 @@
 import observedDeltaT from "./data/deltat.json" with { type: "json" };
 import { dayFraction, frac, polynomial, toInt } from "./math.js";
 
-/** A calendar date/time used for astronomical calculations. */
+/** A calendar date and time with its offset from UTC. Its moment is taken as UT1, which UTC keeps within 0.9 s of. */
 export interface AstronomicalTime {
     year: number;
     /** 1-12 */
@@ -15,8 +15,8 @@ export interface AstronomicalTime {
     utcOffsetSeconds: number;
 }
 
-/** A Julian Day in UT, days since 4713 BC January 1, 12:00, as the time conversions take and return it, per Meeus
- *  ch. 7. */
+/** A Julian Day in UT (UT1, a `Date` or a UTC time being within 0.9 s of it), days since 4713 BC January 1, 12:00, as
+ *  the time conversions take and return it, per Meeus ch. 7. */
 export type JulianDay = number;
 /** A Julian Ephemeris Day (JDE): a Julian Day in TT, the uniform time every function of a bare day number takes. */
 export type JulianEphemerisDay = number;
@@ -62,7 +62,7 @@ export function julianDay(time: AstronomicalTime | Date): JulianDay {
 }
 
 /**
- * ΔT = TT - UT, in seconds, at a given Julian Day (UT): how far Earth's slowing, uneven rotation has fallen behind the
+ * ΔT = TT - UT1, in seconds, at a given Julian Day (UT): how far Earth's slowing, uneven rotation has fallen behind the
  * uniform time the ephemerides run on. About a minute today, hours in antiquity, and unpredictable in detail for the
  * future. Observed values from the IERS since 1962, before that the polynomials of Espenak & Meeus 2006, from the Five
  * Millennium Canon of Solar Eclipses (NASA TP-2006-214141), fitted to Morrison & Stephenson 2004. After the last

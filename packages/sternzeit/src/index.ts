@@ -1,5 +1,6 @@
 // biome-ignore-all assist/source/organizeImports: exports are hand-grouped by domain, not alphabetical
-// The precise entry, after Meeus. `./approx` exports the same names with the same signatures, after Jensen et al.
+// The precise entry, after Meeus, the Sun by VSOP87. `./approx` exports the same names with the same signatures, after
+// Jensen et al.
 
 // Math auxiliaries, generic enough to be useful to any consumer, not just internally.
 export {
@@ -54,6 +55,17 @@ export { meanSiderealTime as siderealTime, apparentSiderealTime } from "./sidere
 
 export type { MoonLibration } from "./moon.js";
 export type { SolarEclipseState, LunarEclipseState } from "./eclipse.js";
+export type {
+    CrossingDirection,
+    EclipseSearchOptions,
+    Lunation,
+    LunarEclipse,
+    LunarEclipseKind,
+    MoonPhase,
+    RiseSetOptions,
+    SolarEclipse,
+    SolarEclipseKind,
+} from "./events.js";
 export type { CatalogStar } from "./stars.js";
 
 /** Earth: its radii, nutation and the obliquity of the ecliptic, the eccentricity of its orbit, and refraction and the

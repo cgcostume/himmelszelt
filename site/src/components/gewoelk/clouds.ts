@@ -494,7 +494,7 @@ export function cloudsFigure(root: HTMLElement) {
         const time = fromJulianDay(state.jd);
         const position = sun.horizontalPosition(time, state);
         const sunDirection = sun.direction(time, state);
-        const sunAngularDiameter = sun.apparentAngularDiameter(julianEphemerisDay(time));
+        const sunAngularDiameter = sun.angularDiameter(julianEphemerisDay(time));
         const observerHeightM = clampObserverHeight(heightM());
         const basis = cameraBasis(camera, width / height);
         const ivp = inverseViewProjection(basis);

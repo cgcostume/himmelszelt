@@ -107,14 +107,14 @@ const above = layer("above");
 const layers = [below, ground, above];
 
 // Every altitude here is over the visible horizon, as in the other figures: lifted by refraction, the horizon lowered by
-// the observer's height (see earth.apparentAltitude). So rising and setting line up with the horizon ring and line to the second.
+// the observer's height (see earth.altitudeAboveVisibleHorizon). So rising and setting line up with the horizon ring and line to the second.
 type Body = typeof precise.sun | typeof precise.moon;
 
 function seen(body: Body, time: AstronomicalTime, latitude: number, longitude: number): HorizontalCoords {
     const horizontal = body.horizontalPosition(time, { latitude, longitude, heightM: state.heightM });
     return {
         ...horizontal,
-        altitude: precise.earth.apparentAltitude(horizontal.altitude, state),
+        altitude: precise.earth.altitudeAboveVisibleHorizon(horizontal.altitude, state),
     };
 }
 

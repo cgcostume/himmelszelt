@@ -13,7 +13,7 @@ import { directSunlight } from "./shadow";
 const JDE = julianEphemerisDay(fromJulianDay(julianDayOf("2028-12-31T16:52Z")));
 const SHADOW = eclipse.lunar(JDE);
 const DISTANCE_KM = moon.distance(JDE);
-const SUN_RADIUS = (sun.apparentAngularDiameter(JDE) / 2) * (Math.PI / 180);
+const SUN_RADIUS = (sun.angularDiameter(JDE) / 2) * (Math.PI / 180);
 // The axis from the shadow's middle to well past the penumbra's widest edge, in km.
 const REACH = 9000;
 const BOTTOM = -18;

@@ -21,9 +21,9 @@ test("moon.meanArgumentOfLatitude matches Meeus' worked example 47.a", () => {
     expect(precise.moon.meanArgumentOfLatitude(JDE)).toBeCloseTo(219.889721, 6);
 });
 
-// Meeus' λ = 133.162655° is referred to the mean equinox, like position; apparentPosition adds Δψ = 0.004610°.
-test("moon.position matches Meeus' worked example 47.a", () => {
-    const ecl = precise.moon.position(JDE);
+// Meeus' λ = 133.162655° is referred to the mean equinox, like eclipticalPosition; apparentPosition adds Δψ = 0.004610°.
+test("moon.eclipticalPosition matches Meeus' worked example 47.a", () => {
+    const ecl = precise.moon.eclipticalPosition(JDE);
     expect(ecl.longitude).toBeCloseTo(133.162655, 6);
     expect(ecl.latitude).toBeCloseTo(-3.229126, 6);
 });
@@ -112,9 +112,9 @@ test("moon.topocentricLibrations and topocentricPositionAngleOfAxis agree with t
     expect(largest).toBeLessThan(1.0);
 });
 
-test("approx.moon.position roughly agrees with the precise result", () => {
-    const preciseEcl = precise.moon.position(JDE);
-    const approxEcl = approx.moon.position(JDE);
+test("approx.moon.eclipticalPosition roughly agrees with the precise result", () => {
+    const preciseEcl = precise.moon.eclipticalPosition(JDE);
+    const approxEcl = approx.moon.eclipticalPosition(JDE);
 
     expect(approxEcl.longitude).toBeCloseTo(preciseEcl.longitude, 0);
     expect(approxEcl.latitude).toBeCloseTo(preciseEcl.latitude, 0);
@@ -161,7 +161,7 @@ for (let t = precise.J2000 - 7000; t < precise.J2000 + 7000; t += 3.7) sweep.pus
 
 test("approx.moon stays within a quarter of a degree of the precise Moon, and 700 km of its distance", () => {
     for (const t of sweep) {
-        const [p, a] = [precise.moon.position(t), approx.moon.position(t)];
+        const [p, a] = [precise.moon.eclipticalPosition(t), approx.moon.eclipticalPosition(t)];
         expect(precise.angularSeparation(p.longitude, p.latitude, a.longitude, a.latitude)).toBeLessThan(0.25);
         expect(Math.abs(precise.moon.distance(t) - approx.moon.distance(t))).toBeLessThan(700);
     }
@@ -178,14 +178,40 @@ test("approx.moon.phaseAngle stays in 0-180, within 5° of the precise one, and 
     }
 });
 
-test("moon.earthshine peaks near new moon, vanishes near full moon, and approx stays within 3% of its peak", () => {
+test("moon.earthshineRatio peaks near new moon at some 1.2e-4 and vanishes at full moon; approx within 4e-7", () => {
     // 2026-08-12 (new moon, the solar eclipse) and 2026-08-28 (full moon).
     const newMoon = 2461265.27;
     const fullMoon = 2461280.66;
-    expect(precise.moon.earthshine(newMoon)).toBeGreaterThan(0.09);
-    expect(precise.moon.earthshine(fullMoon)).toBeLessThan(0.005);
-    for (let jd = newMoon; jd < newMoon + 29.5; jd += 0.5) {
-        expect(Math.abs(approx.moon.earthshine(jd) - precise.moon.earthshine(jd))).toBeLessThan(0.03 * 0.095);
+    expect(precise.moon.earthshineRatio(newMoon)).toBeGreaterThan(1.1e-4);
+    expect(precise.moon.earthshineRatio(newMoon)).toBeLessThan(1.4e-4);
+    expect(precise.moon.earthshineRatio(fullMoon)).toBeLessThan(1e-7);
+    for (let jd = newMoon; jd < newMoon + 29.5; jd += 0.25) {
+        expect(Math.abs(approx.moon.earthshineRatio(jd) - precise.moon.earthshineRatio(jd))).toBeLessThan(4e-7);
+    }
+});
+
+// nachtgestirn's illuminance, read only: the same Lambert sphere, at 180° less the Moon's phase angle, which is the
+// elongation to within the Sun's parallax at the Moon, under 0.15°.
+test("moon.earthshineRatio is nachtgestirn's earthshine over its sunlight, at the same albedo", async () => {
+    // Imported by a computed path, so that the declaration build does not take nachtgestirn's source in.
+    const path = "../../nachtgestirn/src/orientation.js";
+    const { EARTH_GEOMETRIC_ALBEDO, earthshineIlluminance, SUN_ILLUMINANCE } = (await import(path)) as {
+        EARTH_GEOMETRIC_ALBEDO: number;
+        earthshineIlluminance: (phaseAngle: number, distanceKm: number) => number;
+        SUN_ILLUMINANCE: number;
+    };
+    for (let jd = 2461265.27; jd < 2461265.27 + 29.5; jd += 0.25) {
+        const theirs =
+            earthshineIlluminance(180 - precise.moon.phaseAngle(jd), precise.moon.distance(jd)) / SUN_ILLUMINANCE;
+        const ours = precise.moon.earthshineRatio(jd, EARTH_GEOMETRIC_ALBEDO);
+        expect(Math.abs(ours - theirs)).toBeLessThan(2e-7);
+        expect(
+            precise.moon.earthshineRatioOf(
+                180 - precise.moon.phaseAngle(jd),
+                precise.moon.distance(jd),
+                EARTH_GEOMETRIC_ALBEDO,
+            ),
+        ).toBeCloseTo(theirs, 12);
     }
 });
 

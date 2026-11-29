@@ -139,7 +139,7 @@ function earthAt(jd: number): Km {
 }
 function moonFromEarth(jd: number): Km {
     const t = ephemerisDay(jd);
-    const { longitude, latitude } = precise.moon.position(t);
+    const { longitude, latitude } = precise.moon.eclipticalPosition(t);
     const d = precise.moon.distance(t);
     const [lon, lat] = [longitude * DEG, latitude * DEG];
     return [d * Math.cos(lat) * Math.cos(lon), d * Math.cos(lat) * Math.sin(lon), d * Math.sin(lat)];

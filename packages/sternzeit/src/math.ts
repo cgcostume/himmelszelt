@@ -97,5 +97,6 @@ export function positionAngle(a: number | Spherical, b: number | Spherical, c?: 
     return bearing(a, b, c, d);
 }
 
-/** Mean distance from Earth to Sun, in kilometers: multiply an AU value by this to convert to km. */
-export const ASTRONOMICAL_UNIT_KM = 149_598_000;
+/** The astronomical unit in kilometers, exactly, as the IAU defined it in 2012 and JPL's Horizons takes it: multiply a
+ *  length in au by this for kilometers. A defined unit, not Earth's mean distance from the Sun. */
+export const ASTRONOMICAL_UNIT_KM = 149_597_870.7;

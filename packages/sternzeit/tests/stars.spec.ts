@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import * as A from "astronomia";
 import * as approx from "../src/approx.js";
 import * as precise from "../src/index.js";
 
@@ -18,8 +19,8 @@ test("stars.properMotion matches Meeus' worked example 21.b", () => {
     expect(moved.declination).toBeCloseTo(49.22775, 4);
 });
 
-test("stars.apparentPosition matches Meeus' worked example 21.b", () => {
-    const position = precise.stars.apparentPosition(THETA_PERSEI, JDE);
+test("stars.meanPosition matches Meeus' worked example 21.b", () => {
+    const position = precise.stars.meanPosition(THETA_PERSEI, JDE);
     expect(position.rightAscension).toBeCloseTo(41.547214, 4);
     expect(position.declination).toBeCloseTo(49.348483, 4);
 });
@@ -33,8 +34,8 @@ test("stars.precessionAngles match Meeus' worked example 21.b", () => {
 
 test("the approximate precession stays within an arcsecond of Meeus' over this century", () => {
     for (const jde of [2451545, 2460000, 2470000, 2488070]) {
-        const a = precise.stars.apparentPosition(THETA_PERSEI, jde);
-        const b = approx.stars.apparentPosition(THETA_PERSEI, jde);
+        const a = precise.stars.meanPosition(THETA_PERSEI, jde);
+        const b = approx.stars.meanPosition(THETA_PERSEI, jde);
         expect(
             precise.angularSeparation(a.rightAscension, a.declination, b.rightAscension, b.declination),
         ).toBeLessThan(1 / 3600);
@@ -56,7 +57,7 @@ test("equatorialToHorizontalMatrix agrees with equatorialToHorizontal", () => {
     }
 });
 
-test("stars.horizontalMatrix puts a star where stars.horizontalPosition does", () => {
+test("stars.horizontalMatrix and stars.aberration put a star where stars.horizontalPosition does", () => {
     const time = precise.fromDate(new Date(Date.UTC(2026, 10, 4, 22)));
     const observer = { latitude: 52.52, longitude: 13.405 };
     const sirius: precise.CatalogStar = {
@@ -68,9 +69,18 @@ test("stars.horizontalMatrix puts a star where stars.horizontalPosition does", (
     const m = precise.stars.horizontalMatrix(time, observer);
     const t = precise.julianEphemerisDay(time);
     const moved = precise.stars.properMotion(sirius, t);
-    const direction = precise.stars.applyMatrix3(m, precise.equatorialToVector(moved));
+    const [x, y, z] = precise.stars.applyMatrix3(m, precise.equatorialToVector(moved));
+    const [ax, ay, az] = precise.stars.aberration(time, observer);
+    const length = Math.hypot(x + ax, y + ay, z + az);
+    const direction = [(x + ax) / length, (y + ay) / length, (z + az) / length];
     const expected = precise.horizontalToDirection(precise.stars.horizontalPosition(sirius, time, observer));
-    for (let i = 0; i < 3; i++) expect(direction[i]).toBeCloseTo(expected[i] ?? 0, 6);
+    // Within half an arc second: the diurnal aberration is in the vector, not in the horizontal position.
+    for (let i = 0; i < 3; i++) expect(Math.abs((direction[i] ?? 0) - (expected[i] ?? 0))).toBeLessThan(2.5e-6);
+    // Without it the star is off by the annual aberration, here some 20".
+    const off =
+        Math.hypot(x - (expected[0] ?? 0), y - (expected[1] ?? 0), z - (expected[2] ?? 0)) * (180 / Math.PI) * 3600;
+    expect(off).toBeGreaterThan(10);
+    expect(off).toBeLessThan(20.9);
     // Sirius rises in the east-southeast in the late evening of November in Berlin.
     const horizontal = precise.stars.horizontalPosition(sirius, time, observer);
     expect(horizontal.azimuth).toBeGreaterThan(100);
@@ -97,7 +107,7 @@ test("stars.horizontalMatrix includes the nutation of Meeus' worked example 23.a
         at(3) * e + at(4) * n + at(5) * u,
         at(6) * e + at(7) * n + at(8) * u,
     ]);
-    const mean = precise.stars.apparentPosition(THETA_PERSEI, JDE);
+    const mean = precise.stars.meanPosition(THETA_PERSEI, JDE);
     expect((ofDate.rightAscension - mean.rightAscension) * 3600).toBeCloseTo(15.843, 0);
     expect((ofDate.declination - mean.declination) * 3600).toBeCloseTo(6.218, 0);
 });
@@ -108,5 +118,45 @@ test("approx.stars.horizontalMatrix stays within a few arcseconds of the precise
         const time = precise.fromJulianDay(jd);
         const [p, a] = [precise.stars.horizontalMatrix(time, observer), approx.stars.horizontalMatrix(time, observer)];
         for (let i = 0; i < 9; i++) expect(Math.abs((p[i] ?? 0) - (a[i] ?? 0))).toBeLessThan(1e-4);
+    }
+});
+
+// The aberration of Meeus ch. 23 by Ron and Vondrák's series, which astronomia applies in the J2000 frame before the
+// precession; sternzeit's is Earth's velocity from VSOP87 over the speed of light, the same to 0.06".
+test("stars.apparentPosition adds the nutation and the aberration of Meeus' chapter 23", () => {
+    const [D, R] = [Math.PI / 180, 180 / Math.PI];
+    for (let jde = 2415020.5; jde < 2488070; jde += 1461.3) {
+        for (let ra = 0; ra < 360; ra += 45) {
+            for (let de = -75; de <= 75; de += 25) {
+                const [da, dd] = A.apparent.aberrationRonVondrak(ra * D, de * D, jde);
+                const still = { properMotionRightAscension: 0, properMotionDeclination: 0 };
+                const moved = { ...still, rightAscension: ra + da * R, declination: de + dd * R };
+                const mean = precise.stars.meanPosition(moved, jde);
+                const [na, nd] = A.apparent.nutation(mean.rightAscension * D, mean.declination * D, jde);
+                const theirs = { rightAscension: mean.rightAscension + na * R, declination: mean.declination + nd * R };
+                const ours = precise.stars.apparentPosition({ ...still, rightAscension: ra, declination: de }, jde);
+                expect(precise.angularSeparation(ours, theirs) * 3600).toBeLessThan(0.06);
+                const approximate = approx.stars.apparentPosition(
+                    { ...still, rightAscension: ra, declination: de },
+                    jde,
+                );
+                expect(precise.angularSeparation(approximate, theirs) * 3600).toBeLessThan(3);
+            }
+        }
+    }
+});
+
+test("stars.aberration is the observer's velocity over the light's, about 1e-4, diurnal part included", () => {
+    for (const jd of [2451545, 2461000.3, 2470000.7]) {
+        const time = precise.fromJulianDay(jd);
+        const equator = precise.stars.aberration(time, { latitude: 0, longitude: 0 });
+        const pole = precise.stars.aberration(time, { latitude: 90, longitude: 0 });
+        expect(Math.hypot(...equator)).toBeGreaterThan(0.97e-4);
+        expect(Math.hypot(...equator)).toBeLessThan(1.02e-4);
+        // At the pole nothing turns with Earth: the annual part alone; on the equator 0.465 km/s east on top.
+        expect(Math.hypot(...pole)).toBeGreaterThan(0.97e-4);
+        expect(Math.abs(approx.stars.aberration(time, { latitude: 0, longitude: 0 })[0] - equator[0])).toBeLessThan(
+            3e-7,
+        );
     }
 });

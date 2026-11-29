@@ -144,7 +144,7 @@ export function moonView(view: HTMLElement, options: MoonViewOptions = {}) {
         const time = precise.fromJulianDay(jd);
         // From Earth's center, or from the place, larger with the Moon high in the sky.
         const diameter = !topocentric
-            ? precise.moon.apparentAngularDiameter(ephemerisDay(jd))
+            ? precise.moon.angularDiameter(ephemerisDay(jd))
             : precise.moon.topocentricAngularDiameter(time, state);
         const radius = (diameter / 2) * DEG * UNITS_PER_RADIAN;
         // From the place: the diurnal libration too, the Moon seen from an Earth radius off its center, which
@@ -161,7 +161,7 @@ export function moonView(view: HTMLElement, options: MoonViewOptions = {}) {
             : precise.moon.topocentricPositionAngleOfAxis(time, state);
         const parallactic = precise.moon.parallacticAngle(time, state);
         const horizontal = precise.moon.horizontalPosition(time, state);
-        const earthshine = precise.moon.earthshine(ephemerisDay(jd));
+        const earthshine = precise.moon.earthshineRatio(ephemerisDay(jd));
         // On the sky, position angles run from north through east, counterclockwise with east to the left. The zenith is at
         // the parallactic angle, so with the zenith up, the Moon's north pole sits at axis - parallactic, counterclockwise.
         const twist = axis - parallactic;
@@ -266,7 +266,7 @@ export function moonView(view: HTMLElement, options: MoonViewOptions = {}) {
             y: halfHeight - cornerRowPx() * unitsPerPx - (besides ? 0 : 2.5 * line),
         };
         const cornerCls = "figure-note figure-anchor-end";
-        const altitude = precise.earth.apparentAltitude(horizontal.altitude, state);
+        const altitude = precise.earth.altitudeAboveVisibleHorizon(horizontal.altitude, state);
         if (!locked) {
             const horizon = altitude * DEG * UNITS_PER_RADIAN;
             // Drawn behind, the ground is the renderer's: only the note that the whole view is below the horizon.
@@ -284,7 +284,7 @@ export function moonView(view: HTMLElement, options: MoonViewOptions = {}) {
         const ew = l >= 0 ? "E" : "W";
         const ns = b >= 0 ? "N" : "S";
         const libration = `${Math.abs(l).toFixed(1)}° ${ew}, ${Math.abs(b).toFixed(1)}° ${ns}`;
-        const shine = `${(earthshine * 100).toFixed(1)}%`;
+        const shine = `${(earthshine * 100).toFixed(4)}%`;
         const parts = `axis ${axis.toFixed(1)}°, parallactic ${parallactic.toFixed(1)}°`;
         const tiltText = `${tiltDeg.toFixed(1)}° (${parts})`;
         const size = `${(diameter * 60).toFixed(1)}′`;

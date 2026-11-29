@@ -2,8 +2,10 @@
 // horizon's dip at the observer. Approximate, with the same names and signatures as `../precise/earth.ts`.
 export { EQUATORIAL_RADIUS_KM } from "../coords.js";
 export {
+    airDensityRatio,
     airPressureRatio,
-    apparentAltitudeApprox as apparentAltitude,
+    altitudeAboveVisibleHorizon,
+    apparentAltitude,
     atmosphericRefraction,
     atmosphericRefractionFromApparent,
     horizonDipApprox as horizonDip,
@@ -13,5 +15,8 @@ export {
     obliquityNutationApprox as obliquityNutation,
     orbitEccentricityApprox as orbitEccentricity,
     PRESSURE_SCALE_HEIGHT_M,
+    refractedHorizonDip,
     trueObliquityApprox as trueObliquity,
+    visibleHorizonTrueAltitude,
 } from "../earth.js";
+export { GEOMETRIC_ALBEDO } from "../earthshine.js";

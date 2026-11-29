@@ -10,9 +10,11 @@ import {
     type HorizontalCoords,
     horizontalToDirection,
     type Observer,
+    observerGeocentric,
 } from "./coords.js";
 import moonTables from "./data/moon.json" with { type: "json" };
 import * as earth from "./earth.js";
+import { earthshineRatioOf, GEOMETRIC_ALBEDO } from "./earthshine.js";
 import {
     angularSeparation,
     DEG_TO_RAD,
@@ -36,9 +38,9 @@ import {
 export const MEAN_RADIUS_KM = 1737.4;
 
 /**
- * Mean length of a lunation, new moon to new moon, in days, per Meeus 49.1. The true
- * interval swings about half a day either side of it, so it locates a phase rather than timing it: stepping by it
- * from `MEAN_NEW_MOON` lands within a day of every new moon, which is enough to then search for one.
+ * Mean length of a lunation, new moon to new moon, in days, per Meeus 49.1. The true interval runs from 29.26 to 29.80
+ * days (NASA's phase tables), some 6.5 hours either side, and a true phase strays up to some 14 hours from the mean one:
+ * so it locates a phase rather than timing it, stepping from `MEAN_NEW_MOON` to within a day of every new moon.
  */
 export const MEAN_SYNODIC_MONTH = 29.530588861;
 
@@ -146,8 +148,10 @@ function eccentricityCorrection(T: JulianCenturies): number {
 }
 
 /** Meeus' tables 47.A (D, M, M', F, then Σl and Σr) and 47.B (D, M, M', F, then Σb), flattened. */
-const LONGITUDE_DISTANCE_TERMS = /* @__PURE__ */ flatTable(moonTables.longitudeDistance);
-const LATITUDE_TERMS = /* @__PURE__ */ flatTable(moonTables.latitude);
+// The tables by name, not by property, so that a bundle without the Moon drops them whole.
+const tableOf = (tables: typeof moonTables, name: "longitudeDistance" | "latitude") => flatTable(tables[name]);
+const LONGITUDE_DISTANCE_TERMS = /* @__PURE__ */ tableOf(moonTables, "longitudeDistance");
+const LATITUDE_TERMS = /* @__PURE__ */ tableOf(moonTables, "latitude");
 
 /**
  * Sums a periodic series over a flattened table: each row's argument from D, M, M', F, times the factor E or E² its
@@ -190,9 +194,10 @@ let positionCached: EclipticalCoords = { longitude: 0, latitude: 0 };
 let distanceAt = Number.NaN;
 let distanceCached = 0;
 
-/** Geocentric ecliptical position, geometric and referred to the mean equinox of the date, per Meeus ch. 47 (tables
- *  47.A and 47.B). {@link apparentPosition} adds the nutation. */
-export function position(jde: JulianEphemerisDay): EclipticalCoords {
+/** Geocentric ecliptical position, in degrees, longitude 0 to 360, referred to the mean equinox of the date, per Meeus
+ *  ch. 47 (tables 47.A and 47.B): the light time is in it, as the mean longitude carries its constant part, 0.7".
+ *  {@link apparentEclipticalPosition} adds the nutation. */
+export function eclipticalPosition(jde: JulianEphemerisDay): EclipticalCoords {
     // A copy, so a caller changing it cannot change the cache.
     if (CACHE_SERIES && jde === positionAt) return { ...positionCached };
     const T = julianCenturies(jde);
@@ -215,8 +220,8 @@ export function position(jde: JulianEphemerisDay): EclipticalCoords {
     return { ...positionCached };
 }
 
-/** Approximation of {@link position} per Jensen et al. 2001. */
-export function positionApprox(jde: JulianEphemerisDay): EclipticalCoords {
+/** Approximation of {@link eclipticalPosition} per Jensen et al. 2001. */
+export function eclipticalPositionApprox(jde: JulianEphemerisDay): EclipticalCoords {
     const sM = sun.meanAnomalyApprox(jde) * DEG_TO_RAD;
 
     const mL = meanLongitudeApprox(jde) * DEG_TO_RAD;
@@ -253,20 +258,21 @@ export function positionApprox(jde: JulianEphemerisDay): EclipticalCoords {
     return { longitude: normalizeDegrees(Sl * RAD_TO_DEG), latitude: Sb * RAD_TO_DEG };
 }
 
-/** Apparent geocentric ecliptical position, per Meeus ch. 47: {@link position} moved to the true equinox of the date by
- *  the nutation in longitude (Δψ). The Moon's light time of ~1.3 s (~0.7") is left out. */
+/** Geocentric apparent ecliptical position, in degrees, per Meeus ch. 47: {@link eclipticalPosition} moved to the true
+ *  equinox of the date by the nutation in longitude (Δψ). The observer's twin is {@link topocentricPosition}. */
 export function apparentEclipticalPosition(jde: JulianEphemerisDay): EclipticalCoords {
-    const { longitude, latitude } = position(jde);
+    const { longitude, latitude } = eclipticalPosition(jde);
     return { longitude: normalizeDegrees(longitude + earth.longitudeNutation(jde)), latitude };
 }
 
 /** Approximation of {@link apparentEclipticalPosition}, from the approximate chain. */
 export function apparentEclipticalPositionApprox(jde: JulianEphemerisDay): EclipticalCoords {
-    const { longitude, latitude } = positionApprox(jde);
+    const { longitude, latitude } = eclipticalPositionApprox(jde);
     return { longitude: normalizeDegrees(longitude + earth.longitudeNutationApprox(jde)), latitude };
 }
 
-/** Apparent geocentric equatorial position: the apparent ecliptical position at the true obliquity, per Meeus ch. 47. */
+/** Geocentric apparent equatorial position, in degrees: the apparent ecliptical position at the true obliquity, per
+ *  Meeus ch. 47. The observer's twin is {@link topocentricPosition}. */
 export function apparentPosition(jde: JulianEphemerisDay): EquatorialCoords {
     return eclipticalToEquatorial(apparentEclipticalPosition(jde), earth.trueObliquity(jde));
 }
@@ -359,33 +365,61 @@ export function distanceApprox(jde: JulianEphemerisDay): number {
     return EQUATORIAL_RADIUS_KM / Sr;
 }
 
-/** The Moon's apparent angular diameter as seen from Earth's center, in degrees, 0.49 to 0.56: a sphere of
- *  `MEAN_RADIUS_KM` at `distance`, 2 atan(r / Δ), as Meeus ch. 55 takes it. */
-export function apparentAngularDiameter(jde: JulianEphemerisDay): number {
-    return 2 * Math.atan(MEAN_RADIUS_KM / distance(jde)) * RAD_TO_DEG;
+/** Geocentric angular diameter of the Moon, in degrees, 0.49 to 0.56: the angle a sphere of `MEAN_RADIUS_KM` at
+ *  `distance` spans, 2 asin(r / Δ). The observer's twin is {@link topocentricAngularDiameter}. */
+export function angularDiameter(jde: JulianEphemerisDay): number {
+    return 2 * Math.asin(MEAN_RADIUS_KM / distance(jde)) * RAD_TO_DEG;
 }
 
-/** Approximation of {@link apparentAngularDiameter}, from the approximate chain. */
-export function apparentAngularDiameterApprox(jde: JulianEphemerisDay): number {
-    return 2 * Math.atan(MEAN_RADIUS_KM / distanceApprox(jde)) * RAD_TO_DEG;
+/** Approximation of {@link angularDiameter}, from the approximate chain. */
+export function angularDiameterApprox(jde: JulianEphemerisDay): number {
+    return 2 * Math.asin(MEAN_RADIUS_KM / distanceApprox(jde)) * RAD_TO_DEG;
+}
+
+/** The observer's distance to the body at `position` over Earth's center's, from the body's equatorial horizontal
+ *  parallax and the observer's place on the ellipsoid and at their height: |u - ρ sin π|, as in Meeus 40.2, 40.3. */
+function topocentricDistanceRatio(
+    position: EquatorialCoords,
+    parallax: number,
+    siderealTime: number,
+    { latitude, longitude, heightM = 0 }: Observer,
+): number {
+    const H = (siderealTime + longitude - position.rightAscension) * DEG_TO_RAD;
+    const { rhoSinPhi, rhoCosPhi } = observerGeocentric(latitude, heightM);
+    const d = position.declination * DEG_TO_RAD;
+    const sinPi = Math.sin(parallax * DEG_TO_RAD);
+    const along = rhoCosPhi * Math.cos(d) * Math.cos(H) + rhoSinPhi * Math.sin(d);
+    const rho2 = rhoCosPhi * rhoCosPhi + rhoSinPhi * rhoSinPhi;
+    return Math.sqrt(1 - 2 * sinPi * along + sinPi * sinPi * rho2);
 }
 
 /**
- * The Moon's angular diameter as seen by the observer, in degrees: larger than from Earth's center by up to about 1.7%
- * when it stands high, as the observer is then that much closer to it. s' = s (1 + sin h sin π), after Meeus ch. 40.
+ * The Moon's angular diameter as seen by the observer, in degrees: 2 asin(r / Δ') with the observer's own distance to
+ * it, at any height. Larger than from Earth's center by up to about 1.7% when it stands high at sea level, 1.8% from
+ * 408 km, as the observer is then that much closer to it.
  */
 export function topocentricAngularDiameter(time: AstronomicalTime | Date, observer: Observer): number {
     const jde = julianEphemerisDay(time);
-    const h = horizontalAt(jde, apparentSiderealTime(time), observer).altitude * DEG_TO_RAD;
-    return apparentAngularDiameter(jde) * (1 + Math.sin(h) * Math.sin(equatorialHorizontalParallax(jde) * DEG_TO_RAD));
+    const ratio = topocentricDistanceRatio(
+        apparentPosition(jde),
+        equatorialHorizontalParallax(jde),
+        apparentSiderealTime(time),
+        observer,
+    );
+    return 2 * Math.asin(MEAN_RADIUS_KM / (distance(jde) * ratio)) * RAD_TO_DEG;
 }
 
 /** Approximation of {@link topocentricAngularDiameter}, from the approximate chain. */
 export function topocentricAngularDiameterApprox(time: AstronomicalTime | Date, observer: Observer): number {
     const jde = julianEphemerisDay(time);
-    const h = horizontalAtApprox(jde, apparentSiderealTimeApprox(time), observer).altitude * DEG_TO_RAD;
-    const parallax = equatorialHorizontalParallaxApprox(jde) * DEG_TO_RAD;
-    return apparentAngularDiameterApprox(jde) * (1 + Math.sin(h) * Math.sin(parallax));
+    const s = apparentSiderealTimeApprox(time);
+    const ratio = topocentricDistanceRatio(
+        apparentPositionApprox(jde),
+        equatorialHorizontalParallaxApprox(jde),
+        s,
+        observer,
+    );
+    return 2 * Math.asin(MEAN_RADIUS_KM / (distanceApprox(jde) * ratio)) * RAD_TO_DEG;
 }
 
 /** Which part of the Moon's face is turned towards the viewer: the selenographic point at the disc's center, per Meeus
@@ -421,7 +455,7 @@ function optical(ecl: EclipticalCoords, node: number, argumentOfLatitude: number
 /** Optical librations: the tilt and the varying speed of the orbit alone, per Meeus 53.1. */
 export function opticalLibrations(jde: JulianEphemerisDay): MoonLibration {
     const { longitude, latitude } = optical(
-        position(jde),
+        eclipticalPosition(jde),
         meanAscendingNodeLongitude(jde),
         meanArgumentOfLatitude(jde),
     );
@@ -431,7 +465,7 @@ export function opticalLibrations(jde: JulianEphemerisDay): MoonLibration {
 /** Approximation of {@link opticalLibrations} per Jensen et al. 2001. */
 export function opticalLibrationsApprox(jde: JulianEphemerisDay): MoonLibration {
     const node = meanAscendingNodeLongitudeApprox(jde);
-    const { longitude, latitude } = optical(positionApprox(jde), node, meanArgumentOfLatitudeApprox(jde));
+    const { longitude, latitude } = optical(eclipticalPositionApprox(jde), node, meanArgumentOfLatitudeApprox(jde));
     return { longitude, latitude };
 }
 
@@ -477,11 +511,11 @@ function physicalTerms(jde: JulianEphemerisDay): { rho: number; sigma: number; t
 }
 
 /**
- * Total librations, optical plus physical (53.2), per Meeus ch. 53: which part of the
- * Moon's face is turned towards Earth's center.
+ * Geocentric total librations, optical plus physical (53.2), per Meeus ch. 53: which part of the Moon's face is turned
+ * towards Earth's center. The observer's twin is {@link topocentricLibrations}, up to 0.96° away.
  */
 export function librations(jde: JulianEphemerisDay): MoonLibration {
-    const o = optical(position(jde), meanAscendingNodeLongitude(jde), meanArgumentOfLatitude(jde));
+    const o = optical(eclipticalPosition(jde), meanAscendingNodeLongitude(jde), meanArgumentOfLatitude(jde));
     const { rho, sigma, tau } = physicalTerms(jde);
     const cosA = Math.cos(o.A);
     const sinA = Math.sin(o.A);
@@ -548,8 +582,9 @@ function parallactic(pos: EquatorialCoords, siderealTime: number, { latitude, lo
 }
 
 /**
- * Position angle of the Moon's axis of rotation (P), in degrees, from the north point of the disc through east, per
- * Meeus ch. 53, with the physical libration: within about ±25, the obliquity plus the tilt of the Moon's equator.
+ * Geocentric position angle of the Moon's axis of rotation (P), in degrees, from the north point of the disc through
+ * east, per Meeus ch. 53, with the physical libration: within about ±25, the obliquity plus the tilt of the Moon's
+ * equator. The observer's twin is {@link topocentricPositionAngleOfAxis}, up to 0.31° away.
  */
 export function positionAngleOfAxis(jde: JulianEphemerisDay): number {
     const { rho, sigma } = physicalTerms(jde);
@@ -582,33 +617,59 @@ function axisAngle(V: number, inclination: number, obliquity: number, pos: Equat
     );
 }
 
-/** The libration and the axis' position angle as the observer sees them, from Earth's center's, per Meeus ch. 53. */
-function topocentric(
-    { longitude: l, latitude: b }: MoonLibration,
-    P: number,
-    pos: EquatorialCoords,
-    parallax: number,
-    siderealTime: number,
-    observer: Observer,
-): MoonLibration & { positionAngleOfAxis: number } {
-    const la = observer.latitude * DEG_TO_RAD;
-    const de = pos.declination * DEG_TO_RAD;
-    const H = (siderealTime + observer.longitude - pos.rightAscension) * DEG_TO_RAD;
-    const Q = parallactic(pos, siderealTime, observer);
-    const z = Math.acos(Math.sin(de) * Math.sin(la) + Math.cos(de) * Math.cos(la) * Math.cos(H));
-    // The parallax at the Moon's zenith distance, the 0.0084 sin 2z for Earth's flattening.
-    const pi = parallax * (Math.sin(z) + 0.0084 * Math.sin(2 * z));
-    const QP = (Q - P) * DEG_TO_RAD;
-    const dl = (-pi * Math.sin(QP)) / Math.cos(b * DEG_TO_RAD);
-    const db = pi * Math.cos(QP);
-    const dP = dl * Math.sin((b + db) * DEG_TO_RAD) - pi * Math.sin(Q * DEG_TO_RAD) * Math.tan(de);
-    return { longitude: wrap180(l + dl), latitude: b + db, positionAngleOfAxis: P + dP };
+/** Ecliptical coordinates from equatorial ones at the obliquity `obliquity`, all in degrees, per Meeus 13.1, 13.2. */
+function equatorialToEcliptical(
+    { rightAscension, declination }: EquatorialCoords,
+    obliquity: number,
+): EclipticalCoords {
+    const [a, d, e] = [rightAscension * DEG_TO_RAD, declination * DEG_TO_RAD, obliquity * DEG_TO_RAD];
+    return {
+        longitude: normalizeDegrees(
+            Math.atan2(Math.sin(a) * Math.cos(e) + Math.tan(d) * Math.sin(e), Math.cos(a)) * RAD_TO_DEG,
+        ),
+        latitude: Math.asin(Math.sin(d) * Math.cos(e) - Math.cos(d) * Math.sin(e) * Math.sin(a)) * RAD_TO_DEG,
+    };
 }
 
 /**
- * Topocentric librations, per Meeus ch. 53: which part of the Moon's face is turned towards the observer rather than
- * Earth's center. Standing an Earth radius off the line between the two centers, the observer looks around the Moon by
- * up to its parallax, some 0.95°, and back over a day as Earth turns: the diurnal libration.
+ * The librations and the axis' position angle seen along the observer's own line of sight, per Meeus ch. 53 with the
+ * topocentric place in for the geocentric one: the selenographic point the observer looks at, exactly, at any height.
+ */
+function topocentricAxis(time: AstronomicalTime | Date, observer: Observer) {
+    const jde = julianEphemerisDay(time);
+    const s = apparentSiderealTime(time);
+    const seen = topocentricAt(jde, s, observer);
+    const obliquity = earth.trueObliquity(jde);
+    const ecl = equatorialToEcliptical(seen, obliquity);
+    const ofMeanEquinox = { longitude: ecl.longitude - earth.longitudeNutation(jde), latitude: ecl.latitude };
+    const o = optical(ofMeanEquinox, meanAscendingNodeLongitude(jde), meanArgumentOfLatitude(jde));
+    const { rho, sigma, tau } = physicalTerms(jde);
+    const [cosA, sinA] = [Math.cos(o.A), Math.sin(o.A)];
+    const longitude = wrap180(o.longitude - tau + (rho * cosA + sigma * sinA) * Math.tan(o.latitude * DEG_TO_RAD));
+    const latitude = o.latitude + sigma * cosA - rho * sinA;
+    const node =
+        meanAscendingNodeLongitude(jde) + earth.longitudeNutation(jde) + sigma / Math.sin(MEAN_EQUATOR_INCLINATION);
+    const P = axisAngle(node, MEAN_EQUATOR_INCLINATION + rho * DEG_TO_RAD, obliquity, seen, latitude);
+    return { longitude, latitude, positionAngleOfAxis: P };
+}
+
+function topocentricAxisApprox(time: AstronomicalTime | Date, observer: Observer) {
+    const jde = julianEphemerisDay(time);
+    const seen = topocentricAtApprox(jde, apparentSiderealTimeApprox(time), observer);
+    const obliquity = earth.trueObliquityApprox(jde);
+    const ecl = equatorialToEcliptical(seen, obliquity);
+    const ofMeanEquinox = { longitude: ecl.longitude - earth.longitudeNutationApprox(jde), latitude: ecl.latitude };
+    const o = optical(ofMeanEquinox, meanAscendingNodeLongitudeApprox(jde), meanArgumentOfLatitudeApprox(jde));
+    const node = meanAscendingNodeLongitudeApprox(jde) + earth.longitudeNutationApprox(jde);
+    const P = axisAngle(node, MEAN_EQUATOR_INCLINATION, obliquity, seen, o.latitude);
+    return { longitude: o.longitude, latitude: o.latitude, positionAngleOfAxis: P };
+}
+
+/**
+ * Topocentric librations, per Meeus ch. 53 along the observer's line of sight, at any height: which part of the Moon's
+ * face is turned towards the observer rather than Earth's center. Standing an Earth radius off the line between the two
+ * centers, the observer looks around the Moon by up to its parallax, some 0.95°, and back over a day as Earth turns:
+ * the diurnal libration. The geocentric twin is {@link librations}.
  */
 export function topocentricLibrations(time: AstronomicalTime | Date, observer: Observer): MoonLibration {
     const { longitude, latitude } = topocentricAxis(time, observer);
@@ -621,8 +682,9 @@ export function topocentricLibrationsApprox(time: AstronomicalTime | Date, obser
     return { longitude, latitude };
 }
 
-/** The position angle of the Moon's axis as the observer sees it, in degrees, within about ±25, per Meeus ch. 53: P
- *  turned by the diurnal libration, by up to some 0.5°. */
+/** The position angle of the Moon's axis as the observer sees it, in degrees, within about ±25, per Meeus ch. 53 along
+ *  the observer's line of sight: P turned by the diurnal libration, by up to some 0.5°. The geocentric twin is
+ *  {@link positionAngleOfAxis}. */
 export function topocentricPositionAngleOfAxis(time: AstronomicalTime | Date, observer: Observer): number {
     return topocentricAxis(time, observer).positionAngleOfAxis;
 }
@@ -630,25 +692,6 @@ export function topocentricPositionAngleOfAxis(time: AstronomicalTime | Date, ob
 /** Approximation of {@link topocentricPositionAngleOfAxis}, from the approximate chain. */
 export function topocentricPositionAngleOfAxisApprox(time: AstronomicalTime | Date, observer: Observer): number {
     return topocentricAxisApprox(time, observer).positionAngleOfAxis;
-}
-
-function topocentricAxis(time: AstronomicalTime | Date, observer: Observer) {
-    const jde = julianEphemerisDay(time);
-    const s = apparentSiderealTime(time);
-    return topocentric(
-        librations(jde),
-        positionAngleOfAxis(jde),
-        apparentPosition(jde),
-        equatorialHorizontalParallax(jde),
-        s,
-        observer,
-    );
-}
-
-function topocentricAxisApprox(time: AstronomicalTime | Date, observer: Observer) {
-    const jde = julianEphemerisDay(time);
-    const [l, P, s] = [librationsApprox(jde), positionAngleOfAxisApprox(jde), apparentSiderealTimeApprox(time)];
-    return topocentric(l, P, apparentPositionApprox(jde), equatorialHorizontalParallaxApprox(jde), s, observer);
 }
 
 /** Geocentric elongation of the Moon from the Sun (ψ), their separation on the sky, in degrees, 0 to 180, per
@@ -660,9 +703,9 @@ function separationFromSun(moonPosition: EquatorialCoords, sunPosition: Equatori
 }
 
 /**
- * Phase angle (i), in degrees, 0 to 180: the angle Sun-Moon-Earth, 0 at full moon and 180 at new moon, per Meeus
- * 48.3. Drives how much of the disc is lit (`illuminatedFraction`) and, from the other
- * side, how much of the Earth the Moon sees lit (`earthshine`).
+ * Geocentric phase angle (i), in degrees, 0 to 180: the angle Sun-Moon-Earth, 0 at full moon and 180 at new moon, per
+ * Meeus 48.3. Drives how much of the disc is lit (`illuminatedFraction`). Seen from the observer it differs by up to
+ * the Moon's parallax, about 1°; there is no topocentric twin.
  */
 export function phaseAngle(jde: JulianEphemerisDay): number {
     const psi = separationFromSun(apparentPosition(jde), sun.apparentPosition(jde)) * DEG_TO_RAD;
@@ -672,9 +715,9 @@ export function phaseAngle(jde: JulianEphemerisDay): number {
 }
 
 /** Phase angle from the mean elements alone, per Meeus 48.4, folded back into 0-180, where {@link phaseAngle} stays:
- *  the series runs a little past 0 at full moon and past 180 at new moon. Within half a degree of 48.3 otherwise, but
- *  up to 5° off right there, where the Moon's latitude keeps the precise angle from 0 and 180; the illuminated fraction
- *  hardly notices, within 0.005 throughout. */
+ *  the series runs a little past 0 at full moon and past 180 at new moon. Within 0.7° of 48.3 between 30° and 150°,
+ *  1.1° down to 15°, 2.8° down to 6°, and up to 5° inside, where the Moon's latitude keeps the precise angle from 0
+ *  and 180; the illuminated fraction hardly notices, within 0.005 throughout. */
 export function phaseAngleApprox(jde: JulianEphemerisDay): number {
     const D = meanElongationApprox(jde) * DEG_TO_RAD;
     const M = sun.meanAnomalyApprox(jde) * DEG_TO_RAD;
@@ -694,9 +737,10 @@ export function phaseAngleApprox(jde: JulianEphemerisDay): number {
 }
 
 /**
- * The Moon's elongation along the ecliptic, its apparent longitude less the Sun's, in degrees, 0 to 360: 0 at new moon,
- * 90 at first quarter, 180 at full moon and 270 at last quarter, as Meeus ch. 49 defines the phases. Below 180 the Moon
- * is waxing, above it waning.
+ * The Moon's geocentric elongation in longitude, its apparent longitude less the Sun's, in degrees, 0 to 360: 0 at new
+ * moon, 90 at first quarter, 180 at full moon and 270 at last quarter, as Meeus ch. 49 defines the phases. Below 180 the
+ * Moon is waxing, above it waning. Not the elongation as a separation on the sky, ψ of Meeus 48.2, 0 to 180, which the
+ * Moon's latitude keeps from 0 at most new moons. The true counterpart of {@link meanElongation}.
  */
 export function elongation(jde: JulianEphemerisDay): number {
     return normalizeDegrees(apparentEclipticalPosition(jde).longitude - sun.apparentLongitude(jde));
@@ -707,7 +751,8 @@ export function elongationApprox(jde: JulianEphemerisDay): number {
     return normalizeDegrees(apparentEclipticalPositionApprox(jde).longitude - sun.apparentLongitudeApprox(jde));
 }
 
-/** Illuminated fraction of the Moon's disc (k), 0 at new moon to 1 at full moon, per Meeus 48.1. */
+/** Geocentric illuminated fraction of the Moon's disc (k), 0 at new moon to 1 at full moon, per Meeus 48.1: up to
+ *  0.009 off the observer's. */
 export function illuminatedFraction(jde: JulianEphemerisDay): number {
     return (1 + Math.cos(phaseAngle(jde) * DEG_TO_RAD)) / 2;
 }
@@ -772,23 +817,18 @@ function between(a: Direction, aDistance: number, b: Direction, bDistance: numbe
 }
 
 /**
- * Earthshine on the Moon, the faint ashen glow of its night side from sunlight reflected by the Earth, as a relative
- * strength for shading that side: the Earth's albedo (0.19, after Jensen et al.) times half the phase function of the
- * Earth as seen from the Moon. Peaks at 0.095 at new moon, when the Moon sees a full Earth, and vanishes at full moon.
- * Not a fraction of sunlight: physically, earthshine is some 10^-4 of the sunlight on the Moon's day side. Per van de
- * Hulst, "Multiple Light Scattering" (1980), as used by osgHimmel.
+ * Geocentric earthshine on the Moon as a share of the sunlight on it, dimensionless, some 1.2e-4 at new moon and 0 at
+ * full moon: {@link earthshineRatioOf} at Earth's phase angle seen from the Moon, which is the Moon's separation from the
+ * Sun seen from Earth (ψ, Meeus 48.2), and at the Moon's distance. Times the Sun's illuminance it is earthshine's, the
+ * ashen light on the Moon's night side.
  */
-export function earthshine(jde: JulianEphemerisDay): number {
-    // Half the elongation, clamped off both ends, where the formula is a 0 * infinity limit that tends to 0.
-    const psi = separationFromSun(apparentPosition(jde), sun.apparentPosition(jde)) * DEG_TO_RAD;
-    const e = Math.min(Math.max(psi / 2, 1e-6), Math.PI / 2 - 1e-6);
-
-    return 0.19 * 0.5 * (1 - Math.sin(e) * Math.tan(e) * Math.log(1 / Math.tan(e / 2)));
+export function earthshineRatio(jde: JulianEphemerisDay, geometricAlbedo = GEOMETRIC_ALBEDO): number {
+    const psi = separationFromSun(apparentPosition(jde), sun.apparentPosition(jde));
+    return earthshineRatioOf(psi, distance(jde), geometricAlbedo);
 }
 
-/** osgHimmel's polynomial fit of `earthshine`, within ~3% of it, with no logarithm or tangent to evaluate. */
-export function earthshineApprox(jde: JulianEphemerisDay): number {
-    const e = Math.PI - separationFromSun(apparentPositionApprox(jde), sun.apparentPositionApprox(jde)) * DEG_TO_RAD;
-
-    return Math.max(0, -0.0061 * e * e * e + 0.0289 * e * e - 0.0105 * Math.sin(e));
+/** Approximation of {@link earthshineRatio}, from the approximate chain: within 4e-7 of it, 0.3 % of the peak. */
+export function earthshineRatioApprox(jde: JulianEphemerisDay, geometricAlbedo = GEOMETRIC_ALBEDO): number {
+    const psi = separationFromSun(apparentPositionApprox(jde), sun.apparentPositionApprox(jde));
+    return earthshineRatioOf(psi, distanceApprox(jde), geometricAlbedo);
 }

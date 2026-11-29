@@ -47,7 +47,7 @@ export interface Observer {
     latitude: number;
     /** Geographic longitude, in degrees, positive east. */
     longitude: number;
-    /** Height above sea level, in meters; 0 if left out. */
+    /** Height in meters above the ellipsoid, which is sea level to within 100 m; 0 if left out. */
     heightM?: number;
 }
 

@@ -67,18 +67,36 @@ test("earth.atmosphericRefraction defaults leave Bennett's formula untouched", (
     }
 });
 
-test("earth.airPressureRatio thins the air, and refraction with it, as the observer climbs", () => {
+test("earth.airPressureRatio is the isothermal atmosphere's", () => {
     expect(precise.earth.airPressureRatio(0)).toBe(1);
     expect(precise.earth.airPressureRatio(1000)).toBeCloseTo(0.888, 3);
     expect(precise.earth.airPressureRatio(10000)).toBeCloseTo(0.3056, 4);
-    // At the top of the atmosphere there is effectively nothing left to bend the light.
     expect(precise.earth.airPressureRatio(85_000)).toBeLessThan(1e-4);
+});
 
-    // Horizon refraction at 1000 m: ~26', down from ~29' at sea level.
-    expect(precise.earth.atmosphericRefraction(0, { heightM: 1000 }) * 60).toBeCloseTo(25.74, 2);
-    expect(precise.earth.atmosphericRefraction(0, { heightM: 1000 })).toBeLessThan(
-        precise.earth.atmosphericRefraction(0),
-    );
+// The U.S. Standard Atmosphere 1976's densities at geometric heights, in kg/m³, over its 1.225 at sea level.
+test("earth.airDensityRatio is the standard atmosphere's", () => {
+    expect(precise.earth.airDensityRatio(0)).toBe(1);
+    for (const [heightM, density] of [
+        [1000, 1.112],
+        [10_000, 0.4135],
+        [30_000, 0.01841],
+        [50_000, 0.001027],
+        [80_000, 0.00001846],
+    ] as const) {
+        expect(Math.abs((precise.earth.airDensityRatio(heightM) * 1.225) / density - 1)).toBeLessThan(5e-4);
+    }
+});
+
+test("refraction of rays going up scales with the air's density at the observer", () => {
+    for (const heightM of [1000, 10_000, 30_000]) {
+        for (const a of [0, 5, 30]) {
+            expect(precise.earth.atmosphericRefractionFromApparent(a, { heightM })).toBeCloseTo(
+                precise.earth.airDensityRatio(heightM) * precise.earth.atmosphericRefractionFromApparent(a),
+                12,
+            );
+        }
+    }
 });
 
 test("earth.atmosphericRefraction increases in colder, denser air", () => {
@@ -107,8 +125,8 @@ test("earth's two refraction fits are inverses of each other", () => {
     }
 });
 
-test("earth.atmosphericRefractionFromApparent clamps below the horizon instead of diverging", () => {
-    // The fit turns back down below -1.7°; rays pointing down must still return something finite and usable.
+test("earth.atmosphericRefractionFromApparent holds the horizon's value below the horizontal at sea level", () => {
+    // Rays below it end on the ground; the fit would turn back down below -1.7°.
     for (const a of [-0.5, -1, -4.4, -10, -90]) {
         expect(precise.earth.atmosphericRefractionFromApparent(a)).toBe(
             precise.earth.atmosphericRefractionFromApparent(0),
@@ -116,32 +134,89 @@ test("earth.atmosphericRefractionFromApparent clamps below the horizon instead o
     }
 });
 
-test("both refraction fits take the same conditions scaling", () => {
-    const conditions = { heightM: 1000, temperatureC: -5 };
+test("at sea level both refraction fits take the same conditions scaling", () => {
+    const conditions = { temperatureC: -5, pressureHPa: 980 };
     const factor = precise.earth.atmosphericRefraction(10, conditions) / precise.earth.atmosphericRefraction(10);
-
+    expect(factor).toBeCloseTo((980 / 1010) * (283 / 268), 12);
     expect(
         precise.earth.atmosphericRefractionFromApparent(10, conditions) /
             precise.earth.atmosphericRefractionFromApparent(10),
     ).toBeCloseTo(factor, 12);
 });
 
+// A ray traced through the standard atmosphere, ground at 10 °C and 1010 hPa (Auer and Standish's integral of
+// Bouguer's invariant, the correctness audit of 2026-11-28): the refracted dip, and the refraction on the visible
+// horizon, where the ray passes the low air twice. The closed form holds them to a few arc minutes.
+const TRACED: readonly [heightM: number, dip: number, onHorizon: number][] = [
+    [100, 0.292, 37.3],
+    [1000, 0.926, 45.1],
+    [10_000, 3.009, 62.6],
+    [30_000, 5.383, 67.3],
+    [408_000, 19.935, 67.5],
+];
+
+test("earth.refractedHorizonDip and the refraction on the visible horizon are the traced ray's", () => {
+    expect(precise.earth.refractedHorizonDip()).toBe(0);
+    for (const [heightM, dip, onHorizon] of TRACED) {
+        expect(Math.abs(precise.earth.refractedHorizonDip({ heightM }) - dip)).toBeLessThan(0.005);
+        expect(precise.earth.refractedHorizonDip({ heightM })).toBeLessThan(precise.earth.horizonDip(heightM));
+        const refraction = precise.earth.atmosphericRefractionFromApparent(-dip, { heightM }) * 60;
+        expect(Math.abs(refraction - onHorizon)).toBeLessThan(2);
+        const ours = precise.earth.refractedHorizonDip({ heightM });
+        const onOurs = precise.earth.atmosphericRefractionFromApparent(-ours, { heightM });
+        expect(precise.earth.visibleHorizonTrueAltitude({ heightM })).toBeCloseTo(-ours - onOurs, 12);
+    }
+});
+
+test("with height, earth.atmosphericRefraction is the exact inverse of the apparent one", () => {
+    for (const heightM of [1, 1000, 10_000, 408_000]) {
+        const conditions = { heightM };
+        const horizon = -precise.earth.refractedHorizonDip(conditions);
+        for (const up of [0.001, 0.1, 0.5, 2, 10, 45, 90]) {
+            const a = Math.min(horizon + up, 90);
+            const trueAltitude = a - precise.earth.atmosphericRefractionFromApparent(a, conditions);
+            expect(Math.abs(precise.earth.apparentAltitude(trueAltitude, conditions) - a) * 3600).toBeLessThan(0.01);
+        }
+        // Below the visible horizon, the refraction on it.
+        const low = precise.earth.visibleHorizonTrueAltitude(conditions) - 1;
+        expect(precise.earth.atmosphericRefraction(low, conditions)).toBeCloseTo(
+            precise.earth.atmosphericRefractionFromApparent(horizon, conditions),
+            9,
+        );
+    }
+});
+
 test("earth.horizonDip is zero at sea level and about a degree from a 1000 m mountain", () => {
     expect(precise.earth.horizonDip(0)).toBe(0);
     expect(precise.earth.horizonDip(1000)).toBeCloseTo(1.015, 2);
     expect(approx.earth.horizonDip(1000)).toBeCloseTo(precise.earth.horizonDip(1000), 3);
+    // The small-angle form drifts with height: 2.6 % at 408 km.
+    const drift = approx.earth.horizonDip(408_000) / precise.earth.horizonDip(408_000) - 1;
+    expect(drift).toBeGreaterThan(0.025);
+    expect(drift).toBeLessThan(0.027);
 });
 
-// Meeus, "Astronomical Algorithms", example 11.a: Palomar Observatory, 33°21'22" N, 1706 m.
-test("earth.apparentAltitude lifts by refraction, lowers the horizon by its dip, and holds below a degree under it", () => {
+test("earth.apparentAltitude lifts by refraction alone; altitudeAboveVisibleHorizon adds the refracted dip", () => {
     expect(precise.earth.apparentAltitude(30)).toBeCloseTo(30 + precise.earth.atmosphericRefraction(30), 12);
     const conditions = { heightM: 1000 };
-    const expected = 0 + precise.earth.atmosphericRefraction(0, conditions) + precise.earth.horizonDip(1000);
-    expect(precise.earth.apparentAltitude(0, conditions)).toBeCloseTo(expected, 12);
-    // Below -1° the fit's value there is kept, so the result keeps falling with the true altitude instead of diverging.
+    const expected = precise.earth.apparentAltitude(0, conditions) + precise.earth.refractedHorizonDip(conditions);
+    expect(precise.earth.altitudeAboveVisibleHorizon(0, conditions)).toBeCloseTo(expected, 12);
+    expect(precise.earth.altitudeAboveVisibleHorizon(0)).toBe(precise.earth.apparentAltitude(0));
+    // At sea level, below -1° the fit's value there is kept, so the result keeps falling with the true altitude.
     const floor = precise.earth.atmosphericRefraction(-1);
     expect(precise.earth.apparentAltitude(-5)).toBeCloseTo(-5 + floor, 12);
-    expect(approx.earth.apparentAltitude(0, conditions)).toBeCloseTo(precise.earth.apparentAltitude(0, conditions), 3);
+    // On the visible horizon, at any height, a body is at 0 above it; at sea level to the 4" between the two fits.
+    for (const [heightM, within] of [
+        [0, 4],
+        [1000, 0.01],
+        [408_000, 0.01],
+    ] as const) {
+        const t = precise.earth.visibleHorizonTrueAltitude({ heightM });
+        expect(Math.abs(precise.earth.altitudeAboveVisibleHorizon(t + 1e-9, { heightM })) * 3600).toBeLessThan(within);
+    }
+    expect(approx.earth.altitudeAboveVisibleHorizon(0, conditions)).toBe(
+        precise.earth.altitudeAboveVisibleHorizon(0, conditions),
+    );
 });
 
 test("observerGeocentric places an observer on the ellipsoid and above it", () => {

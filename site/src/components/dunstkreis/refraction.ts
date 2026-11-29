@@ -22,7 +22,7 @@ const SVG = "http://www.w3.org/2000/svg";
 const time = fromJulianDay(julianDayFromDate(new Date("2026-04-06T02:04:00Z")));
 const observer = { latitude: 52.395, longitude: 13.085, heightM: 408_000 };
 const sunDirection = sun.direction(time, observer);
-const sunAngularDiameter = sun.apparentAngularDiameter(julianEphemerisDay(time));
+const sunAngularDiameter = sun.angularDiameter(julianEphemerisDay(time));
 // The photograph's: a Nikon D4's 23.9 mm sensor height behind 500 mm, and its exposure, f/10 at 1/400 s and ISO 1000.
 const PHOTO_FOV = 2 * Math.atan(11.95 / 500);
 const PHOTO_EV100 = Math.log2(10 ** 2 * 400) - Math.log2(1000 / 100);

@@ -155,7 +155,7 @@ function disc(ms: number) {
     const time = timeOf(ms);
     const jde = precise.julianEphemerisDay(time);
     const lit = precise.moon.illuminatedFraction(jde);
-    const earthshine = precise.moon.earthshine(jde);
+    const earthshine = precise.moon.earthshineRatio(jde);
     const toSun = sunInViewFrame(time, state);
     const libration = precise.moon.librations(jde);
     const tilt = precise.moon.positionAngleOfAxis(jde) - precise.moon.parallacticAngle(time, state);

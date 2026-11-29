@@ -162,7 +162,7 @@ export function oneStarFigure(root: HTMLElement) {
             properMotionDeclination: star.pmDe,
         };
         const moved = stars.properMotion(catalog, jde);
-        const apparent = stars.apparentPosition(catalog, jde);
+        const apparent = stars.meanPosition(catalog, jde);
         const turn = stars.horizontalMatrix(time, state);
         const direction = stars.applyMatrix3(turn, equatorialToVector(moved)) as Vec3;
         return { jde, catalog, moved, apparent, direction };

@@ -37,15 +37,15 @@ const UNITS: Record<string, string> = {
     illuminatedFraction: "",
     sunDirection: "",
     direction: "",
-    earthshine: "",
+    earthshineRatio: "",
 };
 const DEFAULT_UNIT = "deg";
 
 // Title and description for rows the glossary has no entry for (see glossary-map.js), shown in the same tooltip
 // style as glossary terms. Keyed by name or "name.field".
 const DESCRIPTIONS: Record<string, [title: string, text: string]> = {
-    apparentAltitude: [
-        "Apparent altitude",
+    altitudeAboveVisibleHorizon: [
+        "Altitude above the visible horizon",
         "How high a body appears above the visible horizon: its true altitude lifted by refraction, the horizon lowered by its dip for an observer above sea level.",
     ],
     brightLimbAngle: [
@@ -109,7 +109,7 @@ const NOTES: Record<string, string> = {
     atmosphericRefractionFromApparent:
         "Here: from the Sun's apparent altitude, the direction a renderer's view ray already has.",
     horizonDip: "Here: at the observer's height.",
-    apparentAltitude: "Here: the Sun's, at the observer's height.",
+    altitudeAboveVisibleHorizon: "Here: the Sun's, at the observer's height.",
 };
 
 // Same markup and styling as the Term component in the text: a dotted underline with a tooltip.
@@ -139,7 +139,7 @@ function sunAltitude(jd: number) {
 }
 
 // Refraction is only meaningful for a body at or near the horizon, not for one well below it: null reads as n/a. Below
-// about a degree under the horizon its fit no longer holds (see earth.apparentAltitude).
+// about a degree under the horizon its fit no longer holds (see earth.altitudeAboveVisibleHorizon).
 const REFRACTION_FLOOR_DEG = -1;
 function refractionTowardsSun(fn: Fn, jd: number, apparent: boolean) {
     const altitude = sunAltitude(jd);
@@ -161,7 +161,11 @@ const CALL_OVERRIDES: Record<string, (fn: Fn, jd: number) => unknown> = {
     topocentricPosition: (fn, jd) => fn(precise.fromJulianDay(jd), state),
     parallacticAngle: (fn, jd) => fn(precise.fromJulianDay(jd), state),
     brightLimbAngle: (fn, jd) => fn(precise.fromJulianDay(jd), state),
+    altitudeAboveVisibleHorizon: (fn, jd) => fn(sunAltitude(jd), state),
     apparentAltitude: (fn, jd) => fn(sunAltitude(jd), state),
+    refractedHorizonDip: (fn) => fn(state),
+    visibleHorizonTrueAltitude: (fn) => fn(state),
+    airDensityRatio: (fn) => fn(state.heightM),
     sunDirection: (fn, jd) => fn(precise.fromJulianDay(jd), state),
     direction: (fn, jd) => fn(precise.fromJulianDay(jd), state),
     airPressureRatio: (fn) => fn(state.heightM),

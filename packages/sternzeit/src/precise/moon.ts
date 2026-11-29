@@ -1,13 +1,24 @@
 // The Moon: its mean elements, position after Meeus ch. 47, distance and size, librations, phase, and where it stands
 // in the observer's sky.
+
+export { earthshineRatioOf } from "../earthshine.js";
 export {
-    apparentAngularDiameter,
+    lunation,
+    moonAltitudeCrossing as altitudeCrossing,
+    moonRising as rising,
+    moonSetting as setting,
+    moonTransit as transit,
+    nextPhase,
+} from "../events.js";
+export {
+    angularDiameter,
     apparentEclipticalPosition,
     apparentPosition,
     brightLimbAngle,
     direction,
     distance,
-    earthshine,
+    earthshineRatio,
+    eclipticalPosition,
     elongation,
     equatorialHorizontalParallax,
     geocentricDirection,
@@ -25,7 +36,6 @@ export {
     opticalLibrations,
     parallacticAngle,
     phaseAngle,
-    position,
     positionAngleOfAxis,
     sunDirection,
     topocentricAngularDiameter,

@@ -140,7 +140,7 @@ export function skyAt(
     const [r, g, b] = through(moonAltitude) ?? [1, 1, 1];
     const moonThrough = 0.2126 * r + 0.7152 * g + 0.0722 * b;
     const distanceKm = moon.distance(jde);
-    const sunAngularDiameter = sun.apparentAngularDiameter(jde);
+    const sunAngularDiameter = sun.angularDiameter(jde);
     const moonAngularDiameter = moon.topocentricAngularDiameter(time, observer);
     const apart = (Math.acos(Math.max(Math.min(dot(sunDirection, moonDirection), 1), -1)) * 180) / Math.PI;
     return {

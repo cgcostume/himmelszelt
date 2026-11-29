@@ -183,7 +183,7 @@ function greatestNote(jd: number) {
     const time = precise.fromJulianDay(found.jd);
     const observer = { latitude: found.latitude, longitude: found.longitude };
     const there = precise.eclipse.solar(time, observer);
-    const sunR = precise.sun.apparentAngularDiameter(ephemerisDay(found.jd)) / 2;
+    const sunR = precise.sun.angularDiameter(ephemerisDay(found.jd)) / 2;
     const moonR = precise.moon.topocentricAngularDiameter(time, observer) / 2;
     const central = there.separation <= Math.abs(moonR - sunR);
     const kind = central ? (moonR > sunR ? "total" : "annular") : "partial";
@@ -213,7 +213,7 @@ function renderSolar(jd: number) {
     const time = precise.fromJulianDay(jd);
     const eclipse = precise.eclipse.solar(time, state);
     const sunAltitude = precise.sun.horizontalPosition(time, state).altitude;
-    const sunRadiusDeg = precise.sun.apparentAngularDiameter(ephemerisDay(jd)) / 2;
+    const sunRadiusDeg = precise.sun.angularDiameter(ephemerisDay(jd)) / 2;
     // As seen from the chosen place, as the library classifies the eclipse: the Moon a little larger than from Earth's center.
     const moonRadiusDeg = precise.moon.topocentricAngularDiameter(time, state) / 2;
     const scale = SUN_RADIUS_UNITS / sunRadiusDeg;
@@ -237,7 +237,7 @@ function renderSolar(jd: number) {
     if (amount > 0) svg += corona(amount);
     // The Sun sits at the center, so the visible horizon is the Sun's apparent altitude over it below; refraction lifts
     // the Sun, the observer's height lowers the horizon. The ground veils whatever is beneath.
-    const sunAbove = precise.earth.apparentAltitude(sunAltitude, state);
+    const sunAbove = precise.earth.altitudeAboveVisibleHorizon(sunAltitude, state);
     const horizon = sunAbove * scale;
     svg += sunGlow(0, 0, SUN_RADIUS_UNITS, horizon, "eclipse-sun") + circle(0, 0, SUN_RADIUS_UNITS, "eclipse-sun");
     const onPanel = distance < HALF * Math.SQRT2 + moonRadius;
@@ -270,7 +270,7 @@ function renderLunar(jd: number) {
 
     // Ecliptic position angle, from north through increasing longitude (east), which is to the left on the sky; zenith
     // up, turned into the place's sky.
-    const angle = (eclipse.positionAngle + turn) * precise.DEG_TO_RAD;
+    const angle = (eclipse.eclipticPositionAngle + turn) * precise.DEG_TO_RAD;
     const distance = eclipse.axisOffsetKm / KM_PER_UNIT;
     const [mx, my] = [-Math.sin(angle) * distance, -Math.cos(angle) * distance];
 
@@ -314,7 +314,7 @@ function renderLunar(jd: number) {
 
     // An eclipse happens for everyone at once, but only those with the Moon above their horizon get to see it.
     const moonAltitude = precise.moon.horizontalPosition(time, state).altitude;
-    const apparent = precise.earth.apparentAltitude(moonAltitude, state);
+    const apparent = precise.earth.altitudeAboveVisibleHorizon(moonAltitude, state);
     // The horizon lies the Moon's apparent altitude below it, at the panel's scale of kilometers at its distance.
     const unitsPerDegree = (precise.moon.distance(ephemerisDay(jd)) * precise.DEG_TO_RAD) / KM_PER_UNIT;
     svg += veiledHorizon(my + apparent * unitsPerDegree, HALF, unitsPerPx);

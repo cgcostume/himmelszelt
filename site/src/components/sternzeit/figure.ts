@@ -191,9 +191,9 @@ export function sunInViewFrame(time: AstronomicalTime, observer: Observer) {
     return { right: dot(sun, right), up: dot(sun, up), toward: -dot(sun, lineOfSight) };
 }
 
-// Earthshine peaks at this, a relative strength rather than a fraction of sunlight (see moon.earthshine): the night
-// side is at its bluest.
-export const EARTHSHINE_MAX = 0.095;
+// Earthshine peaks at about this share of sunlight, a full Earth at the Moon's mean distance (see moon.earthshineRatio):
+// the night side is at its bluest.
+export const EARTHSHINE_MAX = 1.2e-4;
 
 /**
  * A point on the Moon at selenographic longitude `lon` and latitude `lat` (degrees), seen with the sub-observer point at

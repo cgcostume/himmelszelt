@@ -1,12 +1,17 @@
 import { expect, test } from "@playwright/test";
+import * as A from "astronomia";
+import vsop87Dearth from "astronomia/data/vsop87Dearth";
 import * as approx from "../src/approx.js";
 import * as precise from "../src/index.js";
 
 // 2050 January 1, 12:00 TT.
 const J2050 = 2469807.5;
 
-// Meeus, "Astronomical Algorithms", example 25.a (1992-10-13.0 TD, JDE 2448908.5).
+// Meeus, "Astronomical Algorithms", example 25.a (1992-10-13.0 TD, JDE 2448908.5): the low accuracy method, whose
+// elements the precise entry keeps; its position is VSOP87's, checked against astronomia's whole series (25.b's method).
 const JDE = 2448908.5;
+const R = 180 / Math.PI;
+const vsop87 = new A.planetposition.Planet(vsop87Dearth);
 
 test("sun.meanAnomaly matches Meeus' worked example 25.a", () => {
     expect(precise.sun.meanAnomaly(JDE)).toBeCloseTo(278.99397, 3);
@@ -16,8 +21,18 @@ test("sun.meanLongitude matches Meeus' worked example 25.a", () => {
     expect(precise.sun.meanLongitude(JDE)).toBeCloseTo(201.8072, 3);
 });
 
-test("sun.trueLongitude matches Meeus' worked example 25.a", () => {
-    expect(precise.sun.trueLongitude(JDE)).toBeCloseTo(199.90987, 3);
+test("sun.meanLongitude plus sun.equationOfCenter is Meeus' worked example 25.a's true longitude", () => {
+    expect(precise.normalizeDegrees(precise.sun.meanLongitude(JDE) + precise.sun.equationOfCenter(JDE))).toBeCloseTo(
+        199.90987,
+        3,
+    );
+});
+
+test("sun.trueLongitude, its latitude and sun.distance are the whole VSOP87's to the truncation", () => {
+    const theirs = A.solar.trueVSOP87(vsop87, JDE);
+    expect(Math.abs(precise.sun.trueLongitude(JDE) - theirs.lon * R) * 3600).toBeLessThan(0.6);
+    expect(Math.abs(precise.sun.apparentEclipticalPosition(JDE).latitude - theirs.lat * R) * 3600).toBeLessThan(0.3);
+    expect(Math.abs(precise.sun.distance(JDE) / precise.ASTRONOMICAL_UNIT_KM - theirs.range)).toBeLessThan(2.1e-6);
 });
 
 test("sun.trueAnomaly matches Meeus' worked example 25.a", () => {
@@ -28,19 +43,17 @@ test("earth.orbitEccentricity matches Meeus' worked example 25.a", () => {
     expect(precise.earth.orbitEccentricity(JDE)).toBeCloseTo(0.01671167, 6);
 });
 
-test("sun.distance matches Meeus' worked example 25.a", () => {
-    expect(precise.sun.distance(JDE)).toBeCloseTo(149248233, -2);
-});
-
-test("sun.apparentPosition matches Meeus' worked example 25.a", () => {
+test("sun.apparentPosition and sun.apparentLongitude are the whole VSOP87's to the truncation", () => {
     const equ = precise.sun.apparentPosition(JDE);
-    expect(equ.rightAscension).toBeCloseTo(198.38083, 3);
-    expect(equ.declination).toBeCloseTo(-7.78507, 3);
+    const theirs = A.solar.apparentEquatorialVSOP87(vsop87, JDE);
+    expect(Math.abs(equ.rightAscension - theirs.ra * R) * 3600).toBeLessThan(0.6);
+    expect(Math.abs(equ.declination - theirs.dec * R) * 3600).toBeLessThan(0.6);
+    const lon = A.solar.apparentVSOP87(vsop87, JDE).lon * R;
+    expect(Math.abs(precise.sun.apparentLongitude(JDE) - lon) * 3600).toBeLessThan(0.6);
 });
 
 // 25.a takes the nutation from its largest term only; the full series moves λ by 0.0003°.
-test("sun.apparentLongitude matches Meeus' worked example 25.a", () => {
-    expect(precise.sun.apparentLongitude(JDE)).toBeCloseTo(199.90895, 3);
+test("approx.sun.apparentLongitude matches Meeus' worked example 25.a", () => {
     expect(approx.sun.apparentLongitude(JDE)).toBeCloseTo(199.90895, 2);
 });
 
@@ -70,10 +83,10 @@ test("sun.topocentricPosition nudges apparentPosition by no more than the Sun's 
     expect(Math.abs(topocentric.declination - apparent.declination)).toBeLessThan(8.8 / 3600);
 });
 
-// Meeus 25.a has R = 0.99766 AU; the Sun's disc spans 2 · atan(696,000 km / R), about 0.534°.
-test("sun.apparentAngularDiameter is in degrees", () => {
-    expect(precise.sun.apparentAngularDiameter(JDE)).toBeCloseTo(0.5344, 3);
-    expect(approx.sun.apparentAngularDiameter(JDE)).toBeCloseTo(0.5344, 3);
+// Meeus 25.a has R = 0.99766 au; the Sun's disc spans 2 asin(695,700 km / R), about 0.534°.
+test("sun.angularDiameter is in degrees", () => {
+    expect(precise.sun.angularDiameter(JDE)).toBeCloseTo(0.5344, 3);
+    expect(approx.sun.angularDiameter(JDE)).toBeCloseTo(0.5344, 3);
 });
 
 test("approx.sun stays within a hundredth of a degree of the precise Sun, and holds together as a chain", () => {
@@ -99,9 +112,12 @@ test("sun.direction and moon.direction are the unit vectors of their horizontal 
     }
 });
 
-test("sun.apparentEclipticalPosition is the apparent longitude, on the ecliptic", () => {
-    expect(precise.sun.apparentEclipticalPosition(JDE)).toEqual({
-        longitude: precise.sun.apparentLongitude(JDE),
+test("sun.apparentEclipticalPosition is the apparent longitude, within 1.3 arc seconds of the ecliptic", () => {
+    const { longitude, latitude } = precise.sun.apparentEclipticalPosition(JDE);
+    expect(longitude).toBe(precise.sun.apparentLongitude(JDE));
+    expect(Math.abs(latitude) * 3600).toBeLessThan(1.3);
+    expect(approx.sun.apparentEclipticalPosition(JDE)).toEqual({
+        longitude: approx.sun.apparentLongitude(JDE),
         latitude: 0,
     });
 });
