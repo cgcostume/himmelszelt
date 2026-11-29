@@ -17,7 +17,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-63** gewoelk's freeze: sixteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-63)
 - [ ] **Q-71** rb Fig. 2: how to show the spherical harmonics: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-71)
 - [ ] **Q-73** Clouds against your seven references: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-73)
-- [ ] **Q-76** What "elongation" means, for the Moon and the planets: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-76)
 - [ ] **Q-87** The cloud tile as built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-87)
 - [ ] **Q-88** The Moon's disc is a fifth too dark: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-88)
 - [ ] **Q-91** sternenheer's freeze: two defaults: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-91)
@@ -56,6 +55,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-72** Three star tiers or four. Four tiers: "I like the 4 tier version", low with every star of the constellations' lines, and the planets with it later. Low to 7, medium to 9.5, high to 11.5, ultra everything. Daniel, 2026-11-29.
 - [x] **Q-74** The Milky Way's swap as built. Land it: "looks good, the right column, much better than the current state". Daniel, 2026-11-29.
 - [x] **Q-75** The swap's table: in the npm package or beside the tiers. Beside the tiers, as recommended: it follows from Q-86, by which the map itself leaves the npm package (2026-11-29). Closed by Claude on that answer; say so if you meant otherwise.
+- [x] **Q-76** What "elongation" means, for the Moon and the planets. As recommended: `elongation` is the separation, 0 to 180; the longitude difference becomes `elongationInLongitude`, for the Moon and the planets (2026-11-29).
 - [x] **Q-77** Clouds that repeat: what to build. 32 km by default, the tile size configurable (16 km for more detail, up to about 40 km or more for one weather seen from afar); "read twice" from "high" on; dropping clouds is not built. A figure that sets tile size against resolution is wanted (gw-115). Daniel, 2026-11-29.
 - [x] **Q-78** `toUT` after leap seconds end. Go: `toUT` becomes `toUTC`. Daniel, 2026-11-29.
 - [x] **Q-79** A `Date` as UTC: three follow-ups. Taken as approved ("isn't Q-79 already approved?"). Daniel, 2026-11-29.
