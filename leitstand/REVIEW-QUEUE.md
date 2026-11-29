@@ -9,7 +9,6 @@ where the detail stands; a figure by its chapter's abbreviation and number. Most
 
 ## Decisions that block M1 and M2
 
-- [ ] **Q-39** The rail and the figures, one model for height, exposure, metering, tone curve and the like: a figure reads a setting (live), ignores it (muted in the rail, still changeable, with a line saying which figures read it) or takes it over (muted, showing the figure's own value, its control at the figure). Each figure declares what it reads and sets; a test holds it to that. Recommended: yes; built with the UX batch in M6 (site-037).
 - [ ] **Q-35** Stars as additive quads in one render pass, or one compute path made faster? Daniel prefers the compute path; the check against the 21 reference pictures and the fill rate at narrow fields decides, running since 2026-11-29 (sh-076, `reviews/2026-11-29-stars-quads.md`).
 - [ ] **Q-37** Publish the three tier files in the assets repository? Not yet: Daniel looks at the tiers on the site first, and at the next tier loading by itself. Claude says when they can be seen (sh-069, sh-073).
 
