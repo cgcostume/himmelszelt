@@ -17,9 +17,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-61)
 - [ ] **Q-62** gewoelk: delete the two research figures: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-62)
 - [ ] **Q-63** gewoelk's freeze: sixteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-63)
-- [ ] **Q-64** nachtgestirn's freeze: eighteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-64)
 - [ ] **Q-69** Deep twilight is too dark: the fix: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-69)
-- [ ] **Q-70** The default air: how hazy is a clear day: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-70)
 - [ ] **Q-71** rb Fig. 2: how to show the spherical harmonics: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-71)
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
@@ -41,10 +39,12 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-58** Constellation names in 1.0. Planets in 1.0. The constellations are already listed by the IAU's standard, its 88 three-letter abbreviations with their Latin names (`CONSTELLATIONS`); that is the id and the name. Drawing the names as labels on the sky comes after 1.0 unless you say otherwise. Daniel, 2026-11-29.
 - [x] **Q-59** sternenheer's freeze: eleven API choices. All good. Daniel, 2026-11-29.
 - [x] **Q-60** gewoelk: the default cloud model. No default: both models as equals, the application must choose. Daniel, 2026-11-29.
+- [x] **Q-64** nachtgestirn's freeze: eighteen API choices. All ok. Daniel, 2026-11-29.
 - [x] **Q-65** sternzeit: what a Date means once leap seconds end. (a), as recommended: from the end of leap seconds on a Date is UTC, and UT1 follows from ΔT inside. Daniel, 2026-11-29.
 - [x] **Q-66** sternzeit throws on impossible input. Decided by Claude on 2026-11-29 as stated and built (sz-062). Object and it reopens.
 - [x] **Q-67** The Moon's disc under night vision. As recommended: the disc keeps its color. And it must not overbrighten the scene; it stays yellowish, more so the lower it stands, through the air. Daniel, 2026-11-29.
 - [x] **Q-68** A lone sky pass: metered by the whole sky or by the view. The whole sky for now, as built. Daniel, 2026-11-29.
+- [x] **Q-70** The default air: how hazy is a clear day. Ok: 0.05 as the default, the haze set up as a parameter a user can reach, and a small figure in the dunstkreis chapter to play with it (a slider; places such as a dirty city, a typical European city and clean northern air as marks, with their sources). Daniel, 2026-11-29.
 <!-- /questions -->
 
 
