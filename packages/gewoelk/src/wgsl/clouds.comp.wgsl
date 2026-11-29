@@ -171,7 +171,7 @@ fn gwModelingAt(q: vec3f) -> vec4f {
 
 fn gwSignedDistance(m: vec4f, q: vec3f) -> f32 {
     let volume = gwParams.cloudscape;
-    var d = m.a * volume.sdfRange;
+    var d = m.a * volume.sdfRange / gwBendStretch();
     if (m.r > 0.0) {
         d = -m.r * volume.profileDepth;
     }
@@ -200,7 +200,7 @@ fn gwThinning(x: GwPoint, left: f32) -> vec2f {
     }
     var stays = 1.0;
     if (left < 1.0 || thinned > 0.0) {
-        let uv = drifted / volume.extent;
+        let uv = gwBent(drifted) / volume.extent;
         let column = textureSampleLevel(gwMap, gwVolumeSampler, uv, 0, 0.0);
         // The map's value lowered by the threshold, and the cloud it makes as the voxels were made, lower and narrower:
         // a point stays where it lies within that smaller mound, so the cloud shrinks along its own dome, not cut by a

@@ -10,6 +10,36 @@ override GW_STUDY_BRUTE: bool = false;
 override GW_STUDY_STEPS: bool = false;
 override GW_STUDY_DIRECT_LIGHT: bool = false;
 
+// The bend: the volume is read at ground points moved sideways by three sine waves, so its copies stand on a lattice
+// that curves and is stretched and turned a little from place to place. `GW_STUDY_BEND` is each wave's displacement in
+// km, 0 for none, `GW_STUDY_BEND_ACROSS` the shortest wave's length in km.
+override GW_STUDY_BEND: f32 = 0.0;
+override GW_STUDY_BEND_ACROSS: f32 = 60.0;
+const GW_BEND_LONGER: vec3f = vec3f(1.0, 1.51, 2.41);
+const GW_BEND_HEADINGS: vec3f = vec3f(0.35, 2.3, 4.6);
+
+// The ground point the volume is read at for the drifted ground point `g`: moved across each wave's heading, which
+// keeps areas, so the coverage stays what it was.
+fn gwBent(g: vec2f) -> vec2f {
+    if (GW_STUDY_BEND <= 0.0) {
+        return g;
+    }
+    var moved = g;
+    for (var k = 0u; k < 3u; k = k + 1u) {
+        let heading = vec2f(cos(GW_BEND_HEADINGS[k]), sin(GW_BEND_HEADINGS[k]));
+        let phase = 6.2831853 * dot(heading, g) / (GW_STUDY_BEND_ACROSS * GW_BEND_LONGER[k]) + 1.7 * f32(k);
+        moved = moved + GW_STUDY_BEND * cos(phase) * vec2f(heading.y, -heading.x);
+    }
+    return moved;
+}
+
+// The most the bend stretches a length: two points a km apart are read at most this many km apart, so a distance read
+// from the volume holds in the world divided by it.
+fn gwBendStretch() -> f32 {
+    let waves = 1.0 / GW_BEND_LONGER;
+    return 1.0 + max(GW_STUDY_BEND, 0.0) * 6.2831853 / GW_STUDY_BEND_ACROSS * (waves.x + waves.y + waves.z);
+}
+
 // The ray through a point of the target, in pixels from its top left corner, on dunstkreis' camera.
 fn gwPixelRay(position: vec2f, size: vec2u) -> vec3f {
     let uv = position / vec2f(size);
@@ -132,7 +162,7 @@ fn gwPointAt(p: vec3f) -> GwPoint {
 // A point in the cloudscape's unit cube: east and north wrapped by the extent, the height over the slab's.
 fn gwVolumeCoordinate(x: GwPoint) -> vec3f {
     let volume = gwParams.cloudscape;
-    return vec3f(fract((x.ground - volume.drift) / volume.extent), x.height / volume.height);
+    return vec3f(fract(gwBent(x.ground - volume.drift) / volume.extent), x.height / volume.height);
 }
 
 // The sun's share of the light on the ground where `up` points up, by illuminance; the rest is the sky's.
