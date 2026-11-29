@@ -128,7 +128,7 @@ export const DEFAULT_DEEP_LAYER: DeepLayer = {
     sizeKm: 14,
     tileKm: 112,
     extinction: 25,
-    softness: 0.3,
+    softness: 0.2,
     detail: 0.5,
     sharpness: 0.3,
     lumps: 0.7,
@@ -222,7 +222,7 @@ export const CLOUD_TYPES = {
             extinction: 25,
             anvil: 0.15,
             rain: 6,
-            softness: 0.4,
+            softness: 0.25,
         },
         /** Towering cumulus that has not reached its ceiling: no anvils yet. */
         congestus: { kind: "towers", coverage: 0.35, depthKm: 6, sizeKm: 4, extinction: 30, anvil: 0 },
@@ -247,7 +247,7 @@ export const CLOUD_TYPES = {
             frontKm: 12,
             frontDepthKm: 160,
             rain: 4,
-            softness: 0.5,
+            softness: 0.35,
         },
         /** The same front overhead: its shield from horizon to horizon. */
         frontOverhead: {
@@ -259,7 +259,7 @@ export const CLOUD_TYPES = {
             frontKm: -50,
             frontDepthKm: 220,
             rain: 4,
-            softness: 0.5,
+            softness: 0.35,
         },
     },
     middle: {
