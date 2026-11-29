@@ -22,6 +22,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-82** Clouds showing through clouds: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-82)
 - [ ] **Q-85** The Milky Way is too faint: its light was counted wrong: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-85)
 - [ ] **Q-86** NASA's Milky Way map in the MIT package: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-86)
+- [ ] **Q-87** The cloud tile as built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-87)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
