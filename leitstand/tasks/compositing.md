@@ -94,9 +94,19 @@ per-package changes the contract asks for are tasks in each package's file; thes
 - [ ] **co-021** [P1] Clouds in the environment cube, a face a frame
 - [ ] **co-022** [P1] Both examples on moep side by side, with tier switches and a cost readout; the fast tier's numbers into `FACTS.md`
 
-- [ ] **co-037** [P0] A benchmark of the rasterized setting: a pinhole camera and a faked depth buffer of terrain, every pass as a renderer would run it, against the site's whole-frame setting
+- [x] **co-037** [P0] A benchmark of the rasterized setting: a pinhole camera and a faked depth buffer of terrain, every pass as a renderer would run it, against the site's whole-frame setting
       Asked for by Daniel on 2026-11-29: the site's use is unusual, most scenes are rasterized and sample the sky
       more evenly. The measuring half of Example 2; it also says which passes cannot skip covered pixels yet.
+      Done 2026-11-29: `pnpm bench:raster` in `site/` (359 cases, 2.5 minutes, Dawn in node). Report: `reviews/2026-11-29-raster-benchmark.md`.
+      At 2560x1440 the library passes take 0.9 to 1.7 ms by day in the rasterized frame against 1.2 to 1.5 on the site, 0.3 to 0.9 by night against 0.3 to 0.45.
+      To rerun on an idle GPU before any number is quoted.
+- [ ] **co-038** [P0] A depth input for the sky, stars, Moon and cloud passes, skipped by dispatch over tiles that hold sky, and the clouds' rays ended at the scene
+      Measured with early returns: 11 to 18 % of the library frame, up to 0.29 ms of the sky pass and 0.28 of the clouds. An early return costs 3 to 28 % where nothing is covered.
+- [ ] **co-039** [P0] The aureole's march around the Sun and the Moon grows with the focal length: 0.18 / 0.34 / 0.57 ms at 90 / 60 / 45 deg, 1.28 at 4K; a table instead (dunstkreis)
+      Very likely the cause of co-033. With it: 0.10 to 0.13 ms of the night sky pass in covered pixels of the valley view, unexplained.
+- [ ] **co-040** [P1] The aerial volume is rebuilt on every camera move, 0.09 to 0.12 ms: hold it past a tolerance of the turn, or lay it over directions
+- [ ] **co-041** [P1] The stars pass is 0.11 ms in this bench and 0.33 ms in the stars study at the same size: find what differs (the map's size, the catalog, the clears) before either is quoted
+- [ ] **co-042** [P1] What the harness had to hand over by hand, for the contract: the camera to five passes, the height in three forms, `ev100` to four, three alpha conventions, two light readbacks
 
 ## Engine samples, later
 

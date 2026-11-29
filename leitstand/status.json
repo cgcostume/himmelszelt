@@ -192,7 +192,7 @@
             },
             "bench": {
                 "state": "wip",
-                "note": "Numbers of 2026-11-21 are provisional: rerun on an idle GPU."
+                "note": "Numbers of 2026-11-21 are provisional: rerun on an idle GPU. Rasterized setting measured 2026-11-29 (`pnpm bench:raster`), to rerun on an idle GPU."
             },
             "text": {
                 "state": "wip",
@@ -264,7 +264,7 @@
             },
             "bench": {
                 "state": "wip",
-                "note": "Numbers of 2026-11-21 are provisional: rerun on an idle GPU."
+                "note": "Numbers of 2026-11-21 are provisional: rerun on an idle GPU. Rasterized setting measured 2026-11-29 (`pnpm bench:raster`), to rerun on an idle GPU."
             },
             "text": {
                 "state": "wip",
@@ -409,7 +409,7 @@
             },
             "bench": {
                 "state": "wip",
-                "note": "Numbers of 2026-11-21 are provisional: rerun on an idle GPU."
+                "note": "Numbers of 2026-11-21 are provisional: rerun on an idle GPU. Rasterized setting measured 2026-11-29 (`pnpm bench:raster`), to rerun on an idle GPU."
             },
             "text": {
                 "state": "wip",
@@ -480,7 +480,7 @@
             },
             "bench": {
                 "state": "wip",
-                "note": "Numbers of 2026-11-21 are provisional: rerun on an idle GPU."
+                "note": "Numbers of 2026-11-21 are provisional: rerun on an idle GPU. Rasterized setting measured 2026-11-29 (`pnpm bench:raster`), to rerun on an idle GPU."
             },
             "text": {
                 "state": "wip",
@@ -552,7 +552,7 @@
             },
             "bench": {
                 "state": "wip",
-                "note": "Numbers of 2026-11-21 are provisional: rerun on an idle GPU."
+                "note": "Numbers of 2026-11-21 are provisional: rerun on an idle GPU. Rasterized setting measured 2026-11-29 (`pnpm bench:raster`), to rerun on an idle GPU."
             },
             "text": {
                 "state": "wip",
@@ -621,8 +621,8 @@
                 "note": "10 built, 4 dev only, 3 planned; no showcase"
             },
             "bench": {
-                "state": "todo",
-                "note": "No 'What it costs' section, no bench data."
+                "state": "wip",
+                "note": "No 'What it costs' section, no bench data. Rasterized setting measured 2026-11-29 (`pnpm bench:raster`), to rerun on an idle GPU."
             },
             "text": {
                 "state": "todo",
