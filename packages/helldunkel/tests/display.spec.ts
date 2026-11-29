@@ -85,7 +85,7 @@ test("the display pass shows each curve as its snippet does, opaque", async () =
     for (const [toneMap, reference] of [
         ["neutral", (c: Rgb) => curves.neutral(c)],
         ["agx", curves.agx],
-        ["aces", curves.aces],
+        ["filmic", curves.filmic],
         ["clip", (c: Rgb) => curves.clip(c)],
     ] as const) {
         const encoder = device.createCommandEncoder();
@@ -265,17 +265,17 @@ test("two encodes in one encoder each keep their options, and an exposure as a n
         GPUTexture,
     ];
     const encoder = device.createCommandEncoder();
-    pass.encode(encoder, light, first, { toneMap: "aces", dither: false });
+    pass.encode(encoder, light, first, { toneMap: "filmic", dither: false });
     pass.encode(encoder, light, second, { darkAdapted: true, exposure, dither: false });
     pass.encode(encoder, light, third, { darkAdapted: true, exposure: { buffer: camera, offset: 96 }, dither: false });
     device.queue.submit([encoder.finish()]);
-    const [aces, byNumber, byFloat] = [
+    const [filmic, byNumber, byFloat] = [
         await shown(device, first),
         await shown(device, second),
         await shown(device, third),
     ];
-    aces.forEach((pixel, i) => {
-        const expected = curves.aces(night[i % night.length]?.map((v) => v * exposure) as Rgb);
+    filmic.forEach((pixel, i) => {
+        const expected = curves.filmic(night[i % night.length]?.map((v) => v * exposure) as Rgb);
         for (let c = 0; c < 3; c++)
             expect(Math.abs((pixel[c] ?? 0) - (expected[c] ?? 0))).toBeLessThanOrEqual(0.6 / 255);
     });

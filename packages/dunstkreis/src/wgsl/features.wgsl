@@ -2,12 +2,12 @@
 // so what is off compiles out instead of branching per pixel, and the uniforms keep only what changes per frame.
 
 // Tone map for a display: exposed, compressed into [0, 1] and sRGB encoded, for an 8-bit target, by Khronos PBR Neutral
-// (1), AgX (2) or Narkowicz's ACES fit (3), or only cut off at 1 (4), see tonemap.wgsl. Off (0), the sky pass writes the
+// (1), AgX (2) or Filmic, Narkowicz's fit (3), or only cut off at 1 (4), see tonemap.wgsl. Off (0), the sky pass writes the
 // exposed luminance itself, linear and unclamped, for a float target and a renderer that tone maps the frame.
 override DK_TONE_MAP: u32 = 1u;
 
 // The display's headroom, how many times SDR white it shows at most, for a float target on an HDR display: Neutral
-// and none compress or cut off there instead of at 1. AgX and ACES are fits to SDR and stay within 1.
+// and none compress or cut off there instead of at 1. AgX and Filmic are fits to SDR and stay within 1.
 override DK_HEADROOM: f32 = 1.0;
 
 // Dither the tone mapped output by one 8-bit step against the bands smooth gradients show on an 8-bit target.

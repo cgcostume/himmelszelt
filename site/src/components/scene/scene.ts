@@ -1,5 +1,6 @@
 import * as wgsl from "@himmelszelt/dunstkreis/wgsl";
 import { NO_WHITE_BALANCE, TONE_CURVE_IDS, type WhiteBalance } from "@himmelszelt/helldunkel";
+import { glare, tonemap } from "@himmelszelt/helldunkel/wgsl";
 import { cube } from "@himmelszelt/rundbild/wgsl";
 import blueNoiseUrl from "./bluenoise.bin?url";
 import { GOLDEN_SET_8, GOLDEN_SET_64 } from "./goldenset";
@@ -18,8 +19,8 @@ const source = [
     goldenSet("goldenSet64", GOLDEN_SET_64),
     cube,
     wgsl.sun,
-    wgsl.glare,
-    wgsl.tonemap,
+    glare,
+    tonemap,
     scene,
 ].join("\n");
 
@@ -94,7 +95,7 @@ export function cameraFrame({ yaw, pitch, distance, center = [0, 0, 0.6] }: Omit
     return { eye, forward, right, up };
 }
 
-export type ToneCurve = "neutral" | "agx" | "aces" | "clip";
+export type ToneCurve = "neutral" | "agx" | "filmic" | "clip";
 
 /** What `encode` draws, as its documentation describes. */
 export type SceneOptions = {
@@ -177,7 +178,7 @@ export function createScene(device: GPUDevice) {
          * the ground's, 1 by default, thins the haze. `discDirection` and `discIlluminance`, the sun as the
          * camera sees it from its own height, the sun's by default, place and light the disc and its veil; `horizonZ`,
          * the planet's horizon as the camera sees it, hides the disc below it, -1 by default for none. `dither`, on by
-         * default, dithers the 8-bit output against banding. `toneCurve`, "neutral" by default, "agx", "aces" or "clip", as dunstkreis'.
+         * default, dithers the 8-bit output against banding. `toneCurve`, "neutral" by default, "agx", "filmic" or "clip", as dunstkreis'.
          * `headroom`, 1 by default, how many times SDR white an HDR display shows, which Neutral and "clip" go up to.
          * `whiteBalance`, helldunkel's `whiteBalance(white)`, on everything before the exposure, none by default.
          */

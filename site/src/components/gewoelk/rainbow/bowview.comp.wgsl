@@ -13,7 +13,7 @@ struct BowView {
     // The projection, in pixels: where the horizon's point straight ahead lies, and how far from it a direction 90° off.
     ahead: vec2f,
     quarter: f32,
-    // The page's tone curve: 1 Neutral, 2 AgX, 3 ACES, 4 none.
+    // The page's tone curve: 1 Neutral, 2 AgX, 3 Filmic, 4 none.
     curve: u32,
 }
 

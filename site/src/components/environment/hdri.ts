@@ -7,7 +7,9 @@ import {
     type MeterFocus,
     type MeterHistogram,
     type MeterPass,
+    MIDDLE_GRAY_GAIN,
     meteredLuminance,
+    meterFocusFromFov,
     NO_WHITE_BALANCE,
     TONE_CURVE_IDS,
     type ToneCurve,
@@ -218,9 +220,10 @@ export const view = {
     meterSize: 2048 as number | undefined,
     /** How fast the exposure follows the reading, or at once. */
     adaptation: null as MeterAdaptation | null,
-    /** What exposed light the output still tells apart: above `white` it clips to white, below `black` to black. */
-    white: 1,
-    black: 1 / 255 / 12.92,
+    /** What exposed light the output still tells apart: above `white` it clips to white, below `black` to black. Every
+     *  curve multiplies it by `MIDDLE_GRAY_GAIN` first, so white lies 0.79 stops below where it saturates. */
+    white: 1 / MIDDLE_GRAY_GAIN,
+    black: 1 / 255 / 12.92 / MIDDLE_GRAY_GAIN,
     yaw: YAW_DEG * DEG,
     pitch: PITCH_DEG * DEG,
     fov: FOV_DEG * DEG,
@@ -241,20 +244,14 @@ function half(value: number) {
     return (exponent << 10) | ((bits >> 13) & 1023);
 }
 
-/** A camera's circles, as a share of half the frame's height: a center-weighted meter's, fading out by the frame's corner, and a spot's. */
+/** A camera's circles as `meterFocusFromFov` has them, a share of half the frame's height: center-weighted and spot. */
 export const METERING_RADIUS = { center: 0.5, spot: 0.26 };
-const FRAME_CORNER = 2;
 
 export function meterFocus(): MeterFocus | undefined {
     if (view.metering !== "center" && view.metering !== "spot") return undefined;
     const { yaw, pitch, fov } = view;
-    const reach = (share: number) => Math.atan(share * Math.tan(fov / 2));
-    const inner = reach(METERING_RADIUS[view.metering]);
-    return {
-        direction: [Math.cos(pitch) * Math.sin(yaw), Math.cos(pitch) * Math.cos(yaw), Math.sin(pitch)],
-        innerAngle: inner,
-        outerAngle: view.metering === "center" ? reach(FRAME_CORNER) : inner * 1.1,
-    };
+    const direction = [Math.cos(pitch) * Math.sin(yaw), Math.cos(pitch) * Math.cos(yaw), Math.sin(pitch)] as const;
+    return meterFocusFromFov(direction, fov / DEG, view.metering);
 }
 
 // All five histograms, for the Range figure's channels and its peak.

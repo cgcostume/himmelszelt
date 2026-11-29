@@ -30,10 +30,6 @@ import seeing from "./seeing.wgsl";
 import shimmerSource from "./shimmer.wgsl";
 import sun from "./sun.wgsl";
 
-// One source with the package that owns them, bundled here so the sky pass needs no other package: the white balance,
-// the tone curves, the veil around the sun and the eye's night vision.
-export { glare, tonemap, vision, whitebalance } from "@himmelszelt/helldunkel/wgsl";
-
 export { aerial, air, atmosphere, camera, lut, raymarch, sampling, seeing, sun };
 
 /** The atmosphere's shared functions, with reisszeug's phase functions under the prefix `dk`. */

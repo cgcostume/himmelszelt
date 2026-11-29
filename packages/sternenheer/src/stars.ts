@@ -44,7 +44,7 @@ export interface StarsPassOptions {
     constellations?: ConstellationLines | null;
     /** The Milky Way, `loadMilkyWay`; without, the stars alone. */
     milkyWay?: MilkyWay | null;
-    /** Tone map for a display, as dunstkreis' sky pass: "neutral" by default, "agx", "aces", "clip"; `false` writes the
+    /** Tone map for a display, as dunstkreis' sky pass: "neutral" by default, "agx", "filmic", "clip"; `false` writes the
      *  exposed luminance, linear, for a renderer that composes more over it, the Moon say. */
     toneMap?: ToneCurve | false;
     /** How many times SDR white an HDR display shows, 1 by default. */

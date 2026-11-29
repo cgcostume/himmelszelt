@@ -11,12 +11,11 @@ import {
     type WeatherName,
 } from "@himmelszelt/gewoelk";
 import { find } from "../dom";
-import { HDR, onTables, tables } from "../dunstkreis/atmosphere";
+import { display, HDR, onTables, tables } from "../dunstkreis/atmosphere";
 import { cameraBasis, project } from "../dunstkreis/skycamera";
 import { frameHeight } from "../dunstkreis/skyframe";
 import { createLab, type Lab, labPipeline } from "../gewoelk/lab/lab";
 import { routeTrails } from "../gewoelk/lab/routes";
-import voxelShader from "../gewoelk/lab/voxel.comp.wgsl";
 import {
     brightest,
     CLOUD_STOPS,
@@ -110,15 +109,14 @@ export async function heroFigure(root: HTMLElement) {
     });
     if (!lab) return;
     const { device, canvas, camera } = lab;
-    const [compose, tone] = await Promise.all([
-        labPipeline(device, "heroCompose", weatherShader, "weatherCompose"),
-        labPipeline(device, "heroTone", voxelShader, "voxelTone"),
-    ]);
+    const compose = await labPipeline(device, "heroCompose", weatherShader, "weatherCompose");
     const renderer = createStarsRenderer(device, () => lab.request());
+    // The layered clouds' composition takes the ground's light as it is.
     const frame = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(frame, 0, new Float32Array([1]));
     const usage = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING;
     let layer: GPUTexture | null = null;
-    const outputs = new WeakMap<GPUTexture, GPUBindGroup>();
+    let composed: GPUTexture | null = null;
     let exposure = "";
     let starsText = "";
     let darker = 0;
@@ -395,7 +393,7 @@ export async function heroFigure(root: HTMLElement) {
         new Uint32Array(planesShown.buffer)[3] = planeCount;
 
         // The clouds over the frame: lit by the Sun while it reaches the highest of them, by the Moon after.
-        const overFrame = (encoder: GPUCommandEncoder, exposed: GPUTexture, target: GPUTexture, light: FrameLight) => {
+        const overFrame = (encoder: GPUCommandEncoder, exposed: GPUTexture, light: FrameLight) => {
             overFrom = performance.now();
             const sunUp = seen.sunDirection[2] > SUN_GONE;
             const moonUp = seen.moonDirection[2] > MOON_GONE;
@@ -426,7 +424,6 @@ export async function heroFigure(root: HTMLElement) {
             );
             const sunlit = Math.log2(brightest(lights) / (CLOUDS_OVER_SKY * luminance));
             darker = Math.max(nightStops(light.skyLuminance), sunUp ? Math.min(Math.max(sunlit, 0), CLOUD_STOPS) : 0);
-            device.queue.writeBuffer(frame, 0, new Float32Array([2 ** -darker, 1]));
             // The aircraft into the frame before the clouds, lit by the Sun and the sky up there, as exposed.
             if (staged?.width !== width || staged.height !== height) {
                 staged?.destroy();
@@ -541,33 +538,34 @@ export async function heroFigure(root: HTMLElement) {
                     },
                 });
             }
-            // The voxel pass composed its clouds over the frame itself, the layered one's are composed here: then the tone curve.
-            const pipeline = pass.voxel ? tone : compose;
-            let output = outputs.get(target);
-            if (!output) {
-                output = device.createBindGroup({
-                    layout: pipeline.getBindGroupLayout(1),
-                    entries: [{ binding: 0, resource: target.createView() }],
-                });
-                outputs.set(target, output);
+            overMs = performance.now() - overFrom;
+            // The voxel pass composed its clouds over the frame itself; the layered one's are composed here.
+            if (pass.voxel) return { light: marched, stops: darker };
+            if (composed?.width !== width || composed.height !== height) {
+                composed?.destroy();
+                composed = device.createTexture({ size: [width, height], format: HDR, usage });
             }
-            const entries = pass.voxel
-                ? [marched.createView(), { buffer: frame }]
-                : [behind.createView(), marched.createView(), { buffer: frame }];
-            lab.timer.mark(encoder, "finish");
-            const finishing = encoder.beginComputePass({ label: "sternwarte:heroCompose" });
-            finishing.setPipeline(pipeline);
-            finishing.setBindGroup(
+            lab.timer.mark(encoder, "compose");
+            const composing = encoder.beginComputePass({ label: "sternwarte:heroCompose" });
+            composing.setPipeline(compose);
+            const entries = [{ buffer: lab.view }, behind.createView(), marched.createView(), { buffer: frame }];
+            composing.setBindGroup(
                 0,
                 device.createBindGroup({
-                    layout: pipeline.getBindGroupLayout(0),
-                    entries: [{ buffer: lab.view }, ...entries].map((resource, binding) => ({ binding, resource })),
+                    layout: compose.getBindGroupLayout(0),
+                    entries: entries.map((resource, binding) => ({ binding, resource })),
                 }),
             );
-            finishing.setBindGroup(1, output);
-            finishing.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
-            finishing.end();
-            overMs = performance.now() - overFrom;
+            composing.setBindGroup(
+                1,
+                device.createBindGroup({
+                    layout: compose.getBindGroupLayout(1),
+                    entries: [{ binding: 0, resource: composed.createView() }],
+                }),
+            );
+            composing.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
+            composing.end();
+            return { light: composed, stops: darker };
         };
         overMs = 0;
         const rendererFrom = performance.now();
@@ -576,7 +574,7 @@ export async function heroFigure(root: HTMLElement) {
             luts: table.luts,
             format: HDR,
             headroom,
-            toneMap: "neutral",
+            toneMap: display.toneCurve,
             width,
             height,
             inverseViewProjection,

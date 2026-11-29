@@ -105,8 +105,9 @@ pass.encode(encoder, target, { background: skyInCandelaPerSquareMeter });
 
 The pass writes into a target with `STORAGE_BINDING` usage, tone mapped for a display by default, or linear with
 `toneMap: false` for a renderer that composes more over it, such as nachtgestirn's Moon. `@himmelszelt/sternenheer/wgsl`
-holds the snippets the passes bundle, for inlining into pipelines of your own: dunstkreis' `camera`, `air` and `seeing`,
-helldunkel's `glare`, `tonemap`, `vision` and `whitebalance`. The passes' own shaders stay inside the package.
+holds the snippets the passes bundle, for inlining into pipelines of your own: dunstkreis' `camera`, `air` and `seeing`.
+helldunkel's `glare`, `tonemap`, `vision` and `whitebalance`, which the passes inline, come from
+`@himmelszelt/helldunkel/wgsl` alone. The passes' own shaders stay inside the package.
 
 ## The data
 

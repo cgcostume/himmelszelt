@@ -28,7 +28,7 @@
 
 // What the pipeline is made with --------------------------------------------------------------------------------------
 
-// The output: tone mapped for a display by Neutral (1), AgX (2), ACES (3) or clipped (4), and dithered; or, 0, the
+// The output: tone mapped for a display by Neutral (1), AgX (2), Filmic (3) or clipped (4), and dithered; or, 0, the
 // exposed light, linear.
 override NG_TONE_MAP: u32 = 0u;
 override NG_HEADROOM: f32 = 1.0;

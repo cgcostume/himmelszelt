@@ -23,8 +23,8 @@ export function neutral(rgb: Rgb, headroom = 1): Rgb {
     return color.map((c) => encode(clamp(c * (newPeak / peak) * (1 - g) + newPeak * g, 0, headroom))) as Rgb;
 }
 
-/** Narkowicz's fit, its input times 0.6 for ACES' own middle gray, as he gives it. */
-export function aces(rgb: Rgb): Rgb {
+/** Filmic, Narkowicz's fit, its input times 0.6 for ACES' own middle gray, as he gives it. */
+export function filmic(rgb: Rgb): Rgb {
     return rgb.map((c) => {
         const x = Math.max(c * MIDDLE_GRAY_GAIN * 0.6, 0);
         return encode(clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0, 1));

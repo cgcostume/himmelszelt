@@ -35,7 +35,7 @@ export interface CloudPassOptions {
     /** Format of the target `encode` composes into, with `STORAGE_BINDING` usage: rgba8unorm for a display, bgra8unorm
      *  with "bgra8unorm-storage", rgba16float or rgba32float for linear output or an HDR canvas. */
     format: GPUTextureFormat;
-    /** Tone map for a display, as dunstkreis' sky pass: "neutral" by default, "agx", "aces", "clip"; `false` writes the
+    /** Tone map for a display, as dunstkreis' sky pass: "neutral" by default, "agx", "filmic", "clip"; `false` writes the
      *  exposed luminance, linear. */
     toneMap?: ToneCurve | false;
     headroom?: number;

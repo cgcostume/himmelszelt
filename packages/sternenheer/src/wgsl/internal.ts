@@ -15,6 +15,7 @@ import params from "./params.wgsl";
 import spread from "./spread.comp.wgsl";
 import stars from "./stars.wgsl";
 
+export { glare, tonemap, vision, whitebalance } from "@himmelszelt/helldunkel/wgsl";
 export * from "./index.js";
 export { starsOutput } from "./output.js";
 export { bin, compose, composeLines, lineParams, lines, params, spread, stars };

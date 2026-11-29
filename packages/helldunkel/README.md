@@ -62,8 +62,8 @@ fn show(luminance: vec3f, exposure: f32) -> vec3f {
   or partly as an eye, by CIECAM02's degree of adaptation.
 - **Night vision**, Jensen et al.'s blue shift (Night Rendering, 2000) on Larson et al.'s scotopic luminance (1997):
   below 4 cd/m² the rods take over, colors fade, and the moonlit night turns blue.
-- **Tone curves** into a display's range with their sRGB encoding, SDR and HDR: after Khronos PBR Neutral, AgX, an
-  ACES fit and none.
+- **Tone curves** into a display's range with their sRGB encoding, SDR and HDR: after Khronos PBR Neutral, AgX, Filmic
+  (Narkowicz's fit of ACES 1.0) and none.
 - **The display pass**, `createDisplayPass`: the one finish of a frame, white balance, night vision, tone curve,
   headroom and dither, pre-exposed light in, the canvas out.
 - **The eye's veil** around a bright point source, CIE's disability glare equation (CIE 146:2002).
@@ -75,22 +75,23 @@ fn show(luminance: vec3f, exposure: f32) -> vec3f {
 
 `wgsl.tonemap`, from `@himmelszelt/helldunkel/wgsl`: exposed, scene-linear Rec. 709 to sRGB-encoded values, by
 `hdToneMapNeutral` (after Khronos PBR Neutral, see below), `hdToneMapAgx` (Sobotka's AgX in Wrensch's minimal fit),
-`hdToneMapAces` (Narkowicz's ACES fit) or `hdToneMapClip`, none. `hdToneMapNeutralHdr` and `hdToneMapClipHdr` compress
-into a display's headroom, for a float canvas with extended tone mapping; AgX and ACES are SDR only and ignore a
-headroom. `hdToneMap(exposed, curve, headroom)` takes a curve by its id, `HD_TONE_NEUTRAL`, `HD_TONE_AGX`,
-`HD_TONE_ACES` or `HD_TONE_CLIP`, numbered as `TONE_CURVE_IDS` numbers the `ToneCurve` names in TypeScript, for a
-uniform.
+`hdToneMapFilmic` (Narkowicz's fit of ACES 1.0's SDR output, per channel; "Filmic" as Filament names it, since it is
+neither ACES 1.3 nor 2.0) or `hdToneMapClip`, none. `hdToneMapNeutralHdr` and `hdToneMapClipHdr` compress into a
+display's headroom, for a float canvas with extended tone mapping; AgX and Filmic are SDR only and ignore a headroom.
+`hdToneMap(exposed, curve, headroom)` takes a curve by its id, `HD_TONE_NEUTRAL`, `HD_TONE_AGX`, `HD_TONE_FILMIC` or
+`HD_TONE_CLIP`, numbered as `TONE_CURVE_IDS` numbers the `ToneCurve` names in TypeScript, for a uniform.
 
 **One middle gray for every curve.** Exposed by its own EV100, a metered average lands at 1 / 9.6 of saturation, the
 meter's calibration K = 12.5 over ISO 100 times 1.2. Each curve's reference expects the scene's middle gray at 0.18, so
-every curve multiplies by `MIDDLE_GRAY_GAIN`, 1.728 (`HD_MIDDLE_GRAY_GAIN` in WGSL), first, and ACES then by Narkowicz's
-0.6, which his fit of pre-exposed light asks for ACES' own middle gray. A metered average shows at 105 of 255 through
-Neutral and ACES, 127 through AgX, and 118 through clip, 18 % in linear light. That is helldunkel's choice of gain, not
-a standard's: ISO 12232's standard output sensitivity puts 118 of 255 at an exposure of 10 / S, while a meter of K =
-12.5 exposes at some 8.1 / S, so a camera by those two standards would show the average at 14.6 %, 107 of 255, 0.3 stops
-darker, within the standard's own tolerance of a third of a stop. Clip cuts off at SDR white, 1 / 1.728 of saturation,
-0.79 stops below it. So a scene exposed at the same EV100 is stored the same as in Frostbite, Filament or Unreal, but
-shown through the same curve it is 0.79 stops brighter than in an engine that feeds exposed light to its curve as it is.
+every curve multiplies by `MIDDLE_GRAY_GAIN`, 1.728 (`HD_MIDDLE_GRAY_GAIN` in WGSL), first, and Filmic then by
+Narkowicz's 0.6, which his fit of pre-exposed light asks for ACES' own middle gray. A metered average shows at 105 of
+255 through Neutral and Filmic, 127 through AgX, and 118 through clip, 18 % in linear light. That is helldunkel's choice
+of gain, not a standard's: ISO 12232's standard output sensitivity puts 118 of 255 at an exposure of 10 / S, while a
+meter of K = 12.5 exposes at some 8.1 / S, so a camera by those two standards would show the average at 14.6 %, 107 of
+255, 0.3 stops darker, within the standard's own tolerance of a third of a stop. Clip cuts off at SDR white, 1 / 1.728
+of saturation, 0.79 stops below it. So a scene exposed at the same EV100 is stored the same as in Frostbite, Filament or
+Unreal, but shown through the same curve it is 0.79 stops brighter than in an engine that feeds exposed light to its
+curve as it is.
 
 **Neutral is after Khronos PBR Neutral**, with two changes, both for a sky: the offset in the blacks is taken by the
 brightest channel and applied as a scale, not subtracted by the darkest, so adding light to one channel never dims
@@ -146,9 +147,11 @@ red. The veil of the Sun and the Moon is not drawn yet.
 `cubified` for a cube map laid out by rundbild's `rbSphereFromCube`, as dunstkreis' and rundbild's `cubify` write it.
 `encode(encoder, source, reading)` takes:
 
-- `focus`: where it looks, center-weighted or spot, `{ direction, innerRadius, outerRadius }` in degrees, or
-  `meterFocusFromFov(direction, fov, "center" | "spot")` for a view of `fov` degrees, as a camera meters;
-- `mask`: what counts how much, the red channel of a texture stretched over a "2d" or "equirectangular" source;
+- `focus`: where it looks on a "cube" or "equirectangular" source, center-weighted or spot, `{ direction, innerRadius,
+  outerRadius }` in degrees, or `meterFocusFromFov(direction, fov, "center" | "spot")` for a view of `fov` degrees, as a
+  camera meters;
+- `mask`: what counts how much, the red channel of a texture stretched over a "2d" or "equirectangular" source; a focus
+  on a "2d" source or a mask on a "cube" throws;
 - `rangeStops` (10) or `percentiles`: how it averages, a floor below the brightest percent or a filter;
 - `maxSize`: about how many texels across it counts, one in each cell anywhere in the cell, and `frame`, which moves
   that texel each frame, so no small bright place is missed for long;
@@ -252,7 +255,7 @@ WebGPU's default limits. The meter binds a cube as a `2d-array` view, which comp
 - Khronos PBR Neutral, 2024, reference code under the Apache License 2.0.
 - Sobotka, AgX; Wrensch 2023, Minimal AgX implementation, its code under the MIT License (2024). Both notices are in
   `LICENSE`.
-- Narkowicz 2016, ACES filmic tone mapping curve.
+- Narkowicz 2016, ACES filmic tone mapping curve: the Filmic curve.
 - Lam 1985; ICC.1:2022 Annex E: the linear Bradford transform. CIE 159:2004, CIECAM02. Kang et al. 2002: the
   Planckian locus. CIE 15:2018: the daylight locus and the white points. IEC 61966-2-1: sRGB.
 - Jensen et al. 2000, Night Rendering, section 3.1: the blue shift; Larson, Rushmeier, Piatko 1997: scotopic

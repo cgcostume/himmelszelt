@@ -38,7 +38,7 @@ const events = new EventTarget();
 
 /**
  * How the page's figures show the sky on a display, shared by all and kept across pages and visits (see settings.ts):
- * the tone curve, "neutral", "agx", "aces" or "clip", and the headroom chosen for an HDR display, how many times SDR
+ * the tone curve, "neutral", "agx", "filmic" or "clip", and the headroom chosen for an HDR display, how many times SDR
  * white it may show.
  */
 export const display = {

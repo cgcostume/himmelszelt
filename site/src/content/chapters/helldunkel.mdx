@@ -58,8 +58,8 @@ more than a canvas or a screen can show, so something has to decide what becomes
 and the shadow. helldunkel makes that decision: how much light is let in, how its range is folded into the screen's, and
 how the result is written out.
 
-For a developer: plain functions, binding-free WGSL and a small WebGPU pass, a light meter, with no dependency on any
-other package. It takes light in cd/m², or in the relative values of a photograph.
+For a developer: plain functions, binding-free WGSL and three small WebGPU passes, the light meter, auto exposure and
+the display pass, with no dependency on any other package. It takes light in cd/m², or in the relative values of a photograph.
 
 ## A photograph of the whole sky
 
@@ -110,13 +110,12 @@ Nothing fixes how bright the top of the window shows, as a display decides that:
 
 Exposure is set in EV100, as on a camera and in engines like Frostbite and Unreal <Cite id="lagarde2014" />: the
 luminance that just saturates is 1.2 × 2^EV100 cd/m². A sunny day is about EV 15, an overcast one 10, twilight 0,
-moonlight −6. A sky in cd/m² takes the same exposure as any other scene built on this convention, and looks the same
-under it.
+moonlight −6. A sky in cd/m² takes the same exposure as any other scene built on this convention.
 
 The image needs an exposure before anything else, and a light meter gives a good start: the geometric mean of its
 luminance, so that a few bright places do not outvote the rest, with each place counted at most ten stops below the
-brightest percent of them. `createMeterPass` counts every texel on the GPU, by the solid angle it covers, into histograms
-of red, green, blue and luminance, and takes the mean from those. An equirectangular panorama read as a plain image would
+brightest percent of them. `createMeterPass` counts every texel on the GPU, by the solid angle it covers, into a histogram
+of luminance, and for a figure that draws them of red, green and blue too, and takes the mean from that. An equirectangular panorama read as a plain image would
 count its stretched zenith and nadir far too often. An HDRI's values are usually relative, so the reading is relative
 too: it says how to show this image, not how bright the day was.
 
@@ -138,12 +137,13 @@ reading jumps at once, and the band of what the output holds slides after it. Th
 <Environments />
 
 ```ts
-import { createMeterPass } from "@himmelszelt/helldunkel";
+import { createMeterPass, meterFocusFromFov } from "@himmelszelt/helldunkel";
 
 const meter = await createMeterPass(device, { source: "equirectangular" });
-// Each frame: the middle 80% of a spot to the north, adapted over `seconds`.
+// Each frame: the middle 80% of a spot to the north, for a view `fov`
+// degrees high, adapted over `seconds`.
 meter.encode(encoder, panorama, {
-    focus: { direction: [0, 1, 0], innerAngle: 0.1, outerAngle: 0.12 },
+    focus: meterFocusFromFov([0, 1, 0], fov, "spot"),
     percentiles: [0.1, 0.9],
     adapt: { seconds, toBrighter: 0.4, toDarker: 1.5 },
 });
@@ -195,8 +195,8 @@ temperature, a lamp's on the Planckian locus <Cite id="kang2002" /> or daylight'
 The classic mistake is balancing after the tone curve, on encoded values: the curve has already pressed the brightest
 colors together towards white, and a balance applied after it tints what was white.
 
-Which white is right depends on what the image claims to be. In linear sRGB the Sun above the air is about 1.12, 1,
-0.98, a touch warmer than D65, and the Moon about 1.35, 1, 0.78. A photograph at night was balanced by the camera on the
+Which white is right depends on what the image claims to be. In linear sRGB and relative to green, the Sun above the
+air is about 1.12, 1, 0.98, a touch warmer than D65, and the Moon about 1.35, 1, 0.78. A photograph at night was balanced by the camera on the
 brightest thing in view, the Moon through the air, so the moonlit land looks like a dim day. The Moon above the air is
 the white for the Moon at dusk and by day, and the Sun's for photographs of the stars, where a star like the Sun shows
 white. Everything else on this site stays at D65, where the colors are the light's.
@@ -230,16 +230,21 @@ fn show(light: vec3f, balance: mat3x3f, exposure: f32) -> vec3f {
 A tone curve folds what is brighter than white into what the display shows, and the last step encodes the result for
 sRGB, dithered against banding. The curves differ most in what they do to a color, so take the orange of a low Sun and
 raise it (<Fig id="curves" />). Without a curve, red clips first, green goes on alone, and orange turns yellow on its way
-to white. Khronos PBR Neutral <Cite id="khronos2024" /> keeps colors exactly as they are up to three quarters of white and
-compresses only the brightest, so the sky's blue stays the blue the model computes. AgX <Cite id="sobotka2023" />, in
-Wrensch's fit <Cite id="wrensch2023" />, fades bright colors towards white as film does, but the daytime sky comes out
-flatter and grayer. Narkowicz's fit of the ACES filmic curve <Cite id="narkowicz2016" />, which dunstkreis used first, is
-saturated, and pushes bright hues towards yellow.
+to white. Neutral, after Khronos PBR Neutral <Cite id="khronos2024" />, keeps every color's hue and saturation up to
+three quarters of white and compresses only the brightest, so the sky's blue stays the blue the model computes. It
+departs from Khronos twice, both for a sky: the small offset in the blacks scales a color rather than being subtracted
+from it, so light added to one channel never dims another, and it has an HDR variant, where Khronos' curve is SDR only.
+AgX <Cite id="sobotka2023" />, in Wrensch's fit <Cite id="wrensch2023" />, fades bright colors towards white as film
+does, but the daytime sky comes out flatter and grayer. Filmic is Narkowicz's fit of the ACES filmic curve
+<Cite id="narkowicz2016" />, which dunstkreis used first: saturated, it pushes bright hues towards yellow. It fits the
+output of ACES 1.0 for SDR, channel by channel, and is neither ACES 1.3 nor 2.0, hence its name.
 
 <ToneGraph />
 
-The exposure follows a camera's convention, which puts a metered average at about a tenth of white, where ACES expects it;
-Neutral and AgX expect the scene's middle gray at 0.18, and are lifted by the difference. The same curves over a whole
+The exposure follows a camera's convention, which puts a metered average at about a tenth of where the light saturates,
+while every curve expects the scene's middle gray at 0.18: so each multiplies the exposed light by the difference, 1.728,
+first. A metered average then shows at 105 of 255 through Neutral and Filmic, 127 through AgX and 118 through none, 18 %
+of white's light, and without a curve the light cuts off at white, 0.79 stops below where it saturates. The same curves over a whole
 image are in <Fig id="tones" />, and the tone curve choice in <Fig id="sky" /> switches every other figure between them. A
 renderer with its own HDR pipeline turns that off and gets the exposed luminance itself, linear and unclamped, for a float
 target.
@@ -285,6 +290,24 @@ fn show(exposed: vec3f, pixel: vec2u) -> vec3f {
     // Encoded by the curve, then a step of blue noise for 255 steps.
     return hdDitherBlue(hdToneMapNeutral(exposed), pixel, 255.0, noise);
 }`;
+```
+
+The last steps of a frame also come as one pass, `createDisplayPass`: light exposed by the camera in, the canvas out,
+white balanced, through the tone curve and dithered for eight bits, in that order. The stars' figures finish their
+pictures with it. For a frame drawn into a float texture, `scene`:
+
+```ts
+import {
+    createDisplayPass,
+    displayCanvasConfiguration,
+} from "@himmelszelt/helldunkel";
+
+context.configure(displayCanvasConfiguration(device));
+const display = await createDisplayPass(device);
+// Each frame, after the scene: cd/m² times the camera's exposure.
+display.encode(encoder, scene, context.getCurrentTexture(), {
+    toneMap: "agx",
+});
 ```
 
 ## The veil
@@ -335,11 +358,11 @@ map.
 ## What it costs
 
 Most of helldunkel costs nothing of its own: the exposure, the white balance and the tone curve are a few lines that a
-renderer's last pass runs for every pixel anyway. Given a pass to themselves, the tone curve and its dither take 0.02 ms
-over 1920 by 1080 pixels, most of it reading and writing the image. The meter is meant for what changes rarely.
-Counting every texel of a sky's cube map, 512 a face, takes 0.4 ms, and of an HDRI of 4K about a millisecond, so a sky
-is metered when it changes and an HDRI once, or fewer texels with `maxSize`. The package downloads some 20 KiB of code,
-gzipped, with the blue noise's 4 KB in it (<Fig id="costs" />). The times are taken as
+renderer's last pass runs for every pixel anyway. Given a pass to themselves, as `createDisplayPass` gives them, the
+white balance, the tone curve and its dither take 0.02 ms over 1920 by 1080 pixels, most of it reading and writing the
+image. Counting every texel of a sky's cube map, 512 a face, takes 0.03 ms, and of an HDRI of 4K 0.07 ms, so a renderer
+can meter every frame, and with `maxSize` fewer texels for less. The package downloads some 29 KiB of code, gzipped,
+with the blue noise's 4 KB in it (<Fig id="costs" />). The times are taken as
 [dunstkreis' are](../dunstkreis/#what-it-costs).
 
 <Costs />
@@ -362,7 +385,7 @@ passed on: clip the gamut, and the exposed, tone mapped and encoded sky inherit 
 
 Goethe wrote the section this library is named after, in his theory of colors of 1810 <Cite id="goethe1810" />. Sébastien
 Lagarde and Charles de Rousiers wrote down for Frostbite the exposure convention <Cite id="lagarde2014" />. The tone
-curves are Khronos' <Cite id="khronos2024" />, Troy Sobotka's AgX <Cite id="sobotka2023" /> in Benjamin Wrensch's fit
+curves are after Khronos' Neutral <Cite id="khronos2024" />, Troy Sobotka's AgX <Cite id="sobotka2023" /> in Benjamin Wrensch's fit
 <Cite id="wrensch2023" />, and Krzysztof Narkowicz's fit of the ACES curve <Cite id="narkowicz2016" />. The sky's ramp over the day is a
 monotone curve after Frederick Fritsch and Ralph Carlson <Cite id="fritsch1980" />. Jorge Jimenez
 showed the gradient noise at SIGGRAPH 2014 <Cite id="jimenez2014" />, and Robert Ulichney the blue

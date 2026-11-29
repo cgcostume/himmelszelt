@@ -1,5 +1,6 @@
 import * as wgsl from "@himmelszelt/dunstkreis/wgsl";
 import { blueNoiseTexture, TONE_CURVE_IDS, type ToneCurve } from "@himmelszelt/helldunkel";
+import { tonemap } from "@himmelszelt/helldunkel/wgsl";
 import { find } from "../dom";
 import { onDemand } from "../frame";
 import { paintRange } from "../range";
@@ -31,7 +32,7 @@ ${wgsl.common}
 ${wgsl.lut}
 ${wgsl.sampling}
 ${wgsl.sun}
-${wgsl.tonemap}
+${tonemap}
 
 struct Params {
     sun: vec3f,
@@ -288,7 +289,7 @@ function readoutOf(data: Float32Array, ev: number, levels: number, curve: number
         white: 1.2 * 2 ** ev,
         ev,
         levels,
-        toneCurve: curve === TONE_CURVE_IDS.agx ? "AgX" : curve === TONE_CURVE_IDS.aces ? "ACES" : "Neutral",
+        toneCurve: curve === TONE_CURVE_IDS.agx ? "AgX" : curve === TONE_CURVE_IDS.filmic ? "Filmic" : "Neutral",
     };
 }
 

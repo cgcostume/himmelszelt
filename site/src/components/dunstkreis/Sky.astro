@@ -41,12 +41,16 @@ const MODEL = {
 const TONE = {
     name: "tone",
     label: "Tone curve",
-    title: "Khronos PBR Neutral keeps colors as they are and compresses only the brightest, AgX fades bright colors towards white as film does, ACES is the saturated filmic curve used before, none cuts the light off where it saturates. Switches every figure",
+    title: "Neutral, after Khronos PBR Neutral, keeps colors as they are and compresses only the brightest, AgX fades bright colors towards white as film does, Filmic, Narkowicz's fit of ACES 1.0, is the saturated curve used before, none cuts the light off at white, 0.79 stops below where it saturates. Switches every figure",
     options: [
-        ["clip", "none", "No curve: the exposed light cut off at 1, where it saturates, sRGB encoded"],
+        [
+            "clip",
+            "none",
+            "No curve: middle gray at 18 %, as through every curve, and the light cut off at white, 0.79 stops below where it saturates, sRGB encoded",
+        ],
         ["neutral", "neutral"],
         ["agx", "AgX"],
-        ["aces", "ACES"],
+        ["filmic", "Filmic"],
     ],
     checked: "neutral",
 };

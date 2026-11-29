@@ -7,7 +7,7 @@ import { gpuMissing } from "../webgpu";
 const root = find("#curves");
 const POINTS = 512;
 const [FROM, TO] = [-8, 4];
-const CURVES = ["clip", "neutral", "agx", "aces"];
+const CURVES = ["clip", "neutral", "agx", "filmic"];
 /** Linear sRGB, each scaled to a luminance of 1 where it is used. */
 const COLORS: Record<string, [number, number, number]> = {
     sunset: [1, 0.3, 0.05],
@@ -15,7 +15,7 @@ const COLORS: Record<string, [number, number, number]> = {
     leaf: [0.15, 0.6, 0.05],
     gray: [1, 1, 1],
 };
-/** Where a metered average lands, exposed by EV100: a tenth of white, 1/9.6. */
+/** Where a metered average lands, exposed by EV100: a tenth of what saturates, 1/9.6. */
 const METERED = Math.log2(1 / 9.6);
 /** Under the strips' names, so a stop lies at the same place in the plot and in the strips. */
 const INSET = 64;
@@ -27,7 +27,7 @@ const chosen = (name: string) => root.querySelector<HTMLInputElement>(`input[nam
 let pipeline: GPUComputePipeline | null = null;
 const params = () => gpuDevice().createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM, mappedAtCreation: true });
 
-/** Every curve for the light from FROM to TO stops around white, as the shaders compute it: a vec4f per curve per point. */
+/** Every curve for the light from FROM to TO stops around saturation, as the shaders compute it: a vec4f per curve per point. */
 async function evaluate(color: [number, number, number]) {
     const device = gpuDevice();
     pipeline ??= await device.createComputePipelineAsync({
@@ -45,7 +45,7 @@ async function evaluate(color: [number, number, number]) {
     out[id.x * 4u] = vec4f(hdToneMapClip(light), 1.0);
     out[id.x * 4u + 1u] = vec4f(hdToneMapNeutral(light), 1.0);
     out[id.x * 4u + 2u] = vec4f(hdToneMapAgx(light), 1.0);
-    out[id.x * 4u + 3u] = vec4f(hdToneMapAces(light), 1.0);
+    out[id.x * 4u + 3u] = vec4f(hdToneMapFilmic(light), 1.0);
 }`,
             }),
             entryPoint: "main",
@@ -116,11 +116,11 @@ function plot() {
         svg += svgText(INSET - LABEL_GAP, y(value), String(value), "figure-grid-label figure-anchor-end");
     }
     for (let stops = FROM; stops <= TO; stops += 2) {
-        const text = stops === 0 ? "white" : `${stops > 0 ? "+" : "−"}${Math.abs(stops)}`;
+        const text = stops === 0 ? "saturates" : `${stops > 0 ? "+" : "−"}${Math.abs(stops)}`;
         const cls = stops === TO ? "figure-label figure-anchor-end" : "figure-label";
         svg += svgText(x(stops), bottom + 12, text, cls);
     }
-    svg += svgText((INSET + width) / 2, height - 7, "exposed light, stops from white", "figure-label");
+    svg += svgText((INSET + width) / 2, height - 7, "exposed light, stops from where it saturates", "figure-label");
     svg += svgText(INSET + LABEL_GAP, MARGIN.top + 11, "the pixel, sRGB encoded", "figure-label figure-anchor-start");
     svg += line(x(0), MARGIN.top, x(0), bottom, "curves-mark");
     svg += line(x(METERED), MARGIN.top, x(METERED), bottom, "curves-mark curves-quiet");

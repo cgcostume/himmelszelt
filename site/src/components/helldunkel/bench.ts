@@ -1,8 +1,7 @@
-// The benchmark behind the chapter's "What it costs", for `scripts/bench.mjs helldunkel`: the tone curve with its dither
-// as a pass of its own and the light meter, each timed on the GPU's own clock, the cases in turn round after round, and
+// The benchmark behind the chapter's "What it costs", for `scripts/bench.mjs helldunkel`: the display pass, the tone
+// curve with its dither, and the light meter, each timed on the GPU's own clock, the cases in turn round after round, and
 // the GPU memory each holds, counted from the buffers and textures it makes.
-import { blueNoiseTexture, createMeterPass } from "@himmelszelt/helldunkel";
-import * as wgsl from "@himmelszelt/helldunkel/wgsl";
+import { createDisplayPass, createMeterPass } from "@himmelszelt/helldunkel";
 import {
     type BenchOptions,
     type CostRow,
@@ -16,20 +15,6 @@ import { gpu, gpuDevice } from "../dunstkreis/atmosphere";
 import { COST_ROWS, type CostKey } from "./cost-rows";
 
 const CODE = import.meta.glob("../../../../packages/helldunkel/dist/*.js", { query: "?raw", import: "default" });
-
-// A display's last step: the exposed light through Khronos PBR Neutral, dithered by blue noise into 8 bits.
-const TONE = `
-@group(0) @binding(0) var toneSource: texture_2d<f32>;
-@group(0) @binding(1) var toneNoise: texture_2d<f32>;
-@group(0) @binding(2) var toneOutput: texture_storage_2d<rgba8unorm, write>;
-@compute @workgroup_size(8, 8)
-fn main(@builtin(global_invocation_id) id: vec3u) {
-    if (any(id.xy >= textureDimensions(toneOutput))) {
-        return;
-    }
-    let shown = hdToneMapNeutral(textureLoad(toneSource, id.xy, 0).rgb);
-    textureStore(toneOutput, id.xy, vec4f(hdDitherBlue(shown, id.xy, 255.0, toneNoise), 1.0));
-}`;
 
 export async function bench(options: BenchOptions): Promise<CostsResult & { code: number }> {
     const device = gpuDevice();
@@ -92,31 +77,15 @@ export async function bench(options: BenchOptions): Promise<CostsResult & { code
     };
 
     const memory: Partial<Record<CostKey, number>> = {};
-    // The tone curve: what it holds is the blue noise.
+    // The display pass, Neutral and blue noise dither into 8 bits: what it holds is its parameters and the blue noise.
     const toneCount = counting(device);
-    const noise = blueNoiseTexture(toneCount.device);
-    const tonePipeline = await device.createComputePipelineAsync({
-        label: "sternwarte:costsTone",
-        layout: "auto",
-        compute: { module: device.createShaderModule({ code: [wgsl.exposure, wgsl.tonemap, TONE].join("\n") }) },
-    });
+    const display = await createDisplayPass(toneCount.device);
     const toneFrame = (width: number, height: number) => {
+        const source = sourceOf(width, height);
         const target = texture(width, height, "rgba8unorm", GPUTextureUsage.STORAGE_BINDING);
-        const group = device.createBindGroup({
-            layout: tonePipeline.getBindGroupLayout(0),
-            entries: [
-                { binding: 0, resource: sourceOf(width, height).createView() },
-                { binding: 1, resource: noise.createView() },
-                { binding: 2, resource: target.createView() },
-            ],
-        });
         return () => {
             const encoder = device.createCommandEncoder();
-            const pass = encoder.beginComputePass({ label: "sternwarte:costsTone" });
-            pass.setPipeline(tonePipeline);
-            pass.setBindGroup(0, group);
-            pass.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
-            pass.end();
+            display.encode(encoder, source, target);
             device.queue.submit([encoder.finish()]);
         };
     };
@@ -157,6 +126,7 @@ export async function bench(options: BenchOptions): Promise<CostsResult & { code
         options.progress,
     );
     for (const pass of meters) pass.destroy();
+    display.destroy();
     for (const made of textures) made.destroy();
 
     const rows: Record<string, CostRow> = {};

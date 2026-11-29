@@ -40,12 +40,12 @@ const MAPS = {
 const TONE = {
     name: "tone",
     label: "Tone curve",
-    title: "Khronos PBR Neutral keeps colors as they are and compresses only the brightest, AgX fades bright colors towards white as film does, ACES is the saturated filmic curve used before, none cuts the light off where it saturates",
+    title: "Neutral, after Khronos PBR Neutral, keeps colors as they are and compresses only the brightest, AgX fades bright colors towards white as film does, Filmic, Narkowicz's fit of ACES 1.0, is the saturated curve used before, none cuts the light off at white, 0.79 stops below where it saturates",
     options: [
         ["clip", "none"],
         ["neutral", "neutral"],
         ["agx", "AgX"],
-        ["aces", "ACES"],
+        ["filmic", "Filmic"],
     ],
     checked: "neutral",
 };

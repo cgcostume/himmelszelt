@@ -102,7 +102,8 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 - [ ] **sh-029** [P2] Stop pairing the shipped lines with another catalog after `setCatalog` (4)
       Lines index BSC rows (constellations.ts:113-118): drop or reject them for a foreign catalog.
 
-- [ ] **sh-066** [P0] The order of white balance and night vision: the balance before the eye, or none while night vision is on (with helldunkel's display pass)
+- [x] **sh-066** [P0] The order of white balance and night vision: the balance before the eye, or none while night vision is on (with helldunkel's display pass)
+      Done 2026-11-29 on the site: no white balance while night vision is on; blue over red in the stars figure 3.99 to 2.24 without the Moon. Left: the hero's clouds are composed after the Moon pass' night vision and stay golden by moonlight (Q-53, M3's display step). Report: `reviews/2026-11-29-helldunkel-site-adoption.md`.
 - [ ] **sh-067** [P0] Each star's share of cones from its own illuminance, before the cap at white: bright stars keep their color at any exposure
       Changes the bin and compose passes: measure the cost.
 - [ ] **sh-068** [P1] dunstkreis exports its meter samples: their count, their offsets in the light buffer, and each sample's direction (with dk-027)
@@ -324,4 +325,4 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
       figure and the hero show the Milky Way practically not at all; the look with the Milky Way is the figure
       with metering off, at -9 (pictures 11 to 18). Daniel to say which look is the bar. SDR only: the hero's
       HDR headroom is not in the set.
-
+- [ ] **sh-082** [P1] The reference pictures' `figure` and `manual` looks (01 to 07, 11 to 18) still carry the doubled blue: move them to night vision without white balance, shown before and after, with the freeze

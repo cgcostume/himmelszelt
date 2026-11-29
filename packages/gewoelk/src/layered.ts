@@ -47,7 +47,7 @@ export interface LayeredCloudPassOptions {
     format: GPUTextureFormat;
     /** A quality by name, "medium" by default, or its numbers, those left out as "medium" has them. */
     quality?: keyof typeof LAYERED_QUALITY | Partial<LayeredQuality>;
-    /** Tone map for a display, "neutral" by default, "agx", "aces", "clip"; `false` writes the exposed luminance, linear. */
+    /** Tone map for a display, "neutral" by default, "agx", "filmic", "clip"; `false` writes the exposed luminance, linear. */
     toneMap?: ToneCurve | false;
     headroom?: number;
     /**

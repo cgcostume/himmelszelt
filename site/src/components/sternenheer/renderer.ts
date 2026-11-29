@@ -54,6 +54,7 @@ import {
     stars,
     sun,
 } from "@himmelszelt/sternzeit";
+import { displayPass } from "../display";
 import { quality } from "../dunstkreis/atmosphere";
 import { createGridPass } from "./grid";
 import { METER_FLOATS, meteredEV100, moonSky, type SkySamples, skySamplesFrom, viewCone } from "./meter";
@@ -80,7 +81,7 @@ const DEG = Math.PI / 180;
 // The strips a setting disc's light is summed over.
 const DISC_STRIPS = 32;
 
-export type ToneCurveName = "neutral" | "agx" | "aces" | "clip";
+export type ToneCurveName = "neutral" | "agx" | "filmic" | "clip";
 export type MapSize = "small" | "large" | "8k";
 
 // The air table of an observer's height, kept per model for the last few heights: every bend and transmittance of a
@@ -276,15 +277,15 @@ export interface StarsFrame {
     grid?: boolean;
     /** A grid on the ground under the air: how far the view has flown, in km east and north. */
     ground?: { east: number; north: number } | null;
-    /** The white balance of the whole frame, sky, stars and Moon alike, applied once by the Moon pass, which finishes it:
-     *  none by default. */
+    /** The white balance of the whole frame, sky, stars and Moon alike, applied once by the display pass, which finishes
+     *  it: none by default, and none with `darkAdapted`, where the tint is the eye's shift alone. */
     whiteBalance?: WhiteBalance;
     /**
-     * Something to put over the sky, the stars and the Moon before the display: clouds. The Moon pass then writes the
-     * frame exposed but linear into a float texture, and this records what composes that into `target` with a tone
-     * curve of its own, into the frame's encoder.
+     * Something to put over the sky, the stars and the Moon before the display: clouds. It gets the frame exposed but
+     * linear, and records into the frame's encoder what it composes over it: the light to show, and how many stops
+     * darker than exposed.
      */
-    over?: (encoder: GPUCommandEncoder, exposed: GPUTexture, target: GPUTexture, light: FrameLight) => void;
+    over?: (encoder: GPUCommandEncoder, exposed: GPUTexture, light: FrameLight) => { light: GPUTexture; stops: number };
     /** Marks between the frame's stages and timestamps on its passes, for timing it; the sky's tables are then
      *  recorded into the frame's encoder rather than submitted on their own. */
     timer?: FrameTimer;
@@ -305,7 +306,8 @@ export interface FrameLight {
 
 /**
  * The stars over dunstkreis' sky, under nachtgestirn's Moon, into a canvas' texture: the sky pass in cd/m² into a float
- * texture, the stars pass over it into a second, and the Moon pass composing and tone mapping into the canvas.
+ * texture, the stars pass over it into a second, the Moon pass composing and exposing into a third, with the eye's
+ * night vision if asked, and helldunkel's display pass finishing that into the canvas.
  * `requestRender` is called whenever something it waited for arrived.
  */
 // How fast the metered exposure follows the sky, in seconds: a camera's meter, a little slower towards the dark.
@@ -452,16 +454,14 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             requestRender();
         });
     }
+    // The Moon pass judges night vision by the disc's own light, not as it is drawn darker: it keeps its colors.
     function buildMoon(key: string, target: string, frame: StarsFrame) {
-        const { format, headroom, toneMap, darkAdapted, over } = frame;
+        const { darkAdapted } = frame;
         if (moonBuilding === key) return;
         moonBuilding = key;
         createMoonPass(device, {
-            format: over ? "rgba16float" : format,
-            headroom,
-            toneMap: over ? false : toneMap,
-            // Over the night sky's gradients: dithered for an 8-bit target.
-            dither: !over && format === "rgba8unorm",
+            format: "rgba16float",
+            toneMap: false,
             background: true,
             maps: moonMaps,
             darkAdapted,
@@ -541,7 +541,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             const discPixels = (s.moonAngularDiameter * DEG) / pixelAngle(frame.inverseViewProjection, height);
             loadMoon(frame.moonMaps === "auto" ? moonMapsForDisc(discPixels) : (frame.moonMaps ?? "512"));
             // What the pass writes, and by what: other maps or samples are drawn by the pass before until theirs is made.
-            const moonTarget = `${frame.format} ${frame.headroom} ${frame.toneMap} ${frame.darkAdapted} ${frame.over ? "linear" : ""}`;
+            const moonTarget = `${frame.darkAdapted}`;
             const moonKey = `${moonTarget} ${moonSize} ${frame.moonSamples ?? 4}`;
             if (!moonPass || moonPass.key !== moonKey) {
                 buildMoon(moonKey, moonTarget, frame);
@@ -553,8 +553,9 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                 background = texture("sternwarte:starsBackground", width, height);
                 composed = texture("sternwarte:starsComposed", width, height);
             }
-            if (!composed) return null;
-            if (frame.over && (exposed?.width !== width || exposed.height !== height)) {
+            const display = displayPass(device, frame.format, requestRender);
+            if (!composed || !display) return null;
+            if (exposed?.width !== width || exposed.height !== height) {
                 exposed?.destroy();
                 exposed = device.createTexture({
                     label: "sternwarte:starsExposed",
@@ -607,7 +608,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                     sunDirection: s.sunDirection,
                     sunAngularDiameter: s.sunAngularDiameter,
                     observerHeightM: s.heightM,
-                    // The disc's edge stays smooth through the Moon pass' tone curve: twice what it shows as white.
+                    // The disc's edge stays smooth through the display's tone curve: twice what it shows as white.
                     sunDiscCeiling: 2 * frame.headroom * 1.2 * 2 ** ev100,
                     pixelRatio: frame.pixelRatio,
                     ev100: UNIT_EV100,
@@ -665,7 +666,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                 relief: true,
                 shadows: true,
                 eclipse: null,
-                whiteBalance: frame.whiteBalance ?? NO_WHITE_BALANCE,
+                whiteBalance: NO_WHITE_BALANCE,
                 sunAngularDiameter: s.sunAngularDiameter,
                 refraction,
                 distanceKm: s.distanceKm - s.model.planet.groundRadiusKm * s.moonDirection[2],
@@ -709,12 +710,22 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             });
             timer?.mark(encoder, "moon");
             const moonDisc = timer?.writes("moon disc");
-            const moonOptions = { background: composed, ...(moonDisc && { timestampWrites: moonDisc }) };
-            if (frame.over && exposed) {
-                moonPass.pass.encode(encoder, exposed, moonOptions);
-                const skyLuminance = Number.isFinite(skyEV100) ? 2 ** (skyEV100 - 3) : 0;
-                frame.over(encoder, exposed, target, { ev100, skyLuminance });
-            } else moonPass.pass.encode(encoder, target, moonOptions);
+            if (!exposed) return null;
+            moonPass.pass.encode(encoder, exposed, {
+                background: composed,
+                ...(moonDisc && { timestampWrites: moonDisc }),
+            });
+            const skyLuminance = Number.isFinite(skyEV100) ? 2 ** (skyEV100 - 3) : 0;
+            const finished = frame.over?.(encoder, exposed, { ev100, skyLuminance }) ?? { light: exposed, stops: 0 };
+            // A frame drawn darker than exposed by a gain in the balance's matrix, which the display applies first.
+            const balance = frame.darkAdapted ? NO_WHITE_BALANCE : (frame.whiteBalance ?? NO_WHITE_BALANCE);
+            const gain = 2 ** -finished.stops;
+            timer?.mark(encoder, "display");
+            display.encode(encoder, finished.light, target, {
+                toneMap: frame.toneMap,
+                headroom: frame.headroom,
+                whiteBalance: balance.map((c) => c * gain) as unknown as WhiteBalance,
+            });
             device.queue.submit([encoder.finish()]);
             const passesMs = performance.now() - started;
             const depth = passStars && frame.starSource ? starsPass.pass.depth() : null;

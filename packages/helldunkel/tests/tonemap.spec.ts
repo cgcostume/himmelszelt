@@ -80,13 +80,13 @@ test("hdToneMap takes each curve by its id in TONE_CURVE_IDS, the headroom only 
     const ids = Object.entries(TONE_CURVE_IDS);
     const code = `${wgsl("tonemap")}
 fn each(v: vec4f) -> vec4f {
-    let constant = array<u32, 4>(HD_TONE_NEUTRAL, HD_TONE_AGX, HD_TONE_ACES, HD_TONE_CLIP)[u32(v.w) - 1u];
+    let constant = array<u32, 4>(HD_TONE_NEUTRAL, HD_TONE_AGX, HD_TONE_FILMIC, HD_TONE_CLIP)[u32(v.w) - 1u];
     let headroom = 4.0;
     let by = hdToneMap(v.rgb, u32(v.w), headroom);
     var direct: vec3f;
     switch u32(v.w) {
         case 2u: { direct = hdToneMapAgx(v.rgb); }
-        case 3u: { direct = hdToneMapAces(v.rgb); }
+        case 3u: { direct = hdToneMapFilmic(v.rgb); }
         case 4u: { direct = hdToneMapClipHdr(v.rgb, headroom); }
         default: { direct = hdToneMapNeutralHdr(v.rgb, headroom); }
     }
@@ -104,12 +104,12 @@ fn each(v: vec4f) -> vec4f {
         expect(difference).toBeLessThan(1e-6);
         expect(constant).toBe(inputs[i]?.[3]);
     });
-    // Bright light: neutral and clip reach past SDR white towards the headroom, AgX and ACES stay within 1.
+    // Bright light: neutral and clip reach past SDR white towards the headroom, AgX and Filmic stay within 1.
     const peak = (name: string) => out[ids.findIndex(([n]) => n === name) * colors.length + 3]?.[2] ?? 0;
     expect(peak("neutral")).toBeGreaterThan(1.5);
     expect(peak("clip")).toBeGreaterThan(1.5);
     expect(peak("agx")).toBeLessThanOrEqual(1);
-    expect(peak("aces")).toBeLessThanOrEqual(1);
+    expect(peak("filmic")).toBeLessThanOrEqual(1);
 });
 
 test("every curve agrees with its reference on the CPU, and takes one middle gray, the gain in WGSL as in TypeScript", async () => {
@@ -123,7 +123,7 @@ fn each(v: vec4f) -> vec4f {
     switch u32(v.w) {
         case 1u: { return vec4f(hdToneMapNeutral(v.rgb), 0.0); }
         case 2u: { return vec4f(hdToneMapAgx(v.rgb), 0.0); }
-        case 3u: { return vec4f(hdToneMapAces(v.rgb), 0.0); }
+        case 3u: { return vec4f(hdToneMapFilmic(v.rgb), 0.0); }
         case 4u: { return vec4f(hdToneMapClip(v.rgb), 0.0); }
         case 5u: { return vec4f(hdToneMapNeutralHdr(v.rgb, 4.0), 0.0); }
         default: { return vec4f(hdToneMapClipHdr(v.rgb, 4.0), 0.0); }
@@ -132,7 +132,7 @@ fn each(v: vec4f) -> vec4f {
     const reference = [
         (c: Rgb) => curves.neutral(c),
         curves.agx,
-        curves.aces,
+        curves.filmic,
         (c: Rgb) => curves.clip(c),
         (c: Rgb) => curves.neutral(c, 4),
         (c: Rgb) => curves.clip(c, 4),
@@ -240,7 +240,7 @@ fn each(v: vec4f) -> vec4f {
     for (const v of out) expect(Math.abs((v[0] ?? 0) - (v[2] ?? 0))).toBeLessThan(2e-3);
 });
 
-test("ACES reaches white where Narkowicz' fit crosses 1, and never shows more", async () => {
+test("Filmic reaches white where Narkowicz' fit crosses 1, and never shows more", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
@@ -248,7 +248,7 @@ test("ACES reaches white where Narkowicz' fit crosses 1, and never shows more", 
     const white = (0.56 + Math.sqrt(0.56 ** 2 + 4 * 0.08 * 0.14)) / (2 * 0.08) / (MIDDLE_GRAY_GAIN * 0.6);
     const code = `${wgsl("tonemap")}
 fn each(v: vec4f) -> vec4f {
-    return vec4f(hdToneMapAces(v.xyz), 0.0);
+    return vec4f(hdToneMapFilmic(v.xyz), 0.0);
 }`;
     const out = await eachOnGpu(device, code, [
         [0, white * 0.97, white * 1.01],

@@ -1,5 +1,5 @@
 import { type CloudPass, createCloudPass, DEFAULT_CLOUD_PARAMS, DEFAULT_CLOUDSCAPE } from "@himmelszelt/gewoelk";
-import { HDR, onTables, tables } from "../../dunstkreis/atmosphere";
+import { display, HDR, onTables, tables } from "../../dunstkreis/atmosphere";
 import { createStarsRenderer, type FrameLight, skyAt } from "../../sternenheer/renderer";
 import { bindStarGroups, offsetOf } from "../../sternenheer/stargroups";
 import { state } from "../../sternzeit/state";
@@ -57,10 +57,7 @@ export async function voxelFigure(root: HTMLElement) {
     });
     if (!lab) return;
     const { device } = lab;
-    const [stage, tone] = await Promise.all([
-        labPipeline(device, "voxelStage", shader, "voxelStage"),
-        labPipeline(device, "voxelTone", shader, "voxelTone"),
-    ]);
+    const stage = await labPipeline(device, "voxelStage", shader, "voxelStage");
     const renderer = createStarsRenderer(device, () => lab.request());
     const textures = texturePanel(root, device, ASSET_SIZE, () => lab.request());
     lab.timed = textures.refresh;
@@ -172,7 +169,7 @@ export async function voxelFigure(root: HTMLElement) {
         };
 
         // The clouds over the frame: lit by the Sun while it reaches them, by the Moon after.
-        const overFrame = (encoder: GPUCommandEncoder, exposed: GPUTexture, target: GPUTexture, light: FrameLight) => {
+        const overFrame = (encoder: GPUCommandEncoder, exposed: GPUTexture, light: FrameLight) => {
             const sunUp = seen.sunDirection[2] > SUN_GONE;
             const moonUp = seen.moonDirection[2] > MOON_GONE;
             const scale = sunUp ? 1 : moonUp ? seen.moonIlluminance / SUNLIGHT : 0;
@@ -188,7 +185,7 @@ export async function voxelFigure(root: HTMLElement) {
             const outshines = Math.min(Math.max(Math.log2(cloud / luminance) / 2, 0), 1);
             darker = nightStops(light.skyLuminance);
             darker += (Math.min(Math.max(stops, -CLOUD_STOPS), CLOUD_STOPS) - darker) * outshines;
-            device.queue.writeBuffer(frame, 0, new Float32Array([2 ** -darker, PATCH_GROUND]));
+            device.queue.writeBuffer(frame, 0, new Float32Array([PATCH_GROUND]));
             const exposedBy = 1 / (1.2 * 2 ** light.ev100);
             const dim = (color: readonly number[]) => color.map((c) => c * exposedBy) as Rgb;
             const windTo = (lab.value("wind.from") + 180) * DEG;
@@ -229,7 +226,6 @@ export async function voxelFigure(root: HTMLElement) {
             step(encoder, stage, exposed, staged);
             const march = lab.timer.writes("march");
             pass.encode(encoder, layer, { background: staged, ...(march && { timestampWrites: march }) });
-            step(encoder, tone, layer, target);
 
             const volume = { kind: "3d" as const, at: 0.3, slices: SLICES };
             const shown: Shown[] = [
@@ -290,13 +286,14 @@ export async function voxelFigure(root: HTMLElement) {
             textures.show(shown);
             textures.encode(encoder, true);
             lab.timer.resolve(encoder);
+            return { light: layer, stops: darker };
         };
         const drawn = renderer.draw(lab.target(), {
             sky: seen,
             luts: table.luts,
             format: HDR,
             headroom,
-            toneMap: "neutral",
+            toneMap: display.toneCurve,
             width,
             height,
             inverseViewProjection,

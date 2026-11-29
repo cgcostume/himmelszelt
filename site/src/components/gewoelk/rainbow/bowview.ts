@@ -2,6 +2,7 @@ import { airTransmittance, DEFAULT_ATMOSPHERE_MODEL } from "@himmelszelt/dunstkr
 import { rainbowTable, rainDropRadius, rainExtinction } from "@himmelszelt/gewoelk";
 import * as wgsl from "@himmelszelt/gewoelk/wgsl";
 import { TONE_CURVE_IDS } from "@himmelszelt/helldunkel";
+import { tonemap } from "@himmelszelt/helldunkel/wgsl";
 import { configureCanvas, display, SDR } from "../../dunstkreis/atmosphere";
 import { gpu, gpuFailed, gpuMissing } from "../../webgpu";
 import shader from "./bowview.comp.wgsl";
@@ -43,7 +44,7 @@ export function createBowView(canvas: HTMLCanvasElement, projection: BowProjecti
             label: "sternwarte:bowView",
             layout: "auto",
             compute: {
-                module: device.createShaderModule({ code: [wgsl.rainbow, wgsl.tonemap, shader].join("\n") }),
+                module: device.createShaderModule({ code: [wgsl.rainbow, tonemap, shader].join("\n") }),
                 entryPoint: "bowView",
             },
         })

@@ -26,7 +26,7 @@
 @group(0) @binding(16) var gwDeepDepth: texture_2d<f32>;
 @group(0) @binding(17) var gwCloudsDepth: texture_2d<f32>;
 
-// Tone map for a display by Neutral (1), AgX (2), ACES (3) or none (4); 0 writes the exposed luminance, linear.
+// Tone map for a display by Neutral (1), AgX (2), Filmic (3) or none (4); 0 writes the exposed luminance, linear.
 override GW_TONE_MAP: u32 = 1u;
 override GW_HEADROOM: f32 = 1.0;
 override GW_DITHER: bool = true;

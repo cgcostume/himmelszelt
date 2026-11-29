@@ -12,7 +12,7 @@
 // x the sheet's altitude in km, y and z whether the layers and the sheet are there, w whether the box filter is on.
 @group(0) @binding(6) var<uniform> gwLayered: vec4f;
 
-// Tone map for a display by Neutral (1), AgX (2), ACES (3) or none (4); 0 writes the exposed luminance, linear.
+// Tone map for a display by Neutral (1), AgX (2), Filmic (3) or none (4); 0 writes the exposed luminance, linear.
 override GW_TONE_MAP: u32 = 1u;
 override GW_HEADROOM: f32 = 1.0;
 override GW_DITHER: bool = true;

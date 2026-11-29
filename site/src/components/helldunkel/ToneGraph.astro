@@ -5,7 +5,7 @@ const CURVES = [
     ["clip", "none"],
     ["neutral", "neutral"],
     ["agx", "AgX"],
-    ["aces", "ACES"],
+    ["filmic", "Filmic"],
 ];
 const COLORS = [
     ["sunset", "sunset"],
@@ -46,9 +46,9 @@ const COLORS = [
         ))}
     </div>
     <figcaption class="figure-caption">
-        One color of light growing brighter from left to right, in stops from white: what the chosen curve writes for each
-        channel, computed by the shaders themselves, and that color through every curve in the strips. A line flat at 1 has
-        clipped.
+        One color of light growing brighter from left to right, in stops from where it saturates: what the chosen curve
+        writes for each channel, computed by the shaders themselves, and that color through every curve in the strips. A
+        line flat at 1 has clipped.
     </figcaption>
 </figure>
 

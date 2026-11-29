@@ -62,7 +62,7 @@ const UNIT_EV100 = -Math.log2(1.2);
 // What the sky view behind a Moon depends on, to meter each sky once.
 const skyKeyOf = (m: MoonAt) => `${m.jd},${m.trueDirection.join(",")},${m.heightM}`;
 
-export type ToneCurveName = "neutral" | "agx" | "aces" | "clip";
+export type ToneCurveName = "neutral" | "agx" | "filmic" | "clip";
 /** The white a frame is balanced on, sky and Moon alike: "auto", the site's one white for the moment, `skyWhite`, the
  *  Sun's by day and the Moon's at night; "moon", the Moon above the air, which then is a neutral gray high in the sky,
  *  as photographs and the eye at night show it, reddened only by the air; "sun", the Sun above the air, a camera set to

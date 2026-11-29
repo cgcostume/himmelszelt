@@ -6,7 +6,7 @@ import {
     type LayeredSky,
     type QualityLevel,
 } from "@himmelszelt/gewoelk";
-import { HDR, onTables, tables } from "../../dunstkreis/atmosphere";
+import { display, HDR, onTables, tables } from "../../dunstkreis/atmosphere";
 import { createStarsRenderer, type FrameLight, skyAt } from "../../sternenheer/renderer";
 import { bindStarGroups, offsetOf } from "../../sternenheer/stargroups";
 import { state } from "../../sternzeit/state";
@@ -182,9 +182,10 @@ export async function weatherFigure(root: HTMLElement) {
     // Towers, a front and the sheet are made of several textures: a designer shows what they make together.
     const composite = design && COMPOSED[design] ? await createComposite(device) : null;
     lab.timed = textures.refresh;
-    const dimmed = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    const ground = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     const usage = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING;
     let over: GPUTexture | null = null;
+    let composed: GPUTexture | null = null;
     const outputs = new WeakMap<GPUTexture, GPUBindGroup>();
     let exposure = "";
     let darker = 0;
@@ -322,9 +323,11 @@ export async function weatherFigure(root: HTMLElement) {
         const { width, height, dpr, heightM, headroom, inverseViewProjection, projectionDistance } = lab.size();
         if (over?.width !== width || over.height !== height) {
             over?.destroy();
+            composed?.destroy();
             over = device.createTexture({ size: [width, height], format: "rgba16float", usage });
+            composed = device.createTexture({ size: [width, height], format: "rgba16float", usage });
         }
-        const layer = over;
+        const [layer, finished] = [over, composed as GPUTexture];
         const seen = skyAt(time ? time.jd(lab.clock) : state.jd, { ...state, heightM }, table.luts.model);
         // Where the patch lies from the camera, and how far it reaches.
         const centerKm: [number, number] =
@@ -332,7 +335,7 @@ export async function weatherFigure(root: HTMLElement) {
         const radiusKm = patch?.radiusKm ?? 0;
 
         // The clouds over the frame: lit by the Sun while it reaches the highest of them, by the Moon after.
-        const overFrame = (encoder: GPUCommandEncoder, exposed: GPUTexture, target: GPUTexture, light: FrameLight) => {
+        const overFrame = (encoder: GPUCommandEncoder, exposed: GPUTexture, light: FrameLight) => {
             const sunUp = seen.sunDirection[2] > SUN_GONE;
             const moonUp = seen.moonDirection[2] > MOON_GONE;
             const scale = sunUp ? 1 : moonUp ? seen.moonIlluminance / SUNLIGHT : 0;
@@ -365,7 +368,7 @@ export async function weatherFigure(root: HTMLElement) {
                 darker += (Math.min(Math.max(stops, -CLOUD_STOPS), CLOUD_STOPS) - darker) * outshines;
             }
             const stage = designed ? PATCH_GROUND * (designed === "high" ? 2 ** -PATCH_SHEET_STOPS : 1) : 1;
-            device.queue.writeBuffer(dimmed, 0, new Float32Array([2 ** -darker, stage]));
+            device.queue.writeBuffer(ground, 0, new Float32Array([stage]));
             pass.update(
                 {
                     weather: held,
@@ -410,13 +413,13 @@ export async function weatherFigure(root: HTMLElement) {
                 { timestampWrites: stamped({ maps: "maps", highMap: "bake" }) },
             );
             pass.encode(encoder, layer, { timestampWrites: stamped({ march: "march", high: "sheet" }) });
-            let output = outputs.get(target);
+            let output = outputs.get(finished);
             if (!output) {
                 output = device.createBindGroup({
                     layout: compose.getBindGroupLayout(1),
-                    entries: [{ binding: 0, resource: target.createView() }],
+                    entries: [{ binding: 0, resource: finished.createView() }],
                 });
-                outputs.set(target, output);
+                outputs.set(finished, output);
             }
             const composing = encoder.beginComputePass({ label: "weatherLab:compose" });
             composing.setPipeline(compose);
@@ -428,7 +431,7 @@ export async function weatherFigure(root: HTMLElement) {
                         { binding: 0, resource: { buffer: lab.view } },
                         { binding: 1, resource: exposed.createView() },
                         { binding: 2, resource: layer.createView() },
-                        { binding: 3, resource: { buffer: dimmed } },
+                        { binding: 3, resource: { buffer: ground } },
                     ],
                 }),
             );
@@ -526,13 +529,14 @@ export async function weatherFigure(root: HTMLElement) {
             textures.show(designed ? own : maps);
             textures.encode(encoder, Boolean(designed) || lab.pressed("textures.on"));
             lab.timer.resolve(encoder);
+            return { light: finished, stops: darker };
         };
         const drawn = renderer.draw(lab.target(), {
             sky: seen,
             luts: table.luts,
             format: HDR,
             headroom,
-            toneMap: "neutral",
+            toneMap: display.toneCurve,
             width,
             height,
             inverseViewProjection,

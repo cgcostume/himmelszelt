@@ -23,6 +23,8 @@ import skyview from "./skyview.comp.wgsl";
 import spiral from "./spiral.wgsl";
 import transmittance from "./transmittance.comp.wgsl";
 
+// helldunkel's white balance, tone curves, veil and night vision, which the sky pass inlines; exported by helldunkel alone.
+export { glare, tonemap, vision, whitebalance } from "@himmelszelt/helldunkel/wgsl";
 // How rundbild's cube maps lay out directions, for the sky pass' cube; its owner exports it, not this package.
 export { cube } from "@himmelszelt/rundbild/wgsl";
 export * from "./index.js";

@@ -508,6 +508,23 @@ test("pre-exposed light reads in cd/m² by its exposure, as a number or the came
     expect(() => meter.encode(device.createCommandEncoder(), stored)).toThrow(/destroyed/);
 });
 
+test("a focus on a 2d source throws, and so does a mask on a cube", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const usage = GPUTextureUsage.TEXTURE_BINDING;
+    const image = device.createTexture({ size: [8, 8], format: "rgba16float", usage });
+    const cube = device.createTexture({ size: [8, 8, 6], format: "rgba16float", usage });
+    const [flat, sphere] = await Promise.all([
+        createMeterPass(device, { source: "2d" }),
+        createMeterPass(device, { source: "cube" }),
+    ]);
+    const focus = { direction: [0, 0, 1] as const, innerRadius: 10, outerRadius: 20 };
+    expect(() => flat.encode(device.createCommandEncoder(), image, { focus })).toThrow(/focus on a "2d" source/);
+    expect(() => sphere.encode(device.createCommandEncoder(), cube, { mask: image })).toThrow(/mask on a "cube"/);
+    for (const made of [image, cube, flat, sphere]) made.destroy();
+});
+
 test("a focus in degrees reads as the same in radians under the old names", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");

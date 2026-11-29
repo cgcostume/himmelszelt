@@ -126,9 +126,9 @@ sky and the planet's night side would otherwise pull the geometric mean towards 
 
 With `toneMap`, the pass writes display colors for an 8-bit target: exposed, mapped by Khronos PBR Neutral (`"neutral"`, the
 default), which keeps colors as they are up to 0.76 and compresses only above, or AgX (`"agx"`), whose bright colors
-fade towards white as film does, flatter and grayer by day, or Narkowicz's ACES fit (`"aces"`), the earlier default, sRGB encoded and, with `dither`, dithered by helldunkel's 64x64 blue noise (Ulichney 1993), remapped to a
+fade towards white as film does, flatter and grayer by day, or Filmic (`"filmic"`), Narkowicz's fit of ACES 1.0, the earlier default, sRGB encoded and, with `dither`, dithered by helldunkel's 64x64 blue noise (Ulichney 1993), remapped to a
 triangular distribution, from one texture per device or the one `blueNoise` passes in. Off, it writes the exposed luminance, linear and unclamped, for a float target and
-a renderer that tone maps the frame itself, with `wgsl.tonemap` if it likes.
+a renderer that tone maps the frame itself, with helldunkel's `wgsl.tonemap` if it likes.
 
 ## The Sun in the picture
 
@@ -452,8 +452,9 @@ Bruneton's table as another filler follows.
 The shaders are authored as real `.wgsl` files under `src/wgsl/`, and the binding-free ones are exported as strings from
 `@himmelszelt/dunstkreis/wgsl`, so they can be pasted into a shader of yours instead of going through this package's
 passes: `atmosphere`, `common`, `lut`, `sampling`, `raymarch` and all five joined as `scattering`, `aerial`, `air`,
-`seeing`, `shimmer`, `sun` and `camera`, with helldunkel's `glare`, `tonemap`, `vision`, `whitebalance` and rundbild's
-`cube` bundled. The passes' own shaders, bindings and overrides stay inside the package:
+`seeing`, `shimmer`, `sun` and `camera`. helldunkel's `glare`, `tonemap`, `vision`, `whitebalance` and rundbild's `cube`,
+which the passes inline, come from their owners' `./wgsl` alone. The passes' own shaders, bindings and overrides stay
+inside the package:
 
 ```js
 import { atmosphereUniformData, pipelineConstants, DEFAULT_ATMOSPHERE_MODEL, DEFAULT_TEXTURE_CONFIG }

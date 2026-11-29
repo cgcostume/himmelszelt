@@ -3,7 +3,7 @@
 //
 // On an HDR display, a float canvas with extended tone mapping shows values above 1 brighter than SDR white, up to the
 // display's headroom. The curves taking a headroom compress into [0, headroom] instead, encoded by the sRGB curve
-// continued beyond 1, which is how the canvas reads them. AgX and ACES are SDR only.
+// continued beyond 1, which is how the canvas reads them. AgX and Filmic are SDR only.
 //
 // Every curve returns encoded values, the curve and the sRGB encoding in one function, so write them to a plain
 // `*unorm` or float target: a `*-srgb` one encodes them again. A renderer that must write one decodes first.
@@ -37,8 +37,9 @@ fn hdToneMapClipHdr(exposed: vec3f, headroom: f32) -> vec3f {
 }
 
 // After Khronos PBR Neutral (2024): linear up to 0.76 apart from a small offset in the blacks, so colors stay as they
-// are, then compressed towards white and desaturated only as much as that takes. Hues never shift. The offset is
-// applied as a scale by the brightest channel, see `hdToneMapNeutralHdr`.
+// are, then compressed towards white and desaturated only as much as that takes. Hues never shift. Two departures from
+// Khronos: the offset is applied as a scale by the brightest channel, see `hdToneMapNeutralHdr`, and the HDR variant is
+// helldunkel's own, where Khronos specifies SDR only. Grays show exactly as through Khronos' reference code.
 fn hdToneMapNeutral(exposed: vec3f) -> vec3f {
     return hdToneMapNeutralHdr(exposed, 1.0);
 }
@@ -68,11 +69,11 @@ fn hdToneMapNeutralHdr(exposed: vec3f, headroom: f32) -> vec3f {
     return hdEncodeSrgbExtended(mix(color, vec3f(newPeak), g), headroom);
 }
 
-// Narkowicz's fit of the ACES filmic curve (2016): a toe, a straight middle and a shoulder rolling off towards white.
-// Saturated, and it shifts bright hues towards yellow and white. SDR only. His fit is of pre-exposed light, "for the
-// original ACES curve just multiply input by 0.6": so it is, after the middle gray gain, and middle gray shows at 0.14
-// as ACES' own 0.18 does through the fit.
-fn hdToneMapAces(exposed: vec3f) -> vec3f {
+// Filmic, as Filament names it: Narkowicz's fit (2016) of ACES 1.0's SDR output, per channel, not ACES 1.3 or 2.0. A
+// toe, a straight middle and a shoulder rolling off towards white. Saturated, and it shifts bright hues towards yellow
+// and white. SDR only. His fit is of pre-exposed light, "for the original ACES curve just multiply input by 0.6": so it
+// is, after the middle gray gain, and middle gray shows at 0.14 as ACES' own 0.18 does through the fit.
+fn hdToneMapFilmic(exposed: vec3f) -> vec3f {
     let x = max(exposed * (HD_MIDDLE_GRAY_GAIN * 0.6), vec3f(0.0));
     return hdEncodeSrgb(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14));
 }
@@ -104,15 +105,15 @@ fn hdToneMapAgx(exposed: vec3f) -> vec3f {
 // The tone curves by id, for `hdToneMap`, as `TONE_CURVE_IDS` numbers them in TypeScript.
 const HD_TONE_NEUTRAL: u32 = 1u;
 const HD_TONE_AGX: u32 = 2u;
-const HD_TONE_ACES: u32 = 3u;
+const HD_TONE_FILMIC: u32 = 3u;
 const HD_TONE_CLIP: u32 = 4u;
 
-// A tone curve by its id, into `headroom` times SDR white, 1 for SDR; any other id takes neutral. AgX and ACES have no
-// HDR variant: they ignore the headroom and stay within 1.
+// A tone curve by its id, into `headroom` times SDR white, 1 for SDR; any other id takes neutral. AgX and Filmic have
+// no HDR variant: they ignore the headroom and stay within 1.
 fn hdToneMap(exposed: vec3f, curve: u32, headroom: f32) -> vec3f {
     switch curve {
         case HD_TONE_AGX: { return hdToneMapAgx(exposed); }
-        case HD_TONE_ACES: { return hdToneMapAces(exposed); }
+        case HD_TONE_FILMIC: { return hdToneMapFilmic(exposed); }
         case HD_TONE_CLIP: { return hdToneMapClipHdr(exposed, headroom); }
         default: { return hdToneMapNeutralHdr(exposed, headroom); }
     }

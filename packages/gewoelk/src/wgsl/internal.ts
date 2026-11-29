@@ -23,6 +23,7 @@ import ray from "./ray.wgsl";
 import sunlight from "./sunlight.comp.wgsl";
 import voxel from "./voxel.comp.wgsl";
 
+export { tonemap, whitebalance } from "@himmelszelt/helldunkel/wgsl";
 export * from "./index.js";
 export { cloudOutput } from "./output.js";
 // The layered model's passes: a layer's map and its max pyramid, the layers' march, the high sheet's map and its read,

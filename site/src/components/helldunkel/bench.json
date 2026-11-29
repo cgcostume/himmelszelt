@@ -6,47 +6,47 @@
     "rows": {
         "tone1080": {
             "ms": {
-                "median": 0.0227,
-                "p10": 0.0225,
-                "p90": 0.0248,
+                "median": 0.0219,
+                "p10": 0.0212,
+                "p90": 0.0246,
                 "rounds": 9
             },
-            "memory": 4096
+            "memory": 20480
         },
         "tone2160": {
             "ms": {
-                "median": 0.1675,
-                "p10": 0.1674,
-                "p90": 0.1681,
+                "median": 0.1494,
+                "p10": 0.1494,
+                "p90": 0.1501,
                 "rounds": 9
             },
-            "memory": 4096
+            "memory": 20480
         },
         "meterCube": {
             "ms": {
-                "median": 0.436,
-                "p10": 0.4357,
-                "p90": 0.4367,
+                "median": 0.0261,
+                "p10": 0.026,
+                "p90": 0.0311,
                 "rounds": 9
             },
-            "memory": 41037
+            "memory": 24593
         },
         "meterHdri": {
             "ms": {
-                "median": 1.1776,
-                "p10": 1.1768,
-                "p90": 1.1783,
+                "median": 0.0726,
+                "p10": 0.0715,
+                "p90": 0.0787,
                 "rounds": 9
             },
-            "memory": 41037
+            "memory": 24593
         }
     },
-    "code": 20788,
+    "code": 29928,
     "browser": "Chromium 153",
-    "date": "2026-11-21",
+    "date": "2026-11-29",
     "machine": {
-        "busyBefore": [35, 29, 14, 24, 11, 10, 13, 15, 16, 16],
-        "otherBrowsers": 4,
+        "busyBefore": [4, 1, 0, 0, 0, 0, 1, 1, 0, 0],
+        "otherBrowsers": 0,
         "desktop": 2
     }
 }

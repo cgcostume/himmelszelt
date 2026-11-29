@@ -11,9 +11,9 @@ const LEVELS = ["auto", "low", "medium", "high"] as const;
 
 const SETTINGS = {
     /** The tone curve every sky is shown through. */
-    toneCurve: setting<"neutral" | "agx" | "aces" | "clip">(
+    toneCurve: setting<"neutral" | "agx" | "filmic" | "clip">(
         "neutral",
-        ["clip", "neutral", "agx", "aces"],
+        ["clip", "neutral", "agx", "filmic"],
         "himmelszelt-tone-curve",
     ),
     /** How many times SDR white an HDR display may show; 4 until one is chosen, which an HDR display then shows. */

@@ -1,3 +1,4 @@
+import { MIDDLE_GRAY_GAIN } from "@himmelszelt/helldunkel";
 import { eclipse, fromDate, fromJulianDay, julianDay, julianEphemerisDay, toDate } from "@himmelszelt/sternzeit";
 import { find } from "../dom";
 import { display, onDisplay, onTables, tables } from "../dunstkreis/atmosphere";
@@ -101,7 +102,9 @@ export function eclipsePhotosFigure(root: HTMLElement) {
                 luts: table.luts,
                 toneMap: "clip",
                 maps: "auto",
-                ev100: ev100Of(ECLIPSE_PHOTOS[i]?.seconds ?? 1),
+                // The raw frames, decoded linear, show the sensor's saturation as white; clip shows white 0.79 stops
+                // below saturation, as every curve takes middle gray: exposed that much darker to match.
+                ev100: ev100Of(ECLIPSE_PHOTOS[i]?.seconds ?? 1) + Math.log2(MIDDLE_GRAY_GAIN),
                 albedo: true,
                 relief: true,
                 shadows: true,

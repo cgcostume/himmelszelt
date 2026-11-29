@@ -22,7 +22,7 @@ export interface MoonPassOptions {
     /** Format of the target `encode` writes, with `STORAGE_BINDING` usage: rgba16float by default, rgba32float, or
      *  rgba8unorm for a display, bgra8unorm with "bgra8unorm-storage", with `toneMap`. */
     format?: GPUTextureFormat;
-    /** Tone map for a display, as dunstkreis' sky pass: "neutral", "agx", "aces", "clip"; false by default, the exposed
+    /** Tone map for a display, as dunstkreis' sky pass: "neutral", "agx", "filmic", "clip"; false by default, the exposed
      *  luminance, linear. */
     toneMap?: ToneCurve | false;
     /** How many times SDR white an HDR display shows, 1 by default. */

@@ -26,7 +26,7 @@
 @group(0) @binding(16) var shBlueNoise: texture_2d<f32>;
 
 // The tone curve, as dunstkreis' sky pass numbers them: 0 none, the exposed luminance linear, 1 neutral, 2 AgX,
-// 3 ACES, 4 clip; the display's headroom; dithering for an 8-bit target.
+// 3 Filmic, 4 clip; the display's headroom; dithering for an 8-bit target.
 override SH_TONE_MAP: u32 = 1u;
 override SH_HEADROOM: f32 = 1.0;
 override SH_DITHER: bool = true;

@@ -3,6 +3,7 @@ import {
     METER_LOWEST_STOP,
     type MeterAverage,
     type MeterHistogram,
+    MIDDLE_GRAY_GAIN,
 } from "@himmelszelt/helldunkel";
 import { find } from "../dom";
 import { display, gpu, gpuDevice } from "../dunstkreis/atmosphere";
@@ -26,12 +27,15 @@ const field = <T extends HTMLElement = HTMLElement>(name: string) => find<T>(`[d
 const canvas = field<HTMLCanvasElement>("canvas");
 const plotCanvas = field<HTMLCanvasElement>("histogram");
 const labels = field("labels");
-/** What each output holds, as the exposed light at its first step above black and at its top. */
-const OUTPUTS: Record<string, { black: number; white: number }> = {
-    linear: { black: 1 / 255, white: 1 },
-    srgb: { black: 1 / 255 / 12.92, white: 1 },
-    hdr: { black: 1 / 255 / 12.92, white: 4 },
-};
+/** What each output holds, as the exposed light at its first step above black and at its top: every curve multiplies
+ *  it by `MIDDLE_GRAY_GAIN` first, so white lies 0.79 stops below where it saturates. */
+const OUTPUTS: Record<string, { black: number; white: number }> = Object.fromEntries(
+    Object.entries({
+        linear: { black: 1 / 255, white: 1 },
+        srgb: { black: 1 / 255 / 12.92, white: 1 },
+        hdr: { black: 1 / 255 / 12.92, white: 4 },
+    }).map(([name, { black, white }]) => [name, { black: black / MIDDLE_GRAY_GAIN, white: white / MIDDLE_GRAY_GAIN }]),
+);
 /** How far the plot's curves are smoothed, in bins to either side: an RGBE file's values come in steps, which comb it. */
 const REACH = 8;
 /** The scale under the plot, in CSS pixels. */

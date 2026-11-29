@@ -5,8 +5,8 @@ import {
     DEFAULT_ATMOSPHERE_MODEL,
     precomputeAtmosphere,
 } from "@himmelszelt/dunstkreis";
-import * as wgsl from "@himmelszelt/dunstkreis/wgsl";
 import { TONE_CURVE_IDS } from "@himmelszelt/helldunkel";
+import { tonemap } from "@himmelszelt/helldunkel/wgsl";
 import { fromJulianDay, julianDayFromDate, julianEphemerisDay, sun } from "@himmelszelt/sternzeit";
 import { find } from "../dom";
 import { onDemand } from "../frame";
@@ -118,7 +118,7 @@ function drawOverlay(b: Basis, width: number, height: number) {
 const GLOW = 0.002;
 const GLOW_LEVELS = 8;
 const glowSource = `
-${wgsl.tonemap}
+${tonemap}
 
 struct Params {
     glow: f32,

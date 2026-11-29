@@ -39,14 +39,14 @@ export interface SkyPassOptions {
     format: GPUTextureFormat;
     /**
      * Tone map for a display: exposed, compressed into [0, 1] and sRGB encoded, for an 8-bit target, by "neutral", the
-     * default, "agx", "aces" or "clip", none, to compare (`ToneCurve`). `false` writes the exposed luminance itself, linear and unclamped, for a float
-     * target and a renderer that tone maps the whole frame, with `wgsl.tonemap` if it likes.
+     * default, "agx", "filmic" or "clip", none, to compare (`ToneCurve`). `false` writes the exposed luminance itself, linear and unclamped, for a float
+     * target and a renderer that tone maps the whole frame, with helldunkel's `wgsl.tonemap` if it likes.
      */
     toneMap?: ToneCurve | false;
     /**
      * The display's headroom, how many times SDR white it shows at most: above 1, "neutral" and "clip" compress or cut
      * off there instead, extended sRGB, for an rgba16float canvas configured with `toneMapping: { mode: "extended" }`
-     * on an HDR display. "agx" and "aces" stay within 1. Default 1, SDR.
+     * on an HDR display. "agx" and "filmic" stay within 1. Default 1, SDR.
      */
     headroom?: number;
     /**

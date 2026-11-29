@@ -168,9 +168,9 @@ export function meterFocusFromFov(
 
 /** What one reading weighs and how it averages and adapts. */
 export interface MeterReading extends MeterAverage {
-    /** Where it looks on a sphere: not for "2d". The whole source by default. */
+    /** Where it looks on a sphere, the whole source by default; throws on "2d". */
     focus?: MeterFocus;
-    /** What counts how much, in the red channel of any float or unorm 2D texture stretched over the source: not for "cube". */
+    /** What counts how much, the red channel of a float or unorm 2D texture stretched over the source; throws on "cube". */
     mask?: GPUTexture;
     /**
      * Counts at most about this many texels across, one in each cell of the rest, anywhere in the cell, so a small
@@ -432,6 +432,8 @@ export async function createMeterPass<H extends MeterHistograms = "luminance">(
         encode(encoder, source, reading = {}) {
             alive();
             const { focus, mask, adapt, maxSize, rangeStops = 10, percentiles, exposure = 1, frame = 0 } = reading;
+            if (focus && kind === "2d") throw new Error(`helldunkel: a focus on a "2d" source; only on a sphere`);
+            if (mask && kind === "cube") throw new Error(`helldunkel: a mask on a "cube" source; not for a cube`);
             const stride = maxSize ? Math.max(Math.ceil(source.width / maxSize), 1) : 1;
             const layers = kind === "cube" ? 6 : 1;
             const cells = [Math.ceil(source.width / stride), Math.ceil(source.height / stride)] as const;

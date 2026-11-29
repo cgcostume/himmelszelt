@@ -52,12 +52,14 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
       Done 2026-11-29 in the hardening pass (f237629).
 - [ ] **hd-049** [P0] Night vision before 1.0: model-neutral public names, and the rod model against Jensen's blend on the night pictures (Q-53)
       State of the art check 2026-11-29, finding 1. The fade of color is defensible; the single blue and the names tied to it are not.
-- [ ] **hd-050** [P1] The tone curve `"aces"` renamed, if Q-54 says so; "after Khronos" for the neutral curve with its two deviations (finding 2)
+- [x] **hd-050** [P1] The tone curve `"aces"` renamed, if Q-54 says so; "after Khronos" for the neutral curve with its two deviations (finding 2)
+      Done 2026-11-29 (Q-54): `"filmic"`, no alias; Neutral "after Khronos PBR Neutral" with its two departures.
 - [x] **hd-051** [P1] Dither: black stays black (12.5 % of black pixels land on code 1 today), after Gjoel 2016; the README's and docstrings' overstated claims corrected (findings 3 to 5)
       Given to the hardening pass 2026-11-29.
       Done 2026-11-29 in the hardening pass (f237629).
 - [ ] **hd-052** [P2] After 1.0, additive: dither levels for a 10-bit float target, gamut mapping off by default, GT7's curve, an HDR AgX once one exists (findings 2, 4, 6)
-- [ ] **hd-053** [P1] The meter ignores `focus` on a 2d source and `mask` on a cube without a word: throw, as the family rule has it (found in hardening; a behavior change)
+- [x] **hd-053** [P1] The meter ignores `focus` on a 2d source and `mask` on a cube without a word: throw, as the family rule has it (found in hardening; a behavior change)
+      Done 2026-11-29, one GPU test for both.
 - [ ] **hd-054** [P2] A named type for a focus in degrees, as `meterFocusFromFov` returns it (additive)
 - [ ] **hd-055** [P2] AgX's fit tops out at 0.9986, not white: Wrensch's polynomial as published, now pinned by a test; leave or correct
 
@@ -207,8 +209,10 @@ there. Off by default: an application with its own exposure writes the float its
 
 ## After the freeze pass
 
-- [ ] **hd-045** [P0] The site adopts the pass of 66c6416: meter focus in degrees, the clip markers by the new gray, the eclipse photos on clip checked, the text on ACES and clip, the display pass in place of the site's finishes
-- [ ] **hd-046** [P0] dunstkreis, gewoelk and sternenheer stop re-exporting helldunkel's snippets; five site files import them from their owner
+- [x] **hd-045** [P0] The site adopts the pass of 66c6416: meter focus in degrees, the clip markers by the new gray, the eclipse photos on clip checked, the text on ACES and clip, the display pass in place of the site's finishes
+      Done 2026-11-29. Figures that finish inside dunstkreis' pass options follow in its freeze. Report: `reviews/2026-11-29-helldunkel-site-adoption.md`.
+- [x] **hd-046** [P0] dunstkreis, gewoelk and sternenheer stop re-exporting helldunkel's snippets; five site files import them from their owner
+      Done 2026-11-29: the three packages keep the snippets in `wgsl/internal.ts`.
 - [ ] **hd-047** [P1] One floor for `ev100FromLuminance` in every package: 2^-32 cd/m² here, 1e-6 in nachtgestirn
 - [x] **hd-048** [P1] `FRAME.md` R7.2 reworded: white balance with night vision as one step before the curve; R3.6: a strided reading is jittered per frame
       Done 2026-11-29 (Q-34): R7.2 says the order of the default finish and that both steps are options; R3.6 names the moving texel.

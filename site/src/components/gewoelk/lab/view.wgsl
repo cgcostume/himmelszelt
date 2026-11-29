@@ -29,7 +29,7 @@ struct LabView {
     skyLuminance: f32,
     // How many times SDR white the display may show: 1, or more on an HDR display.
     headroom: f32,
-    // The page's tone curve: 1 Neutral, 2 AgX, 3 ACES, 4 none.
+    // The page's tone curve: 1 Neutral, 2 AgX, 3 Filmic, 4 none.
     curve: u32,
 }
 

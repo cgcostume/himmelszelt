@@ -176,9 +176,9 @@ the march reads. It costs three more sets of the volumes in memory, and the blen
 keyframe is built by the first `update`.
 
 Every identifier in the WGSL is prefixed `gw`/`GW_`; `@himmelszelt/gewoelk/wgsl` exports the binding-free fragments for
-inlining: `noise`, `phase`, `corona` and `rainbow`, with dunstkreis' `camera`, `aerial` and `airLookup` and
-helldunkel's `tonemap` and `whitebalance`, bundled at build time. The passes' own shaders and their uniforms stay inside
-the package.
+inlining: `noise`, `phase`, `corona` and `rainbow`, with dunstkreis' `camera`, `aerial` and `airLookup`, bundled at
+build time. helldunkel's `tonemap` and `whitebalance`, which the passes inline, come from `@himmelszelt/helldunkel/wgsl`
+alone. The passes' own shaders and their uniforms stay inside the package.
 
 ## Status
 
