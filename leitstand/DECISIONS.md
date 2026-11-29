@@ -49,6 +49,8 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 - **Hardening follows each freeze**, it does not wait for M5: once a package's API is frozen, its quality, state of
   the art and tests are done, in parallel with the other packages' freezes. A state of the art finding that would
   break the API is wanted before 1.0, not after. Started with helldunkel the same day.
+- **Q-44**: a single sky pass keeps a fixed exposure by default, the camera's EV100. `autoExposure` stays as a
+  fallback one asks for, for display output, with compensation and a range. The ramp's keys and tints leave the pass.
 - **Questions are cards.** Daniel, overwhelmed by details and choices in the chat: each question gets one card on
   `/leitstand` (a file in `questions/`) with the same layout: what is asked, the recommendation, where to look, the
   pictures, the report behind it. The chat is for feedback and for pointing him to a card or a report, not for the
