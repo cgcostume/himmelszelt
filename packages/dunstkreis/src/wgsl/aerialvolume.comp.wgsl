@@ -102,7 +102,12 @@ fn dkPrecomputeAerialPerspective(@builtin(global_invocation_id) id: vec3u) {
 
     let horizontal = dkPathHorizontal(up, direction);
     let mu = clamp(dot(direction, up), -1.0, 1.0);
-    let hitsGround = dkIntersectsGround(a, h, mu);
+    // A ray into the ground marches on past it, along the ground, where the altitude stops at 0: nothing on that ray
+    // lies beyond, but a far point just above the horizon is read between this row and the one above it. Stopped at
+    // the ground, the row below would hold next to no air, and the point would jump from that to the horizon's air as
+    // the rows slide over the horizon with the camera's pitch. Hillaire's own volume moves froxels under the ground up
+    // onto it, to the same end.
+    let hitsGround = false;
     var path = dkPathStart(mu);
     // Where the straight ray leaves the atmosphere or meets the ground; the bent one aims anew at every step.
     let end = dkPathRemaining(a, h, path, hitsGround);
