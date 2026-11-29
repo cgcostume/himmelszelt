@@ -6,6 +6,11 @@ const cards = readdirSync(new URL("questions/", here))
     .filter((file) => file.endsWith(".json"))
     .map((file) => JSON.parse(readFileSync(new URL(`questions/${file}`, here), "utf8")))
     .sort((a, b) => Number(a.id.slice(2)) - Number(b.id.slice(2)));
+// The page maps over these, so a card that holds one as a string breaks it: stop here instead.
+for (const card of cards)
+    for (const field of ["options", "look", "pictures", "numbers", "asked"])
+        if (card[field] !== undefined && !Array.isArray(card[field]))
+            throw new Error(`${card.id}: ${field} must be a list`);
 const KINDS = { look: "to look at", choice: "to choose", claude: "Claude decides unless Daniel objects" };
 const line = (card) =>
     card.state === "answered"
