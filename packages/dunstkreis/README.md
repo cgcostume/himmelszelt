@@ -70,7 +70,7 @@ It grew out of [osgHimmel](https://github.com/cgcostume/osghimmel)'s atmosphere,
 
 - `output: "display"`, the default, writes a finished image: white balanced, tone mapped, sRGB encoded and dithered
   by the `display` group, helldunkel's display options (`toneMap`, "neutral" by default, after Khronos PBR Neutral,
-  "agx", "filmic" or "clip"; `headroom`; `dither`, on for an 8-bit target; `whiteBalance`; `darkAdapted`), with the
+  "agx", "filmic" or "clip"; `headroom`; `dither`, on for an 8-bit target; `whiteBalance`; `nightVision`), with the
   lens' veil, into "rgba8unorm", "bgra8unorm" or, for an HDR canvas, "rgba16float". Nothing composes over it.
 - `output: "scene"` writes the frame's layer: light in cd/m² times the camera's exposure, linear and nothing else, in
   "rgba16float", with what of each pixel is sky in alpha, 0 where the ground hides what lies behind. Stars, a Moon
@@ -106,7 +106,7 @@ frame late, as `lightsFromData` unpacks it:
 |---|---|
 | `sunIlluminance`, `moonIlluminance` | lux per channel at the observer, through the air; 0 once the planet hides the body |
 | `sunDirection`, `moonDirection` | where each shows, lifted by the air |
-| `skyIrradiance` | lux on a surface facing up, the sky alone, with `groundLight` |
+| `skyIrradiance` | lux on a surface facing up, the sky alone, with `groundLight`; 0 above the atmosphere |
 | `meteredLuminance` | cd/m², the geometric mean of the whole sky the Sun lights |
 | `meteredEV100` | the view's reading, raw: the sky under a center weight, the Moon's beside the Sun's, and the veil both lay in the eye |
 | `exposure` | the camera's, or with `autoExposure` what the pass resolved |
@@ -168,9 +168,9 @@ The Sun is drawn per pixel over the sky, never stored in a table, and in parts a
   Sun's light at the observer, the lights' `sunIlluminance`, falls by the share of the disc the Moon covers, `discUncovered` on
   the CPU, and the sky's by what each point of the air sees of the Sun, the Moon's distance taken from its diameter:
   the sky-view table, the aureole, the aerial perspective and the lit ground are all marched through the Moon's
-  shadow. Under it the Sun's own light is gone, and what lights the sky is light scattered more than once, in from the
+  shadow, the aureole per pixel while the Moon stands within a tenth of a degree of the Sun's disc or on it. Under it the Sun's own light is gone, and what lights the sky is light scattered more than once, in from the
   sunlit air around: three quarters of it from close by, the rest from 60, 150 and 300 km out, a rough kernel. With the
-  Sun 60° up the zenith comes out at about a two-thousandth of the day's, some 1 cd/m², under a glow all round the
+  Sun 60° up the zenith comes out at about a three-thousandth of the day's, some 0.6 cd/m², under a glow all round the
   horizon. The disc is drawn behind the Moon's limb by the share of each pixel it leaves, so a sliver thinner than a
   pixel keeps its light. Within 20 arcseconds of a total or annular eclipse's inner contacts, most of a minute
   either side, the limb is an uneven one, four waves of 2.5 km at most standing in for the Moon's true profile, and the
@@ -181,9 +181,15 @@ The Sun is drawn per pixel over the sky, never stored in a table, and in parts a
 - The aureole, `aureole`, the air's glow of about a degree around it: aerosols scatter sunlight far more sharply forward
   than the tables' one Cornette-Shanks lobe says, so a share of their scattering, `DEFAULT_AUREOLE`'s 5 % at g 0.98,
   goes into a narrow Henyey-Greenstein lobe the tables leave out and the sky pass adds per pixel where the lobe is above
-  a five-thousandth of its peak, within 20° of the Sun at g 0.98, less for a sharper lobe, never more:
-  the aerosols' sunlit scattering marched along the same bent path as the sky, dimmed by the air in front, times the
-  lobe, centered on where the Sun shows. The cube map gets it too. `false` for Bruneton's one lobe alone.
+  a five-thousandth of its peak, within 20° of the Sun at g 0.98, less for a sharper lobe, never more: the lobe exact
+  per pixel, centered on where the Sun shows, times the aerosols' sunlit scattering along the same bent path as the
+  sky, dimmed by the air in front. That column is smooth, so it comes from a table of its own in the sky-view
+  table's layout, 32 by 512 half floats, 128 KiB, built with it in some 0.04 ms; marched per pixel instead, it was
+  two thirds of the sky pass and seven times its cost in a 10° view. Against that march, the tests' reference, the
+  table stays within one 8-bit step and 1 % of any pixel's light, the Sun from 90° to 6° down, fields from 120° to
+  2°, heights to 408 km and twenty times the aerosols. In a solar eclipse, which the table leaves out, the pass
+  marches again. The Moon's aureole has a table too, and the cube map reads them. `false` for Bruneton's one lobe
+  alone.
 - The veil, `veil`, the glow an eye or a lens lays around the Sun: CIE's equation (CIE 146:2002) from the Sun's
   illuminance at the observer, which the light meter writes. Its strength is `LENS_VEIL` by default, a two-hundredth,
   for a camera's lens: it burns out about a degree around the disc at a day's exposure, a good quarter more with every
@@ -213,8 +219,9 @@ out blue at around EV100 −3, as a camera sees it. The disc itself is not drawn
 meter writes the Moon's light at the observer, the lights' `moonIlluminance`, for lighting a scene by it, and reads
 the moonlit sky into the view's `meteredEV100`; the whole sky's `meteredLuminance` and the ground's light from the sky
 stay the Sun's, and the aerial perspective volume takes the Moon's light too. A
-camera sees the moonlit sky as the day's, only dimmer; the eye does not, its rods take over and see it blue.
-`display: { darkAdapted: true }` draws it so, by helldunkel's `hdDarkAdaptedEye`, bundled.
+camera sees the moonlit sky as the day's, only dimmer; the eye does not, its rods join the cones and its colors fade.
+`display: { nightVision: true }` draws it so, by helldunkel's `hdNightVision`, bundled: Wanat and Mantiuk's model by
+default, the sky nearly gray, or "kirk-obrien", "jensen" for a bluer night.
 
 ### The ground, its grid and the sky grid
 
@@ -222,8 +229,8 @@ Below the horizon the sky-view table shows the ground, in its albedo `groundAlbe
 without snow, where Bruneton and Hillaire used 0.1), lit by the Sun and by the sky: after the table's upper half is
 built, the sky's irradiance on the ground is integrated over it texel by texel, each texel's luminance times the
 cosine-weighted solid angle it covers, and the lower half is built with it. `groundLight: false` on `createSkyPass`
-leaves the Sun alone, a dispatch cheaper per rebuild. The sky is read from the observer's altitude, which is close
-enough near the ground and too dark high up.
+leaves the Sun alone, for a rebuild of 0.1 ms instead of 0.23 on a desktop GPU. The sky is read from the observer's
+altitude, which is close enough near the ground and too dark high up; above the atmosphere `skyIrradiance` is 0.
 
 For a view one flies through, `await createGroundGridPass(device, { format })` draws a grid on that ground, for
 orientation, speed and height: thin lines every 10 km, 1 km, 100 m and on down to 1 mm, each level there once its cells
@@ -271,7 +278,7 @@ aerial perspective volume for that, whenever `update()` sees the camera, the Sun
 froxels over the camera's frustum, 32x32 across the screen in 32 slices out to 32 km, or
 `{ width, height, depth, maxDistanceKm }`. Slice k lies `maxDistanceKm * ((k + 0.5) / depth)²` away, thin near the
 camera. One invocation per column of froxels marches its ray once through all slices, some 130 steps, rather than each
-froxel its own, in about a tenth of a millisecond on a desktop GPU.
+froxel its own, in 0.17 ms on a desktop GPU.
 
 The volume is made for a shader that knows nothing else of dunstkreis. `sky.aerialPerspective` holds two 3D
 rgba16float textures in linear sRGB, and they describe themselves: `luminance` is the light the air adds, rgb times
@@ -488,7 +495,11 @@ Rolldown inlines the `.wgsl` files at build time, so `dist` reads nothing from d
 
 `quality` takes "low", "medium", the default, "high" or "ultra", on `precomputeAtmosphere`, where it sets the tables'
 sizes and sample counts (`TEXTURE_CONFIGS`), and on `createSkyPass`, which takes the tables' level over: "low" leaves
-out the supersampling of the disc's and the horizon's pixels, "ultra" is a reference.
+out the supersampling of the disc's and the horizon's pixels, "ultra" is a reference. For the sky the four are nearly
+the same below orbit, in picture and in cost: at 1080p on a desktop GPU the sky pass takes 0.20, 0.22, 0.22 and 0.22
+ms at noon, "low" a seventh of an 8-bit step from "medium" on average, where it leaves the horizon's and the disc's
+pixels rougher, and "medium" and "high" are the same. They differ from 408 km, where the sky is marched per pixel:
+0.64, 0.92, 0.92 and 1.79 ms. The names stay the family's, so one word sets every package.
 Each dial stays an option of its own, `supersample`, `groundLight`, a `config` of sizes, the cube pass' `samples`. The
 defaults hold the luminance within a fraction of a percent of references with far more of either, for well under a
 millisecond per sky-view rebuild on a desktop GPU. What each costs and gains, how the defaults were chosen, and the
@@ -603,7 +614,12 @@ Inside `packages/dunstkreis`:
 
 ```sh
 pnpm test:gpu    # the tests plus the WGSL ones, which execute real shaders via Dawn
+pnpm reference   # draws the sky's reference pictures, which test:gpu then holds to the bit (--force to remake them)
 ```
+
+The reference pictures, a dozen views from noon to a moonlit night and from the station's orbit, in display and in
+scene output, stay on the machine that drew them (`tests/reference/`, git-ignored); their manifest, with each
+picture's hash, is kept.
 
 The `webgpu` package needs its install script to run, which is approved in the root `pnpm-workspace.yaml`.
 

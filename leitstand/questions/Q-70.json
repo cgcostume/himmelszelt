@@ -1,0 +1,23 @@
+{
+    "id": "Q-70",
+    "title": "The default air: how hazy is a clear day",
+    "kind": "look",
+    "state": "answered",
+    "ask": "The default air has almost no haze: an aerosol optical depth of 0.004, a visual range of 232 km, the Sun on the horizon still 3,600 lux. Real clear days measure 0.05 to 0.15. The sheet shows dk Fig. 1 in three airs: today's, 0.05 and 0.15, at noon towards the horizon, with the Sun at 5° and at 0°, and in the afterglow.",
+    "recommend": "0.05 as the default: the horizon gets its pale band, the low Sun its glow, and sunsets keep their color. At 0.15 every sunset in the chapter turns brown. Named airs (clear, hazy and so on, after the OPAC aerosol types) can come as an addition.",
+    "options": ["0.05 as the default (recommended)", "Stay at 0.004", "0.15 as the default"],
+    "pictures": [
+        {
+            "file": "Q-70/haze.png",
+            "caption": "Three airs, four moments"
+        }
+    ],
+    "numbers": [
+        ["Air", "Sun at 0°", "Sun at 5°", "Visual range"],
+        ["0.004, today", "3,600 lux", "34,800 lux", "232 km"],
+        ["0.05", "267 lux", "21,600 lux", "71 km"],
+        ["0.15", "1 lux", "7,700 lux", "28 km"]
+    ],
+    "report": "leitstand/reviews/2026-11-29-twilight-and-haze.md",
+    "answer": "Ok: 0.05 as the default, the haze set up as a parameter a user can reach, and a small figure in the dunstkreis chapter to play with it (a slider; places such as a dirty city, a typical European city and clean northern air as marks, with their sources). Daniel, 2026-11-29."
+}

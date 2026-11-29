@@ -7,16 +7,20 @@ draft: true
 references:
     - bayer1973
     - bt2408
+    - cao2008
     - cie2002
+    - cie2010
     - cie2018
     - fritsch1980
     - goethe1810
     - icc2022
     - iec1999
+    - jensen2001
     - jimenez2014
     - jarzynski2020
     - kang2002
     - khronos2024
+    - kirk2011
     - lagarde2014
     - lam1985
     - li2017
@@ -25,6 +29,7 @@ references:
     - sobotka2023
     - thejll2014
     - ulichney1988
+    - wanat2014
     - wrensch2023
     - wyman2013
 ---
@@ -225,6 +230,38 @@ fn show(light: vec3f, balance: mat3x3f, exposure: f32) -> vec3f {
 }`;
 ```
 
+## The eye at night
+
+A moonlit field is not a dim day: its colors fade. From a few cd/m² down, the light of a late twilight sky, the eye's
+rods join its cones, and between about 0.005 and 5 cd/m² the two see together, which the CIE calls
+<Term of="Mesopic vision">mesopic vision</Term> <Cite id="cie2010" />. The rods see no color, so what they add dilutes
+it. A camera has no rods and records the night as a dim day, which is why the display pass leaves night vision off
+unless asked. `nightVision` asks, by one of three models, in the white balance's step: the balance falls on the cones'
+share alone, since the rods do not adapt to a white.
+
+The default is the measured one. Wanat and Mantiuk add the rods' signal to the cones' by gains Cao and colleagues
+measured at 10, 0.62 and 0.1 cd/m² <Cite id="cao2008" />, then lower the saturation as their own observers matched it
+<Cite id="wanat2014" />: at a hundredth of a cd/m² a color keeps under a tenth of its saturation, and the night is
+gray, with a faint blue only around a tenth of one. Kirk and O'Brien send the rods' signal through the cones' opponent
+channels, as the Filament engine ships it <Cite id="kirk2011" />, for a deep blue night. Filament's version follows
+the exposure rather than the light, and turns a sky with the Sun 4° below the horizon blue already, so helldunkel holds
+it to the mesopic range. Jensen and colleagues blend every color towards one pale blue <Cite id="jensen2001" />, the
+painters' night. In all three, what is blue holds its brightness and what is red goes dark.
+
+```ts
+import { createDisplayPass } from "@himmelszelt/helldunkel";
+
+const display = await createDisplayPass(device);
+// The default model; the exposure tells the step the light in cd/m².
+display.encode(encoder, scene, target, { nightVision: true, exposure });
+// A bluer night, by name, or a model with its strength.
+display.encode(encoder, scene, target, { nightVision: "jensen", exposure });
+display.encode(encoder, scene, target, {
+    nightVision: { model: "kirk-obrien", strength: 0.5 },
+    exposure,
+});
+```
+
 ## Tone curves
 
 A tone curve folds what is brighter than white into what the display shows, and the last step encodes the result for
@@ -390,7 +427,9 @@ curves are after Khronos' Neutral <Cite id="khronos2024" />, Troy Sobotka's AgX 
 monotone curve after Frederick Fritsch and Ralph Carlson <Cite id="fritsch1980" />. Jorge Jimenez
 showed the gradient noise at SIGGRAPH 2014 <Cite id="jimenez2014" />, and Robert Ulichney the blue
 of noise, in 1988 <Cite id="ulichney1988" />. The veil is the CIE's equation, from the committee Johannes Vos and Thomas
-van den Berg wrote it for <Cite id="cie2002" />.
+van den Berg wrote it for <Cite id="cie2002" />. Robert Wanat and Rafał Mantiuk measured how colors fade at night,
+on the gains by which the rods join the cones that Dingcai Cao and colleagues measured; Adam Kirk and James O'Brien
+turned those gains into a tone mapper, and Henrik Wann Jensen and colleagues gave the night its painters' blue.
 
 The panoramas of this chapter are [Poly Haven](https://polyhaven.com/)'s, who give some thousand HDRIs away, under CC0,
 to anyone <Cite id="polyhaven" />. Without such a shelf of

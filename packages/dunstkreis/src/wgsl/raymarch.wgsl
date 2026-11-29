@@ -228,7 +228,10 @@ fn dkRaymarchAerosol(
     let horizontal = dkPathHorizontal(up, direction);
     let mu = clamp(direction.z, -1.0, 1.0);
     let hitsGround = dkIntersectsGround(a, h, mu);
-    let quadratic = mu >= 0.0;
+    // Steps growing with the square of the distance for every ray that leaves the air, also one dipping below the
+    // horizontal on its way out, whose aerosols lie near the observer too: in even steps, 24 over a thousand km, the
+    // haze by the bent horizon came out a third too bright, and the glow jumped at the horizontal.
+    let quadratic = !hitsGround;
     let n = f32(DK_AUREOLE_SAMPLES);
     var path = dkPathStart(mu);
     let total = dkPathRemainingStart(a, h, path, hitsGround);

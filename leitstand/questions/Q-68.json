@@ -2,7 +2,7 @@
     "id": "Q-68",
     "title": "A lone sky pass: metered by the whole sky or by the view",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "When a sky pass exposes itself (the fallback of Q-44), what does it meter? Before the freeze: the mean of the whole sky, the same wherever you look. The freeze first built it as the view's meter, the one the hero uses: with the Sun in view dk Fig. 1 turned a deep navy at noon (right column). I had that put back, so the figures look as before; the view's reading still goes to the composed frame, where helldunkel's exposure pass handles it.",
     "recommend": "The whole sky, as before: stable when the view turns, and the first figure of the chapter keeps its look.",
     "options": [
@@ -16,5 +16,6 @@
             "caption": "dk Fig. 1 at noon and at dusk: left metered over the whole sky, right by the view"
         }
     ],
-    "report": "leitstand/reviews/2026-11-29-dunstkreis-freeze.md"
+    "report": "leitstand/reviews/2026-11-29-dunstkreis-freeze.md",
+    "answer": "The whole sky for now, as built. Daniel, 2026-11-29."
 }

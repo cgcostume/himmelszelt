@@ -83,14 +83,25 @@ Nine numbers per color channel hold the sky's diffuse light, as a sound is held 
 sky's average brightness, the next three say how much brighter it is above than below and towards the Sun than away
 from it, and the last five bend that into the shape of a lit horizon over a dark ground. Like overtones over a
 fundamental, each band turns faster around the sphere than the one before. A diffuse surface sees the sky blurred over
-the whole hemisphere it faces, and nine terms of that blur keep more than 99% of the light it receives, for any sky
-<Cite id="ramamoorthi2001" />: of band 3 it receives nothing at all. A shader turns them into the light on any surface with nine multiplies and
-no texture lookup, which is what `createIrradiancePass` writes into a buffer, next to an irradiance cube map computed
-from the same nine for shaders that prefer a lookup.
+the whole hemisphere it faces, and nine terms keep more than 99% of that blur <Cite id="ramamoorthi2001" />: of band 3
+it receives nothing at all. A shader turns them into the light on any surface with nine multiplies and no texture
+lookup, which is what `createIrradiancePass` writes into a buffer, next to an irradiance cube map computed from the same
+nine for shaders that prefer a lookup.
 
 <Harmonics />
 
 <Controls />
+
+That share belongs to the blur, not to every sky, and the Sun shows the difference. A light as small and as bright as
+its disc is a click to a few low tones: they cannot hold it, overshoot around it and leave a ripple across the rest of
+the sphere. With a Sun half a degree across, 30,000 times as bright as the sky, the light the coefficients give a
+surface is off by 7% on average, with one 2° across by 27%, and on the side turned away from the Sun, where little light
+arrives, by half of it up to twice it. `createIrradiancePass` with `convolve: true` sums the cube map itself instead,
+each face in 32 by 32 cells, each cell weighted by its cosine to the normal: within 0.6% of summing every texel on
+average, under a hundredth of a stop. It takes 0.13 ms a refresh against 0.05 ms, both under a hundredth of a frame at
+60 Hz. So the nine numbers suit a sky whose light is spread wide, such as dunstkreis' with the Sun's disc left out,
+where they stay within 1% on average and nine coefficients are all a shader needs. An HDRI with the Sun in it takes the
+convolved cube map, read with `rbCubeIrradiance` where the coefficients go to `rbSHIrradiance`.
 
 <Environment />
 
@@ -199,13 +210,15 @@ cube map as sharp as itself and out again as an octahedral map, on your `device`
 ```ts
 import {
     createCubeFromPanoramaPass,
+    createCubeTexture,
     createPanoramaPass,
+    cubeFaceSizeFor,
     decodeRgbe,
 } from "@himmelszelt/rundbild";
 
 const file = await (await fetch("sky.hdr")).arrayBuffer();
-const { width, height, pixels } = decodeRgbe(file);
 // The passes read half floats.
+const { width, height, pixels } = decodeRgbe(file, { half: true });
 const panorama = device.createTexture({
     size: [width, height],
     format: "rgba16float",
@@ -213,20 +226,13 @@ const panorama = device.createTexture({
 });
 device.queue.writeTexture(
     { texture: panorama },
-    new Float16Array(pixels),
+    pixels,
     { bytesPerRow: width * 8 },
     [width, height],
 );
 
 // As sharp at the horizon: a face a third of the width, 1304 for 4K.
-const face = Math.ceil(width / Math.PI);
-const cube = device.createTexture({
-    size: [face, face, 6],
-    mipLevelCount: Math.floor(Math.log2(face)) + 1,
-    format: "rgba16float",
-    usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
-    textureBindingViewDimension: "cube",
-});
+const cube = createCubeTexture(device, cubeFaceSizeFor(width));
 // Octahedral, as sharp: 0.73 of the width, 2973 for 4K.
 const side = Math.ceil((width * Math.sqrt(3 * Math.sqrt(3))) / Math.PI);
 const octahedral = device.createTexture({

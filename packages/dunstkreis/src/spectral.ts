@@ -107,10 +107,13 @@ export function skySpectrum(sunAirmass: number, viewAirmass: number, haze: numbe
 }
 
 /** The spectra `fitSpectrumToRgb` fits to: the sun above the air first, then 84 skies. */
-export const TRAINING_SPECTRA = [(_: number) => 1];
-for (const sunAirmass of [0, 1, 2, 5, 10, 20, 38])
-    for (const viewAirmass of [0, 0.5, 2, 6])
-        for (const haze of [0, 0.3, 0.7]) TRAINING_SPECTRA.push(skySpectrum(sunAirmass, viewAirmass, haze));
+export function trainingSpectra(): ((wavelength: number) => number)[] {
+    const spectra = [(_: number) => 1];
+    for (const sunAirmass of [0, 1, 2, 5, 10, 20, 38])
+        for (const viewAirmass of [0, 0.5, 2, 6])
+            for (const haze of [0, 0.3, 0.7]) spectra.push(skySpectrum(sunAirmass, viewAirmass, haze));
+    return spectra;
+}
 
 /** Solves A x = b, n by n, by Gaussian elimination with partial pivoting, on a flat row-major copy. */
 function solve(matrix: number[][], vector: number[]): number[] {
@@ -141,7 +144,7 @@ function solve(matrix: number[][], vector: number[]): number[] {
  * to sky spectra of every kind, each normalized to unit luminance so the fit weighs hue, not brightness; the sun above
  * the air weighted a thousandfold, so it stays white. Scaled so the sun's samples come out at unit luminance.
  */
-export function fitSpectrumToRgb(wavelengths: readonly number[], spectra = TRAINING_SPECTRA): number[][] {
+export function fitSpectrumToRgb(wavelengths: readonly number[], spectra = trainingSpectra()): number[][] {
     const samples = spectra.map((r) => {
         const rgb = rgbOfSpectrum(r);
         const n = luminanceOf(rgb);

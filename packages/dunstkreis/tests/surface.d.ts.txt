@@ -127,13 +127,20 @@ export declare function cameraRay(camera: Camera, pixel: readonly [x: number, y:
 export declare function projectDirection(camera: Camera, direction: Vec3): [x: number, y: number] | null;
 type WhiteBalance = readonly [number, number, number, number, number, number, number, number, number];
 type ToneCurve = "neutral" | "agx" | "filmic" | "clip";
+type NightVisionModel = "wanat-mantiuk" | "kirk-obrien" | "jensen";
+interface NightVision {
+  model?: NightVisionModel;
+  strength?: number;
+  range?: readonly [number, number];
+}
+type NightVisionOption = boolean | NightVisionModel | NightVision;
 type DisplayFormat = "rgba8unorm" | "bgra8unorm" | "rgba16float";
 interface DisplayOptions {
   toneMap?: ToneCurve;
   headroom?: number;
   dither?: boolean;
   whiteBalance?: WhiteBalance;
-  darkAdapted?: boolean;
+  nightVision?: NightVisionOption;
 }
 export declare const ATMOSPHERE_UNIFORM_SIZE = 192;
 export declare function atmosphereUniformData(model: AtmosphereModel, target?: Float32Array): Float32Array;

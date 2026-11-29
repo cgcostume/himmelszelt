@@ -1,7 +1,7 @@
 import type { AtmosphereLUTs, SkyCubePass, SkyPass } from "@himmelszelt/dunstkreis";
 import { DEFAULT_ATMOSPHERE_MODEL, DEFAULT_TEXTURE_CONFIG, precomputeAtmosphere } from "@himmelszelt/dunstkreis";
 import type { IrradiancePass } from "@himmelszelt/rundbild";
-import { createIrradiancePass } from "@himmelszelt/rundbild";
+import { createCubeTexture, createIrradiancePass } from "@himmelszelt/rundbild";
 import type { Direction } from "@himmelszelt/sternzeit";
 import { OSGHIMMEL_ATMOSPHERE_MODEL, RGB_ATMOSPHERE_MODEL } from "../../../../packages/dunstkreis/src/model.js";
 import { watchView } from "../frame";
@@ -326,13 +326,9 @@ async function buildEnvironment() {
         // Kept one build longer: whoever still reads the old one finishes first.
         retired?.destroy();
         retired = cube;
-        cube = device.createTexture({
+        cube = createCubeTexture(device, environment.size, {
             label: "sternwarte:skyCube",
-            size: { width: environment.size, height: environment.size, depthOrArrayLayers: 6 },
-            mipLevelCount: Math.floor(Math.log2(environment.size)) + 1,
-            format: "rgba16float",
-            usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC,
-            textureBindingViewDimension: "cube",
+            usage: GPUTextureUsage.COPY_SRC,
         });
     }
     const { cubify, scaled } = environment;

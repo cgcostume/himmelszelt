@@ -15,8 +15,9 @@ import { illuminanceFromMagnitude, limitingMagnitude, type StarView } from "./li
 import { MILKY_WAY_BAND } from "./milkyway.js";
 import { parseYale } from "./yale.js";
 
-/** A tier of Tycho-2's stars: 1 to V 8.0, what the eye sees with a margin; 2 to 10.0; 3 to 11.5. */
-export type StarTier = 1 | 2 | 3;
+/** A tier of Tycho-2's stars: 1 to V 8.0, what the eye sees with a margin; 2 to 10.0; 3 to 11.5; 4, an experiment,
+ *  all the rest, which the magnitude code clips at 13.875. */
+export type StarTier = 1 | 2 | 3 | 4;
 
 /** Stars as the pass takes them: tiers that add up, or a catalog read into the same terms. */
 export interface Stars {
@@ -44,6 +45,8 @@ const CATALOG_FAINTEST = 8.23;
  *  record the proper motions in mas a year, V and B-V in hundredths. */
 interface Part {
     tier: StarTier;
+    from: number;
+    completeTo: number;
     cellBlocks: Uint16Array;
     sideBlocks: Uint16Array;
     data: Uint32Array;
@@ -118,7 +121,7 @@ export function starsFromBuffer(buffer: ArrayBuffer): Stars {
     if (buffer.byteLength < 64 + CELLS * 4 || word(0) !== MAGIC || word(1) !== 1)
         throw new Error("sternenheer: not a star tier");
     const tier = word(2) as StarTier;
-    if (![1, 2, 3].includes(tier) || word(3) !== GRID || word(4) !== BLOCK || word(5) !== CELLS)
+    if (![1, 2, 3, 4].includes(tier) || word(3) !== GRID || word(4) !== BLOCK || word(5) !== CELLS)
         throw new Error("sternenheer: not a star tier of this layout");
     const [count, blocks, sides] = [word(6), word(7), word(11)];
     const from = tier === 1 ? Number.NEGATIVE_INFINITY : Math.round(view.getFloat32(32, true) * 1000) / 1000;
@@ -159,7 +162,7 @@ export function starsFromBuffer(buffer: ArrayBuffer): Stars {
         }
     return make(
         { source: "tycho2", tiers: [tier], from, completeTo, count },
-        { parts: [{ tier, cellBlocks, sideBlocks, data, side }], catalog: null, depth: null },
+        { parts: [{ tier, from, completeTo, cellBlocks, sideBlocks, data, side }], catalog: null, depth: null },
     );
 }
 
@@ -207,6 +210,7 @@ export const STAR_FILES = {
     1: new URL("../data/stars-1.bin.gz", import.meta.url),
     2: new URL("../data/stars-2.bin.gz", import.meta.url),
     3: new URL("../data/stars-3.bin.gz", import.meta.url),
+    4: new URL("../data/stars-4.bin.gz", import.meta.url),
     yale: new URL("../data/yale/catalog.gz", import.meta.url),
 } as const;
 
@@ -264,6 +268,9 @@ export function starTierFor(view: number | StarView, margin = 0): StarTier {
     const faintest = (typeof view === "number" ? view : limitingMagnitude(view)) + margin;
     return faintest <= TIER_CUTS[0] ? 1 : faintest <= TIER_CUTS[1] ? 2 : 3;
 }
+
+/** The faintest magnitude the tiles draw: tier 1's stars, and those to it of a tier that starts brighter. */
+const FAINT_TO = 8;
 
 /** The unit vector of a cell's middle and the angle to its farthest corner, in radians: the same for every tier. */
 function cellCones(): Float32Array {
@@ -326,13 +333,18 @@ function deepFrom(cells: number[][]): DeepStars | null {
 
 /**
  * What the stars pass takes today, from stars in this layout: the bright ones with their proper motions as its compact
- * catalog, the rest of tier 1 as its faint stars in cells, both drawn as images in tiles, and tiers 2 and 3 as its
+ * catalog, the rest of tier 1 as its faint stars in cells, both drawn as images in tiles, and the later tiers as its
  * deep stars, whose light is summed into the pixels. Only the stars up to `completeTo`, to the sixteenth
  * of a magnitude of the faint stars' code: those past it in a tier's last
  * blocks show once the next tier is appended. A catalog read whole is all catalog. And their `depth`: with it the pass
  * draws to the camera's limiting magnitude, the last half magnitude faded in, and hands the Milky Way the rest.
+ * `drawn`, the tiers to take, all by default: one left out is neither drawn nor counted, and the stars end where the
+ * last one taken does.
  */
-export function starsPassOptions(stars: Stars): {
+export function starsPassOptions(
+    stars: Stars,
+    drawn: readonly StarTier[] = stars.tiers,
+): {
     catalog: StarCatalog;
     faintStars: DeepStars | null;
     deepStars: DeepStars | null;
@@ -342,12 +354,16 @@ export function starsPassOptions(stars: Stars): {
     if (!held) throw new Error("sternenheer: not stars of loadStars");
     if (held.catalog && held.depth)
         return { catalog: held.catalog, faintStars: null, deepStars: null, depth: held.depth };
-    const top = Math.round((stars.completeTo + 2) / 0.0625);
-    const { depth, add } = tally(stars.completeTo);
+    const parts = held.parts.filter((part) => drawn.includes(part.tier));
+    const completeTo = parts.reduce((m, part) => Math.max(m, part.completeTo), Number.NEGATIVE_INFINITY);
+    const top = Math.round((completeTo + 2) / 0.0625);
+    const { depth, add } = tally(completeTo);
     const bright: Star[] = [];
     const faint: number[][] = Array.from({ length: CELLS }, () => []);
     const deep: number[][] = Array.from({ length: CELLS }, () => []);
-    for (const part of held.parts) {
+    const faintTop = Math.round((FAINT_TO + 2) / 0.0625);
+    for (const part of parts) {
+        const tiles = part.tier === 1 || part.from < FAINT_TO;
         let block = 0;
         let sideAt = 0;
         for (let cell = 0; cell < CELLS; cell++)
@@ -381,7 +397,7 @@ export function starsPassOptions(stars: Stars): {
                             continue;
                         }
                     }
-                    (part.tier === 1 ? faint : deep)[cell]?.push(place, info);
+                    (part.tier === 1 || (tiles && (info & 0xff) <= faintTop) ? faint : deep)[cell]?.push(place, info);
                 }
             }
     }

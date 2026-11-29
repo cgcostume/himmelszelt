@@ -1,4 +1,10 @@
-import { TONE_CURVE_IDS, type ToneCurve, type WhiteBalance } from "@himmelszelt/helldunkel";
+import {
+    type NightVisionOption,
+    nightVisionParams,
+    TONE_CURVE_IDS,
+    type ToneCurve,
+    type WhiteBalance,
+} from "@himmelszelt/helldunkel";
 import { MOON_COLOR, type MoonMaps } from "./maps.js";
 import {
     EARTH_RADIUS_KM,
@@ -61,9 +67,9 @@ export interface MoonPassOptions {
     /** The most texels the shadow map may hold, 4,194,304 by default, four bytes each: the texel coarsens past it. */
     shadowMapTexels?: number;
     /** The Moon and the sky behind it as the eye sees them at night rather than a camera, by helldunkel's
-     *  `hdDarkAdaptedEye`, on the composed light before the exposure: the moonlit sky blue, the bright disc as it
-     *  is. With a background only; off by default. */
-    darkAdapted?: boolean;
+     *  `hdNightVision`, on the composed light before the exposure, the bright disc as it is: off by default, `true` for
+     *  its default model, a model by name, or one with its dials. With a background only. */
+    nightVision?: NightVisionOption;
     /** How the maps are filtered, to compare: "nearest" and "bilinear" read the full size alone, "trilinear" between
      *  its levels; "anisotropic", the default, up to sixteen taps along the footprint, and by a cubic B-spline where the
      *  footprint's shorter axis magnifies the maps. */
@@ -449,7 +455,7 @@ export async function createMoonPass(device: GPUDevice, options: MoonPassOptions
         roughness = null,
         samples = 1,
         terminatorSamples = 4,
-        darkAdapted = false,
+        nightVision = false,
         filter = "anisotropic",
         shadowsFrom = 128,
         displacementFrom = 1024,
@@ -460,6 +466,9 @@ export async function createMoonPass(device: GPUDevice, options: MoonPassOptions
     if (!(Number.isInteger(samples) && samples >= 1)) throw new Error(`nachtgestirn: ${samples} rays per pixel`);
     if (!Number.isInteger(terminatorSamples)) throw new Error(`nachtgestirn: ${terminatorSamples} rays per pixel`);
     const dither = options.dither ?? false;
+    if (nightVision !== false && !background)
+        throw new Error("nachtgestirn: night vision without a background; it works on the composed light");
+    const vision = nightVisionParams(nightVision);
     if (toneMap === false && EIGHT_BIT.includes(format)) {
         console.warn(`nachtgestirn: linear light into ${format} clips and bands; set toneMap, or take rgba16float`);
     }
@@ -484,7 +493,10 @@ export async function createMoonPass(device: GPUDevice, options: MoonPassOptions
         NG_BACKGROUND: background ? 1 : 0,
         NG_SAMPLES: samples,
         NG_TERMINATOR_SAMPLES: Math.max(terminatorSamples, samples),
-        NG_DARK_ADAPTED: darkAdapted ? 1 : 0,
+        NG_NIGHT_VISION: vision.model,
+        NG_NIGHT_STRENGTH: vision.strength,
+        NG_NIGHT_LOW_LOG10: vision.lowLog10,
+        NG_NIGHT_DECADES: vision.decades,
         NG_MAP_BSPLINE: filter === "anisotropic" ? 1 : 0,
         NG_DETAIL: maps?.detail ? 1 : 0,
     };

@@ -202,12 +202,13 @@ nachtgestirn then inlines; the solar angle's new name only once the term is veri
 
 State of the art check: `reviews/2026-11-29-sternzeit-sota.md`. Hardening report: `reviews/2026-11-29-sternzeit-hardening.md`.
 
-- [ ] **sz-055** [P0] The three sentences promising "UTC within 0.9 s of UT1" reworded, and what a `Date` means after leap seconds end (Q-65)
+- [x] **sz-055** [P0] The three sentences promising "UTC within 0.9 s of UT1" reworded, and what a `Date` means after leap seconds end (Q-65)
+      Q-65, Daniel 2026-11-29: (a). From the day leap seconds end a `Date` is UTC: TT = UTC + 69.184 s, UT1 = TT - ΔT; before it, as today. The resolution's date and wording to be read at the source and cited. Starts once the planets are in (same files).
 - [ ] **sz-056** [P2] The Moon from a longer ELP/MPP02 table: 1.6" against 16.9", eclipse times 3 s against 19 s, some 2 to 5 kB; after 1.0, if "close to Meeus" may stretch
 - [ ] **sz-057** [P2] The lunar eclipse's shadow after Herald and Sinnott 2014 in place of Danjon's: 10 to 30 s on umbral contacts (estimated)
 - [ ] **sz-058** [P2] ΔT before 1600 after Stephenson, Morrison and Hohenkerk 2016: 404 s at -500, 104 s at 1000
 - [ ] **sz-059** [P2] Stars: parallax and radial velocity in the proper motion, 0.8" a century for α Centauri (additive)
-- [ ] **sz-060** [P1] Planets: positions for the brightest five, in sternzeit or a package of their own (Q-58); additive
+- [x] **sz-060** [P0] Planets in 1.0 (Daniel, 2026-11-29, Q-58): a `planets` namespace, Mercury to Neptune, precise and fast, with their magnitudes; additive to the frozen surface: done, 18 names per planet in both entries, against JPL Horizons 1900 to 2100 within 1.7" (Mercury to Saturn), 2.6" (Uranus), 3.7" (Neptune), magnitudes within 0.017; `reviews/2026-11-29-sternzeit-planets.md`
 - [x] **sz-061** [P0] Hardening pass: `angularSeparation` without NaN (Vincenty's form), the star and precession matrices chained in double precision (0.19" gained), `fromJulianDay` for negative days, 15 stated accuracies measured against JPL Horizons and corrected, the README's examples run as tests; 177 tests
       Done 2026-11-29. sternenheer's reference pictures remade: two pixels of picture 01 moved with the more precise matrix.
 - [x] **sz-062** [P1] Observer functions throw on a latitude beyond 90° and on an infinite search window, as `API.md` D5 has it (Q-66); today latitude 95 behaves as 85 on the far side
@@ -215,3 +216,9 @@ State of the art check: `reviews/2026-11-29-sternzeit-sota.md`. Hardening report
 - [x] **sz-064** [P2] `nextLunar` walks its whole window on an invalid moment; `solarEclipseState` computes one chain three times a call
 - [ ] **sz-065** [P2] Decide whether the cache-measurement switches stay
 - [ ] **sz-066** [P2] A negative height clamps to 0 for refraction and the dip but is used as given for the parallax: one rule
+- [ ] **sz-067** [P1] From `dist` a namespace does not tree-shake: the bundler turns each `export * as` into an object, so one planet costs all seven (32 kB) and `moon` 11 kB against 4 kB from the source. Measure for every package and fix the build for the family (`API.md` A7), with a test that pins the bytes of one import
+- [ ] **sz-068** [P2] Planets, left for after 1.0 unless asked: greatest elongations as events (Meeus ch. 36), the bright limb angle, Saturn's ring geometry as a public function, the Sun's bending of light (1.75" at the limb)
+- [ ] **sz-069** [P0] `elongation`: one meaning for the Moon and the planets, and the right name for each of the two quantities (Q-76)
+- [ ] **sz-070** [P1] The ΔT script appends the last observed day, so the forecast starts from now (69.27 s) and not from last New Year (69.11 s): the step on 2027-05-20 comes closer to the IERS' forecast (today 0.32 s off)
+- [ ] **sz-071** [P1] Release duty: `pnpm data:deltat` every January and before each release, then the FACTS row and the README's three numbers rechecked; left alone the forecast drifts (Q-79)
+- [ ] **sz-072** [P0] `toUT` gives UTC from 2027-05-20 on: the right name (Q-78)

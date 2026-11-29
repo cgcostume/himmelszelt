@@ -86,13 +86,7 @@ function cubeBytes({ width, mipLevelCount }: GPUTexture) {
 // The calls that compute each cube map as it is shown, with the settings it was computed with.
 const CALLS: Record<PanelName, (environment: Environment) => string[]> = {
     sky: ({ cube, cubified, scaledWith, scale }) => [
-        "const cube = device.createTexture({",
-        `    size: [${cube?.width}, ${cube?.width}, 6],`,
-        `    mipLevelCount: ${cube?.mipLevelCount}, // each filled, the mean of four above; 1 for none`,
-        '    format: "rgba16float",',
-        "    usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,",
-        '    textureBindingViewDimension: "cube",',
-        "});",
+        `const cube = createCubeTexture(device, ${cube?.width}); // its mip levels each filled`,
         `const cubePass = await sky.createCubePass({ samples: 8${cubified ? ", cubify: true" : ""}${scaledWith ? ", scaled: true" : ""} });`,
         "cubePass.encode(encoder, cube);",
         ...(scaledWith

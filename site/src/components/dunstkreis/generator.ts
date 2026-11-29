@@ -1,5 +1,5 @@
 import { readTexture } from "@himmelszelt/dunstkreis";
-import { createPanoramaPass, type PanoramaPass } from "@himmelszelt/rundbild";
+import { createPanoramaPass, type PanoramaPass, shIrradiance } from "@himmelszelt/rundbild";
 import { MULTI_SCATTERING_LOG2_OFFSET } from "../../../../packages/dunstkreis/src/luts.js";
 import { showCode } from "../code";
 import { find } from "../dom";
@@ -220,20 +220,6 @@ async function downloadPanorama(name: PanoramaName) {
 }
 
 const LM = ["0,0", "1,-1", "1,0", "1,1", "2,-2", "2,-1", "2,0", "2,1", "2,2"];
-// The cosine lobe's weights per order and the basis functions' constants, as rundbild's irradiance.comp.wgsl has them.
-const LOBE = [Math.PI, (2 * Math.PI) / 3, (2 * Math.PI) / 3, (2 * Math.PI) / 3, ...Array(5).fill(Math.PI / 4)];
-const BASIS = [
-    "0.282095",
-    "0.488603 * n.y",
-    "0.488603 * n.z",
-    "0.488603 * n.x",
-    "1.092548 * n.x * n.y",
-    "1.092548 * n.y * n.z",
-    "0.315392 * (3.0 * n.z * n.z - 1.0)",
-    "1.092548 * n.x * n.z",
-    "0.546274 * (n.x * n.x - n.y * n.y)",
-];
-
 /** The nine coefficients in cd/m², whether the cube map is scaled or not, rgb after rgb. */
 const coefficients = () => {
     const { sh, scale } = environment;
@@ -248,18 +234,17 @@ const float = (v: number) => {
 };
 
 function wgslIrradiance(sh: number[][]) {
-    const terms = sh.map((rgb, i) => {
-        const weighted = rgb.map((v) => float(v * (LOBE[i] ?? 0))).join(", ");
-        return `        vec3f(${weighted}) * ${BASIS[i]}`;
-    });
+    const terms = sh.map((rgb) => `    vec4f(${rgb.map(float).join(", ")}, 0.0),`);
     return [
-        `// The sky's irradiance in lux on a surface facing \`n\`, a unit ENU normal, from dunstkreis' nine coefficients`,
-        `// of ${where()}. A white Lambertian surface shows it divided by pi, in cd/m².`,
+        `// dunstkreis' nine coefficients in cd/m², ENU, of ${where()}.`,
+        "const skySH = array<vec4f, 9>(",
+        ...terms,
+        ");",
+        "",
+        "// The sky's irradiance in lux on a surface facing `n`, a unit ENU normal, with the `lighting` snippet of",
+        "// @himmelszelt/rundbild/wgsl. A white Lambertian surface shows it divided by pi, in cd/m².",
         "fn skyIrradiance(n: vec3f) -> vec3f {",
-        "    return max(",
-        `${terms.join(" +\n")},`,
-        "        vec3f(0.0),",
-        "    );",
+        "    return rbSHIrradiance(skySH, n);",
         "}",
         "",
     ].join("\n");
@@ -335,7 +320,7 @@ function recipe() {
     const faces = environment.cube?.width ?? environment.size;
     const cubeFlags = `${environment.cubified ? ", cubify: true" : ""}${environment.scaledWith ? ", scaled: true" : ""}`;
     return [
-        'import { createIrradiancePass } from "@himmelszelt/rundbild";',
+        'import { createCubeTexture, createIrradiancePass } from "@himmelszelt/rundbild";',
         "import {",
         "    createSkyPass,",
         ...(quality.model === "fitted" ? ["    DEFAULT_ATMOSPHERE_MODEL,"] : []),
@@ -355,13 +340,7 @@ function recipe() {
         "    // The eye's height above the ground, in km: the camera's own, or with it its origin's.",
         `    camera: { ...camera, originKm: [0, 0, ${fixed3((sky?.observerHeightM ?? clampObserverHeight(state.heightM)) / 1000)}] },`,
         "});",
-        "const cube = device.createTexture({",
-        `    size: [${faces}, ${faces}, 6],`,
-        `    mipLevelCount: ${Math.floor(Math.log2(faces)) + 1},`,
-        '    format: "rgba16float",',
-        "    usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,",
-        '    textureBindingViewDimension: "cube",',
-        "});",
+        `const cube = createCubeTexture(device, ${faces}); // with its mip levels`,
         `const cubePass = await sky.createCubePass({ samples: 8${cubeFlags} });`,
         "const ibl = await createIrradiancePass(device, {",
         `    size: ${environment.ibl?.irradiance.width ?? environment.irradianceSize}${environment.cubified ? ", cubified: true" : ""},`,
@@ -394,13 +373,7 @@ function details() {
     detail("panoramas", `${(6 * face * face).toLocaleString("en")} texels each, cd/m², without the Sun's disc`);
     const sh = coefficients();
     if (ibl && sh) {
-        // On the ground, a surface facing up: the order 0 term and the two zonal ones, which depend on z alone.
-        const up = [0, 1, 2].map(
-            (c) =>
-                (sh[0]?.[c] ?? 0) * Math.PI * 0.282095 +
-                (sh[2]?.[c] ?? 0) * ((2 * Math.PI) / 3) * 0.488603 +
-                (sh[6]?.[c] ?? 0) * (Math.PI / 4) * 0.315392 * 2,
-        );
+        const up = shIrradiance(sh.flat(), [0, 0, 1]);
         const lux = 0.2126 * (up[0] ?? 0) + 0.7152 * (up[1] ?? 0) + 0.0722 * (up[2] ?? 0);
         detail("irradiance", `faces ${ibl.irradiance.width}, lux, ${lux.toPrecision(2)} on the ground`);
     }

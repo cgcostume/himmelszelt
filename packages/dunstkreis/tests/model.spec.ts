@@ -4,6 +4,9 @@ import {
     DEFAULT_ATMOSPHERE_MODEL,
     DEFAULT_TEXTURE_CONFIG,
     OSGHIMMEL_ATMOSPHERE_MODEL,
+    RGB_ATMOSPHERE_MODEL,
+    spectrumToRgb,
+    TEXTURE_CONFIGS,
 } from "../src/model.js";
 import {
     DEFAULT_WAVELENGTHS,
@@ -42,6 +45,28 @@ test("the spectral data give the model's coefficients at Bruneton's wavelengths 
         6.5e-4, 1.88e-3, 8.5e-5,
     ]);
     expect([680, 550, 440].map(solarIrradianceAt)).toEqual([1.474, 1.8504, 1.91198]);
+});
+
+// The fit's last bits follow the machine's exp and pow, so the baked matrix is held to 1e-9, far below a display step.
+function expectMatrix(found: readonly (readonly number[])[], expected: readonly (readonly number[])[]): void {
+    expect(found.length).toBe(expected.length);
+    found.forEach((row, i) => {
+        row.forEach((value, j) => {
+            expect(value).toBeCloseTo(expected[i]?.[j] ?? Number.NaN, 9);
+        });
+    });
+}
+
+test("the default matrix is baked as the fit gives it, and the presets are what they were", () => {
+    expectMatrix(spectrumToRgb(DEFAULT_ATMOSPHERE_MODEL), fitSpectrumToRgb(DEFAULT_WAVELENGTHS));
+    expectMatrix(
+        spectrumToRgb({ ...DEFAULT_ATMOSPHERE_MODEL, wavelengths: [640, 580, 510, 440] }),
+        fitSpectrumToRgb([640, 580, 510, 440]),
+    );
+    expect(spectrumToRgb(RGB_ATMOSPHERE_MODEL)[0]).toEqual([1, 0, 0, 0]);
+    expect(TEXTURE_CONFIGS.medium).toBe(DEFAULT_TEXTURE_CONFIG);
+    expect(OSGHIMMEL_ATMOSPHERE_MODEL.wavelengths).toEqual(RGB_ATMOSPHERE_MODEL.wavelengths);
+    expect(OSGHIMMEL_ATMOSPHERE_MODEL.mie.scaleHeightKm).toBe(6);
 });
 
 test("the fitted matrix keeps the sun white and puts the sky within about a percent of its true color", () => {

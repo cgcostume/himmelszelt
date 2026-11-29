@@ -226,7 +226,8 @@ fn dkMeterSky(@builtin(local_invocation_index) index: u32) {
         dkLightsOut.exposure = exposure;
         dkLightsOut.moonDirection = dkParams.apparentMoonDirection;
         dkLightsOut.environmentScale = dkParams.skyViewScale;
-        dkLightsOut.skyIrradiance = dkToRgb(a, dkMeteringOut.groundLight);
+        // Above the air nothing gathers the sky's light on the ground, and no sky lies above the observer.
+        dkLightsOut.skyIrradiance = select(dkToRgb(a, dkMeteringOut.groundLight), vec3f(0.0), inSpace);
         dkLightsOut.reserved = 0.0;
     }
 }

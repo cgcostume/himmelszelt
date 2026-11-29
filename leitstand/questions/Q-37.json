@@ -2,13 +2,27 @@
     "id": "Q-37",
     "title": "Publish the star tiers",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "The three tier files go to the assets repository only after you have seen them load on the site. The catalog buttons and the status line are fixed; the Milky Way's brightness is its own question, Q-51.",
     "look": [
         "Open [the stars chapter at dusk](/sternenheer/?date=2026-08-12T18:30Z&lat=52.52&lon=13.405&h=1): sh Fig. 1 shows \"tier 1\".",
         "In the figure's options, under Exposure, turn \"metered\" off.",
         "Move the exposure slider towards dark, step by step: at 1 tier 2 is fetched and there in about 0.15 s; at 3.5 tier 3, in about 0.3 s; at 9 the line reads \"to V 11.5, the catalog's end\".",
-        "Reload to start again from tier 1. [The hero](/moep/) loads all three within a second at night."
+        "Reload to start again from tier 1. [The hero](/moep/) loads all three within a second at night.",
+        "New: in the figure's options, the group \"tiers\" has a switch for each tier, to look at each alone. With 1 off the deeper tiers stand alone; 2 and 3 show only once the view's limit reaches them, so darken the exposure or zoom in first."
     ],
-    "report": "reviews/2026-11-28-star-tiers-design.md"
+    "report": "reviews/2026-11-28-star-tiers-design.md",
+    "numbers": [
+        ["Tier", "Stars", "Magnitudes", "File"],
+        ["1", "57,536", "brightest to 8", "0.4 MB"],
+        ["2", "312,320", "8 to 10", "1.6 MB"],
+        ["3", "1,131,412", "10 to 11.5", "5.6 MB"]
+    ],
+    "asked": [
+        {
+            "question": "What are the current tiers?",
+            "answer": "Three files made from Tycho-2 and Hipparcos, each holding only the stars fainter than the tier before; the table has their counts and sizes. Tier 1 is fetched at once, the next ones when the camera's limit comes within half a magnitude of their first star (7.5 and 9.5). Yale's catalog alone remains as the choice for those who may not use ESA's data."
+        }
+    ],
+    "answer": "Publish the set of four (Q-72). Daniel, 2026-11-29."
 }

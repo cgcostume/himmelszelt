@@ -33,10 +33,14 @@
 override NG_TONE_MAP: u32 = 0u;
 override NG_HEADROOM: f32 = 1.0;
 override NG_DITHER: bool = false;
-// Over a background, and with it as the eye sees it at night, by the rods' blue shift, `hdDarkAdaptedEye`. Without one
-// the Moon alone, premultiplied, with its coverage in alpha.
+// Over a background, and with it as the eye sees it at night, by `hdNightVision`: the model's id, 0 off, its strength and
+// range, as helldunkel's `nightVisionParams` fills `HdNightVision`. Without one the Moon alone, premultiplied, with its
+// coverage in alpha.
 override NG_BACKGROUND: bool = false;
-override NG_DARK_ADAPTED: bool = false;
+override NG_NIGHT_VISION: u32 = 0u;
+override NG_NIGHT_STRENGTH: f32 = 1.0;
+override NG_NIGHT_LOW_LOG10: f32 = -1.0;
+override NG_NIGHT_DECADES: f32 = 2.0;
 // The Moon alone, linear and premultiplied, for the shimmer's pass to move about and finish.
 override NG_LAYER: bool = false;
 // Rays per pixel, and along a displaced limb and the terminator, there only where the relief is minified.
@@ -791,10 +795,12 @@ fn ngFinish(luminance: vec3f, coverage: f32, pixel: vec2u) -> vec4f {
         let behind = textureLoad(ngBackground, vec2i(pixel), 0).rgb;
         color = color + behind;
         alpha = 1.0;
-        if (NG_DARK_ADAPTED) {
+        if (NG_NIGHT_VISION != HD_NIGHT_VISION_OFF) {
             // The eye's shift by the light as it is, not as the gain shows it: the sunlit disc keeps its colors.
-            let seen = hdDarkAdaptedEye(behind);
-            color = seen + (hdDarkAdaptedEye(behind + luminance) - seen) * ngParams.discGain;
+            let vision = HdNightVision(NG_NIGHT_VISION, NG_NIGHT_STRENGTH, NG_NIGHT_LOW_LOG10, NG_NIGHT_DECADES);
+            let exposure = ngParams.exposure;
+            let seen = hdNightVision(behind, exposure, vision);
+            color = seen + (hdNightVision(behind + luminance, exposure, vision) - seen) * ngParams.discGain;
         }
     }
     color = hdApplyWhiteBalance(color, ngParams.whiteBalance) * ngParams.exposure;

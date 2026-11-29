@@ -2,7 +2,7 @@
     "id": "Q-53",
     "title": "Night vision: one blue, or the rods",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "How does the eye's night look? Three models side by side, each once over the whole frame. A is today's: everything blends towards one blue, red stars included. B1 is the rod model Filament ships: it follows the exposure, turns the sky deep blue already at a Sun of -4° and cannot ship as it is. B2 is the newer measured rod model (Wanat and Mantiuk 2014): nothing changes in early twilight, the color fades smoothly, and the night ends gray with almost no blue. All three cost the same.",
     "recommend": "B2 as the default, since it is the measured one, and A kept as a second model to choose, since the blue night is a look people expect. The public names become model-neutral either way (`nightVision` with a strength and a range).",
     "report": "leitstand/reviews/2026-11-29-night-vision-models.md",
@@ -35,5 +35,6 @@
             "caption": "The hero by moonlight"
         }
     ],
-    "numbers": [["1080p", "off", "A", "B1", "B2"], ["GPU time", "0.012 ms", "0.014 ms", "0.013 ms", "0.015 ms"]]
+    "numbers": [["1080p", "off", "A", "B1", "B2"], ["GPU time", "0.012 ms", "0.014 ms", "0.013 ms", "0.015 ms"]],
+    "answer": "All three models as options, and off: Wanat and Mantiuk (rods, measured), Kirk and O'Brien (as Filament), Jensen (one blue). The default is the one most correct for human vision, Wanat and Mantiuk. Daniel, 2026-11-29."
 }

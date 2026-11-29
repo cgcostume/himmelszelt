@@ -3,10 +3,10 @@ import {
     createDisplayPass,
     createExposurePass,
     createMeterPass,
-    darkAdaptedEye,
     displayCanvasConfiguration,
     exposureFromEV100,
     MOON_WHITE,
+    nightVision,
     whiteBalance,
 } from "../dist/index.js";
 import * as curves from "./curves.js";
@@ -128,20 +128,25 @@ test("on rgba16float into a headroom, white balanced, and at night as the eye se
     const pass = await createDisplayPass(device, { format: "rgba16float" });
     const out = target(device, "rgba16float");
     const balance = whiteBalance(MOON_WHITE, 0.7);
-    const encoder = device.createCommandEncoder();
-    pass.encode(encoder, light, out, {
-        headroom: 4,
-        whiteBalance: balance,
-        darkAdapted: true,
-        exposure: { buffer: camera, offset: 96 },
-    });
-    device.queue.submit([encoder.finish()]);
-    const pixels = await shown(device, out);
-    pixels.forEach((pixel, i) => {
-        const seen = darkAdaptedEye(night[i % night.length] as Rgb, balance).map((v) => v * exposure) as Rgb;
-        const expected = curves.neutral(seen, 4);
-        for (let c = 0; c < 3; c++) expect(Math.abs((pixel[c] ?? 0) - (expected[c] ?? 0))).toBeLessThan(2e-3);
-    });
+    // Each model, and one with its dials off their defaults.
+    const settings = [true, "kirk-obrien", "jensen", { model: "jensen", strength: 0.5, range: [0.001, 1] }] as const;
+    for (const setting of settings) {
+        const encoder = device.createCommandEncoder();
+        pass.encode(encoder, light, out, {
+            headroom: 4,
+            whiteBalance: balance,
+            nightVision: setting,
+            exposure: { buffer: camera, offset: 96 },
+        });
+        device.queue.submit([encoder.finish()]);
+        const pixels = await shown(device, out);
+        pixels.forEach((pixel, i) => {
+            const color = night[i % night.length] as Rgb;
+            const seen = nightVision(color, setting, { balance, exposure }).map((v) => v * exposure) as Rgb;
+            const expected = curves.neutral(seen, 4);
+            for (let c = 0; c < 3; c++) expect(Math.abs((pixel[c] ?? 0) - (expected[c] ?? 0))).toBeLessThan(2e-3);
+        });
+    }
     for (const made of [light, out, camera]) made.destroy();
     pass.destroy();
 });
@@ -164,6 +169,9 @@ test("the dither averages out, and what cannot be shown throws", async () => {
     expect(Math.abs(sum / (8 * WIDTH * HEIGHT) - expected)).toBeLessThan(0.3 / 255);
     const encoder = device.createCommandEncoder();
     expect(() => pass.encode(encoder, flat, out, { headroom: 2 })).toThrow(/headroom 2 on "rgba8unorm"/);
+    // @ts-expect-error: no such model
+    expect(() => pass.encode(encoder, flat, out, { nightVision: "purkinje" })).toThrow(/model "purkinje"/);
+    expect(() => pass.encode(encoder, flat, out, { nightVision: { strength: 2 } })).toThrow(/strength 2/);
     const other = target(device, "rgba16float");
     expect(() => pass.encode(encoder, flat, other)).toThrow(/format "rgba16float"/);
     await expect(createDisplayPass(device, { format: "bgra8unorm" })).rejects.toThrow(/bgra8unorm-storage/);
@@ -266,8 +274,12 @@ test("two encodes in one encoder each keep their options, and an exposure as a n
     ];
     const encoder = device.createCommandEncoder();
     pass.encode(encoder, light, first, { toneMap: "filmic", dither: false });
-    pass.encode(encoder, light, second, { darkAdapted: true, exposure, dither: false });
-    pass.encode(encoder, light, third, { darkAdapted: true, exposure: { buffer: camera, offset: 96 }, dither: false });
+    pass.encode(encoder, light, second, { nightVision: "jensen", exposure, dither: false });
+    pass.encode(encoder, light, third, {
+        nightVision: "jensen",
+        exposure: { buffer: camera, offset: 96 },
+        dither: false,
+    });
     device.queue.submit([encoder.finish()]);
     const [filmic, byNumber, byFloat] = [
         await shown(device, first),
@@ -280,7 +292,7 @@ test("two encodes in one encoder each keep their options, and an exposure as a n
             expect(Math.abs((pixel[c] ?? 0) - (expected[c] ?? 0))).toBeLessThanOrEqual(0.6 / 255);
     });
     byNumber.forEach((pixel, i) => {
-        const seen = darkAdaptedEye(night[i % night.length] as Rgb).map((v) => v * exposure) as Rgb;
+        const seen = nightVision(night[i % night.length] as Rgb, "jensen").map((v) => v * exposure) as Rgb;
         const expected = curves.neutral(seen);
         for (let c = 0; c < 3; c++)
             expect(Math.abs((pixel[c] ?? 0) - (expected[c] ?? 0))).toBeLessThanOrEqual(0.6 / 255);

@@ -4,6 +4,7 @@
 // textures and buffers it makes; and what each HDRI downloads, as Poly Haven's API lists the chapter's first one.
 import {
     createCubeFromPanoramaPass,
+    createCubeTexture,
     createEnvironmentBlendPass,
     createIrradiancePass,
     createPanoramaPass,
@@ -41,16 +42,7 @@ export async function bench(options: BenchOptions): Promise<CostsResult & { code
         return texture;
     };
     const cubeOf = (on: GPUDevice, size: number) =>
-        track(
-            on.createTexture({
-                label: "sternwarte:costsCube",
-                size: { width: size, height: size, depthOrArrayLayers: 6 },
-                mipLevelCount: Math.log2(size) + 1,
-                format: "rgba16float",
-                usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
-                textureBindingViewDimension: "cube",
-            }),
-        );
+        track(createCubeTexture(on, size, { label: "sternwarte:costsCube" }));
     const send = (record: (encoder: GPUCommandEncoder) => void) => {
         const encoder = device.createCommandEncoder();
         record(encoder);

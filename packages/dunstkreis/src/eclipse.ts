@@ -38,7 +38,7 @@ export function solarEclipse(
 /**
  * The share of the Sun's disc the Moon leaves uncovered, 1 with nothing in front and 0 in a total eclipse: what two
  * discs of angular radius `sun` and `moon` overlap by with their centers `apart`, all three in the same unit, the Sun's
- * taken as evenly bright. Times it, the Sun's illuminance is what the sky pass' `sunIlluminance()` reads in an
+ * taken as evenly bright. Times it, the Sun's illuminance is what the sky pass' lights hold as `sunIlluminance` in an
  * eclipse. The TypeScript twin of `dkDiscUncovered` in `wgsl.raymarch`.
  */
 export function discUncovered(sun: number, moon: number, apart: number): number {

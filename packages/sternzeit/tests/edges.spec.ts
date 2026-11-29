@@ -11,7 +11,7 @@ test("at the poles the altitude is the declination, and every direction stays a 
     for (const ns of [precise, approx]) {
         for (const latitude of [90, -90]) {
             const observer = { latitude, longitude: 13.4 };
-            for (const body of [ns.sun, ns.moon]) {
+            for (const body of [ns.sun, ns.moon, ...Object.values(ns.planets)]) {
                 const sign = Math.sign(latitude);
                 const { azimuth, altitude } = body.horizontalPosition(time, observer);
                 expect(altitude).toBeCloseTo(sign * body.topocentricPosition(time, observer).declination, 9);
@@ -35,7 +35,7 @@ test("far dates, before -500 and after 2150, give finite positions without a jum
         for (const y of [-2000, -501, -499, 2149, 2151, 3000]) {
             const time = precise.fromJulianDay(year(y));
             const observer = { latitude: 40, longitude: -3.7 };
-            for (const body of [ns.sun, ns.moon]) {
+            for (const body of [ns.sun, ns.moon, ...Object.values(ns.planets)]) {
                 expect(unit(body.direction(time, observer))).toBeCloseTo(1, 12);
                 const { rightAscension, declination } = body.apparentPosition(ns.julianEphemerisDay(time));
                 expect(Number.isFinite(rightAscension + declination)).toBe(true);
@@ -151,8 +151,11 @@ test("normalizeDegrees maps every angle into [0, 360)", () => {
 
 // Each function of a moment and a place, in both entries.
 const observerFunctions = (ns: typeof precise) =>
-    (["sun", "moon", "eclipse", "stars"] as const).flatMap((name) =>
-        Object.entries(ns[name])
+    [
+        ...(["sun", "moon", "eclipse", "stars"] as const).map((name) => [name, ns[name]] as const),
+        ...Object.entries(ns.planets).map(([name, planet]) => [`planets.${name}`, planet] as const),
+    ].flatMap(([name, members]) =>
+        Object.entries(members)
             .filter(
                 ([member, f]) =>
                     typeof f === "function" &&

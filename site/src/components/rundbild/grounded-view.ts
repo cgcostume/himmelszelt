@@ -1,6 +1,7 @@
 import {
     type CubeFromPanoramaPass,
     createCubeFromPanoramaPass,
+    createCubeTexture,
     createIrradiancePass,
     type IrradiancePass,
 } from "@himmelszelt/rundbild";
@@ -182,14 +183,7 @@ export function createGroundedView(canvas: HTMLCanvasElement, view: () => Ground
         addressModeU: "repeat",
     });
     const params = device.createBuffer({ size: 96, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-    const cube = device.createTexture({
-        label: "sternwarte:groundedCube",
-        size: [CUBE_SIZE, CUBE_SIZE, 6],
-        mipLevelCount: Math.log2(CUBE_SIZE) + 1,
-        format: "rgba16float",
-        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
-        textureBindingViewDimension: "cube",
-    });
+    const cube = createCubeTexture(device, CUBE_SIZE, { label: "sternwarte:groundedCube" });
     let target: GPUTexture | null = null;
     let passes: [CubeFromPanoramaPass, IrradiancePass] | null = null;
     let litBy: GPUTexture | null = null;

@@ -18,6 +18,7 @@ import {
     type JulianEphemerisDay,
     julianDay,
     julianEphemerisDay,
+    toDate,
 } from "./time.js";
 
 /** The Sun's center at -6°: civil twilight begins or ends, as the almanacs define it, without refraction. */
@@ -44,7 +45,7 @@ export interface RiseSetOptions {
 export type CrossingDirection = "rising" | "setting";
 
 /** One body as the searches see it: its true topocentric altitude and its semidiameter at a moment in UT. */
-interface Body {
+export interface Body {
     altitude(jd: JulianDay, observer: Observer): number;
     semidiameter(jd: JulianDay, observer: Observer): number;
     hourAngle(jd: JulianDay, observer: Observer): number;
@@ -61,7 +62,7 @@ type Horizontal = (time: AstronomicalTime | Date, observer: Observer) => { altit
 type Topocentric = (time: AstronomicalTime | Date, observer: Observer) => { rightAscension: number };
 type Sidereal = (time: AstronomicalTime | Date) => number;
 
-function body(
+export function body(
     horizontal: Horizontal,
     topocentric: Topocentric,
     sidereal: Sidereal,
@@ -162,9 +163,9 @@ function dateAfter(jd: JulianDay | null, after: Date): Date | null {
     return date.getTime() > after.getTime() ? date : null;
 }
 
-const asDate = (time: AstronomicalTime | Date) => (time instanceof Date ? time : dateFromJulianDay(julianDay(time)));
+const asDate = (time: AstronomicalTime | Date) => (time instanceof Date ? time : toDate(time));
 
-function riseOrSet(
+export function riseOrSet(
     fn: string,
     body: Body,
     after: AstronomicalTime | Date,
@@ -186,7 +187,7 @@ function riseOrSet(
     return dateAfter(crossing(f, from, withinDays, direction, altitudeRate(body, observer)), start);
 }
 
-function altitudeCrossingOf(
+export function altitudeCrossingOf(
     fn: string,
     body: Body,
     after: AstronomicalTime | Date,
@@ -203,7 +204,7 @@ function altitudeCrossingOf(
     return dateAfter(crossing(f, from, withinDays, direction, altitudeRate(body, observer)), start);
 }
 
-function transitOf(fn: string, body: Body, after: AstronomicalTime | Date, observer: Observer): Date {
+export function transitOf(fn: string, body: Body, after: AstronomicalTime | Date, observer: Observer): Date {
     checkObserver(fn, observer);
     const start = asDate(after);
     const f = (jd: JulianDay) => body.hourAngle(jd, observer);

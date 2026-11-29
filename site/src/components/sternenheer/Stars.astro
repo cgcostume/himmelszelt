@@ -6,6 +6,7 @@ import Hdr from "../dunstkreis/Hdr.astro";
 import Lens from "../dunstkreis/Lens.astro";
 import OptionGroup from "../dunstkreis/OptionGroup.astro";
 import SkyFrame from "../dunstkreis/SkyFrame.astro";
+import { NIGHT_VISION } from "../nightvision";
 import Try from "../Try.astro";
 import StarGroups from "./StarGroups.astro";
 
@@ -75,13 +76,22 @@ const TONE = {
                     {CONSTELLATIONS.map(([abbreviation, name]) => <option value={abbreviation}>{name}</option>)}
                 </select>
             </OptionGroup>
+            {import.meta.env.DEV && (
+                <OptionGroup name="tiers">
+                    <button type="button" class="view-toggle" data-field="set4" aria-pressed="false" title="An experiment: Tycho-2 in four tiers cut at 7, 9.5 and 11.5, low, medium, high and ultra; off, today's three cut at 8, 10 and 11.5 with every star past it as a fourth">4 tiers</button>
+                    <button type="button" class="view-toggle" data-field="tier1" aria-pressed="true" title="Tier 1, the 57,536 stars to magnitude 8: off, the deeper tiers alone">1</button>
+                    <button type="button" class="view-toggle" data-field="tier2" aria-pressed="true" title="Tier 2, magnitude 8 to 10, fetched once the view's limit nears 8">2</button>
+                    <button type="button" class="view-toggle" data-field="tier3" aria-pressed="true" title="Tier 3, magnitude 10 to 11.5, fetched once the view's limit nears 10">3</button>
+                    <button type="button" class="view-toggle" data-field="tier4" aria-pressed="false" title="Tier 4, every Tycho-2 star past 11.5 in either set: fetched once pressed and the view's limit nears 11.5">4</button>
+                </OptionGroup>
+            )}
             <OptionGroup name="air">
                 <button type="button" class="view-toggle" data-field="air" aria-pressed="true" title="The air: every star lifted by the refraction, dimmed and reddened by the extinction, and the sky's own light in front; off, the stars from space, over black">air</button>
                 <button type="button" class="view-toggle" data-field="twinkle" aria-pressed="false" title="The twinkling: each star's light flickers by the air's turbulence, more near the horizon, where its colors come apart. Runs on while pressed">twinkle</button>
             </OptionGroup>
             <OptionGroup name="eye">
                 <button type="button" class="view-toggle" data-field="glare" aria-pressed="true" title="The spread light around a bright star: the light its core cannot show, spread around it, falling with the cube of the distance, wider the brighter the star">glare</button>
-                <button type="button" class="view-toggle" data-field="eye" aria-pressed="true" title="As the dark-adapted eye sees the night rather than a camera: below some 4 cd/m² the rods take over from the cones, colors fade and what is left shifts towards blue">night vision</button>
+                <Choice figure={id} {...NIGHT_VISION} checked="wanat-mantiuk" combo />
             </OptionGroup>
             <Lens />
             <OptionGroup name="HDR (× SDR white)">

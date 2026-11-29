@@ -8,6 +8,7 @@ import {
     DEFAULT_TEXTURE_CONFIG,
     precomputeAtmosphere,
 } from "@himmelszelt/dunstkreis";
+import { createCubeTexture } from "@himmelszelt/rundbild";
 import {
     type BenchOptions,
     type CostRow,
@@ -68,14 +69,7 @@ export async function bench(options: BenchOptions): Promise<CostsResult & { code
     bare.update({ sunDirection: sunAt(0), camera: view(0) });
 
     const cubeCount = counting(device);
-    const cube = cubeCount.device.createTexture({
-        label: "sternwarte:costsCube",
-        size: { width: CUBE_SIZE, height: CUBE_SIZE, depthOrArrayLayers: 6 },
-        mipLevelCount: Math.log2(CUBE_SIZE) + 1,
-        format: "rgba16float",
-        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
-        textureBindingViewDimension: "cube",
-    });
+    const cube = createCubeTexture(cubeCount.device, CUBE_SIZE, { label: "sternwarte:costsCube" });
     const cubePass = await sky.createCubePass({ samples: 8 });
     memory.cube = cubeCount.total();
 

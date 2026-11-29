@@ -50,8 +50,9 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
       Off is right for a camera, wrong for the "night stays dark" goal the README sells. Needs decision D5.
 - [x] **hd-015** [P2] Give `MeterReading.adapt` defaults for `toBrighter` and `toDarker` (`meter.ts:115`) (sec. 5)
       Done 2026-11-29 in the hardening pass (f237629).
-- [ ] **hd-049** [P0] Night vision before 1.0: model-neutral public names, and the rod model against Jensen's blend on the night pictures (Q-53)
+- [x] **hd-049** [P0] Night vision before 1.0: model-neutral public names, and the rod model against Jensen's blend on the night pictures (Q-53)
       State of the art check 2026-11-29, finding 1. The fade of color is defensible; the single blue and the names tied to it are not.
+      Done 2026-11-29 (Q-53): `nightVision` with "wanat-mantiuk" (default), "kirk-obrien" (gated to CIE's mesopic range), "jensen"; through dk, sh, ng and the site. Report: `reviews/2026-11-29-night-vision-built.md`.
 - [x] **hd-050** [P1] The tone curve `"aces"` renamed, if Q-54 says so; "after Khronos" for the neutral curve with its two deviations (finding 2)
       Done 2026-11-29 (Q-54): `"filmic"`, no alias; Neutral "after Khronos PBR Neutral" with its two departures.
 - [x] **hd-051** [P1] Dither: black stays black (12.5 % of black pixels land on code 1 today), after Gjoel 2016; the README's and docstrings' overstated claims corrected (findings 3 to 5)
@@ -148,7 +149,8 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 
 ## Glows
 
-- [ ] **hd-041** [P1] The display pass draws the veil for a list of sources: direction, illuminance at the eye, and what stands in front
+- [ ] **hd-041** [P0] The display pass draws the veil for a list of sources: direction, illuminance at the eye, and what stands in front
+      Q-67, Daniel 2026-11-29: the Moon's disc keeps its color in a composed frame. The same list of sources carries each one's local dimming, and night vision judges a pixel by its light before that dimming (the disc cannot be written undimmed: at a night's exposure it would pass a half float's range). FRAME R7 gets the sentence. After the night vision models land.
       Sun and Moon today, any bright source later. Today dunstkreis' sky pass applies `hdVeil` itself, under the
       clouds and without knowing what hides the source; in scene output it no longer does (FRAME.md R7, co-007).
       What stands in front: the clouds' transmittance towards the source (gw-055), geometry by a depth test, the
@@ -216,4 +218,4 @@ there. Off by default: an application with its own exposure writes the float its
 - [ ] **hd-047** [P1] One floor for `ev100FromLuminance` in every package: 2^-32 cd/m² here, 1e-6 in nachtgestirn
 - [x] **hd-048** [P1] `FRAME.md` R7.2 reworded: white balance with night vision as one step before the curve; R3.6: a strided reading is jittered per frame
       Done 2026-11-29 (Q-34): R7.2 says the order of the default finish and that both steps are options; R3.6 names the moving texel.
-
+- [ ] **hd-056** [P2] The veil with faint radial streaks, the eye's ciliary corona: the veil's light modulated by a fixed fine pattern over the angle around the source, barely discernible, off by default or very low; pictures at three strengths first (Daniel, 2026-11-29, with hd-041)

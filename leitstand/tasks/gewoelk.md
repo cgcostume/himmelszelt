@@ -355,6 +355,7 @@ Plan: `reviews/2026-11-29-gewoelk-freeze-plan.md`, six passes. Pass 1's report: 
 - [x] **gw-097** [P0] Pass 2, out: god rays, adaptive stride, unexports, foreign WGSL; pictures bit identical
       Done 2026-11-29: `.` from 96 to 50 names, `./wgsl` from 7 to 4, 1,060 lines deleted, all 32 pictures bit identical. Left for pass 3: the `contrails` field, `sunlight`, the getters. Report: `reviews/2026-11-29-gewoelk-pass2.md`.
 - [ ] **gw-098** [P0] Pass 3, one description: one factory with `low`, one params type, one quality, kinds and weathers merged, names and units
+      Q-60, Daniel 2026-11-29: no default model; `low` is a required creation option, both models equals.
 - [ ] **gw-099** [P0] Pass 4, upkeep: `motion`, pacing, tolerances, resources on use, shipped rainbow tables
 - [ ] **gw-100** [P0] Pass 5, the contract: hz camera and lights, `output` and `display`, alpha, the key light (needs dunstkreis frozen)
 - [ ] **gw-101** [P0] Pass 6, docs and the lock
@@ -362,3 +363,12 @@ Plan: `reviews/2026-11-29-gewoelk-freeze-plan.md`, six passes. Pass 1's report: 
 - [ ] **gw-103** [P1] By the full Moon the voxel pass rebuilds nearly every frame (median 16.7 ms)
 - [ ] **gw-104** [P1] `memoryBytes` misses the voxel march's targets (14 MiB at medium, 56 at high); the layered pass' history grows from 61.5 to 65.5 MiB and is never released
 - [ ] **gw-105** [P0] The same weather gives unequal skies in the two models: the ground's shade (scattered at noon: light gray against near black), no middle deck in the voxel overcast, no deep towers in its towering (with pass 3)
+- [ ] **gw-106** [P0] The cloudscape's period shows: the same clouds repeat in rows towards the horizon (Daniel, 2026-11-29, "some kind of Wang tiling, cheaply"). The earlier `variation` made marching errors. A study with prototypes and pictures runs on `proto/gw-tiling`: clouds dropped per tile, two readings of one volume at unequal periods, rigid variants with seams in clear sky, a domain that does not repeat, variation in the map before the voxels (Q-77 when its pictures are there)
+- [ ] **gw-107** [P1] One softness over both models, 0 to 1, in place of `sharpness` and `detail` (layered) and `profileDepthKm` and `detail` (voxel): the references' cloud edges are two to three times softer than the presets' (0.24° to 0.47° against 0.05° to 0.08° by day), and today the same look takes different keys per model (Q-73; `reviews/2026-11-29-clouds-against-references.md`)
+- [ ] **gw-108** [P0] Deep towers in the voxel frame are unlit and brown at dusk, their rainbow over-bright (Q-73, sheet 6)
+- [ ] **gw-109** [P1] Rain is not lit from the side by a low Sun: the shower's wall stays dark where it should glow (Q-73, sheet 6)
+- [ ] **gw-110** [P1] `forwardG`, or a silver lining's amount, in the layered model too: backlit rims need it (Q-73, sheet 2)
+- [ ] **gw-111** [P1] M4, weathers to add or retune: "fair" without the mackerel sheet and with softer heaps, a broken sky for the golden hour, an overcast rain without the front, `showers` larger and closer
+- [ ] **gw-112** [P2] Outside the clouds' pass, for M3 or after 1.0: light in the air in front of clouds and its shafts, fog and cloud against the scene's depth, lightning, rain streaks (Q-73, sheets 2, 3, 5)
+- [ ] **gw-113** [P1] Soft settings in the layered model at night leave a bright outline around clouds (Q-73, sheet 7, the best layered panel)
+- [ ] **gw-114** [P1] M6: gw Fig. 11 and gw Fig. 12 stay as the designers for clouds and presets (Q-62). Refine them and keep them usable by others; try one figure with a choice of cloud type in place of two. Their 1,700 lines of own shaders: port onto the library where it does not cost the designing

@@ -232,18 +232,6 @@ const events = new EventTarget();
 export const onHdri = (listener: () => void) => events.addEventListener("change", listener);
 export const changed = () => events.dispatchEvent(new Event("change"));
 
-const buffer = new ArrayBuffer(4);
-const asFloat = new Float32Array(buffer);
-const asBits = new Uint32Array(buffer);
-/** A float as half float bits, what lies above their range at their largest: filterable on any device, unlike floats. */
-function half(value: number) {
-    asFloat[0] = Math.min(Math.max(value, 0), 65504);
-    const bits = asBits[0] as number;
-    const exponent = ((bits >> 23) & 255) - 112;
-    if (exponent <= 0) return 0;
-    return (exponent << 10) | ((bits >> 13) & 1023);
-}
-
 /** A camera's circles as `meterFocusFromFov` has them, a share of half the frame's height: center-weighted and spot. */
 export const METERING_RADIUS = { center: 0.5, spot: 0.26 };
 
@@ -337,17 +325,16 @@ export const meterCounts = async () => (await meter)?.counts ?? null;
 
 /** Takes a file's bytes over as the shared HDRI, and meters it. */
 export async function show(id: string, name: string, file: ArrayBuffer, authors: string[] = []) {
-    const { width, height, pixels } = decodeRgbe(file);
+    // Half floats, filterable on any device, unlike floats; a Sun above 65504 is held there.
+    const { width, height, pixels } = decodeRgbe(file, { half: true });
     const device = gpuDevice();
-    const halves = new Uint16Array(pixels.length);
-    for (let i = 0; i < pixels.length; ++i) halves[i] = half(pixels[i] as number);
     const texture = device.createTexture({
         label: "sternwarte:hdri",
         size: [width, height],
         format: "rgba16float",
         usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
     });
-    device.queue.writeTexture({ texture }, halves, { bytesPerRow: width * 8 }, [width, height]);
+    device.queue.writeTexture({ texture }, pixels, { bytesPerRow: width * 8 }, [width, height]);
     const whole = await measureWhole(texture);
     const { histogram, metered } = await measure(texture);
     hdri.whole = whole;

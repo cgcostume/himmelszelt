@@ -80,3 +80,30 @@ export function veilUnder(weight: ReturnType<typeof meterWeight>, direction: Vec
     const apart = Math.acos(Math.min(Math.max(dot(weight.forward, direction), -1), 1));
     return meanVeil(apart, weight.bodyKappa, angularDiameter);
 }
+
+/**
+ * How much of the veil of a source towards `direction` shows in the frame of an inverse
+ * view-projection matrix `m` with the projection's `d`, as `hzProjectRay` draws it: all of it while the source is in
+ * the image, fading to none 40 % of the image's half extent beyond its edge, and none behind the camera.
+ */
+export function inFrame(m: ArrayLike<number>, d: number, direction: readonly number[]): number {
+    const column = (i: number) => [0, 1, 2, 3].map((k) => m[4 * i + k] ?? 0) as [number, number, number, number];
+    const [across, upward, eye, last] = [column(0), column(1), column(2), column(3)];
+    const w = 0.5 * eye[3] + last[3];
+    const axis = [0, 1, 2].map((k) => (0.5 * (eye[k] ?? 0) + (last[k] ?? 0)) / w - (eye[k] ?? 0) / eye[3]);
+    const dot = (a: readonly number[], b: readonly number[]) =>
+        (a[0] ?? 0) * (b[0] ?? 0) + (a[1] ?? 0) * (b[1] ?? 0) + (a[2] ?? 0) * (b[2] ?? 0);
+    const length = (a: readonly number[]) => Math.sqrt(dot(a, a));
+    // The image plane at distance 1 from the eye: its half extents, and the source's place in it.
+    const reach = length(axis) * Math.abs(w);
+    const cosTheta = dot(direction, axis) / length(axis);
+    if (!(d + cosTheta > 1e-3) || (d <= 0 && cosTheta <= 0)) return 0;
+    const [x, y] = [dot(direction, across) / length(across), dot(direction, upward) / length(upward)];
+    const radius = (d + 1) / (d + cosTheta);
+    const beyond = Math.max(
+        Math.abs(x * radius) / (length(across) / reach),
+        Math.abs(y * radius) / (length(upward) / reach),
+    );
+    const t = Math.min(Math.max((beyond - 1) / 0.4, 0), 1);
+    return 1 - t * t * (3 - 2 * t);
+}

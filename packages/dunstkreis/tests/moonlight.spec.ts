@@ -1,3 +1,4 @@
+import type { NightVisionOption } from "@himmelszelt/helldunkel";
 import { expect, test } from "@playwright/test";
 // From the built package: the passes import their `.wgsl` files, which only the bundler inlines; `pnpm test` builds first.
 import {
@@ -125,12 +126,12 @@ test("the sky pass compiles with night vision, and turns the moonlit sky bluer",
     });
     // Display output, only cut off: sRGB-encoded light, decoded below.
     const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-    const zenithColor = async (darkAdapted: boolean) => {
+    const zenithColor = async (nightVision: NightVisionOption) => {
         device.pushErrorScope("validation");
         const sky = await createSkyPass(device, {
             luts,
             format: "rgba16float",
-            display: { toneMap: "clip", darkAdapted, dither: false },
+            display: { toneMap: "clip", nightVision, dither: false },
             moonlight: true,
             veil: 0,
         });
@@ -151,10 +152,15 @@ test("the sky pass compiles with night vision, and turns the moonlit sky bluer",
         return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0].map(linear);
     };
     const camera = await zenithColor(false);
-    const eye = await zenithColor(true);
     const saturation = ([r, , b]: number[]) => (b ?? 0) / Math.max(r ?? 0, 1e-12);
-    expect(saturation(camera)).toBeGreaterThan(saturation(eye));
-    expect(eye[2] ?? 0).toBeGreaterThan(eye[0] ?? 0);
+    // Jensen's blend: grayer, still blue; Wanat and Mantiuk's: grayer still; Kirk and O'Brien's: bluer.
+    const jensen = await zenithColor("jensen");
+    const measured = await zenithColor("wanat-mantiuk");
+    const kirk = await zenithColor("kirk-obrien");
+    expect(saturation(camera)).toBeGreaterThan(saturation(jensen));
+    expect(jensen[2] ?? 0).toBeGreaterThan(jensen[0] ?? 0);
+    expect(saturation(jensen)).toBeGreaterThan(saturation(measured));
+    expect(saturation(kirk)).toBeGreaterThan(saturation(camera));
     target.destroy();
     luts.destroy();
 });

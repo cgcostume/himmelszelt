@@ -26,7 +26,10 @@ export const meterResult: string = meterResultSource;
  */
 export const tonemap: string = tonemapSource;
 
-/** `hdConeShare`, `hdDarkAdaptedEye` and `hdDarkAdaptedEyeBalanced`, the twins of `coneShare` and `darkAdaptedEye`. */
+/**
+ * `hdNightVision(rgb, exposure, vision)` and `hdNightVisionBalanced(rgb, balance, exposure, vision)`, `nightVision`'s
+ * twins, with `HdNightVision` as `nightVisionParams` fills it and the models' ids `HD_NIGHT_VISION_*`.
+ */
 export const vision: string = visionSource;
 
 /** `hdApplyWhiteBalance` and `hdWhiteBalanceMatrix(white, degree)`, twins of `applyWhiteBalance` and `whiteBalance`. */

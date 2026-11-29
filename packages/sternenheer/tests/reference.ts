@@ -111,12 +111,13 @@ export const FIXED = {
  *  the Sun under -12°). `camera` is the first set's raw pass: neither. */
 export const LOOKS = {
     // sternenheer/Stars.astro and stars.ts at their defaults: "night vision" pressed, skyWhite, metered.
-    figure: { darkAdapted: true, whiteBalance: true },
+    // Made with the night vision of then, Jensen et al.'s model, which these looks keep by name.
+    figure: { nightVision: "jensen", whiteBalance: true },
     // The same figure with "metered" off, at its slider's start.
-    manual: { darkAdapted: true, whiteBalance: true },
-    // hero.ts: darkAdapted true, no whiteBalance passed, glare true, milkyWay true, air true, metered.
-    hero: { darkAdapted: true, whiteBalance: false },
-    camera: { darkAdapted: false, whiteBalance: false },
+    manual: { nightVision: "jensen", whiteBalance: true },
+    // hero.ts: night vision on, no whiteBalance passed, glare true, milkyWay true, air true, metered.
+    hero: { nightVision: "jensen", whiteBalance: false },
+    camera: { nightVision: false, whiteBalance: false },
 } as const;
 
 export type Look = keyof typeof LOOKS;
@@ -394,12 +395,12 @@ export async function renderPicture(device: GPUDevice, picture: Picture, map?: M
     const displayPass = await createStarsPass(device, {
         ...made,
         toneMap: FIXED.toneMap,
-        background: look.darkAdapted,
-        darkAdapted: look.darkAdapted,
+        background: look.nightVision !== false,
+        nightVision: look.nightVision,
     });
     const balance = look.whiteBalance ? whiteBalance(MOON_WHITE) : NO_WHITE_BALANCE;
     const shown = { ev100, displayEV100: null, starLight: 1, milkyWay: 1, whiteBalance: balance };
-    const display = rgb(await frame(displayPass, shown, look.darkAdapted ? black : undefined));
+    const display = rgb(await frame(displayPass, shown, look.nightVision !== false ? black : undefined));
     displayPass.destroy();
     black.destroy();
     target.destroy();

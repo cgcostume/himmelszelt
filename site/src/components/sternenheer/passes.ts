@@ -223,7 +223,7 @@ export function passesFigure(root: HTMLElement) {
             dither: true,
             background: true,
             maps: moonMaps,
-            darkAdapted: false,
+            nightVision: false,
             samples: 4,
         });
         moon = { curve, pass: made };

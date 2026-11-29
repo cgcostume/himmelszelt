@@ -2,7 +2,7 @@
     "id": "Q-48",
     "title": "dunstkreis' quality levels",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "The freeze built the four quality levels. Measured, they barely differ for the sky: from the ground \"low\" and \"medium\" give the same picture at the same cost, \"medium\" and \"high\" are identical, and only from orbit does a level change the cost. Are four levels worth having for the sky, or does the sky say plainly that its levels are the same below orbit?",
     "report": "leitstand/reviews/2026-11-29-dunstkreis-freeze.md",
     "recommend": "Keep the four names, because every package takes the same `quality` word and a composer passes one value to all of them; say in the documentation that the sky's levels differ from orbit only. No level drops anything visible.",
@@ -25,5 +25,6 @@
         ["Noon", "0.20 ms", "0.22 ms", "0.22 ms", "0.22 ms"],
         ["Sun at -4°", "0.29 ms", "0.30 ms", "0.31 ms", "0.30 ms"],
         ["From 408 km", "0.64 ms", "0.92 ms", "0.92 ms", "1.79 ms"]
-    ]
+    ],
+    "answer": "As recommended: four names, documented as nearly equal for the sky below orbit. Daniel, 2026-11-29."
 }

@@ -114,7 +114,7 @@ export function surfaceFigure(root: HTMLElement) {
             earthshine: true,
             eclipse: false,
             law: "hapke2012" as const,
-            darkAdapted: false,
+            nightVision: false,
             albedo: albedo.getAttribute("aria-pressed") === "true",
         };
         const close = {
