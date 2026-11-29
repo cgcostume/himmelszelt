@@ -1,0 +1,10 @@
+{
+    "id": "Q-88",
+    "title": "The Moon's disc is a fifth too dark",
+    "kind": "claude",
+    "state": "ready",
+    "ask": "The check of nachtgestirn rebuilt Hapke's law from its formulas and compared the whole disc's light with the measured Moon (ROLO, Allen). From 1.5° to 60° of phase the drawn disc is 22 % (0.36 stops) too dark. The cause is one constant: the map is scaled to an albedo of 0.12 at exactly full Moon, where the opposition surge peaks; 0.12 is the albedo without the surge. Also, the sky is lit by one law (Allen's) and the disc drawn by another (Hapke's), so the meter and the disc disagree by up to half a stop.",
+    "recommend": "I fix both unless you object: the constant becomes 0.158 (ROLO gives 0.1555, NASA's fact sheet 0.16), and the meter follows the disc, so one law lights the sky and draws the Moon. Metered pictures hardly change; the Moon's light on the ground, the clouds and the sky rises by the same fifth.",
+    "options": ["As recommended", "Object: say which"],
+    "report": "leitstand/reviews/2026-11-29-nachtgestirn-sota.md"
+}
