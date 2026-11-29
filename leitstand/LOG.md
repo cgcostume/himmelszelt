@@ -32,3 +32,35 @@ for the word to commit: the old sheets removed from gewoelk, pictures identical.
 tasks), and an audit of what gewoelk's extras cost. Next: their results reviewed and committed one by one, then
 helldunkel's white balance rename (hd-002) across the packages, the WGSL declarations (fam-014), the browser tests
 (site-030); still waiting for Daniel: `FRAME.md`, `API.md`, fam-018 and an idle GPU for co-001.
+
+## 2026-11-29
+
+Night, stopped for a shutdown. `main` is pushed at its tip and CI green. Frozen today: sternenheer and nachtgestirn,
+so six of seven packages; gewoelk has two of six passes. Landed today besides: the Milky Way's swap and four star
+tiers, sternzeit's planets, `Date` as UTC and `elongation` as the separation, helldunkel's night vision, the clear-day
+air with its haze figure, the twilight table at all heights, the site's ramp off, clouds through clouds, the 32 km
+cloud tile read twice, far clouds popping, the night clouds of gw Fig. 1, the Moon's disc at 0.158 and Earth's albedo
+at 0.242, sternenheer's hardening pass, the Milky Way's ledger, its map out of the npm tarball, and a star's light
+conserved off the view's axis.
+
+To resume:
+
+- **Open with Daniel**: Q-92 (the Moon's shimmer by dunstkreis), Q-93 (night clouds, the extra stop), Q-95 (the editor:
+  its core in M3, the milestones' order, the engines), Q-96 (the assets repository's uncommitted changes; blocks
+  publishing, sh-083), Q-97 (the softness presets against their cost), Q-98 (the ledger, to look at), Q-99 (the
+  umbra's default: the factor of Q-90 puts the 2008 photographs two stops off), Q-100 (stars off the axis, to look
+  at), Q-101 (the spread's curve out of the light), Q-61, Q-63, Q-71, Q-87, Q-91.
+- **Work trees with unlanded work**: `.claude/worktrees/gw-softness` (`work/gw-softness`, the softness dial, complete,
+  waits for Q-97; the 0.3 presets by the script `gw-softness/presets-low.py` in the kept scratch) and
+  `.claude/worktrees/gw-dark` (`work/gw-dark`, a WIP commit: the dark clouds of the hero, gw-128). The second one's
+  successor starts from `.claude/worktrees/gw-dark/.handover/HANDOVER.md`: both causes are found and built, what is
+  left is to verify, remove the debug hooks, pictures and the report.
+- **The session's scratchpad was under `/tmp` and is gone after the reboot.** Its scripts and small files are kept at
+  `/home/daniel/.claude/projects/-mnt-data-Development-himmel/keep/scratch-2026-11-29/`: `AGENT-RULES.md`,
+  `clean-check.sh` (the full check in a detached work tree before a push), `check.mjs`, `card.py` (writes a question
+  card only in a shape the page can draw), `ignored-assets.txt` (what a new work tree needs copied in), and the agents'
+  folders that the reports cite as S. Copy the first five into the new session's scratchpad and mend the paths inside.
+  The cards' pictures are backed up at `/mnt/data/Development/himmelszelt-leitstand-bak/`.
+- **Next without Daniel**: finish gw-128; gw-129 (the afterglow under clouds has become less: compare with a commit of
+  2026-11-28); sh-106 only after Q-101; gewoelk's pass 3 after Q-61 and Q-63; dk-062 (the night sky's floor);
+  sz-067 (tree shaking from dist).
