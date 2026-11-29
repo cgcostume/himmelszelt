@@ -364,7 +364,7 @@
         "dunstkreis": {
             "api": {
                 "state": "wip",
-                "note": "Reviewed 2026-11-28. Open: 6 P0, 5 P1, 8 P2. `./wgsl` publishes binding-free snippets only (c15a372). Not frozen."
+                "note": "Freeze planned 2026-11-29 (`reviews/2026-11-29-dunstkreis-freeze-plan.md`): four of the seven old decisions are answered, eleven are open (Q-40 to Q-50); the shared camera and lights source (fam-020) comes first."
             },
             "quality": {
                 "state": "todo"

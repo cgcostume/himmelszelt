@@ -47,6 +47,9 @@ in both examples. Depends on M2's gewoelk block and on M3's lighting from dunstk
 
 ## M5 Harden
 
+Since 2026-11-29 a package's hardening starts as soon as its API is frozen, beside the other packages' freezes; M5
+is what is left of it at the end.
+
 Per package, the library criteria that are not API: one more correctness check, a state of the art check (Fable),
 tests that would catch a regression (GPU tests in CI or a documented local gate, image comparisons), sources cited
 in the code, P1 and P2 tasks, benchmarks on an idle GPU.
