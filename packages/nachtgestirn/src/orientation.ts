@@ -111,6 +111,7 @@ export const MOON_GEOMETRIC_ALBEDO = 0.12;
 export const MOON_RADIUS_KM = 1737.4;
 
 /** Earth's geometric albedo in visible light, 0.434, and mean radius in km, after NASA's fact sheet. */
+// biome-ignore lint/suspicious/noApproximativeNumericConstant: an albedo that happens to sit near log10(e)
 export const EARTH_GEOMETRIC_ALBEDO = 0.434;
 export const EARTH_RADIUS_KM = 6371;
 

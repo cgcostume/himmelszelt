@@ -79,7 +79,7 @@ Today: one ray function everywhere, `dkProjectRay(ivp, ndc, d)` (`camera.wgsl:19
 (`frame.wgsl:11-17`, `stars.ts:455-469`, `moon.ts:339-357`, `params.ts:208-209`). The eye is a height in dunstkreis,
 absent in sternenheer and nachtgestirn, height plus `observerKm` in gewoelk (`params.ts:206, 232`). `metersPerUnit`
 and `clearDepth` are creation options of the aerial apply pass alone (`pass.ts:198-199`). No `HzCamera`, no
-`cameraData`. Whether a struct passed by value costs scratch under RADV is (unverified); if so, the ray takes fields.
+`cameraData`. A struct passed by value costs no scratch under RADV: by value and field by field compile alike (measured 2026-11-29).
 Task: co-007 to co-010, dk-029, dk-020, fam-011, fam-003, gw-019, sh-007, ng-007.
 
 ### R3 Exposure

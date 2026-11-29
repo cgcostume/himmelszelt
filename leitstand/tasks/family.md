@@ -57,6 +57,7 @@ decided once, written into `API.md` (co-005), and then applied by the task named
 - [ ] **fam-020** [P0] The shared source `hz` in `reisszeug`: camera and lights layouts with their packers, and the timer, not renamed per package
       Decided 2026-11-28. Every GPU package exports the same `hz` snippet from `./wgsl` and the same packer and
       `createTimer`; a composer includes the snippet once. Replaces dunstkreis' `camera.wgsl` as the owner.
+      Built 2026-11-29: `reisszeug/hz.wgsl` and `hz.ts`, 7 tests in dunstkreis. Left: each package adopts it in its freeze; `createTimer`. Report: `reviews/2026-11-29-hz-source.md`.
 
 ## Scalable
 
