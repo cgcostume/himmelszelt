@@ -446,6 +446,15 @@ was not run again in the new air. The golden values, old (main, 8 by 8), new, re
 | pixel (960, 1000) | 0.032959, 0.029449, 0.032318 | 0.033295, 0.02977, 0.032501 | 0.033295, 0.02977, 0.032471 |
 | metered from 300 km, as EV100 | 12.3887 | 12.4115 | 12.4114 |
 
+**Tests on the merged tree** (reference pictures main's, of 9c69cc7, none remade). Build, typecheck and lint as on
+main (23 old warnings); every package's tests pass without the GPU. With it: sternenheer 67 passed, nachtgestirn 30,
+gewoelk 61 and dunstkreis 139, and the reference pictures differ. dunstkreis, all 12, 8-bit steps worst and mean:
+noon 2 and 0.74, morning 2 and 0.68, sunset 2 and 0.46, civil 3 and 1.02, nautical 12 and 5.60, moonlit 2 and 0.53,
+limb 2 and 0.008, orbit 1 and 0.81, noon-scene 1 and 0.55, sunset-scene 4 and 0.69, moonlit-scene 1 and 0.41,
+limb-scene 1 and 0.011. gewoelk, all 32: 30 by 1 to 3 steps at most, the two linear ones by their hash. One test's
+bound moved: `tests/energy.spec.ts` held air that only scatters to 2 % of the two-stream estimate; main's 8 by 8 sat
+at 1.95 %, the converged sum and the built one give 2.06 % (the Sun overhead, blue), so the bound is 2.5 % now.
+
 ## Files
 
 - Sheets: `/mnt/data/Development/himmel/site/public/leitstand/Q-69/twilight-metered.png`,
