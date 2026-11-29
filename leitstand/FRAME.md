@@ -213,9 +213,9 @@ Task: co-006, hd-004, hd-003, hd-005, hd-002, fam-010, fam-004, ng-022, sh-006, 
 ```wgsl
 struct HzLights {                // offset size
     sunIlluminance: vec3f,       //   0  12  lux at the observer, through the air; 0 once the planet hides the Sun
-    meteredLuminance: f32,       //  12   4  cd/m², the geometric mean of the sky above the horizon
+    meteredLuminance: f32,       //  12   4  cd/m², the geometric mean of the whole sky the Sun lights
     sunDirection: vec3f,         //  16  12  where the Sun shows: apparent, unit ENU
-    meteredEV100: f32,           //  28   4  log2(meteredLuminance * 100 / 12.5), compensated, held in range
+    meteredEV100: f32,           //  28   4  the EV100 the view meters, raw: the sky under a center weight, the veils
     moonIlluminance: vec3f,      //  32  12  lux at the observer; 0 without moonlight
     exposure: f32,               //  44   4  the frame's exposure as resolved, equal to camera.exposure (proposed here)
     moonDirection: vec3f,        //  48  12  apparent, unit ENU
@@ -232,9 +232,9 @@ export interface Lights {        // on SkyPass: readonly lights: GPUBuffer; read
 }
 ```
 
-Today: `SkyPass.lightBuffer` (`pass.ts:247`) is the meter's internal `DkMetering` (`frame.wgsl:67-88`): log2 of the
-luminance at byte 0, Sun at 16, Moon at 32, the sky's irradiance at 48 at four wavelengths, not RGB, then 32 kB of
-samples. The apparent directions sit in `DkSkyParams`, unexposed. The site uses four readbacks (`sky.ts:731-752`).
+Today: done in dunstkreis' freeze, 2026-11-29 (`reviews/2026-11-29-dunstkreis-freeze.md`): `SkyPass.lights` in this
+layout, written on the GPU, and `readLights()`. Compensation, limits and adaptation are not in `meteredEV100`: they
+are helldunkel's exposure pass'. gewoelk still takes plain numbers, until its own freeze.
 Task: dk-027, dk-028, dk-006, co-017, hd-022.
 
 ### R9 The environment for image-based lighting

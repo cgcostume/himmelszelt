@@ -1,5 +1,9 @@
 # dunstkreis tasks
 
+Frozen 2026-11-29 (`reviews/2026-11-29-dunstkreis-freeze.md`, branch `freeze/dunstkreis`): what is ticked below was done in
+that pass, or closed there as answered or moot (dk-010, dk-012, dk-014, dk-019, dk-021, dk-023, dk-031, dk-033, dk-050).
+Open: dk-024, dk-032, dk-035, dk-043, dk-048, dk-051.
+
 From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's end is the finding there.
 
 ## API
@@ -11,120 +15,120 @@ From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's 
 - [x] **dk-002** [P0] Remove `export * as wgsl` from the main entry, WGSL only from `./wgsl` (`index.ts:152`) (10.P0.2)
       Done 2026-11-28: public snippets through `./wgsl` only, the rest in `src/wgsl/internal.ts`.
       Pulls every shader string into a CPU-only import. The site's 7 files that use it switch to `./wgsl`.
-- [ ] **dk-003** [P0] Put the CPU air functions in one argument order, `(model, observerHeightM, ...)` (`refraction.ts:431-505`) (10.P0.3)
+- [x] **dk-003** [P0] Put the CPU air functions in one argument order, `(model, observerHeightM, ...)` (`refraction.ts:431-505`) (10.P0.3)
       `apparentDirection`, `refractionAngle`, `airTransmittance`, `lightThroughAir`, `airTable` (`air.ts:127`) use three
       orders today. Name the parameter `observerHeightM` as the pass does.
-- [ ] **dk-004** [P0] Clamp the observer height to 1 m inside the CPU twins, as the pass does (`refraction.ts`, `air.ts`) (10.P0.3, 10.P1.6)
+- [x] **dk-004** [P0] Clamp the observer height to 1 m inside the CPU twins, as the pass does (`refraction.ts`, `air.ts`) (10.P0.3, 10.P1.6)
       The site then rarely needs `clampObserverHeight` (12 files call it).
-- [ ] **dk-005** [P0] Pick one default per switch and derive `DEFAULT_FEATURES` and the WGSL defaults from it (10.P0.4)
+- [x] **dk-005** [P0] Pick one default per switch and derive `DEFAULT_FEATURES` and the WGSL defaults from it (10.P0.4)
       `dither`: false in `sky.ts:287`, true in `quality.ts:79` and `features.wgsl:14`. Aureole: 0.05 in
       `quality.ts:149`, 0.0 in `common.wgsl:22`. Dither on for 8-bit formats, off for float ones, as the site does
       (sec. 5).
-- [ ] **dk-006** [P0] Replace the four light readback promises with one `readLight()` over one staging buffer (`sky.ts:587-752`) (10.P0.5)
-- [ ] **dk-007** [P0] Move the ground grid to the site: `groundgrid.ts`, `wgsl.groundgrid`, `wgsl.groundgridlayer` (`index.ts:144-146`) (10.P0.6)
+- [x] **dk-006** [P0] Replace the four light readback promises with one `readLight()` over one staging buffer (`sky.ts:587-752`) (10.P0.5)
+- [x] **dk-007** [P0] Move the ground grid to the site: `groundgrid.ts`, `wgsl.groundgrid`, `wgsl.groundgridlayer` (`index.ts:144-146`) (10.P0.6)
       Only the site's flight figure uses it.
       Reversed 2026-11-29 (Q-47): the ground grid stays public, as a pass of its own. What is left of this task is its place in the API and its docs.
-- [ ] **dk-008** [P0] Drop or keep the re-exported helldunkel and rundbild values (`index.ts:43-47`, `wgsl/index.ts:58-59`) (10.P0.7)
+- [x] **dk-008** [P0] Drop or keep the re-exported helldunkel and rundbild values (`index.ts:43-47`, `wgsl/index.ts:58-59`) (10.P0.7)
       Dropping them after 1.0 is breaking; nobody imports them from dunstkreis. Needs decision D2.
-- [ ] **dk-009** [P1] Narrow `SkyPassOptions.format` to a literal union like the cube's, and validate the shimmer's (10.P1.10)
+- [x] **dk-009** [P1] Narrow `SkyPassOptions.format` to a literal union like the cube's, and validate the shimmer's (10.P1.10)
       `sky.ts:38`, `shimmer.ts:86`.
-- [ ] **dk-010** [P1] Move debug fields into `debug: { grid, ink, pixelRatio }` (`pass.ts:80, 106`, `sky.ts:66`) (10.P1.11)
-- [ ] **dk-011** [P1] Use one off value per kind, `false` for features and `0` for quantities; `sunDiscCeiling: 0` for none (10.P1.12)
+- [x] **dk-010** [P1] Move debug fields into `debug: { grid, ink, pixelRatio }` (`pass.ts:80, 106`, `sky.ts:66`) (10.P1.11)
+- [x] **dk-011** [P1] Use one off value per kind, `false` for features and `0` for quantities; `sunDiscCeiling: 0` for none (10.P1.12)
       `pass.ts:114` is the one nullable switch.
-- [ ] **dk-012** [P1] Lower the default `autoExposureRange` floor of 4 so moonlight can be metered (`sky.ts:201`) (10.P1.14)
+- [x] **dk-012** [P1] Lower the default `autoExposureRange` floor of 4 so moonlight can be metered (`sky.ts:201`) (10.P1.14)
       The site uses [-10, 20]; tie it to `moonlight` or change it by default, after PLAN's exposure curve.
-- [ ] **dk-013** [P1] Default the shimmer pass' camera to the sky pass' valid camera, not zeros (`shimmer.ts:139`) (10.P1.15)
+- [x] **dk-013** [P1] Default the shimmer pass' camera to the sky pass' valid camera, not zeros (`shimmer.ts:139`) (10.P1.15)
       Zeros give NaN rays.
-- [ ] **dk-014** [P2] Rename `wgsl.exposure`, which is the meter's shader, to `meter`, if it stays public (10.P2.3)
-- [ ] **dk-015** [P2] Hide `MULTI_SCATTERING_LOG2_OFFSET`: decode in `readTexture` or a `decodeMultiScattering` helper (`luts.ts:19`) (10.P2.5)
-- [ ] **dk-016** [P2] Take the target second in every `encode`, also in shimmer (`shimmer.ts:104`) and the cube (`pass.ts:218`) (10.P2.8)
-- [ ] **dk-017** [P2] Give `SkyCubePass` and `AerialPerspectivePass` a `destroy()`, or document they die with the sky pass (10.P2.9)
+- [x] **dk-014** [P2] Rename `wgsl.exposure`, which is the meter's shader, to `meter`, if it stays public (10.P2.3)
+- [x] **dk-015** [P2] Hide `MULTI_SCATTERING_LOG2_OFFSET`: decode in `readTexture` or a `decodeMultiScattering` helper (`luts.ts:19`) (10.P2.5)
+- [x] **dk-016** [P2] Take the target second in every `encode`, also in shimmer (`shimmer.ts:104`) and the cube (`pass.ts:218`) (10.P2.8)
+- [x] **dk-017** [P2] Give `SkyCubePass` and `AerialPerspectivePass` a `destroy()`, or document they die with the sky pass (10.P2.9)
       `pass.ts:151, 216`.
-- [ ] **dk-018** [P2] Move the spectral and seeing research functions to a `./research` subpath or mark them `@internal` (10.P2.10)
+- [x] **dk-018** [P2] Move the spectral and seeing research functions to a `./research` subpath or mark them `@internal` (10.P2.10)
       `fitSpectrumToRgb`, `rgbOfSpectrum`, `skySpectrum`, `rayleighAt`, `turbulenceWind`, `zenithTilt` and others listed
       in sec. 4. Needs decision D5.
-- [ ] **dk-019** [P2] Set the `autoExposure` default per the decision; `ev100: 14` shows a newcomer's dusk black (`sky.ts:200`) (sec. 5)
+- [x] **dk-019** [P2] Set the `autoExposure` default per the decision; `ev100: 14` shows a newcomer's dusk black (`sky.ts:200`) (sec. 5)
       Needs decision D3.
-- [ ] **dk-020** [P2] Type the camera matrix one way: `Float32Array` (`pass.ts:53`, `shimmer.ts:36`) vs `ArrayLike<number>` (sec. 3)
-- [ ] **dk-021** [P2] Reserve a sky-view filler option name now, for example `skyView: "hillaire" | "bruneton"` (sec. 11)
+- [x] **dk-020** [P2] Type the camera matrix one way: `Float32Array` (`pass.ts:53`, `shimmer.ts:36`) vs `ArrayLike<number>` (sec. 3)
+- [x] **dk-021** [P2] Reserve a sky-view filler option name now, for example `skyView: "hillaire" | "bruneton"` (sec. 11)
       Needs decision D7.
-- [ ] **dk-053** [P0] The debug overlay becomes the sky grid, public: `debugGrid` renamed, the twin of the ground grid, with finer altitude and azimuth lines as the field of view narrows (Q-47)
+- [x] **dk-053** [P0] The debug overlay becomes the sky grid, public: `debugGrid` renamed, the twin of the ground grid, with finer altitude and azimuth lines as the field of view narrows (Q-47)
       Today: altitude lines every 10 degrees, the compass directions and a mark where the Sun truly stands. In the freeze pass.
 
 ## Quality
 
-- [ ] **dk-022** [P2] State air dispersion once: keep `AIR_CHANNEL_DISPERSION`, derive `AIR_DISPERSION` and `DK_AIR_DISPERSION` (10.P2.1)
+- [x] **dk-022** [P2] State air dispersion once: keep `AIR_CHANNEL_DISPERSION`, derive `AIR_DISPERSION` and `DK_AIR_DISPERSION` (10.P2.1)
       `shimmer.ts:10-12`, `air.wgsl:25`.
-- [ ] **dk-023** [P2] Drop the unused `scatteringWithQuality` (`wgsl/index.ts:98`) (10.P2.2)
+- [x] **dk-023** [P2] Drop the unused `scatteringWithQuality` (`wgsl/index.ts:98`) (10.P2.2)
 - [ ] **dk-024** [P2] Move the `dkHash*` functions of `seeing.wgsl:30-49` to reisszeug, prefixed `dk` at build (10.P2.4)
-- [ ] **dk-025** [P2] Drop `DEFAULT_QUALITY` or derive it, it repeats `DEFAULT_TEXTURE_CONFIG` (sec. 4)
+- [x] **dk-025** [P2] Drop `DEFAULT_QUALITY` or derive it, it repeats `DEFAULT_TEXTURE_CONFIG` (sec. 4)
 
 ## Correctness
 
-- [ ] **dk-026** [P1] Fix the understated limits in `requirements.ts:205-210` and add a test (10.P1.1)
+- [x] **dk-026** [P1] Fix the understated limits in `requirements.ts:205-210` and add a test (10.P1.1)
       Bindings per group 9 (`sky.comp.wgsl:22`), sampled textures 5, storage textures 2
       (`aerialvolume.comp.wgsl:19-20`).
 
 ## Composable
 
-- [ ] **dk-027** [P0] Document a fixed `lightBuffer` layout: final exposure, EV100, Sun, Moon and sky irradiance in RGB lux (10.P0.5)
+- [x] **dk-027** [P0] Document a fixed `lightBuffer` layout: final exposure, EV100, Sun, Moon and sky irradiance in RGB lux (10.P0.5)
       `pass.ts:241-275` mixes RGB lux with spectral sky irradiance and holds the meter's raw log2 luminance, so later
       passes redo the clamp and compensation or read `meteredEV100()` back a frame late.
-- [ ] **dk-028** [P1] Expose `apparentSunDirection` and `apparentMoonDirection` on `SkyPass` (`sky.ts:584`) (10.P1.4)
+- [x] **dk-028** [P1] Expose `apparentSunDirection` and `apparentMoonDirection` on `SkyPass` (`sky.ts:584`) (10.P1.4)
       The site traces them again (`site/src/components/dunstkreis/sky.ts:240`).
-- [ ] **dk-029** [P1] Export `skyCamera({ forward, right, up, fovY, aspect, fisheye })` and `projectDirection` (10.P1.5)
+- [x] **dk-029** [P1] Export `skyCamera({ forward, right, up, fovY, aspect, fisheye })` and `projectDirection` (10.P1.5)
       Returns `{ inverseViewProjection, projectionDistance }`; replaces 5 site copies, `projectDirection` twins
       `dkProjectRay`.
-- [ ] **dk-030** [P1] Export one `shaderConstants(model, { aureole, scattering, config })` for composed shaders (`quality.ts:122-155`) (10.P1.7)
+- [x] **dk-030** [P1] Export one `shaderConstants(model, { aureole, scattering, config })` for composed shaders (`quality.ts:122-155`) (10.P1.7)
       Only `aureoleConstants` and `pipelineConstants` exist; `common.wgsl`'s refraction and scattering overrides have
       none.
-- [ ] **dk-031** [P2] Add a render-pass or depth-aware sky variant for renderers with mostly covered frames (10.P2.11)
+- [x] **dk-031** [P2] Add a render-pass or depth-aware sky variant for renderers with mostly covered frames (10.P2.11)
       About 0.2 ms wasted at 1440p with the aureole on. Needs decision D6.
 - [ ] **dk-032** [P2] Add a sky-radiance-per-direction snippet over the sky-view table, with its scale, bend and Sun frame (sec. 7)
       A cloud march or a reflection in one's own shader must use the cube map or march today.
-- [ ] **dk-033** [P2] Let the aerial apply pass work in place and with MSAA (sec. 7)
+- [x] **dk-033** [P2] Let the aerial apply pass work in place and with MSAA (sec. 7)
 
 ## Scalable
 
-- [ ] **dk-034** [P1] Add `rebuildTolerance` (angle, height share) to the sky-view and aerial keys (`sky.ts:676, 684`) (10.P1.2)
+- [x] **dk-034** [P1] Add `rebuildTolerance` (angle, height share) to the sky-view and aerial keys (`sky.ts:676, 684`) (10.P1.2)
       Exact float keys rebuild every frame under an animated clock or a camera bobbing by a centimeter.
 - [ ] **dk-035** [P1] Tabulate the aureole in a small Sun-centered table built with the sky view (`sky.comp.wgsl:286-300`) (10.P1.3)
       The per-pixel march is two thirds of the pass; changes the result slightly. Needs decision D4.
-- [ ] **dk-036** [P1] Have `update()` return `{ skyView, moonView, aerial }` booleans of what it rebuilt (`pass.ts:254`) (10.P1.13)
+- [x] **dk-036** [P1] Have `update()` return `{ skyView, moonView, aerial }` booleans of what it rebuilt (`pass.ts:254`) (10.P1.13)
       The caller re-encodes the cube map only then; the site keeps its own key (`site/.../dunstkreis/sky.ts:286`).
-- [ ] **dk-037** [P2] Add `TEXTURE_CONFIGS.fast/default/reference` presets from research/README.md's numbers (`model.ts`) (10.P2.6)
-- [ ] **dk-038** [P2] Compare numbers instead of per-update string keys over 16 floats (`sky.ts:635-684`) (10.P2.7)
-- [ ] **dk-039** [P2] Add a 400 km bench case (per-pixel march) and rerun the bench on an idle GPU (10.P2.13)
+- [x] **dk-037** [P2] Add `TEXTURE_CONFIGS.fast/default/reference` presets from research/README.md's numbers (`model.ts`) (10.P2.6)
+- [x] **dk-038** [P2] Compare numbers instead of per-update string keys over 16 floats (`sky.ts:635-684`) (10.P2.7)
+- [x] **dk-039** [P2] Add a 400 km bench case (per-pixel march) and rerun the bench on an idle GPU (10.P2.13)
       `site/src/components/dunstkreis/bench.ts`; FACTS:250 is provisional.
 
 ## Tests
 
-- [ ] **dk-040** [P1] Add an export-list and d.ts snapshot test so the 1.0 surface cannot drift (10.P1.16)
-- [ ] **dk-041** [P2] Test option validation errors, and `destroy` against leaks (sec. 9)
-- [ ] **dk-042** [P2] Test the rebuild keys in `update()`: what rebuilds when (sec. 9)
+- [x] **dk-040** [P1] Add an export-list and d.ts snapshot test so the 1.0 surface cannot drift (10.P1.16)
+- [x] **dk-041** [P2] Test option validation errors, and `destroy` against leaks (sec. 9)
+- [x] **dk-042** [P2] Test the rebuild keys in `update()`: what rebuilds when (sec. 9)
 - [ ] **dk-043** [P2] Test cube mip levels, `headroom` HDR output, `readTexture`'s half decode, fisheye `projectionDistance` (sec. 9)
       The last against the CPU `inFrame` (`sky.ts:166`).
 
 ## Sources
 
-- [ ] **dk-044** [P1] Add the missing references to the README's list: Baumbach 1937, Hestroffer and Magnan 1998, CIE 146 (10.P1.8)
+- [x] **dk-044** [P1] Add the missing references to the README's list: Baumbach 1937, Hestroffer and Magnan 1998, CIE 146 (10.P1.8)
       Also Henyey and Greenstein 1941, Cornette and Shanks 1992, Wyman, Sloan and Shirley 2013, Bruneton's 2017
       implementation (`spectral.ts:11`), Serdyuchenko et al.
 
 ## Docs
 
-- [ ] **dk-045** [P1] Add the chapter's seven-line quick start to the README (`dunstkreis.mdx:98`) (10.P1.8)
+- [x] **dk-045** [P1] Add the chapter's seven-line quick start to the README (`dunstkreis.mdx:98`) (10.P1.8)
       Mention the bgra8unorm trap of `getPreferredCanvasFormat()` (`sky.ts:291`).
-- [ ] **dk-046** [P1] Fix stale README facts: 176 bytes, "fifth row", night paragraph, "Off by default", Status, site link (10.P1.8)
+- [x] **dk-046** [P1] Fix stale README facts: 176 bytes, "fifth row", night paragraph, "Off by default", Status, site link (10.P1.8)
       `README.md:487` (256), `:324` (row 3 of five), `:119-122` (predates moonlight), `:139`, `:421-447`, `:19`.
-- [ ] **dk-047** [P1] Add JSDoc to the 12 undocumented exports; move the orphan doc of `model.ts:97-102` to `DEFAULT_ATMOSPHERE_MODEL` (10.P1.9)
+- [x] **dk-047** [P1] Add JSDoc to the 12 undocumented exports; move the orphan doc of `model.ts:97-102` to `DEFAULT_ATMOSPHERE_MODEL` (10.P1.9)
       Also `ShimmerPass.update`, `AerialPerspectiveOptions.height` and every `destroy`.
 - [ ] **dk-048** [P1] Fix the sky pass cost: chapter's 0.05 ms (`dunstkreis.mdx:290`), `skyView` JSDoc's 0.07 ms (`model.ts:188-195`) (10.P1.3)
       Measured 0.175 ms at 1080p; the rebuild is 0.214 ms with meter and ground gather.
 
 ## npm
 
-- [ ] **dk-049** [P2] Change the `package.json` description to "Hillaire's sky on Bruneton's model" (`package.json:4`) (10.P2.12)
+- [x] **dk-049** [P2] Change the `package.json` description to "Hillaire's sky on Bruneton's model" (`package.json:4`) (10.P2.12)
 
 ## Decisions for Daniel
 
@@ -145,10 +149,10 @@ From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's 
 
 ## Figure-only cost
 
-- [ ] **dk-050** [P2] `grid.wgsl` (102 lines) is appended to every sky and cube pipeline: append it only with `debugGrid`, or move it to the site
+- [x] **dk-050** [P2] `grid.wgsl` (102 lines) is appended to every sky and cube pipeline: append it only with `debugGrid`, or move it to the site
       Measured 2026-11-28: 3.7 of 299 ms cold compile, inside the noise; no frame time. Tidy, not speed.
 - [ ] **dk-051** [P1] `spectrumToRgb` fits 85 spectra on its first call for every user: bake the default matrix
       Audit: `reviews/2026-11-28-illustration-only-features.md`.
-- [ ] **dk-052** [P0] Write the sky's metered exposure into the lights buffer on the GPU: auto exposure with no pass and no readback
+- [x] **dk-052** [P0] Write the sky's metered exposure into the lights buffer on the GPU: auto exposure with no pass and no readback
       Decided 2026-11-28 (FRAME.md choice 14). Today `meteredEV100()` is a readback.
 

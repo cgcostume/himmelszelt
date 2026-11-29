@@ -43,11 +43,12 @@ export interface Lights {
     moonDirection: Vec3;
     /** On a surface facing up, the sky alone. */
     skyIrradiance: Rgb;
-    /** cd/m², the geometric mean of the sky above the horizon. */
+    /** cd/m², the geometric mean of the whole sky the Sun lights. */
     meteredLuminance: number;
-    /** log2(meteredLuminance * 100 / 12.5), compensated, held in range. */
+    /** The EV100 the view meters, raw: the sky under a center weight and the veils of the Sun and the Moon.
+     *  Compensation, limits and adaptation are an exposure policy's. */
     meteredEV100: number;
-    /** The frame's exposure as resolved, equal to the camera's. */
+    /** The frame's exposure as resolved: the camera's, or what a sky pass exposing itself metered. */
     exposure: number;
     /** What the environment's cd/m² are multiplied by. */
     environmentScale: number;

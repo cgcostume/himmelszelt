@@ -32,15 +32,15 @@ struct HzCamera {
 struct HzLights {
     // Through the air; 0 once the planet hides the Sun.
     sunIlluminance: vec3f,
-    // cd/m², the geometric mean of the sky above the horizon.
+    // cd/m², the geometric mean of the whole sky the Sun lights.
     meteredLuminance: f32,
     // Where the Sun shows: apparent, unit ENU.
     sunDirection: vec3f,
-    // log2(meteredLuminance * 100 / 12.5), compensated, held in range.
+    // The EV100 the view meters, raw: the sky under a center weight and the veils of the Sun and the Moon.
     meteredEV100: f32,
     // 0 without moonlight.
     moonIlluminance: vec3f,
-    // The frame's exposure as resolved, equal to the camera's.
+    // The frame's exposure as resolved: the camera's, or what a sky pass exposing itself metered.
     exposure: f32,
     // Apparent, unit ENU.
     moonDirection: vec3f,
