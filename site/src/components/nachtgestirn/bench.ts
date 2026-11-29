@@ -88,7 +88,7 @@ async function frameTimes(cases: readonly FrameCase[], options: BenchOptions) {
                 earthshine: true,
                 eclipse: false,
                 law: "hapke2012",
-                darkAdapted: false,
+                nightVision: false,
                 ...c.feature,
             };
             const degrees = (m.geocentricDiameter * width) / c.disc;

@@ -315,7 +315,7 @@ export async function voxelFigure(root: HTMLElement) {
             twinkle: false,
             time: 0,
             glare: true,
-            darkAdapted: false,
+            nightVision: false,
             moon: true,
             constellations: [],
             ground: lab.pressed("ground.grid") ? lab.flown : null,

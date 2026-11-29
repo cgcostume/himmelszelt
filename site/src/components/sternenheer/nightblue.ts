@@ -1,4 +1,4 @@
-import { coneShare, darkAdaptedEye } from "@himmelszelt/helldunkel";
+import { NIGHT_VISION_RANGES, nightVision } from "@himmelszelt/helldunkel";
 import { colorFromColorIndex, illuminanceFromMagnitude, type Rgb } from "@himmelszelt/sternenheer";
 import { find } from "../dom";
 import { onDemand } from "../frame";
@@ -21,6 +21,12 @@ const ZOOMS = [1, 10, 100];
 const EXPOSURE = 0.6;
 
 const f = (v: number) => v.toFixed(1);
+// Jensen et al.'s share of the cones, the smoothstep over log10 of the luminance helldunkel's "jensen" model takes.
+const [LOW, HIGH] = NIGHT_VISION_RANGES.jensen.map(Math.log10) as [number, number];
+const coneShare = (luminance: number) => {
+    const t = Math.min(Math.max((Math.log10(Math.max(luminance, 1e-30)) - LOW) / (HIGH - LOW), 0), 1);
+    return t * t * (3 - 2 * t);
+};
 const luminanceOf = (c: readonly number[]) => 0.2126 * (c[0] ?? 0) + 0.7152 * (c[1] ?? 0) + 0.0722 * (c[2] ?? 0);
 const encode = (v: number) => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055));
 
@@ -38,7 +44,7 @@ function seen(color: Rgb, luminance: number | null): string {
     const rgb =
         luminance === null
             ? [...color]
-            : darkAdaptedEye([color[0] * luminance, color[1] * luminance, color[2] * luminance]).map(
+            : nightVision([color[0] * luminance, color[1] * luminance, color[2] * luminance], "jensen").map(
                   (c) => c / luminance,
               );
     const exposed = rgb.map((c) => c * EXPOSURE);

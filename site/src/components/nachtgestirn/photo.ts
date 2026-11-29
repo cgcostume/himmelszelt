@@ -282,7 +282,7 @@ export function photoFigure(root: HTMLElement) {
             earthshine: true,
             eclipse: false,
             law: "hapke2012",
-            darkAdapted: false,
+            nightVision: false,
             // Everything at its finest, whatever the disc's size: the relief displaced, the shadows soft, the maps
             // read along the footprint; the rays per pixel are the 4×MSAA switch's.
             displacementFrom: 0,

@@ -350,8 +350,8 @@ From there on the sky is light like any other, and what becomes of it is [helldu
 dunstkreis bundles, so the sky pass needs no other package. By default it writes a finished image, exposed by the
 camera's EV100. `autoExposure` meters the whole sky on the GPU instead, so the picture holds its brightness as you
 look around, and `exposureCompensation` shifts that reading, as [helldunkel explains](../helldunkel/#a-sky-that-moves).
-The `display` group holds the rest: `toneMap` picks its curve, `whiteBalance` its white and `darkAdapted` the eye's
-blue shift at night, and `veil` adds a lens's or the eye's glare.
+The `display` group holds the rest: `toneMap` picks its curve, `whiteBalance` its white and `nightVision` the eye at
+night, by one of [helldunkel's models](../helldunkel/#the-eye-at-night), and `veil` adds a lens's or the eye's glare.
 A renderer with more to draw asks for `output: "scene"` and gets the frame's layer: the light times the camera's
 exposure, linear, with the sky's share of each pixel in alpha, for stars, a Moon and clouds over it and one finish
 at the end. How one patch of this sky becomes a pixel, step by step, is

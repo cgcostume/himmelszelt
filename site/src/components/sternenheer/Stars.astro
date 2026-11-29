@@ -6,6 +6,7 @@ import Hdr from "../dunstkreis/Hdr.astro";
 import Lens from "../dunstkreis/Lens.astro";
 import OptionGroup from "../dunstkreis/OptionGroup.astro";
 import SkyFrame from "../dunstkreis/SkyFrame.astro";
+import { NIGHT_VISION } from "../nightvision";
 import Try from "../Try.astro";
 import StarGroups from "./StarGroups.astro";
 
@@ -81,7 +82,7 @@ const TONE = {
             </OptionGroup>
             <OptionGroup name="eye">
                 <button type="button" class="view-toggle" data-field="glare" aria-pressed="true" title="The spread light around a bright star: the light its core cannot show, spread around it, falling with the cube of the distance, wider the brighter the star">glare</button>
-                <button type="button" class="view-toggle" data-field="eye" aria-pressed="true" title="As the dark-adapted eye sees the night rather than a camera: below some 4 cd/m² the rods take over from the cones, colors fade and what is left shifts towards blue">night vision</button>
+                <Choice figure={id} {...NIGHT_VISION} checked="wanat-mantiuk" combo />
             </OptionGroup>
             <Lens />
             <OptionGroup name="HDR (× SDR white)">

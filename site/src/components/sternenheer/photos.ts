@@ -255,7 +255,7 @@ export function photosFigure(root: HTMLElement) {
             glare: pressed("glare"),
             spread: Number(spreadStrength.value),
             // A camera, not an eye: no shift towards blue in the dark.
-            darkAdapted: false,
+            nightVision: false,
             moon: true,
             constellations: [],
         });
