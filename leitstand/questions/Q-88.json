@@ -3,8 +3,20 @@
     "title": "The Moon's disc is a fifth too dark",
     "kind": "claude",
     "state": "ready",
-    "ask": "The check of nachtgestirn rebuilt Hapke's law from its formulas and compared the whole disc's light with the measured Moon (ROLO, Allen). From 1.5° to 60° of phase the drawn disc is 22 % (0.36 stops) too dark. The cause is one constant: the map is scaled to an albedo of 0.12 at exactly full Moon, where the opposition surge peaks; 0.12 is the albedo without the surge. Also, the sky is lit by one law (Allen's) and the disc drawn by another (Hapke's), so the meter and the disc disagree by up to half a stop.",
-    "recommend": "I fix both unless you object: the constant becomes 0.158 (ROLO gives 0.1555, NASA's fact sheet 0.16), and the meter follows the disc, so one law lights the sky and draws the Moon. Metered pictures hardly change; the Moon's light on the ground, the clouds and the sky rises by the same fifth.",
+    "ask": "Built and on main, since you had not objected; say so and it goes back. The check of nachtgestirn rebuilt Hapke's law from its formulas and compared the whole disc's light with the measured Moon (ROLO, Allen). From 1.5° to 60° of phase the drawn disc was 22 % (0.36 stops) too dark, from one constant: the map was scaled to an albedo of 0.12 at exactly full Moon, where the opposition surge peaks, and 0.12 is the albedo without the surge. Also the sky was lit by one law (Allen's) and the disc drawn by another (Hapke's), up to half a stop apart.",
+    "recommend": "As built: the constant is 0.158 (ROLO gives 0.1555, NASA's fact sheet 0.16), and the meter follows the disc, so one law lights the sky and draws the Moon. Against ROLO the disc was 0.19 to 0.37 stops low and is now 0.03 to 0.21 high. A thin crescent was up to 3 stops too dark (the law's shadowing at grazing light); past 132° of phase it now gains so the whole disc's light stays on the measured curve. That gain rests on Allen's law holding to 150°, which I could only recall, not read at its source. The hero's exposure did not move.",
     "options": ["As recommended", "Object: say which"],
-    "report": "leitstand/reviews/2026-11-29-nachtgestirn-sota.md"
+    "report": "leitstand/reviews/2026-11-29-nachtgestirn-hardening.md",
+    "pictures": [
+        {
+            "file": "Q-89/crescent-gain.png",
+            "caption": "The thin crescent before and after its gain"
+        }
+    ],
+    "numbers": [
+        ["Phase", "Disc against the measured Moon, before", "After"],
+        ["1.5° to 97° (ROLO)", "-0.37 to -0.19 stops", "+0.03 to +0.21"],
+        ["150° (Allen)", "-1.06", "+0.02"],
+        ["165° (Allen)", "-3.0", "-0.31"]
+    ]
 }

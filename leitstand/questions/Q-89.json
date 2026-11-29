@@ -2,9 +2,19 @@
     "id": "Q-89",
     "title": "Earthshine: Earth's albedo again (Q-28)",
     "kind": "look",
-    "state": "preparing",
-    "ask": "You set Earth's geometric albedo to 0.434, NASA's fact sheet value (Q-28). The check found that this number is an extrapolation to full phase from one spacecraft's view at 58°, and that a 2026 paper (Robinson) measures 0.24 and names 0.434 as a model's error. With 0.24 the earthshine on a thin crescent halves. Which value?",
-    "recommend": "Wait for the pictures at both values, and for the paper to be read at its source: the number reached us through a summary. If it holds, 0.24: it is a measurement, and the fact sheet's own Bond albedo of 0.294 cannot be had with 0.434 under Lambert's law.",
+    "state": "ready",
+    "ask": "You set Earth's geometric albedo to 0.434, NASA's fact sheet value (Q-28). Read at the sources now: that number is one spacecraft's view at 58° carried to full phase with a model, and a paper of 2026 (Robinson) shows the model had an azimuth flipped by 180°; redone it gives about 0.24, and a second spacecraft alone gives 0.23. Mallama and Hilton, who published 0.434, call it uncertain themselves. With 0.24 the Moon's night side is 0.85 stops dimmer. The pictures show both.",
+    "recommend": "0.24. It is the measured value, and 0.434 is a known error. sternzeit's copy of the constant moves with it.",
     "options": ["0.24, by the 2026 measurement", "0.434, by NASA's fact sheet, as decided in Q-28"],
-    "report": "leitstand/reviews/2026-11-29-nachtgestirn-sota.md"
+    "report": "leitstand/reviews/2026-11-29-nachtgestirn-hardening.md",
+    "pictures": [
+        {
+            "file": "Q-89/earthshine-dark-sky.png",
+            "caption": "A thin crescent at 165° and 150°: exposed for the crescent (left pair), for the night side (right pair); 0.434 against 0.24"
+        },
+        {
+            "file": "Q-89/earthshine-dusk.png",
+            "caption": "The same at dusk"
+        }
+    ]
 }
