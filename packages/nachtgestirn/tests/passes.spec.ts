@@ -142,8 +142,8 @@ test("the params and tables pack to the uniforms' sizes with the flags where the
         boxOnly: true,
     });
     expect(new Uint32Array(away)[44]).toBe(16 | 32 | 2048);
-    // A quarter Moon sees a quarter Earth: a full Earth's 15 lux over pi.
-    expect(new Float32Array(away)[29]).toBeCloseTo((15.26 / Math.PI) * SUN_COLOR[1] * EARTH_COLOR[1], 1);
+    // A quarter Moon sees a quarter Earth: a full Earth's 8.5 lux over pi.
+    expect(new Float32Array(away)[29]).toBeCloseTo((8.49 / Math.PI) * SUN_COLOR[1] * EARTH_COLOR[1], 1);
     // The refraction table: its bends first, in radians.
     const tables = tablesData(params);
     expect(tables.byteLength).toBe(TABLES_SIZE);

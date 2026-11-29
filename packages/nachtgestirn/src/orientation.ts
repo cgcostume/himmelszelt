@@ -127,12 +127,15 @@ export const MOON_GEOMETRIC_ALBEDO = 0.158;
 export const MOON_RADIUS_KM = 1737.4;
 
 /**
- * Earth's geometric albedo in visible light, by which `earthshineIlluminance` lights the Moon's night side: 0.434, after
- * NASA's fact sheet. The value is under review against newer measurements and may change with a release; the name
- * and what it means, Earth's whole disc at full phase over a flat white disc of its size, stay.
+ * Earth's geometric albedo in visible light, 0.4 to 0.7 µm, by which `earthshineIlluminance` lights the Moon's night
+ * side: its whole disc at full phase over a flat white disc of its size. 0.242, Robinson's fit to 531 measurements
+ * from the ground and four spacecraft (Planetary Science Journal 7, 12, 2026), which DSCOVR alone, near full phase,
+ * puts at 0.23. NASA's fact sheet gives 0.434, the V band value of Mallama, Krobusek and Pavlov (Icarus 282, 2017):
+ * EPOXI's view of Earth from 57.7° of phase on, carried to full phase along a model whose azimuth was flipped by 180°,
+ * forward and backward scattering swapped, so the full Earth came out too bright; Mallama and Hilton (Astronomy and
+ * Computing 25, 2018) call Earth's magnitude uncertain themselves.
  */
-// biome-ignore lint/suspicious/noApproximativeNumericConstant: an albedo that happens to sit near log10(e)
-export const EARTH_GEOMETRIC_ALBEDO = 0.434;
+export const EARTH_GEOMETRIC_ALBEDO = 0.242;
 /** Earth's mean radius in km, after NASA's fact sheet. */
 export const EARTH_RADIUS_KM = 6371;
 
@@ -145,8 +148,8 @@ export const EARTH_COLOR: Rgb = [0.943, 1.005, 1.115];
  * Earthshine: Earth's illuminance at the Moon per channel of linear sRGB, in lux, from the Moon's phase angle in
  * degrees, `moon.phaseAngle` of `@himmelszelt/sternzeit`, and its distance in km. The Moon sees Earth at the phase
  * angle 180° less its own, a full Earth at new moon. Earth as a Lambert sphere of `EARTH_GEOMETRIC_ALBEDO`, lit by
- * `sunIlluminance`, `sunlight()` by default, and tinted by `EARTH_COLOR`: a full Earth lights the Moon with some 15
- * lux, a little over a ten thousandth of the Sun, and about forty times a full Moon lights Earth. What the Moon pass'
+ * `sunIlluminance`, `sunlight()` by default, and tinted by `EARTH_COLOR`: a full Earth lights the Moon with some 8.5
+ * lux, two thirds of a ten thousandth of the Sun, and about twenty times a full Moon lights Earth. What the Moon pass'
  * `earthshine: "auto"` computes.
  */
 export function earthshineIlluminance(

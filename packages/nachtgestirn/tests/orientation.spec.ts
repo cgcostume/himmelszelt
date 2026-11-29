@@ -95,13 +95,13 @@ test("the orientation is a rotation", () => {
     }
 });
 
-test("a full Earth lights the Moon with some 15 lux, a little over a ten thousandth of the Sun", () => {
+test("a full Earth lights the Moon with some 8.5 lux, two thirds of a ten thousandth of the Sun", () => {
     // Per channel, in the Sun's color tinted by Earth's; its luminance the lux. By the Moon's phase angle: a new Moon
     // sees a full Earth.
     const luminance = ([r, g, b]: readonly number[]) => 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
     const full = earthshineIlluminance(180, 384_400);
-    expect(luminance(full)).toBeGreaterThan(15);
-    expect(luminance(full)).toBeLessThan(15.5);
+    expect(luminance(full)).toBeGreaterThan(8.4);
+    expect(luminance(full)).toBeLessThan(8.6);
     for (const [c, lux] of full.entries())
         expect(lux / full[1]).toBeCloseTo(
             ((SUN_COLOR[c] ?? 0) * (EARTH_COLOR[c] ?? 0)) / (SUN_COLOR[1] * EARTH_COLOR[1]),

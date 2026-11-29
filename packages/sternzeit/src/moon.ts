@@ -888,7 +888,7 @@ function between(a: Direction, aDistance: number, b: Direction, bDistance: numbe
 }
 
 /**
- * Geocentric earthshine on the Moon as a share of the sunlight on it, dimensionless, some 1.2e-4 at new moon and 0 at
+ * Geocentric earthshine on the Moon as a share of the sunlight on it, dimensionless, some 6.6e-5 at new moon and 0 at
  * full moon: {@link earthshineRatioOf} at Earth's phase angle seen from the Moon, which is the Moon's separation from the
  * Sun seen from Earth (ψ, Meeus 48.2), and at the Moon's distance. Times the Sun's illuminance it is earthshine's, the
  * ashen light on the Moon's night side.

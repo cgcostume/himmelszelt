@@ -16,8 +16,14 @@ export const UMBRA_SAMPLES = 64;
  *  `refractedSunlight`'s default, and what the default table is made with. It sets how bright a total eclipse is. */
 export const UMBRA_CLOUDS_KM = 2;
 
-/** How bright the umbra's light is drawn where an `EarthShadow` does not say, over its table's. */
-export const UMBRA_LIGHT = 1;
+/**
+ * How bright the umbra's light is drawn where an `EarthShadow` does not say, over its table's: a plain factor, 0.25, two
+ * stops, for what a table of clear air leaves out, the clouds along Earth's limb and the dust of the stratosphere. With
+ * it the eclipses of December 31, 2028 and May 16, 2022 come out at magnitude -1.7 and -1.2, where -1.5 to -2.2 and
+ * -0.5 to -1.5 are computed and observed; at 1 they come out 1 to 2 magnitudes brighter. Clouds alone, `cloudsKm`,
+ * cannot do it: at 9 km they darken the first by 1.2 stops and the second, nearer the axis, by 2.7.
+ */
+export const UMBRA_LIGHT = 0.25;
 
 const DEG = Math.PI / 180;
 

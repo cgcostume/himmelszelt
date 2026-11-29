@@ -15,12 +15,16 @@ references:
     - jensen2001
     - vandehulst1980
     - nssdc
+    - robinson2026
+    - mallama2017
+    - mallama2018
     - cox2000
     - schaefer1991
     - svs4720
     - rosenburg2011
     - espenak2009
     - link1969
+    - mallama2022
     - yapo2009
     - thejll2014
     - mueller2012vmv
@@ -333,13 +337,20 @@ casts soft shadows whatever the disc's size.
 The night side of a thin crescent glows faintly, lit by sunlight Earth reflects onto it, and it glows most when the
 crescent is thinnest, because the Moon then looks at an almost full Earth; sternzeit has [the phenomenon and its
 law](../sternzeit/#the-moon). For a renderer, earthshine is a second, very faint light on the Moon, in lux, and
-`earthshineIlluminance` gives it from the Moon's phase: Earth as a Lambert sphere of its geometric albedo, 0.434
-<Cite id="nssdc" />, at its phase as the Moon sees it, which is the Moon's own phase turned around
-<Cite id="vandehulst1980" />. A full Earth
-lights the Moon with some 15 lux, a little over a ten thousandth of sunlight, and almost forty times what the Moon
-gives Earth back at its brightest: Earth is almost four times as wide and almost three times as bright.
+`earthshineIlluminance` gives it from the Moon's phase: Earth as a Lambert sphere of its geometric albedo, 0.242
+<Cite id="robinson2026" />, at its phase as the Moon sees it, which is the Moon's own phase turned around
+<Cite id="vandehulst1980" />. A full Earth lights the Moon with some 8.5 lux, two thirds of a ten thousandth of
+sunlight, and about twenty times what the Moon gives Earth back at its brightest: Earth is almost four times as wide
+and half again as bright.
 
-The night side then shines at some 0.7 cd/m², almost nine stops below the sunlit crescent beside it. That is why
+Fact sheets still give Earth's albedo as 0.434 <Cite id="nssdc" />, and that number is a classic mistake of its own.
+It comes from one spacecraft, EPOXI, which saw Earth from 57.7° of phase on, carried to full phase along a model
+<Cite id="mallama2017" />, and that model had an angle flipped by 180°: it swapped the light clouds scatter forward
+and back, which made the full Earth too bright <Cite id="robinson2026" />. The number's own authors call Earth's
+magnitude uncertain <Cite id="mallama2018" />. Fitted to 531 measurements from the ground and four spacecraft, the albedo comes out
+0.242, and DSCOVR alone, which watches Earth from near full phase, gives 0.23 <Cite id="robinson2026" />.
+
+The night side then shines at some 0.4 cd/m², almost ten stops below the sunlit crescent beside it. That is why
 a photograph exposed for the crescent barely shows it, while the eye, which adapts across the disc, sees it plainly.
 Earthlight is not sunlight at second hand, either. It is the light of a blue planet, and the night side measures a
 little bluer than the day side, some 15% more blue for its green <Cite id="thejll2014" />. The pass gives earthshine
@@ -350,7 +361,7 @@ import { earthshineIlluminance } from "@himmelszelt/nachtgestirn";
 import { moon } from "@himmelszelt/sternzeit";
 
 // Earth's phase as the Moon sees it is the Moon's own turned around:
-// full at new moon, some 15 lux; nothing at full moon. Per channel, a
+// full at new moon, some 8.5 lux; nothing at full moon. Per channel, a
 // little bluer than sunlight.
 const distanceKm = moon.distance(jde);
 const earthshine = earthshineIlluminance(moon.phaseAngle(jde), distanceKm);
@@ -382,8 +393,8 @@ from where you stand. Your own view shifts the Moon by up to a degree, two of it
 radius. Which is also why an eclipse looks the same from everywhere the Moon is up, only turned with the sky.
 
 The umbra is not black. Earth's air bends sunlight around the planet into the shadow, the light of every sunrise and
-sunset on Earth at once, and leaves the eclipsed Moon copper, some ten thousand times fainter than full. How copper
-and how bright, nachtgestirn does not set by hand. It adds the light up, after the theory František Link worked out
+sunset on Earth at once, and leaves the eclipsed Moon copper, some forty thousand times fainter than full. Its color
+nachtgestirn does not set by hand. It adds the light up, after the theory František Link worked out
 for the eclipses of his time <Cite id="link1969" />: seen from the Moon, Earth's dark disc wears a thin ring of air,
 and every layer of that ring bends the Sun's light inward and dims it. The air at the ground bends it most, by 1.2°,
 and reddens it most, on a path through some eighty times the air overhead; its light crosses to the far side of the
@@ -404,8 +415,9 @@ blue.
 A model of the umbra is only as good as its match with a real eclipse. Theodore Yapo and Barbara Cutler photographed
 the one of February 21, 2008 for exactly that: raw frames through a telescope, at known exposures, decoded without
 the camera's white balance <Cite id="yapo2009" />. With the exposure known, the pass can be held to it instead of
-metering for itself, and at the photographs' own exposure nachtgestirn's Moon comes out within half a stop of them,
-in totality as in the partial phase (<Fig id="photo-eclipse" />). The copper comes out a few degrees of hue
+metering for itself. At the photographs' own exposure and with the table of clear air as it is, `umbraLight` 1,
+nachtgestirn's Moon comes out within a tenth of a stop of them early in totality and up to a stop brighter as it
+ends (<Fig id="photo-eclipse" />). The copper comes out a few degrees of hue
 yellower than in the photographs, less than their own color calibration can tell apart, and towards the shadow's
 edge both turn pale, not turquoise.
 
@@ -431,10 +443,14 @@ const refracted = refractedSunlight({
 });
 ```
 
-What no model of clear air knows is this year's dust. The dust a volcano leaves in the stratosphere darkens the
-eclipses after it, which the <Term of="Danjon scale">Danjon scale</Term> grades <Cite id="espenak2009" />, so the
-brightness stays a factor the renderer sets, `umbraLight`. And a renderer that cannot spare the geometry per point can
-color the disc from the eclipse's single phase instead, as sternzeit's chapter suggests and osgHimmel did
+What no model of clear air knows is the weather along Earth's limb and this year's dust. Clouds and high ground block
+the lowest light, the most strongly bent <Cite id="mallama2022" />, and the dust a volcano leaves in the stratosphere
+darkens the eclipses after it, which the <Term of="Danjon scale">Danjon scale</Term> grades <Cite id="espenak2009" />.
+So the brightness keeps a factor, `umbraLight`, a quarter by default: two stops under clear air. With it the eclipse
+of December 31, 2028 comes out at magnitude −1.7 and that of May 16, 2022 at −1.2, where Anthony Mallama's model of
+clear air, which he takes as the brightest an eclipse gets, gives −1.5 and −0.5 <Cite id="mallama2022" />; the
+photographed one of 2008 it draws one to two stops darker than its photographs in totality. And a renderer that
+cannot spare the geometry per point can color the disc from the eclipse's single phase instead, as sternzeit's chapter suggests and osgHimmel did
 <Cite id="mueller2012vmv" />, with a hand-set copper. It gives up the soft edge sweeping across the relief.
 
 ## Through the air

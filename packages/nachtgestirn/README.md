@@ -51,7 +51,8 @@ device.queue.submit([encoder.finish()]);
   it, before the air, as measured. Past 132° of phase, where the model's rough surface shades a thin crescent stops
   under Allen's phase law, a gain over the phase angle holds the whole disc on that law to 160°.
 - **Earthshine**, Earth's illuminance at the Moon, on its night side: by default from the Moon's phase and distance,
-  `earthshineIlluminance`, some 15 lux for a full Earth, a little bluer than sunlight.
+  `earthshineIlluminance`, some 8.5 lux for a full Earth, a little bluer than sunlight: Earth's geometric albedo in
+  visible light, `EARTH_GEOMETRIC_ALBEDO`, is 0.242 (Robinson 2026), not the fact sheets' 0.434.
 - **Earth's shadow**, a lunar eclipse: per point of the surface, the share of the Sun's disc Earth leaves uncovered,
   which is the penumbra, plus the sunlight Earth's atmosphere bends into the umbra, deep red in the middle and brighter
   towards the rim, from a table over the shadow's radius. The shadow's edges fall where the radii you give put them,
@@ -177,7 +178,9 @@ const refracted = refractedSunlight({
 });
 ```
 
-`umbraLight` scales it: more after a clear stratosphere, less after a volcano.
+`umbraLight` scales it: more after a clear stratosphere, less after a volcano. It is 0.25 by default, two stops for the
+clouds along Earth's limb and the stratosphere's dust that a table of clear air leaves out, which puts real eclipses
+within the magnitudes observed; 1 draws the table as it is.
 
 ### Light on the CPU
 
@@ -270,6 +273,8 @@ names, layout and encodings are part of the package's API: a set of your own lai
 - Cox, A. N. (2000). *Allen's Astrophysical Quantities*, 4th ed.: the lunar phase law.
 - Rosenburg, M. A. et al. (2011). Global surface slopes and roughness of the Moon from LOLA. JGR 116, E02001.
 - Thejll, P. et al. (2014). The colour of the dark side of the Moon. Astronomy & Astrophysics 563, A38.
+- Robinson, T. D. (2026). Inferring and interpreting the visual geometric albedo and phase function of Earth. Planetary
+  Science Journal 7, 12: Earth's geometric albedo, 0.242.
 - Link, F. (1969). *Eclipse Phenomena in Astronomy*. Springer: the refracted light in Earth's shadow.
 - Danjon, A. (1951). Les éclipses de Lune par la pénombre en 1951. L'Astronomie 65, 51: the shadow's enlargement.
 - NASA's Scientific Visualization Studio, [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720) (SVS 4720).

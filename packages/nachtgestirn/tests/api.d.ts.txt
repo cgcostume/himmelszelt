@@ -114,7 +114,7 @@ export declare const SUN_COLOR: Rgb;
 export declare function sunlight(illuminance?: number): Rgb;
 export declare const MOON_GEOMETRIC_ALBEDO = 0.158;
 export declare const MOON_RADIUS_KM = 1737.4;
-export declare const EARTH_GEOMETRIC_ALBEDO = 0.434;
+export declare const EARTH_GEOMETRIC_ALBEDO = 0.242;
 export declare const EARTH_RADIUS_KM = 6371;
 export declare const EARTH_COLOR: Rgb;
 export declare function earthshineIlluminance(moonPhaseAngle: number, distanceKm: number, sunIlluminance?: Rgb): Rgb;

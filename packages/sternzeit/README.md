@@ -171,8 +171,10 @@ chapter 53 and `Meeus table 22.A` a table of the 2nd edition; `Jensen et al. 200
   (2026), "On the technical actions needed to ensure the continuity of UTC": continuous UTC from 20 May 2027 and
   |UT1 - UTC| up to 3,600 s, from when a moment is read as UTC. TAI - UTC = 37 s until then by the IERS'
   [Bulletin C 72](https://datacenter.iers.org/data/latestVersion/bulletinC.txt), so TT - UTC = 69.184 s.
-- [NSSDC's Earth fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html): Earth's geometric
-  albedo, 0.434, for the earthshine of a Lambert sphere.
+- T. D. Robinson, ["Inferring and Interpreting the Visual Geometric Albedo and Phase Function of
+  Earth"](https://doi.org/10.3847/PSJ/ae2ec6) (Planetary Science Journal 7, 12, 2026): Earth's geometric albedo in
+  visible light, 0.242, for the earthshine of a Lambert sphere. NSSDC's fact sheet has 0.434, an extrapolation from
+  EPOXI along a model with forward and backward scattering swapped, as the paper shows.
 - Daniel Müller (now Limberger), Juri Engel, Jürgen Döllner,
   ["Single-Pass Rendering of Day and Night Sky Phenomena"](https://diglib.eg.org/items/0b9332fd-d155-452a-b9e0-1c605d557730)
   (VMV 2012): lunar eclipse phase parameterization (`eclipse.ts`).

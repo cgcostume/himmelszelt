@@ -309,8 +309,7 @@ test("the constants are their sources' values", () => {
     expect(precise.earth.EQUATORIAL_RADIUS_KM).toBe(6378.14);
     expect(precise.sun.MEAN_RADIUS_KM).toBe(695_700);
     expect(precise.moon.MEAN_RADIUS_KM).toBe(1737.4);
-    // biome-ignore lint/suspicious/noApproximativeNumericConstant: the fact sheet's albedo, not log10(e)
-    expect(precise.earth.GEOMETRIC_ALBEDO).toBe(0.434);
+    expect(precise.earth.GEOMETRIC_ALBEDO).toBe(0.242);
     expect(precise.moon.MEAN_SYNODIC_MONTH).toBe(29.530588861);
     expect(precise.moon.MEAN_NEW_MOON).toBe(2451550.09766);
     expect(precise.J2000).toBe(2451545);

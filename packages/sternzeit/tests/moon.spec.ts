@@ -178,12 +178,12 @@ test("approx.moon.phaseAngle stays in 0-180, within 5° of the precise one, and 
     }
 });
 
-test("moon.earthshineRatio peaks near new moon at some 1.2e-4 and vanishes at full moon; approx within 4e-7", () => {
+test("moon.earthshineRatio peaks near new moon at some 7e-5 and vanishes at full moon; approx within 4e-7", () => {
     // 2026-08-12 (new moon, the solar eclipse) and 2026-08-28 (full moon).
     const newMoon = 2461265.27;
     const fullMoon = 2461280.66;
-    expect(precise.moon.earthshineRatio(newMoon)).toBeGreaterThan(1.1e-4);
-    expect(precise.moon.earthshineRatio(newMoon)).toBeLessThan(1.4e-4);
+    expect(precise.moon.earthshineRatio(newMoon)).toBeGreaterThan(6.1e-5);
+    expect(precise.moon.earthshineRatio(newMoon)).toBeLessThan(7.8e-5);
     expect(precise.moon.earthshineRatio(fullMoon)).toBeLessThan(1e-7);
     for (let jd = newMoon; jd < newMoon + 29.5; jd += 0.25) {
         expect(Math.abs(approx.moon.earthshineRatio(jd) - precise.moon.earthshineRatio(jd))).toBeLessThan(4e-7);
@@ -192,7 +192,7 @@ test("moon.earthshineRatio peaks near new moon at some 1.2e-4 and vanishes at fu
 
 // nachtgestirn's illuminance, read only: the same Lambert sphere, from the Moon's phase angle, whose supplement is the
 // elongation to within the Sun's parallax at the Moon, under 0.15°.
-test("moon.earthshineRatio is nachtgestirn's earthshine over its sunlight, at the same albedo", async () => {
+test("moon.earthshineRatio is nachtgestirn's earthshine over its sunlight, by the same default albedo", async () => {
     // Imported by a computed path, so that the declaration build does not take nachtgestirn's source in.
     const path = "../../nachtgestirn/src/orientation.js";
     const { EARTH_COLOR, EARTH_GEOMETRIC_ALBEDO, earthshineIlluminance } = (await import(path)) as {
@@ -204,11 +204,12 @@ test("moon.earthshineRatio is nachtgestirn's earthshine over its sunlight, at th
             sunIlluminance: number[],
         ) => [number, number, number];
     };
+    expect(precise.earth.GEOMETRIC_ALBEDO).toBe(EARTH_GEOMETRIC_ALBEDO);
     for (let jd = 2461265.27; jd < 2461265.27 + 29.5; jd += 0.25) {
         // Theirs comes per channel and tinted: under a sunlight of 1 the green channel over Earth's green is the share.
         const lit = earthshineIlluminance(precise.moon.phaseAngle(jd), precise.moon.distance(jd), [1, 1, 1]);
         const theirs = lit[1] / EARTH_COLOR[1];
-        const ours = precise.moon.earthshineRatio(jd, EARTH_GEOMETRIC_ALBEDO);
+        const ours = precise.moon.earthshineRatio(jd);
         expect(Math.abs(ours - theirs)).toBeLessThan(2e-7);
         expect(
             precise.moon.earthshineRatioOf(

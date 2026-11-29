@@ -118,7 +118,7 @@ export interface EarthShadow {
     umbraKm: number;
     penumbraKm: number;
     /** How bright the umbra's refracted light is, over its table's: more after a clear stratosphere, less after a
-     *  volcano. 1 by default. */
+     *  volcano. 0.25 by default, for the clouds and dust a table of clear air leaves out; 1 draws the table as it is. */
     umbraLight?: number;
     /** The sunlight Earth's air bends into its shadow, from `refractedSunlight` for these radii, its layout the
      *  package's own; by default the same over dunstkreis' default air at the Moon's mean distance. */
