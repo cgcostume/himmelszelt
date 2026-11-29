@@ -2,7 +2,7 @@
     "id": "Q-51",
     "title": "The Milky Way under the deeper tiers",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "With the deeper tiers, how bright is the Milky Way's map? Each picture shows four versions side by side, from left: today's reference, one factor for the whole sky (as built), \"swap\", and \"all light\". Which is right to your eye?",
     "recommend": "\"Swap\", the third panel: it keeps the reference's core and lanes and adds the deeper stars.",
     "options": [
@@ -37,6 +37,11 @@
         {
             "question": "Why can it not simply be exact?",
             "answer": "The map is NASA's layer of the stars fainter than the catalogs, and its brightness was fitted so that map and catalog stars together match the starlight measured in one band of sky. That fit holds on average, not in every direction: in the Milky Way the catalog's stars already hold more light than the map does."
+        },
+        {
+            "question": "Do we make our own Milky Way map for a certain exposure and subtract our stars' light from it?",
+            "answer": "No new map. NASA's map stays as shipped. Beside it goes a small table, 2 MiB, that holds for each patch of sky how much light the catalog's stars carry down to each magnitude. Per pixel the pass takes the map's light, adds what the reference drew there as stars, and subtracts what the stars drawn now carry there, down to the current limiting magnitude. So the sum per patch stays what the reference showed, and as the camera resolves deeper stars their light leaves the glow. The table does not depend on the exposure; the limiting magnitude does."
         }
-    ]
+    ],
+    "answer": "Swap: \"sounds most correct and also looks great\". Daniel, 2026-11-29. (He wrote \"a\"; read as the swap rule, to be confirmed.)"
 }

@@ -2,7 +2,7 @@
     "id": "Q-40",
     "title": "The Sun's aureole: a table or the exact march",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "Can the Sun's aureole come from a table instead of a march per pixel? In each sheet the columns are: today's march, the table, and their difference, amplified. In 59 of 61 cases they are within one display step everywhere. The one visible gap: on a very hazy day with the Sun on the horizon, the single pixel row at the horizon is up to 4 steps off (sheet C, rows \"Sun 0°\").",
     "recommend": "The table always, not as a quality level. The march stays inside for solar eclipses, which the table does not model yet, and as the tests' reference.",
     "look": [
@@ -53,5 +53,6 @@
             "question": "What is not covered by the pictures?",
             "answer": "The Moon's aureole, the sky's cube map and solar eclipses were not tested with the table; one GPU; pictures at 1280 by 720."
         }
-    ]
+    ],
+    "answer": "The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29."
 }
