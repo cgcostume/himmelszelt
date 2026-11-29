@@ -29,6 +29,49 @@
 // in km summed by their shares of the pixel, y those shares, so that their quotient, the mean distance, can be read
 // between pixels.
 @group(1) @binding(1) var gwCloudsDepth: texture_storage_2d<rgba16float, write>;
+// For the studies under `research/`: the layers' statistics the light grid was summed with.
+@group(0) @binding(18) var<storage, read> gwStudyCoverage: array<f32>;
+
+// The smooth density at a point as the light grid sums it, the profile times the density scale.
+fn gwStudySmooth(x: GwPoint) -> f32 {
+    let m = gwModelingAt(gwVolumeCoordinate(x));
+    return m.r * m.b;
+}
+
+// The density summed from `p` towards the sun, step for step as light.comp.wgsl's gwSummedToSun sums it into the light
+// grid, but along the ray itself and through the clouds as the march has them: what the grid is held against.
+fn gwStudySummed(p: vec3f, sun: vec3f) -> f32 {
+    let volume = gwParams.cloudscape;
+    let size = textureDimensions(gwModeling);
+    let cell = volume.extent / f32(size.x);
+    let start = gwGround(p);
+    var s = 0.0;
+    var step = volume.height / f32(size.z);
+    var sum = 0.0;
+    for (var i = 0u; i < 64u; i = i + 1u) {
+        let at = p + sun * (s + 0.5 * step);
+        if (length(at) < gwParams.planetRadius) {
+            break;
+        }
+        let x = gwPointAt(at);
+        if (volume.clearing > 0.0 && length(x.ground - start) > volume.clearing) {
+            break;
+        }
+        let z = x.height / volume.height;
+        if ((z > 1.0 && dot(at, sun) > 0.0) || z < 0.0) {
+            break;
+        }
+        if (z <= 1.0) {
+            let layer = min(u32(z * f32(size.z)), size.z - 1u);
+            let gap = gwStudyCoverage[size.z + layer] * cell;
+            let far = min(gwStudyCoverage[layer], 1.0 / max(gap * volume.extinction, 1e-6));
+            sum = sum + mix(far, gwStudySmooth(x), clamp(8.0 * cell / step, 0.0, 1.0)) * step;
+        }
+        s = s + step;
+        step = step * 1.105;
+    }
+    return sum;
+}
 
 // How far forwards the droplets of a deep layer scatter, for what light it lets through to what lies under it, and how
 // much of the sky's light on a cloud a deep layer overhead takes with the sun's.
@@ -98,6 +141,7 @@ override GW_NEAR_DETAIL: f32 = 0.0;
 const GW_NEAR_DETAIL_FINER: f32 = 5.0;
 // Orders of scattering of the sun's light, the first the single scattering, each a `multiScatter` share of the one before.
 override GW_SCATTERING_OCTAVES: u32 = 8u;
+var<private> gwStepsTaken: f32;
 // Below this transmittance a ray is done.
 const GW_MIN_TRANSMITTANCE: f32 = 0.01;
 
@@ -240,6 +284,7 @@ fn gwCloudscape(o: vec3f, v: vec3f, sun: vec3f, t0: f32, t1: f32, jitter: f32, u
             ended = true;
             break;
         }
+        gwStepsTaken = gwStepsTaken + 1.0;
         let p = o + v * t;
         // Beyond the clearing nothing is left. A ray that leaves it only gets farther from it; one that starts outside
         // a clearing centered elsewhere strides on to its edge, as far as it is off over the ground at least.
@@ -260,6 +305,9 @@ fn gwCloudscape(o: vec3f, v: vec3f, sun: vec3f, t0: f32, t1: f32, jitter: f32, u
         let sdf = gwSignedDistance(m, q);
         let adaptive = max(volume.stepMin, volume.stepGrowth * sqrt(max(t, 0.0)));
         var step = max(sdf, adaptive);
+        if (GW_STUDY_BRUTE) {
+            step = adaptive;
+        }
         within = within && sdf < 0.0;
         if (sdf < 0.0) {
             let thinning = gwThinning(x, left * gwFrontLeaves(p));
@@ -272,7 +320,9 @@ fn gwCloudscape(o: vec3f, v: vec3f, sun: vec3f, t0: f32, t1: f32, jitter: f32, u
             // is not there until its steps run out, short of the clouds behind.
             if (thinning.x <= 0.0) {
                 within = false;
-                step = max(step, max(cell, 4.0 * adaptive));
+                if (!GW_STUDY_BRUTE) {
+                    step = max(step, max(cell, 4.0 * adaptive));
+                }
             }
             if (sample.full > 1e-4) {
                 // The light grid's slices interpolated at the sun's elevation over this point.
@@ -293,7 +343,10 @@ fn gwCloudscape(o: vec3f, v: vec3f, sun: vec3f, t0: f32, t1: f32, jitter: f32, u
                     towards = towards + 0.25 * gwClearingOver(x.ground + heading * way * (f32(k) + 0.5) / 4.0);
                 }
                 let cleared = min(1.0, towards / max(left, 0.05));
-                let toSun = sample.kept * cleared * dot(textureSampleLevel(gwLight, gwVolumeSampler, beyond, 0.0), max(1.0 - abs(slice - vec4f(0.0, 1.0, 2.0, 3.0)), vec4f(0.0)));
+                var toSun = sample.kept * cleared * dot(textureSampleLevel(gwLight, gwVolumeSampler, beyond, 0.0), max(1.0 - abs(slice - vec4f(0.0, 1.0, 2.0, 3.0)), vec4f(0.0)));
+                if (GW_STUDY_DIRECT_LIGHT) {
+                    toSun = sample.kept * cleared * gwStudySummed(p + sun * cell, sun);
+                }
                 // What the thinning leaves of the clouds around lets through more of the sky's and the ground's light.
                 let open = mix(vec2f(1.0), textureSampleLevel(gwAmbient, gwVolumeSampler, q, 0.0).rg, sample.kept);
                 // Nubis3's two detailed samples towards the sun, within the first voxel: a quarter and three quarters
@@ -382,6 +435,7 @@ fn gwClouds(@builtin(global_invocation_id) id: vec3u) {
     let volume = gwParams.cloudscape;
     var result = GwLayer(vec3f(0.0), 1.0);
     gwMet = vec2f(0.0);
+    gwStepsTaken = 0.0;
     if (volume.enabled != 0u) {
         let r0 = gwParams.planetRadius + volume.base;
         let shell = gwShell(o, v, r0, r0 + volume.height, gwParams.planetRadius);
@@ -404,6 +458,9 @@ fn gwClouds(@builtin(global_invocation_id) id: vec3u) {
             }
             result = gwCloudscape(o, v, sun, shell.near, t1, gwJitter(id.xy, gwParams.frame), uv, sky);
         }
+    }
+    if (GW_STUDY_STEPS) {
+        result = GwLayer(vec3f(gwStepsTaken, 0.0, 0.0), result.transmittance);
     }
     gwOutputStore(id.xy, vec4f(result.luminance, result.transmittance));
     textureStore(gwCloudsDepth, vec2i(id.xy), vec4f(gwMet, 0.0, 0.0));

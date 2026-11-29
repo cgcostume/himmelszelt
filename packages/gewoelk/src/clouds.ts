@@ -85,6 +85,8 @@ export interface CloudPassOptions {
     lightTolerance?: number | "auto";
     /** Timestamps around the detail noise's pass, the one thing computed at creation, for timing it. */
     timestampWrites?: GPUComputePassTimestampWrites;
+    /** Overrides of the march's and the composition's shaders by name, `GW_STUDY_*`, for the studies under `research/`: not part of the API. */
+    study?: Record<string, number>;
 }
 
 /** Where a keyframe's passes go and how they are timed: the frame's own encoder, or one submitted at once. */
@@ -406,6 +408,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 GW_NEAR_LIGHT_SAMPLES: nearLightSamples,
                 GW_NEAR_DETAIL: nearDetailKm,
                 GW_BACKGROUND: background ? 1 : 0,
+                ...options.study,
             },
         ),
         pipeline(
@@ -427,6 +430,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 GW_HEADROOM: headroom,
                 GW_DITHER: dither ? 1 : 0,
                 GW_BACKGROUND: background ? 1 : 0,
+                ...options.study,
             },
         ),
     ]);
@@ -641,6 +645,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         { binding: 14, resource: { buffer: deepLayer?.uniforms ?? noLayered } },
         { binding: 15, resource: (deepLayer?.maps ?? noDepth).createView({ dimension: "2d-array" }) },
         { binding: 16, resource: volumeSampler },
+        { binding: 18, resource: { buffer: coverage } },
     ];
     const clampSampler = device.createSampler({ magFilter: "linear", minFilter: "linear" });
     // Bound where no aerial perspective volume is: the shaders read it only with a reach above 0.

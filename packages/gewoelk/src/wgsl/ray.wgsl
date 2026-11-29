@@ -3,6 +3,13 @@
 // `aerial.wgsl`, and of the pass `gwParams`, `gwAerialLuminance`, `gwAerialTransmittance`, `gwClampSampler`,
 // `gwVolumeSampler`, `gwLight` and `gwDeck`.
 
+// For the studies under `research/`, off by default and not part of the package's interface. A march that ignores the
+// distance field and takes every step as inside a cloud; the steps a ray took in place of its light, in the red
+// channel; and the density towards the sun summed along the ray at every step, in place of the light grid.
+override GW_STUDY_BRUTE: bool = false;
+override GW_STUDY_STEPS: bool = false;
+override GW_STUDY_DIRECT_LIGHT: bool = false;
+
 // The ray through a point of the target, in pixels from its top left corner, on dunstkreis' camera.
 fn gwPixelRay(position: vec2f, size: vec2u) -> vec3f {
     let uv = position / vec2f(size);
