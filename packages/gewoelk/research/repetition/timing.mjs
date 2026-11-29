@@ -1,57 +1,41 @@
-// What each idea costs a frame: the passes' GPU times, interleaved run by run in one process, at the medium quality's
-// half scale of 2560 x 1440, and the memory a pass holds. `node timing.mjs [idea ...]`.
-import { gpu, studio, time } from "./lib.mjs";
-import { IDEAS, PASS, SHOTS } from "./shots.mjs";
+// What the cloudscape costs a frame before and after: another build of the package (`MAIN_DIST`) against this one, at
+// the qualities low, medium and high, every case interleaved run by run in one process. Each quality's own steps,
+// volume and readings, at a scale of 1, so the target's size is the rays'. `node timing.mjs [width height]`.
+import { gpu, gw, main, studio, time } from "./lib.mjs";
+import { SHOTS } from "./shots.mjs";
 
-const [WIDTH, HEIGHT] = [2560, 1440];
+if (!main) throw new Error("MAIN_DIST names the build to hold this one against");
+const [WIDTH, HEIGHT] = process.argv.length > 3 ? process.argv.slice(2).map(Number) : [1280, 720];
 const device = await gpu();
-const s = await studio(device);
-const names = process.argv.length > 2 ? process.argv.slice(2) : ["today", "bend", "drop", "twice", "both"];
+const sides = [
+    { name: "main", clouds: main, s: await studio(device, main) },
+    { name: "built", clouds: gw, s: await studio(device, gw) },
+];
 const usage = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING;
 const target = device.createTexture({ size: [WIDTH, HEIGHT], format: "rgba16float", usage });
-for (const view of process.env.VIEWS?.split(",") ?? Object.keys(SHOTS)) {
-    const background = await s.skyBehind(SHOTS[view], WIDTH, HEIGHT);
+for (const view of ["horizon", "above", "overcast", "sunset"]) {
+    const background = await sides[0].s.skyBehind(SHOTS[view], WIDTH, HEIGHT);
     const cases = [];
-    for (const name of names) {
-        const idea = IDEAS[name];
-        const base = SHOTS[view];
-        const shot = {
-            ...base,
-            label: idea.label,
-            cloudscape: { ...base.cloudscape, ...idea.cloudscape?.(base.cloudscape) },
-        };
-        const { pass, params } = await s.built(
-            { ...PASS, scale: 0.5, ...idea.pass, study: idea.study },
-            shot,
-            WIDTH,
-            HEIGHT,
-        );
-        cases.push({
-            name,
-            memory: pass.memoryBytes,
-            record: (encoder) => {
-                pass.update(params, encoder);
-                pass.encode(encoder, target, { background });
-            },
-        });
-    }
+    for (const level of ["low", "medium", "high"])
+        for (const { name, clouds, s } of sides) {
+            const q = clouds.cloudQuality(level);
+            const shot = { ...SHOTS[view], cloudscape: { ...SHOTS[view].cloudscape, ...q.clearing } };
+            const { pass, params } = await s.built({ ...q.voxel, keyframes: false, scale: 1 }, shot, WIDTH, HEIGHT);
+            cases.push({
+                name: `${level} ${name}`,
+                memory: pass.memoryBytes,
+                record: (encoder) => {
+                    pass.update(params, encoder);
+                    pass.encode(encoder, target, { background });
+                },
+            });
+        }
     const times = await time(device, cases);
-    const base = times[names[0]]["gewoelk:clouds"];
-    for (const c of cases) {
-        const t = times[c.name];
+    for (let i = 0; i < cases.length; i += 2) {
+        const [before, after] = [times[cases[i].name].total, times[cases[i + 1].name].total];
+        const memory = (c) => `${(c.memory / 2 ** 20).toFixed(1)} MiB`;
         console.log(
-            view,
-            c.name.padEnd(10),
-            "march",
-            t["gewoelk:clouds"].toFixed(3),
-            "ms",
-            `(${(t["gewoelk:clouds"] / base).toFixed(2)}x)`,
-            "frame",
-            t.total.toFixed(3),
-            "ms",
-            "memory",
-            (c.memory / 2 ** 20).toFixed(1),
-            "MiB",
+            `${WIDTH}x${HEIGHT} ${view.padEnd(8)} ${cases[i].name.split(" ")[0].padEnd(6)} main ${before.toFixed(3)} ms, built ${after.toFixed(3)} ms (${(after / before).toFixed(2)}x), memory ${memory(cases[i])} and ${memory(cases[i + 1])}`,
         );
     }
     background.destroy();

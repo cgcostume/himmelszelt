@@ -1,6 +1,7 @@
 // What the scripts here share: a Dawn device with timestamps, dunstkreis' sky behind the clouds and its light on them,
 // a voxel cloud pass per set of options, pictures as 8 bit RGB, and GPU times interleaved. They take the packages as
-// their `dist` builds them: `pnpm -r --filter "./packages/*" build` first.
+// their `dist` builds them: `pnpm -r --filter "./packages/*" build` first. `MAIN_DIST` names another build of
+// gewoelk's `dist/index.js` to hold this one against, `main`.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -14,6 +15,7 @@ Object.assign(globalThis, globals);
 export const instance = create(["disable-dawn-features=timestamp_quantization"]);
 
 export const gw = await import("../../dist/index.js");
+export const main = process.env.MAIN_DIST ? await import(process.env.MAIN_DIST) : null;
 const dk = await import("../../../dunstkreis/dist/index.js");
 
 const DEG = Math.PI / 180;
@@ -48,8 +50,8 @@ const UNIT_EV100 = -Math.log2(1.2);
 const NORTH = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0];
 const usage = () => GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC;
 
-/** The sky and the passes of a device, made once. */
-export async function studio(device) {
+/** The sky and the passes of a device, made once: the passes by `clouds`, this build of the package or another. */
+export async function studio(device, clouds = gw) {
     const luts = await dk.precomputeAtmosphere(device);
     const exact = { rebuildTolerance: { degrees: 0, heightRatio: 0 } };
     const sky = await dk.createSkyPass(device, { luts, output: "scene", veil: 0.005, ...exact });
@@ -88,7 +90,7 @@ export async function studio(device) {
         if (!passes.has(key))
             passes.set(
                 key,
-                await gw.createCloudPass(device, {
+                await clouds.createCloudPass(device, {
                     format: "rgba16float",
                     toneMap: "neutral",
                     lightTolerance: 0,
@@ -105,7 +107,7 @@ export async function studio(device) {
     async function paramsOf(shot, width, height) {
         const light = await lightOf(shot.sun, shot.camera.heightM);
         return {
-            ...gw.DEFAULT_CLOUD_PARAMS,
+            ...clouds.DEFAULT_CLOUD_PARAMS,
             ...light,
             inverseViewProjection: view(shot.camera, width, height),
             projectionDistance: 0,
@@ -114,7 +116,7 @@ export async function studio(device) {
             timeS: 3600,
             planetRadiusKm: luts.model.planet.groundRadiusKm,
             corona: false,
-            cloudscape: { ...gw.DEFAULT_CLOUD_PARAMS.cloudscape, evolution: 0, ...shot.cloudscape },
+            cloudscape: { ...clouds.DEFAULT_CLOUD_PARAMS.cloudscape, evolution: 0, ...shot.cloudscape },
             ...shot.more,
         };
     }
@@ -137,18 +139,11 @@ export async function studio(device) {
         return target;
     }
 
-    // The clouds of a pass numbered for a cloudscape, once: see labels.mjs.
-    const labelled = new Map();
+    /** A pass made with `options` and built for a shot, and what it was updated with. */
     async function built(options, shot, width, height) {
         const pass = await passOf(options);
         const params = await paramsOf(shot, width, height);
         pass.update(params);
-        if (shot.label) {
-            const key = `${JSON.stringify(options)} ${JSON.stringify(params.cloudscape)}`;
-            if (labelled.get(pass) !== key)
-                console.log("  clouds:", JSON.stringify({ ...(await shot.label(device, pass)), number: undefined }));
-            labelled.set(pass, key);
-        }
         return { pass, params };
     }
 
@@ -167,40 +162,7 @@ export async function studio(device) {
         return rgb;
     }
 
-    /** The steps every ray of a shot takes, by a pass made with `options` and `GW_STUDY_STEPS`: mean, and the share at `maxSteps`. */
-    async function steps(options, shot, width = 1200, height = 675) {
-        const { pass, params } = await built(
-            { ...options, study: { ...options.study, GW_STUDY_STEPS: 1 } },
-            shot,
-            width,
-            height,
-        );
-        const background = await skyBehind(shot, width, height);
-        const target = device.createTexture({ size: [width, height], format: "rgba16float", usage: usage() });
-        const encoder = device.createCommandEncoder();
-        pass.update(params, encoder);
-        pass.encode(encoder, target, { background });
-        device.queue.submit([encoder.finish()]);
-        const halfs = new Uint16Array((await readBytes(device, pass.cloudsTexture, 8)).buffer);
-        const counts = new Float32Array(halfs.length / 4);
-        let [sum, out] = [0, 0];
-        for (let i = 0; i < counts.length; i++) {
-            counts[i] = half(halfs[i * 4]);
-            sum += counts[i];
-            if (counts[i] >= (options.maxSteps ?? 256)) out++;
-        }
-        background.destroy();
-        target.destroy();
-        return {
-            counts,
-            width: pass.cloudsTexture.width,
-            height: pass.cloudsTexture.height,
-            mean: sum / counts.length,
-            exhausted: out / counts.length,
-        };
-    }
-
-    return { luts, sky, lightOf, passOf, paramsOf, skyBehind, built, render, steps };
+    return { luts, sky, lightOf, passOf, paramsOf, skyBehind, built, render };
 }
 
 const half = (h) => {
