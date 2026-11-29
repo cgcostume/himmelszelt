@@ -1,0 +1,18 @@
+{
+    "id": "Q-82",
+    "title": "Clouds showing through clouds: fixed",
+    "kind": "look",
+    "state": "ready",
+    "ask": "The see-through clouds you reported are fixed and on main. Each picture: before, after, a reference drawn strictly by distance, and the two differences. Does it look right to you now?",
+    "recommend": "Yes. The fault was in the voxel frame, where its cloudscape and its towers are put together, not in the layered model: a tower's light leaked into the air in front of nearer clouds, and two clouds at nearly the same distance were blended. Pixels far off the reference fell from 9.4 % to 0.45 %, at the same cost.",
+    "options": ["Looks right", "Still off: say where"],
+    "look": [
+        "What stays approximate: where a heap and a tower truly interleave along one line of sight (filed as gw-119, a deeper change to the march)."
+    ],
+    "pictures": [
+        { "file": "Q-82/heaps-before-a-tower.png", "caption": "Heaps in front of a tower" },
+        { "file": "Q-82/towers-behind-a-deck.png", "caption": "Towers behind a deck" },
+        { "file": "Q-82/layered-model-occludes.png", "caption": "The layered model, which was right" }
+    ],
+    "report": "leitstand/reviews/2026-11-29-clouds-through-clouds.md"
+}

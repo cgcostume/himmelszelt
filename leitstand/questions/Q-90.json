@@ -1,0 +1,16 @@
+{
+    "id": "Q-90",
+    "title": "How dark is the eclipsed Moon by default",
+    "kind": "look",
+    "state": "ready",
+    "ask": "How bright is the totally eclipsed Moon by default? The umbra's light comes through Earth's air. Today's default, clear air above 2 km, draws magnitude -3.2 and -2.7 for two real eclipses where -1.5 to -2.2 and -0.5 to -1.5 are observed or computed. The sheet shows today's, one and two stops darker, and the pass' other default.",
+    "recommend": "Two stops darker, the third column: -1.7 and -1.2, inside what is observed. And one default in place of today's two.",
+    "options": ["Two stops darker (recommended)", "One stop darker", "Clear air, as now: a bright copper eclipse"],
+    "report": "leitstand/reviews/2026-11-29-nachtgestirn-hardening.md",
+    "pictures": [
+        {
+            "file": "Q-90/umbra-levels.png",
+            "caption": "Two total eclipses and a partial one, at four levels of the umbra's light"
+        }
+    ]
+}

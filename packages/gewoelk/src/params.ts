@@ -12,7 +12,9 @@ import type { DeepLayer, HighSheet } from "./layers.js";
 /** The voxel volume the low clouds live in: a slab repeating east and north, modeled from the cloud map. */
 export interface CloudscapeParams {
     enabled: boolean;
-    /** The slab repeats every `extentKm` east and north, lies `baseKm` above the ground and is `heightKm` tall, its ordinary clouds' layer. */
+    /** The slab repeats every `extentKm` east and north, 16 to 64, lies `baseKm` above the ground and is `heightKm`
+     *  tall, its ordinary clouds' layer. The grid's voxels are `extentKm` over its size across: a smaller tile is
+     *  finer, a larger one shows fewer copies of itself. */
     extentKm: number;
     baseKm: number;
     heightKm: number;
@@ -27,7 +29,9 @@ export interface CloudscapeParams {
     evolutionOffset?: number;
     seed: number;
     octaves: number;
-    cells: number;
+    /** A lattice cell of the map's first octave, in km: the clouds' size across, whatever the tile's. A tile holds a
+     *  whole number of cells, `extentKm / cellKm` rounded. */
+    cellKm: number;
     /** Extinction per km of full density, 20 to 100 for water clouds, and the single scattering albedo, near 1. */
     extinction: number;
     albedo: number;
@@ -64,11 +68,6 @@ export interface CloudscapeParams {
     billowKm?: number;
     /** How many times taller than `heightKm` the towers may grow, 1 to 4: the slab grows with them, its voxels coarser. */
     towerScale?: number;
-    /** How far a broad field of noise thins the clouds out in places, 0 to 1, and its size in km: the volume repeats
-     *  every `extentKm`, the gaps the field leaves do not, so the repetition hides towards the horizon. It wanes as
-     *  the coverage rises past a half and is gone at full coverage, which stays a closed deck. */
-    variation?: number;
-    variationKm?: number;
     /** How much larger the clouds are, every length of them but the base's height: 1 as given. Their extinction
      *  falls by as much, so a cloud as a whole lets as much light through. */
     size?: number;
@@ -76,6 +75,37 @@ export interface CloudscapeParams {
      *  as no volume is rebuilt for it. The caller adds to it over time, at half a meter a second, say. */
     detailShiftKm?: number;
 }
+
+/** The tile's bounds, in km: below, the copies crowd the sky; above, the voxels of any grid are too coarse for a cloud. */
+export const EXTENT_KM = [16, 64] as const;
+
+/** Lattice cells of the map's first octave across the tile: its extent over a cell, a whole number of them. */
+export const mapCells = (c: CloudscapeParams) => Math.max(1, Math.round(c.extentKm / c.cellKm));
+
+/**
+ * The coverage each reading of the volume is built with, so that the two readings of a pass that reads it twice cover
+ * as much of the sky together as one reading does at `coverage`: one reading's as it is. Two readings that cover a
+ * share f each cover 1 - (1 - f)² together, as they are a different scale and place apart, so each is built to cover
+ * 1 - √(1 - f), by `COVERED`, the share of the sky's columns a map covers at each twentieth of the coverage.
+ */
+export function coverageBuilt(coverage: number, readTwice: boolean): number {
+    if (!readTwice) return coverage;
+    const at = (table: readonly number[], x: number) => {
+        const i = Math.min(Math.floor(x), table.length - 2);
+        return (table[i] as number) + ((table[i + 1] as number) - (table[i] as number)) * (x - i);
+    };
+    const each = 1 - Math.sqrt(1 - at(COVERED, Math.max(0, Math.min(1, coverage)) * (COVERED.length - 1)));
+    const above = COVERED.findIndex((f) => f >= each);
+    if (above <= 0) return 0;
+    const [low, high] = [COVERED[above - 1] as number, COVERED[above] as number];
+    return (above - 1 + (each - low) / Math.max(high - low, 1e-9)) / (COVERED.length - 1);
+}
+
+// Measured on the volumes of the default cloudscape, the mean of four seeds (`research/repetition/covered.mjs`).
+const COVERED: readonly number[] = [
+    ...[0, 0, 0.001, 0.008, 0.031, 0.073, 0.131, 0.205, 0.292, 0.386, 0.493],
+    ...[0.603, 0.705, 0.798, 0.877, 0.934, 0.973, 0.993, 1, 1, 1],
+];
 
 /** The slab's height, in km: the ordinary clouds' layer, times the towers' scale. Of a cloudscape already sized. */
 export const slabHeightKm = (c: CloudscapeParams) => c.heightKm * Math.max(1, c.towerScale ?? 1);
@@ -89,6 +119,7 @@ export function sizedCloudscape(c: CloudscapeParams): CloudscapeParams {
         ...c,
         size: 1,
         extentKm: c.extentKm * s,
+        cellKm: c.cellKm * s,
         heightKm: c.heightKm * s,
         noiseScaleKm: c.noiseScaleKm * s,
         profileDepthKm: c.profileDepthKm * s,
@@ -169,7 +200,7 @@ export interface CloudParams {
 
 export const DEFAULT_CLOUDSCAPE: CloudscapeParams = {
     enabled: true,
-    extentKm: 16,
+    extentKm: 32,
     baseKm: 1.2,
     heightKm: 2.4,
     coverage: 0.42,
@@ -179,7 +210,7 @@ export const DEFAULT_CLOUDSCAPE: CloudscapeParams = {
     evolution: 0,
     seed: 7,
     octaves: 5,
-    cells: 4,
+    cellKm: 4,
     extinction: 32,
     albedo: 0.97,
     noiseScaleKm: 0.6,
@@ -220,7 +251,7 @@ export const EVOLUTION_PERIOD = 8;
 /** Byte sizes of the uniform structs in params.wgsl. */
 export const PARAMS_SIZE = 368;
 export const SUNLIGHT_SIZE = 64 + 128 * 16;
-export const CLOUDSCAPE_SIZE = 112;
+export const CLOUDSCAPE_SIZE = 104;
 export const MODEL_SIZE = 48;
 const CLOUDSCAPE_OFFSET = 160;
 /** Where the cloudscape's `aerial` lies in `GwParams`, which the pass writes when it encodes. */
@@ -381,9 +412,7 @@ export function cloudscapeData(
     f.set([clearing, Math.min(c.clearingFromKm ?? clearing / 2, clearing)], 20);
     // Wrapped by the noise's tile, which it repeats by, so 32-bit floats keep it to the millimeter.
     f[23] = wrap(c.detailShiftKm ?? 0, c.noiseScaleKm);
-    // Less as the coverage closes the sky: a full deck stays full.
-    const variation = (c.variation ?? 0) * Math.min(1, 2 * (1 - c.coverage));
-    f.set([Math.max(0, variation), c.variationKm ?? 40, c.offset, Math.max(1, c.towerScale ?? 1)], 24);
+    f.set([c.offset, Math.max(1, c.towerScale ?? 1)], 24);
     return buffer;
 }
 

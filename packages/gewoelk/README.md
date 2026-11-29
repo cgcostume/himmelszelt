@@ -49,9 +49,18 @@ rise up to `towerScale` times the layer's height and spread at the top, while th
 grows with the towers, so more `grid.layers` keep its voxels fine; `billows` of 3D turbulence
 heap the surface up, deeper with height, so tops grow cauliflowers over flat bases.
 
-The volume repeats every `extentKm`; `variation` thins its clouds out in places by a broad field that does not
-repeat with it (the map's raw field, turned and stretched to `variationKm`), so the repetition hides towards the
-horizon. Like the clearing, it only removes clouds, and it lightens the light grid's shadows as far as it does.
+The volume repeats every `extentKm`, 32 km by default, and a tile that repeats can be found again: from an airliner's
+height the same cloud stands in rows to the horizon. Two things hide it. The tile's size is yours, 16 to 64 km: its
+voxels are `extentKm` over the grid's size across, 125 m for 32 km over 256 voxels, so a smaller tile is finer, for an
+observer among the clouds, and a larger one shows fewer copies of itself, for one weather seen from afar. Near clouds
+hold their shape down to voxels of some 160 m and fray from 190 m on. `cellKm`, a lattice cell of the map, 4 km, sets
+the clouds' size whatever the tile's. And a pass made with `readTwice` reads the volume a second time, 1.37 times
+larger in every length and shifted by (0.37, 0.61) of that larger tile, never turned, so the summed light towards the
+sun holds for it. The two readings' densities add, so their optical depths do, the second's times 1.37: the light is as
+exact as one reading's. The smaller of the two distances steps the march, which stays conservative. The two lattices
+line up again after 137 tiles, 4384 km, and no two tiles of the sky hold the same clouds. It costs no memory and a third to a half
+more of the march's time; `coverage` still means the same amount of cloud, each reading built with less, by a table
+measured on the volumes.
 
 The air in front of the clouds is not dimmed by their shadow, as the sky beside them is not: a far cloud seen from under
 the deck would else fade into a darker copy of the sky, a band along the horizon. The ground in the background lies in
@@ -123,8 +132,8 @@ clouds.update({ ...frame, cloudscape });
 ```
 
 `cloudQuality` turns three dials of four levels each, `"low"` to `"ultra"`, into what the passes are made and updated
-with: `reach`, how far the clouds are seen, `sampling`, the share of the frame, a ray's steps and the sizes of the
-volumes and maps, and `motion`, how the shape changes, from not at all to every frame. One level sets all three. It
+with: `reach`, how far the clouds are seen, `sampling`, the share of the frame, a ray's steps, the sizes of the
+volumes and maps and, from `"high"` on, the volume read twice, and `motion`, how the shape changes, from not at all to every frame. One level sets all three. It
 returns `voxel` for `createCloudPass`, `layered` and `march` for `createLayeredCloudPass`, the `clearing`, and for the
 change `evolves`, the keyframes' `stepsPerFrame` and the layered model's `evolutionEveryS`, the seconds between two
 bakes of its maps. `nearDetailKm` reads the detail noise a second time, five times finer, within that distance of
@@ -141,7 +150,7 @@ The Sun's direction is held by a tolerance: the summed light and the deck's mean
 (or the Moon, passed as `sunDirection`) has moved farther than `lightTolerance` degrees from where they were last
 computed for, so a running clock does not relight the whole volume every frame. Its default, `"auto"`, is the move
 that shifts the shadow of a cloud 1 km above by a quarter of a voxel across, h Δe / sin² e
-at the Sun's elevation e, at least 0.05°; 0.29° at 35° and 0.05° at 10° for the default 16 km over 256 voxels. `0`
+at the Sun's elevation e, at least 0.05°; 0.57° at 35° and 0.05° at 10° for the default 32 km over 256 voxels. `0`
 recomputes on any change, as for a figure that shows the light itself move; any number of degrees from 0 up sets it.
 Everything else of the light follows the Sun every frame: its direction for the phase function, the near samples and
 the corona, its color and strength, the sky's light and the exposure. The grid's four elevations are read at each
@@ -206,6 +215,10 @@ levels of the detail noise, clouds casting shadows on the ground, flocks of bird
 
 Part of the [himmelszelt monorepo](https://github.com/cgcostume/himmelszelt); run `pnpm build`, `pnpm typecheck`,
 `pnpm test` and `pnpm test:gpu` from the repository root or here.
+
+`research/repetition` holds what the tile and the two readings were measured by: the share of the sky a coverage
+covers (`covered.mjs`, the table `coverageBuilt` reads), pictures by tile size and against another build
+(`pictures.mjs`), and a frame's time before and after (`timing.mjs`).
 
 `research/noise` times the noise and the passes that bake from it under Dawn, A/B against an earlier commit, and
 renders both side by side: see its README.

@@ -20,8 +20,11 @@ other package at runtime: the astronomy comes in as directions and angles, from
   rough surface) follows the measured Moon (ROLO, Kieffer & Stone 2005) within a fifth of a stop from full to 97°, and
   keeps the full Moon as bright at its edge as in its middle. The law is a WGSL snippet of its own, one function,
   `ngReflectance`, and `reflectance` on the pass takes another in its place: `wgsl.hapke1963`, Hapke's law of 1963
-  after Jensen et al. 2001, as osgHimmel had it, or one of your own. A point seen straight on at opposition reflects its normal albedo like a Lambert surface, so a full Moon of geometric
-  albedo 0.12 in 128,000 lux is some 4,900 cd/m² before the air, as measured.
+  after Jensen et al. 2001, as osgHimmel had it, or one of your own. A point seen straight on at opposition reflects
+  its normal albedo like a Lambert surface, so a Moon of geometric albedo 0.158 in 128,000 lux is some 6,400 cd/m² at
+  the peak of its surge, and 4,100 to 4,500 as a full Moon shows, 5° to 7° from it, before the air, as measured. Past
+  132° of phase, where the model's rough surface shades a thin crescent stops under Allen's phase law, a gain over the
+  phase angle holds the whole disc on that law to 160°.
 - **Earthshine**, Earth's illuminance at the Moon in lux: `earthshineIlluminance` gives it from Earth's phase as the
   Moon sees it, some 15 lux for a full Earth, a little over a ten thousandth of the Sun.
 - **Earth's shadow**: per point of the surface, the share of the Sun's disc Earth leaves uncovered, which is the
@@ -74,9 +77,11 @@ other package at runtime: the astronomy comes in as directions and angles, from
   the footprint, so one isotropic mip level would blur the poles, which always lie near the limb. Where a footprint
   is magnified across and minified along, at the limb of a disc larger than the maps, each of the B-spline's taps is
   filtered along it, so the limb shows no texel steps.
-- **The exposure**: `moonEV100` meters the lit part a stop over mid gray, the photographer's "looney 11", EV100 13.6 at
-  full Moon; `moonIlluminance` gives the Moon's light above the air, some 0.3 lux at full Moon, for lighting a sky by
-  it, as dunstkreis' `moonlight` does.
+- **The exposure**: `moonEV100` meters the lit part a stop over mid gray, the photographer's "looney 11", EV100 14 at
+  full Moon before the air; `moonIlluminance` gives the Moon's light above the air, a quarter of a lux at full Moon, for
+  lighting a sky by it, as dunstkreis' `moonlight` does. Both follow the law the pass draws by, summed over the disc
+  (`pnpm data:phase` makes its table), so the sky, the clouds and the disc are lit alike; `phaseLaw` is Allen's law,
+  the measured Moon to hold them against.
 
 ## The maps
 
@@ -172,4 +177,7 @@ dunstkreis' `camera` bundled; helldunkel's `tonemap`, `vision` and `whitebalance
 ## Tests
 
 `pnpm test` runs the pure math; `pnpm test:gpu` also compiles the shaders under Dawn and renders a full and a new Moon
-into a small target, checking the full Moon's brightness and flatness and the earthshine's level.
+into a small target, checking the full Moon's brightness and flatness and the earthshine's level, holds the shader's law
+against the script's copy and the drawn disc against its table at five phases, and compares fifteen views with their
+reference pictures, bit for bit. `pnpm reference [--force]` makes those on your machine; they are git-ignored, their
+manifest is kept.

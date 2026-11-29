@@ -1,0 +1,223 @@
+{
+    "made": "2026-11-29T19:13:49.152Z",
+    "dist": "e8c127dfcaed501268e262808a2be9e9fcaf0b7b4bfab5e91b45c1b61013a033",
+    "size": [
+        256,
+        256
+    ],
+    "pictures": [
+        {
+            "view": {
+                "name": "full",
+                "output": "display",
+                "maps": "1k",
+                "disc": 220,
+                "phase": 7,
+                "ev100": 13.5
+            },
+            "sha256": "e5e7dcd84eef49bd8613cf4d89f3e2354806440910c601661f12ffabbc076c03"
+        },
+        {
+            "view": {
+                "name": "gibbous-512",
+                "output": "display",
+                "maps": "512",
+                "disc": 220,
+                "phase": 50,
+                "sunTilt": 20,
+                "ev100": 13
+            },
+            "sha256": "9491c0dbe2c09de205db077da0d143340a20b83b0656cd2cb69007a00a09aad4"
+        },
+        {
+            "view": {
+                "name": "quarter",
+                "output": "display",
+                "maps": "1k",
+                "disc": 220,
+                "phase": 90,
+                "ev100": 12.5
+            },
+            "sha256": "8c7ce39f19587ee906008049341afa477aa128543320b5d4aecf6f0089919a12"
+        },
+        {
+            "view": {
+                "name": "libration",
+                "output": "display",
+                "maps": "1k",
+                "disc": 220,
+                "phase": 110,
+                "sunTilt": -15,
+                "ev100": 12,
+                "libration": {
+                    "longitude": 7.5,
+                    "latitude": -6.5
+                }
+            },
+            "sha256": "09f16adfa3323467b57d0f605d5426826becd04e92c4e3d974ee02cabc09aba0"
+        },
+        {
+            "view": {
+                "name": "terminator",
+                "output": "display",
+                "maps": "1k",
+                "disc": 900,
+                "offset": [
+                    0.05,
+                    -0.45
+                ],
+                "phase": 85,
+                "ev100": 12
+            },
+            "sha256": "444928a8b6aa130f94cdecdc25cd73745b4893d2aef6e775f8919d2ac5e3b170"
+        },
+        {
+            "view": {
+                "name": "limb",
+                "output": "display",
+                "maps": "1k",
+                "disc": 1400,
+                "offset": [
+                    0.3,
+                    -0.93
+                ],
+                "phase": 100,
+                "ev100": 11.5
+            },
+            "sha256": "1d61b766c430052aac7de9c3457deccca5cfbb21b62ceba2e6656a4fec00252f"
+        },
+        {
+            "view": {
+                "name": "crescent",
+                "output": "display",
+                "maps": "1k",
+                "disc": 220,
+                "phase": 150,
+                "ev100": 10.5
+            },
+            "sha256": "7cb928059751d65048fddae0e08875f5ab978578c60fba34bc3e5f29787b4f58"
+        },
+        {
+            "view": {
+                "name": "earthshine",
+                "output": "display",
+                "maps": "1k",
+                "disc": 220,
+                "phase": 165,
+                "ev100": 1.5,
+                "earthshine": 14.8
+            },
+            "sha256": "663aee86011d415d5857ec041e829b305765c474093e69dfc3a67ad0c480d912"
+        },
+        {
+            "view": {
+                "name": "eclipse-partial",
+                "output": "display",
+                "maps": "1k",
+                "disc": 220,
+                "phase": 0.6,
+                "ev100": 4,
+                "eclipse": {
+                    "offKm": 4300,
+                    "umbra": "refracted"
+                }
+            },
+            "sha256": "f39d4a34b0361418a565da91ea170b8091ea4696d0a752ff32548946a7146300"
+        },
+        {
+            "view": {
+                "name": "eclipse-total",
+                "output": "display",
+                "maps": "1k",
+                "disc": 220,
+                "phase": 0.4,
+                "ev100": 0,
+                "eclipse": {
+                    "offKm": 2135,
+                    "umbra": "typical"
+                }
+            },
+            "sha256": "69b768d7df944571f33653fd082d059dbae641a03d04f97774118a569531ab5b"
+        },
+        {
+            "view": {
+                "name": "small",
+                "output": "display",
+                "maps": "512",
+                "disc": 20,
+                "phase": 60,
+                "ev100": 13
+            },
+            "sha256": "1bb64febd0690cac86d7369905bc5ae2c4ecb1832cb4104f6c62f96ea217de51"
+        },
+        {
+            "view": {
+                "name": "horizon",
+                "output": "display",
+                "maps": "512",
+                "disc": 160,
+                "phase": 20,
+                "ev100": 8,
+                "air": -0.4,
+                "background": {
+                    "top": [
+                        8,
+                        12,
+                        22
+                    ],
+                    "bottom": [
+                        45,
+                        30,
+                        20
+                    ]
+                }
+            },
+            "sha256": "a93091345114cc8b1f7f5b4ce970881e39ace5f32c2ec46a3407525ab0e3468a"
+        },
+        {
+            "view": {
+                "name": "daylight",
+                "output": "display",
+                "maps": "512",
+                "disc": 160,
+                "phase": 75,
+                "ev100": 13.5,
+                "background": {
+                    "top": [
+                        1500,
+                        2600,
+                        5200
+                    ],
+                    "bottom": [
+                        2100,
+                        3100,
+                        5400
+                    ]
+                }
+            },
+            "sha256": "c93a8e45286e02bbe024855b2f4a55b3c3fc71065c5652c5a1a908bd07d571d2"
+        },
+        {
+            "view": {
+                "name": "plain-linear",
+                "output": "linear",
+                "maps": null,
+                "disc": 220,
+                "phase": 30,
+                "ev100": 13
+            },
+            "sha256": "4e8129eff98e5be9a0cb1f7d1cad7fc60eff90e0b3b332c0f3738662f3b24cc0"
+        },
+        {
+            "view": {
+                "name": "quarter-linear",
+                "output": "linear",
+                "maps": "1k",
+                "disc": 220,
+                "phase": 90,
+                "ev100": 12.5
+            },
+            "sha256": "8c4929c40181f7d9721f683fbefc7f7d86e6eacb66627d010a35d8271ecaf81a"
+        }
+    ]
+}

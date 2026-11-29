@@ -212,8 +212,8 @@ test("the light is computed again only once the sun moved past its tolerance, or
         return [Math.sin(a) * Math.cos(elevation), Math.cos(a) * Math.cos(elevation), Math.sin(elevation)] as const;
     };
     const cloudscape = DEFAULT_CLOUD_PARAMS.cloudscape;
-    // "auto": a quarter of a voxel of the shadow's shift, for the 16 km slab on 64 voxels.
-    const tolerance = ((16 / 64 / 4) * Math.sin(elevation) ** 2 * 180) / Math.PI;
+    // "auto": a quarter of a voxel of the shadow's shift, for the slab on 64 voxels.
+    const tolerance = ((cloudscape.extentKm / 64 / 4) * Math.sin(elevation) ** 2 * 180) / Math.PI;
 
     const auto = await createCloudPass(device, { format: "rgba16float", background: false, grid });
     expect(auto.update({ ...DEFAULT_CLOUD_PARAMS, sunDirection: sunAt(0) })).toBe(true);

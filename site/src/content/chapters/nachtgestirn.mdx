@@ -210,13 +210,15 @@ the shadows the ground's slopes cast on each other, some 24° steep on average <
 colleagues fitted it to some 66,000 images from the Lunar Reconnaissance Orbiter <Cite id="sato2014" />. nachtgestirn
 shades by that fit, at no more cost than the law of 1963.
 
-How bright the result is follows from one more number: seen face on, the Moon reflects 12% of what a white disc
-would, its <Term of="Geometric albedo">geometric albedo</Term> <Cite id="nssdc" />. In the 128,000 lux of the Sun
-above the air, that makes the full Moon a flat disc of some 4,900 cd/m². It is a sunlit rock, exposed like a
-landscape at noon.
+How bright the result is follows from one more number: lit and seen straight on, at the peak of the surge, the Moon
+reflects 16% of what a white disc would, its <Term of="Geometric albedo">geometric albedo</Term>. The measured Moon
+carried on to that point gives 0.156 <Cite id="kieffer2005" />, and NASA's fact sheet a magnitude that works out to
+0.161 <Cite id="nssdc" />; the 0.12 the same sheet lists is the Moon without its surge. In the 128,000 lux of the Sun
+above the air, the peak would be a flat disc of some 6,400 cd/m². A full Moon as the sky shows it, 5° to 7° past the
+peak, has about 4,300. It is a sunlit rock, exposed like a landscape at noon.
 
 Which law is right is not a matter of taste, because the Moon's light has been measured. The US Geological Survey's
-Robotic Lunar Observatory, ROLO, followed it for over a thousand nights, from a
+Robotic Lunar Observatory, ROLO, followed it for more than six years, from a
 <Term of="Phase angle">phase angle</Term> of 1.55°, just short of full, to 97°, past the half Moon
 <Cite id="kieffer2005" />. Its half Moon gives about a tenth of the full Moon's light, not half: every crater throws a
 shadow, and the surge is gone. Held against that curve (<Fig id="phases" />), a Lambert sphere's half Moon comes out
@@ -226,10 +228,12 @@ three times too bright, Hapke's law of 1963 a quarter to two fifths of a <Term o
 <Phases />
 
 Past the measurements, towards the thin crescent, only an older rule is left, Allen's phase law
-<Cite id="cox2000" />, and the laws drift apart by stops: how fast the Moon fades there, nobody has measured. The eye
-loses the crescent anyway within some 7° of the Sun, in the twilight's glare, which is known as Danjon's limit
-<Cite id="schaefer1991" />. Where there is a measurement, the figures' light meter follows it, and exposes the lit
-part a stop brighter than mid gray, as a photographer does.
+<Cite id="cox2000" />, and the laws drift apart by stops. Hapke's model of 2012 falls a stop under it at 150° and
+three at 165°: the shadows of its rough ground take more light than the Moon loses. nachtgestirn lifts the model
+there, by a gain that grows from 132° on and holds the whole disc on Allen's law up to 160°. The eye loses the
+crescent anyway within some 7° of the Sun, in the twilight's glare, which is known as Danjon's limit
+<Cite id="schaefer1991" />. The figures' light meter, `moonEV100`, follows the law the pass draws by, summed over the
+disc, and exposes the lit part a stop brighter than mid gray, as a photographer does.
 
 On the disc the same laws show as shading (<Fig id="laws" />). Lambert's rounds the full Moon into a ball with a dark
 rim. Oren and Nayar's rough surface <Cite id="oren1994" />, the law a renderer reaches for when Lambert's rim looks
@@ -330,10 +334,10 @@ crescent is thinnest, because the Moon then looks at an almost full Earth; stern
 law](../sternzeit/#the-moon). For a renderer, earthshine is a second, very faint light on the Moon, in lux, and
 `earthshineIlluminance` gives it: Earth as a Lambert sphere of its geometric albedo, 0.434 <Cite id="nssdc" />, at its
 phase as the Moon sees it, which is the Moon's own phase turned around <Cite id="vandehulst1980" />. A full Earth
-lights the Moon with some 15 lux, a little over a ten thousandth of sunlight, and about fifty times what a full Moon
-gives Earth back: Earth is almost four times as wide and almost four times as bright.
+lights the Moon with some 15 lux, a little over a ten thousandth of sunlight, and almost forty times what the Moon
+gives Earth back at its brightest: Earth is almost four times as wide and almost three times as bright.
 
-The night side then shines at half a candela per square meter, thirteen stops below the sunlit crescent. That is why
+The night side then shines at some 0.7 cd/m², almost nine stops below the sunlit crescent beside it. That is why
 a photograph exposed for the crescent barely shows it, while the eye, which adapts across the disc, sees it plainly.
 Earthlight is not sunlight at second hand, either. It is the light of a blue planet, and the night side measures a
 little bluer than the day side, some 15% more blue for its green <Cite id="thejll2014" />. The pass gives earthshine
@@ -493,7 +497,8 @@ air, lit by the Sun and by Earth, in Earth's shadow when there is an eclipse, an
 <Controls />
 
 Three things in that picture are the sky's, not the disc's. The first is moonlight: the Moon lights the air as the Sun
-does, at a four hundred thousandth of the light, some 0.3 lux at full Moon, which `moonIlluminance` gives. The sky by
+does, at a five hundred thousandth of the light, a quarter of a lux at full Moon, which `moonIlluminance` gives from
+the same law as the disc. The sky by
 moonlight is the day's sky at that share, blue, with the same <Term of="Aureole">aureole</Term> of haze around the disc,
 and dunstkreis draws it when its sky pass is made with `moonlight`. The second is glow. What surrounds a bright Moon and
 is not haze is made in the camera or the eye, <Term of="Veiling glare">veiling glare</Term>; helldunkel adds it to the

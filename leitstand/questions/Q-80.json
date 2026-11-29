@@ -14,5 +14,15 @@
         "To judge: in dk Fig. 1 press \"ramp\" off and move the Sun through sunset and into the night.",
         "The twilight fix (Q-69) does not involve the ramp: its stops were measured as light against a reference calculation, before any exposure. Only the second sheet of Q-69 was drawn with the ramp, and says so."
     ],
-    "answer": "Yes, as suggested: off by default everywhere, kept as the switch in dk Fig. 1 and the grading figure's preset. Daniel, 2026-11-29."
+    "answer": "Yes, as suggested: off by default everywhere, kept as the switch in dk Fig. 1 and the grading figure's preset. Daniel, 2026-11-29. Built and landed the same day: at the end of civil twilight (Sun at -6°) the sky now meters as bright as day, 1.5 stops brighter than with the ramp; noon and night are unchanged.",
+    "pictures": [
+        {
+            "file": "Q-80/before-after.png",
+            "caption": "Before and after: the views that move most"
+        },
+        {
+            "file": "Q-80/night-clouds.png",
+            "caption": "gw Fig. 1 and gw Fig. 11 at night against a designer and the hero (not fixed yet, gw-118)"
+        }
+    ]
 }

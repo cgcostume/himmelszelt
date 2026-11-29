@@ -19,6 +19,14 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-73** Clouds against your seven references: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-73)
 - [ ] **Q-75** The swap's table: in the npm package or beside the tiers: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-75)
 - [ ] **Q-76** What "elongation" means, for the Moon and the planets: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-76)
+- [ ] **Q-82** Clouds showing through clouds: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-82)
+- [ ] **Q-83** Far clouds popping with the camera's tilt: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-83)
+- [ ] **Q-85** The Milky Way is too faint: its light was counted wrong: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-85)
+- [ ] **Q-86** NASA's Milky Way map in the MIT package: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-86)
+- [ ] **Q-87** The cloud tile as built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-87)
+- [ ] **Q-88** The Moon's disc is a fifth too dark: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-88)
+- [ ] **Q-89** Earthshine: Earth's albedo again (Q-28): to look at, ready. [Card](http://localhost:4321/leitstand/#Q-89)
+- [ ] **Q-90** How dark is the eclipsed Moon by default: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-90)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
@@ -53,7 +61,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-77** Clouds that repeat: what to build. 32 km by default, the tile size configurable (16 km for more detail, up to about 40 km or more for one weather seen from afar); "read twice" from "high" on; dropping clouds is not built. A figure that sets tile size against resolution is wanted (gw-115). Daniel, 2026-11-29.
 - [x] **Q-78** `toUT` after leap seconds end. Go: `toUT` becomes `toUTC`. Daniel, 2026-11-29.
 - [x] **Q-79** A `Date` as UTC: three follow-ups. Taken as approved ("isn't Q-79 already approved?"). Daniel, 2026-11-29.
-- [x] **Q-80** The site's ramp over the day: off by default?. Yes, as suggested: off by default everywhere, kept as the switch in dk Fig. 1 and the grading figure's preset. Daniel, 2026-11-29.
+- [x] **Q-80** The site's ramp over the day: off by default?. Yes, as suggested: off by default everywhere, kept as the switch in dk Fig. 1 and the grading figure's preset. Daniel, 2026-11-29. Built and landed the same day: at the end of civil twilight (Sun at -6°) the sky now meters as bright as day, 1.5 stops brighter than with the ramp; noon and night are unchanged.
 - [x] **Q-81** The clear day's haze: which particles. The right column, as recommended: g 0.65, albedo 0.97. Daniel, 2026-11-29.
 <!-- /questions -->
 
