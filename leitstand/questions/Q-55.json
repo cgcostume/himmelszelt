@@ -17,6 +17,10 @@
         {
             "question": "Why so much more memory?",
             "answer": "Today a deep star adds its light straight into the sums and nothing else is kept. The tiled path must keep two more things, each sized for the worst case because a list on the GPU cannot grow: a record of 32 bytes per star with its finished image, 47 MB for 1.46 million stars, and for every 8 by 8 pixel tile a list of up to 192 stars that reach it, 768 bytes a tile, which is 44 MB at 1440p and 100 MB at 4K."
+        },
+        {
+            "question": "Why 8 by 8 tiles?",
+            "answer": "It was the better of the two sizes measured. A deep star's image covers at most 7 by 7 pixels, about one tile, so it lands in one to four lists, and a tile is exactly one workgroup of 64 threads, a thread a pixel. With 16 by 16 tiles each pixel sums over four times as many stars and more lists overflow: slower than today almost everywhere. Smaller than 8 by 8 was not measured; it would put each star into more lists and need four times the list memory."
         }
     ]
 }
