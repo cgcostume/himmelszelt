@@ -12,6 +12,25 @@ const wgsl = {
         id.endsWith(".wgsl") ? { code: `export default ${JSON.stringify(code)};`, map: null } : null,
 };
 
+// The star tiers and Yale's original catalog are not published yet: a build leaves their files out, and the figures,
+// which ask for them under `pnpm dev` alone (sternenheer/tiers.ts), draw today's catalogs. Dropped once they are on the
+// asset mirror, with STAR_TIERS there.
+const unpublished = {
+    name: "unpublished-stars",
+    apply: "build",
+    enforce: "pre",
+    transform: (code, id) =>
+        id.endsWith("sternenheer/src/tiers.ts")
+            ? {
+                  code: code.replace(
+                      /new URL\("\.\.\/data\/(stars-\d\.bin\.gz|yale\/catalog\.gz)", import\.meta\.url\)/g,
+                      'new URL("$1", "https://unpublished.invalid/")',
+                  ),
+                  map: null,
+              }
+            : null,
+};
+
 // Static output only: served locally by `pnpm dev` and deployed as plain files to GitHub Pages at himmelszelt.dev.
 export default defineConfig({
     site: "https://himmelszelt.dev",
@@ -35,7 +54,7 @@ export default defineConfig({
         },
     },
     vite: {
-        plugins: [wgsl],
+        plugins: [wgsl, unpublished],
         // Shiki's pieces for the code built in the page (code.ts), bundled up front: found late, a dev server serves 504s.
         optimizeDeps: {
             include: ["shiki/core", "shiki/engine/javascript", "shiki/langs/typescript.mjs"],

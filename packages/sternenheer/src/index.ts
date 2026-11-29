@@ -29,8 +29,24 @@ export {
     TYCHO,
 } from "./catalog.js";
 
+export type { StarDepth, StarTier, Stars } from "./tiers.js";
+export {
+    depthDrawn,
+    loadStars,
+    STAR_FILES,
+    starTierFor,
+    starsFromBuffer,
+    starsFromList,
+    starsFromYale,
+    starsPassOptions,
+} from "./tiers.js";
+export type { YaleStar } from "./yale.js";
+export { parseYale, typicalColorIndex } from "./yale.js";
+
+export type { StarView } from "./light.js";
 export {
     illuminanceFromMagnitude,
+    limitingMagnitude,
     luminanceFromSurfaceBrightness,
     MAGNITUDE_ZERO_ILLUMINANCE,
     magnitudeFromIlluminance,
@@ -57,6 +73,7 @@ export {
     constellationMask,
     constellationsFromBuffer,
     loadConstellations,
+    matchConstellations,
     ZODIAC,
 } from "./constellations.js";
 
@@ -64,6 +81,7 @@ export type { MilkyWay, MilkyWayFiles, MilkyWayImage } from "./milkyway.js";
 export {
     createMilkyWay,
     loadMilkyWay,
+    MILKY_WAY_BAND,
     MILKY_WAY_LUMINANCE,
     MILKY_WAY_MAPS,
     MILKY_WAY_STOPS,
@@ -73,6 +91,7 @@ export type {
     EncodeOptions,
     SpreadLevel,
     StarImage,
+    StarsDepth,
     StarsInspection,
     StarsParams,
     StarsPass,

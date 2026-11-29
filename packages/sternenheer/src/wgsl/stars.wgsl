@@ -120,6 +120,16 @@ fn shStarColor(i: u32) -> vec3f {
     return max(bitcast<vec3f>(vec3u(shCatalog[at + 5u], shCatalog[at + 6u], shCatalog[at + 7u])), vec3f(0.0));
 }
 
+// The magnitude a star is drawn at as the limit nears: as listed up to `magnitudeFade` before `limit`, its light faded
+// out by a smoothstep from there, none at the limit, so a star moves in and out of a frame by degrees.
+fn shFaded(magnitude: f32, limit: f32) -> f32 {
+    if (shParams.magnitudeFade <= 0.0) {
+        return magnitude;
+    }
+    let t = clamp((limit - magnitude) / shParams.magnitudeFade, 0.0, 1.0);
+    return magnitude - 2.5 * log2(max(t * t * (3.0 - 2.0 * t), 1e-30)) / log2(10.0);
+}
+
 // The illuminance at the eye of a star of apparent magnitude `magnitude`, in lux, above the air.
 fn shIlluminance(magnitude: f32) -> f32 {
     return SH_MAGNITUDE_ZERO_LUX * pow(10.0, -0.4 * magnitude);

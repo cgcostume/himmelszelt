@@ -1,3 +1,7 @@
 hipparcos*.bin.gz
 tycho*.bin.gz
 milkyway-8k.webp
+stars-*.bin.gz
+stars.json
+stars-LICENSE.txt
+yale/

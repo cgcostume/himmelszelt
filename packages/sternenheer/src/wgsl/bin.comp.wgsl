@@ -218,7 +218,7 @@ fn shBin(@builtin(global_invocation_id) id: vec3u) {
     if (magnitude > shParams.magnitudeLimit || (shStarIsFaint(i) && magnitude > shParams.faintLimit)) {
         return;
     }
-    let image = shStarImage(i, magnitude, shStarDirection(i), shStarColor(i));
+    let image = shStarImage(i, shFaded(magnitude, shParams.magnitudeLimit), shStarDirection(i), shStarColor(i));
     if (!image.shown) {
         return;
     }
@@ -310,10 +310,11 @@ fn shDeepSplat(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_in
     } else {
         star = shFullStar(shDeepStars[i * 2u], shDeepStars[i * 2u + 1u]);
     }
-    if (star.magnitude > min(min(shParams.magnitudeLimit, shDeep.magnitudeLimit), 99.0)) {
+    let limit = min(min(shParams.magnitudeLimit, shDeep.magnitudeLimit), 99.0);
+    if (star.magnitude > limit) {
         return;
     }
-    let magnitude = star.magnitude;
+    let magnitude = shFaded(star.magnitude, limit);
     let direction = normalize(shParams.skyRotation * star.direction);
     // Outside the cone around the view, with room for the air's lift: before the air is asked.
     if (dot(direction, shDeep.axis) < shDeep.cosCone) {

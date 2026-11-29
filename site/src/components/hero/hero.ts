@@ -32,6 +32,7 @@ import {
 } from "../gewoelk/lab/weather";
 import weatherShader from "../gewoelk/lab/weather.comp.wgsl";
 import { createStarsRenderer, type FrameLight, skyAt } from "../sternenheer/renderer";
+import { starsReadout } from "../sternenheer/tiers";
 import { lookupElevation } from "../sternzeit/elevation";
 import { state, update } from "../sternzeit/state";
 import { benchHook, KEPT, rolling } from "./benchhook";
@@ -119,6 +120,7 @@ export async function heroFigure(root: HTMLElement) {
     let layer: GPUTexture | null = null;
     const outputs = new WeakMap<GPUTexture, GPUBindGroup>();
     let exposure = "";
+    let starsText = "";
     let darker = 0;
 
     // At the reading column's width the options would cover the view: folded away until asked for.
@@ -287,7 +289,7 @@ export async function heroFigure(root: HTMLElement) {
     const timing = find('[data-field="timing"]', root);
     const ms = (v: number) => (Number.isNaN(v) ? "?" : v.toFixed(2));
     lab.status = () =>
-        `frame ${ms(gpu.frame.median())} ms on the GPU, ${ms(cpu.draw.median())} ms on the CPU${exposure}`;
+        `frame ${ms(gpu.frame.median())} ms on the GPU, ${ms(cpu.draw.median())} ms on the CPU${exposure}${starsText}`;
     const debug = import.meta.env.DEV ? benchHook(root, lab, () => making === "" && made !== null) : null;
     lab.timed = () => {
         const last = lab.timer.last;
@@ -582,6 +584,7 @@ export async function heroFigure(root: HTMLElement) {
             pixelRatio: dpr,
             ev100: null,
             stars: true,
+            starSource: "tycho2",
             faintStars: camera.fov < FAINT_UNDER,
             deepStars: camera.fov < DEEP_UNDER,
             milkyWay: debug?.options.milkyWay ?? true,
@@ -605,6 +608,8 @@ export async function heroFigure(root: HTMLElement) {
         lab.present(lab.timer.mark);
         lab.timer.finish();
         exposure = `, exposed at EV100 ${(drawn.ev100 + darker).toFixed(1)}`;
+        const depth = renderer.depth();
+        starsText = depth ? ` · stars: ${starsReadout("tycho2", depth, renderer.drawnStars())}` : "";
         lab.timer.read();
         const drawMs = performance.now() - drawFrom;
         cpu.draw.add(drawMs);

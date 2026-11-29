@@ -6,6 +6,7 @@ import {
     deepStarsFromBuffer,
     type FaintStar,
     illuminanceFromMagnitude,
+    limitingMagnitude,
     packStars,
     type StarsParams,
 } from "../dist/index.js";
@@ -150,5 +151,67 @@ test("the deep stars' light adds up on the target, whether or not a star alone s
         expect(lit).toBeGreaterThan(i === 0 ? 200 : 500);
         expect(lit).toBeLessThan(i === 0 ? 401 : 100 * 49 + 1);
     });
+    pass.destroy();
+});
+
+test("with the stars' depth a frame draws to the limit, the last half magnitude faded out, and says how deep", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const counts = new Float64Array(256);
+    for (const { magnitude } of [...near, ...cluster(200, 180)]) {
+        const code = Math.round((magnitude + 2) / 0.0625);
+        counts[code] = (counts[code] ?? 0) + 1;
+    }
+    const pass = await createStarsPass(device, {
+        format: "rgba32float",
+        catalog: { count: 1, data: new Float32Array([20, 180, 0, 0, 0, 1, 1, 1]), compact: false },
+        deepStars: stars as DeepStars,
+        depth: { completeTo: 11, counts, bandLight: new Float64Array(256) },
+        toneMap: false,
+        background: false,
+    });
+    const target = device.createTexture({
+        size: [WIDTH, HEIGHT],
+        format: "rgba32float",
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC,
+    });
+    const readback = device.createBuffer({
+        size: WIDTH * HEIGHT * 16,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    });
+    expect(pass.depth()).toBeNull();
+    // A deep night, the camera's limit far past the stars: drawn to 10, as asked, the stars of 9.5 to 10 faded.
+    pass.update({ ...east, ev100: -Math.log2(1.2), displayEV100: -6, spread: 0, magnitudeLimit: 10 });
+    const encoder = device.createCommandEncoder();
+    pass.encode(encoder, target);
+    encoder.copyTextureToBuffer({ texture: target }, { buffer: readback, bytesPerRow: WIDTH * 16 }, [WIDTH, HEIGHT]);
+    device.queue.submit([encoder.finish()]);
+    await readback.mapAsync(GPUMapMode.READ);
+    const pixels = new Float32Array(readback.getMappedRange());
+    let sum = 0;
+    for (let p = 0; p < WIDTH * HEIGHT; p++)
+        sum += 0.2126 * (pixels[p * 4] ?? 0) + 0.7152 * (pixels[p * 4 + 1] ?? 0) + 0.0722 * (pixels[p * 4 + 2] ?? 0);
+    const solidAngle = ((2 * tangent) / HEIGHT) ** 2;
+    const faded = (m: number) => {
+        const t = Math.min(Math.max((10 - m) / 0.5, 0), 1);
+        return t * t * (3 - 2 * t);
+    };
+    const lux = near.reduce((all, { magnitude }) => {
+        const m = Math.round(magnitude * 16) / 16;
+        return all + illuminanceFromMagnitude(m) * faded(m);
+    }, 0);
+    expect(sum * solidAngle).toBeGreaterThan(lux * 0.99);
+    expect(sum * solidAngle).toBeLessThan(lux * 1.01);
+    const depth = pass.depth();
+    // The camera's limit where the view magnifies most, in its corners: across the radius 1 / cos of their angle.
+    const corner = Math.atan(tangent * Math.SQRT2);
+    const across = HEIGHT / (2 * tangent) / Math.cos(corner);
+    expect(depth?.camera).toBeCloseTo(limitingMagnitude({ ev100: -6, pixelsPerRadian: across }), 3);
+    expect(depth?.drawn).toBe(10);
+    // The two cells' stars short of 10, which the fade leaves something of.
+    expect(depth?.stars).toBe([...near, ...cluster(200, 180)].filter(({ magnitude }) => magnitude < 10).length);
+    readback.destroy();
+    target.destroy();
     pass.destroy();
 });

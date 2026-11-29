@@ -23,6 +23,7 @@ import {
     readPicture,
     renderPicture,
     steps,
+    TIERS,
     totals,
     totalsMoved,
     writePicture,
@@ -31,7 +32,10 @@ import {
 test.describe.configure({ mode: "serial" });
 
 // `node tests/reference.mjs` sets this to make the references, "force" to make them over existing ones.
-const MAKE = process.env.STERNENHEER_REFERENCE;
+const MAKE = TIERS ? undefined : process.env.STERNENHEER_REFERENCE;
+// Where a picture that differs is written, as it is now and its difference: beside the references, or for the tiers
+// to `STERNENHEER_OUT`.
+const OUT = TIERS ? (process.env.STERNENHEER_OUT ?? "") : REFERENCE_DIR;
 
 // The tolerance of pixel equality, from the repeat the references were made with (the manifest's `repeat`): drawing the
 // same picture twice moved a display value by at most 1 step of 16 bits, in 8 of 21 pictures and up to 18 pixels, a
@@ -126,7 +130,7 @@ for (const picture of PICTURES) {
         const display = steps(rendered.display);
         const difference = displayDifference(before.display, display, TOLERANCE.beyond);
         const moved = totalsMoved(reference.totals, now);
-        const report = { difference, moved, totals: now };
+        const report = { difference, moved, totals: now, ...(TIERS && { depth: rendered.depth }) };
         console.log(`${picture.name}: ${JSON.stringify(report)}`);
         const results = (picture.expect ?? []).map((e) => ({
             expectation: e,
@@ -135,9 +139,9 @@ for (const picture of PICTURES) {
         const ok = picture.expect
             ? results.every((r) => r.ok)
             : difference.max <= TOLERANCE.steps && moved <= TOLERANCE.totals;
-        if (!ok) {
-            writeFileSync(`${REFERENCE_DIR}${picture.name}.now.png`, await png(display));
-            writeFileSync(`${REFERENCE_DIR}${picture.name}.diff.png`, await differencePng(before.display, display, 64));
+        if (!ok && OUT) {
+            writeFileSync(`${OUT}${picture.name}.now.png`, await png(display));
+            writeFileSync(`${OUT}${picture.name}.diff.png`, await differencePng(before.display, display, 64));
         }
         expect(ok, JSON.stringify({ ...report, results }, null, 2)).toBe(true);
     });

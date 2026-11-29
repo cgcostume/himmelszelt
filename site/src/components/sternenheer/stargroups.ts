@@ -23,9 +23,23 @@ const NAMES = { hipparcos: "Hipparcos", tycho: "Tycho-2" } as const;
 /**
  * The groups in `root`: a click or an arrow picks, one tab stop a group. On a phone a group shows its pick alone and
  * opens to all of its buttons when that is pressed. A catalog `pnpm assets` has not made stays disabled, unless the
- * figure does not draw the catalogs' stars (`needsCatalogs` false).
+ * figure does not draw the catalogs' stars (`needsCatalogs` false). With `tiers` the catalog's group offers what then
+ * differs, Yale's catalog alone or the tiers as the view needs them, and the page's Hipparcos setting picks the tiers.
  */
-export function bindStarGroups(root: HTMLElement, onPick: () => void, needsCatalogs = true) {
+export function bindStarGroups(root: HTMLElement, onPick: () => void, needsCatalogs = true, tiers = false) {
+    const catalogGroup = root.querySelector<HTMLElement>('[data-group="catalog"]');
+    const tiered = tiers ? catalogGroup?.querySelector<HTMLButtonElement>('[data-pick="tycho"]') : null;
+    if (tiered) {
+        const hipparcos = catalogGroup?.querySelector<HTMLButtonElement>('[data-pick="hipparcos"]');
+        if (hipparcos?.getAttribute("aria-pressed") === "true") {
+            tiered.setAttribute("aria-pressed", "true");
+            tiered.tabIndex = 0;
+        }
+        hipparcos?.remove();
+        tiered.title = tiered.ariaLabel = "Tycho-2 and Hipparcos in tiers, each fetched once the view's limit nears it";
+        const yale = catalogGroup?.querySelector<HTMLButtonElement>('[data-pick="yale"]');
+        if (yale) yale.title = yale.ariaLabel = "The Yale Bright Star Catalogue alone, its original file read whole";
+    }
     const groups = [...root.querySelectorAll<HTMLElement>("[data-group]")];
     const buttonsOf = (group: HTMLElement) => [...group.querySelectorAll<HTMLButtonElement>("button[data-pick]")];
     function pick(group: HTMLElement, chosen: HTMLButtonElement) {
@@ -80,8 +94,9 @@ export function bindStarGroups(root: HTMLElement, onPick: () => void, needsCatal
         const read = () => buttons.find((b) => b.getAttribute("aria-pressed") === "true")?.dataset.pick ?? "";
         const initial = read();
         const lit = initial === "off" ? "0" : initial;
+        const asked = () => (tiered && settings.catalog === "hipparcos" ? "tycho" : settings.catalog);
         const want = () =>
-            name === "catalog" ? settings.catalog : !settings.milkyWay ? "off" : read() === "off" ? lit : read();
+            name === "catalog" ? asked() : !settings.milkyWay ? "off" : read() === "off" ? lit : read();
         const write = (value: string) => {
             const button = buttons.find((b) => b.dataset.pick === value);
             if (button && !button.disabled) pick(group, button);
@@ -89,7 +104,7 @@ export function bindStarGroups(root: HTMLElement, onPick: () => void, needsCatal
         follow(group, name, want, read, write);
     }
 
-    if (!needsCatalogs) return;
+    if (!needsCatalogs || tiered) return;
     made ??= Promise.all([present(HIPPARCOS.compact), present(TYCHO.compact)]).then(([hipparcos, tycho]) => ({
         hipparcos,
         tycho,

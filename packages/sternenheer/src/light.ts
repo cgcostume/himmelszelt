@@ -20,6 +20,26 @@ export function magnitudeFromIlluminance(illuminance: number): number {
     return -2.5 * Math.log10(illuminance / MAGNITUDE_ZERO_ILLUMINANCE);
 }
 
+/** A frame as its faintest star depends on it: the exposure in EV100, the most pixels a radian of sky spans anywhere
+ *  on the target, and as the stars pass has them the core's width, the threshold and what the stars' light is
+ *  multiplied by, 2^`starCompensation`. */
+export interface StarView {
+    ev100: number;
+    pixelsPerRadian: number;
+    psfPixels?: number;
+    threshold?: number;
+    starLight?: number;
+}
+
+/** The camera's limiting magnitude: the faintest star whose core reaches the threshold on the target, above the air,
+ *  and half a magnitude past it, which the twinkling may lift over it. */
+export function limitingMagnitude(view: StarView): number {
+    const sigma = Math.max(view.psfPixels ?? 0.7, 0.6);
+    const peak = view.pixelsPerRadian ** 2 / (2 * Math.PI * sigma * sigma);
+    const exposure = (view.starLight ?? 1) / (1.2 * 2 ** view.ev100);
+    return magnitudeFromIlluminance((view.threshold ?? 1 / 2048) / (peak * exposure)) + 0.5;
+}
+
 /** A tenth-magnitude star per square degree, the S10 unit diffuse sky brightness is tallied in, as a luminance in
  *  cd/m²: some 0.83 millionths of a candela per square meter. */
 export const S10_LUMINANCE = illuminanceFromMagnitude(10) / (Math.PI / 180) ** 2;

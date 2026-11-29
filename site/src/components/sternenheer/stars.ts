@@ -31,6 +31,7 @@ import {
     type ToneCurveName,
 } from "./renderer";
 import { bindStarGroups, offsetOf, picked } from "./stargroups";
+import { STAR_TIERS, starsReadout } from "./tiers";
 
 const DEG = Math.PI / 180;
 
@@ -158,6 +159,7 @@ export function starsFigure(root: HTMLElement) {
             ev100: pressed("auto") ? null : evOfSlider(),
             exposureCompensation: exposureCompensation(),
             stars: offsetOf(root, "stars").light > 0,
+            starSource: picked(root, "catalog") === "yale" ? "yale" : "tycho2",
             faintStars: picked(root, "catalog") !== "yale",
             deepStars: picked(root, "catalog") === "tycho",
             milkyWay: offsetOf(root, "milkyWay").light > 0,
@@ -193,20 +195,22 @@ export function starsFigure(root: HTMLElement) {
                     ? `Moon ${(Math.asin(sky.moonDirection[2]) / DEG).toFixed(0)}° high, ${(sky.moonLit * 100).toFixed(0)}% lit`
                     : "Moon below the horizon";
             const deep = renderer.deepStars();
-            const deepText =
-                picked(root, "catalog") !== "tycho"
-                    ? ""
-                    : deep.state === "loaded"
-                      ? ` and ${deep.count.toLocaleString()} deep stars`
-                      : deep.state === "missing"
-                        ? " (no deep stars: pnpm assets makes them)"
-                        : " (fetching the deep stars)";
+            const depth = renderer.depth();
+            const deepText = depth
+                ? ` · ${starsReadout(picked(root, "catalog") === "yale" ? "yale" : "tycho2", depth, renderer.drawnStars())}`
+                : picked(root, "catalog") !== "tycho"
+                  ? ""
+                  : deep.state === "loaded"
+                    ? ` and ${deep.count.toLocaleString()} deep stars`
+                    : deep.state === "missing"
+                      ? " (no deep stars: pnpm assets makes them)"
+                      : " (fetching the deep stars)";
             const faintText =
-                picked(root, "catalog") !== "yale" && renderer.faintMissing()
+                !depth && picked(root, "catalog") !== "yale" && renderer.faintMissing()
                     ? " (no faint stars: pnpm assets makes them)"
                     : "";
             note.textContent =
-                `${above.toLocaleString()} of ${catalog.count.toLocaleString()} stars above the horizon${faintText}${deepText} · ` +
+                `${above.toLocaleString()} of ${catalog.count.toLocaleString()} ${depth ? "bright " : ""}stars above the horizon${faintText}${deepText} · ` +
                 `Sirius ${siriusAltitude >= 0 ? `${siriusAltitude.toFixed(1)}° high` : "set"} · ` +
                 `${moonText} · sidereal time ${(lst / 15).toFixed(2)} h`;
         }
@@ -249,7 +253,7 @@ export function starsFigure(root: HTMLElement) {
             requestRender();
         });
         showSpread();
-        bindStarGroups(root, requestRender);
+        bindStarGroups(root, requestRender, true, STAR_TIERS);
         for (const name of ["maps"])
             for (const input of root.querySelectorAll<HTMLInputElement>(`input[name="${root.id}-${name}"]`))
                 input.addEventListener("change", requestRender);

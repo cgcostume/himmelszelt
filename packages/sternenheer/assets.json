@@ -114,6 +114,110 @@
             "credit": "ESA",
             "size": 12036155,
             "sha256": "e69042ea2fb53bae92a2860c029f623652f521004d0b57261d016eecb99492b6"
+        },
+        {
+            "name": "suppl_1.dat.gz",
+            "kind": "source",
+            "tag": "cds-tycho2-suppl1-2026-11-29",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/cds-tycho2-suppl1-2026-11-29/suppl_1.dat.gz",
+            "original": "https://vizier.cfa.harvard.edu/ftp/cats/1/259/suppl_1.dat.gz",
+            "license": "CC BY-NC 3.0 IGO",
+            "credit": "ESA; Høg, E. et al. 2000, A&A 355, L27",
+            "size": 671712,
+            "sha256": "d256a9fc47259d506e4849b054e9392a62b2ed128e48ac6a25a3a60fcc317f0e"
+        },
+        {
+            "name": "ReadMe-I-259",
+            "kind": "source",
+            "tag": "cds-tycho2-suppl1-2026-11-29",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/cds-tycho2-suppl1-2026-11-29/ReadMe-I-259",
+            "original": "https://vizier.cfa.harvard.edu/ftp/cats/1/259/ReadMe",
+            "license": "CC BY-NC 3.0 IGO",
+            "credit": "ESA; Høg, E. et al. 2000, A&A 355, L27",
+            "size": 16801,
+            "sha256": "4c0bf3114eb0f4666acd6e5d20bc0cefa21bdc8279084de25973745874e29548"
+        },
+        {
+            "name": "catalog.gz",
+            "kind": "source",
+            "tag": "cds-yale-bsc5-2026-11-29",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/cds-yale-bsc5-2026-11-29/catalog.gz",
+            "original": "https://vizier.cfa.harvard.edu/ftp/cats/5/50/catalog.gz",
+            "license": "Unaltered, as the CDS distributes it; terms unclear: the ADC called its data public domain, HEASARC says Yale or the authors may hold the copyright, Debian's reading asks for no altered copies",
+            "credit": "Hoffleit, D., Warren Jr., W. H. (1991), The Bright Star Catalogue, 5th revised ed., Yale University Observatory; CDS V/50",
+            "size": 573921,
+            "sha256": "3dc44b1e90be8fbe5bcc7656032560f51275f985c7e3f783c9028e1838ec7bed"
+        },
+        {
+            "name": "ReadMe",
+            "kind": "source",
+            "tag": "cds-yale-bsc5-2026-11-29",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/cds-yale-bsc5-2026-11-29/ReadMe",
+            "original": "https://vizier.cfa.harvard.edu/ftp/cats/5/50/ReadMe",
+            "license": "Unaltered, as the CDS distributes it; terms unclear: the ADC called its data public domain, HEASARC says Yale or the authors may hold the copyright, Debian's reading asks for no altered copies",
+            "credit": "Hoffleit, D., Warren Jr., W. H. (1991), The Bright Star Catalogue, 5th revised ed., Yale University Observatory; CDS V/50",
+            "size": 11571,
+            "sha256": "44fd9c73e2eecad0beb47bdfa3f01c60fd43f93d6964198e31fcd48732de5b33"
+        },
+        {
+            "name": "stars-1.bin.gz",
+            "kind": "built",
+            "tag": "sternenheer-stars-2026-11-29",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-stars-2026-11-29/stars-1.bin.gz",
+            "original": null,
+            "made": "pnpm data:stars",
+            "license": "CC BY-NC 3.0 IGO",
+            "credit": "ESA; Høg, E. et al. 2000, A&A 355, L27",
+            "size": 405249,
+            "sha256": "7013ca280c5af36ed290510602ffd097e8711b2835b56613968e15e8ca56eea1"
+        },
+        {
+            "name": "stars-2.bin.gz",
+            "kind": "built",
+            "tag": "sternenheer-stars-2026-11-29",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-stars-2026-11-29/stars-2.bin.gz",
+            "original": null,
+            "made": "pnpm data:stars",
+            "license": "CC BY-NC 3.0 IGO",
+            "credit": "ESA; Høg, E. et al. 2000, A&A 355, L27",
+            "size": 1558860,
+            "sha256": "6c4afa53dd72c46dcc97de32b5cf24a15d52268b02d38816b526a3fe922b1419"
+        },
+        {
+            "name": "stars-3.bin.gz",
+            "kind": "built",
+            "tag": "sternenheer-stars-2026-11-29",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-stars-2026-11-29/stars-3.bin.gz",
+            "original": null,
+            "made": "pnpm data:stars",
+            "license": "CC BY-NC 3.0 IGO",
+            "credit": "ESA; Høg, E. et al. 2000, A&A 355, L27",
+            "size": 5618688,
+            "sha256": "aa8d4f06a5245751efadb3c8365cb00114132b60f291efd7477521c39e582e0b"
+        },
+        {
+            "name": "stars.json",
+            "kind": "built",
+            "tag": "sternenheer-stars-2026-11-29",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-stars-2026-11-29/stars.json",
+            "original": null,
+            "made": "pnpm data:stars",
+            "license": "CC BY-NC 3.0 IGO",
+            "credit": "ESA; Høg, E. et al. 2000, A&A 355, L27",
+            "size": 11418,
+            "sha256": "630498cb881638a1d332186fb9ad843a4c38613a2b9f6d5fe864345340366ae1"
+        },
+        {
+            "name": "stars-LICENSE.txt",
+            "kind": "built",
+            "tag": "sternenheer-stars-2026-11-29",
+            "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/sternenheer-stars-2026-11-29/stars-LICENSE.txt",
+            "original": null,
+            "made": "pnpm data:stars",
+            "license": "CC BY-NC 3.0 IGO",
+            "credit": "ESA; Høg, E. et al. 2000, A&A 355, L27",
+            "size": 1310,
+            "sha256": "20ee0e81a4f2ea5d4a01f6e5a811f74708f482d2a6f80409c11b72fcd241446c"
         }
     ]
 }

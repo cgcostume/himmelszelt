@@ -49,6 +49,8 @@
         "data/milkyway-2k.webp",
         "data/milkyway-4k.webp",
         "data/milkyway.json",
+        "data/yale/catalog.gz",
+        "data/yale/ReadMe",
         "data/LICENSE.md",
         "data/LICENSE-d3-celestial.txt",
         "data/README.md"
@@ -68,8 +70,10 @@
         "data:hipparcos": "node scripts/hipparcos.mjs",
         "data:tycho": "node scripts/tycho.mjs",
         "data:milkyway": "node scripts/milkyway.mjs",
+        "data:stars": "node scripts/stars.mjs",
+        "data:yale": "node scripts/data.mjs data yale",
         "assets": "node scripts/data.mjs assets",
-        "data": "pnpm data:catalog && pnpm data:hipparcos && pnpm data:tycho && pnpm data:constellations && pnpm data:milkyway"
+        "data": "pnpm data:catalog && pnpm data:hipparcos && pnpm data:tycho && pnpm data:stars && pnpm data:constellations && pnpm data:milkyway"
     },
     "peerDependencies": {
         "sharp": "^0.35.4"

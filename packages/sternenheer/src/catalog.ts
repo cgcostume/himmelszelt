@@ -380,12 +380,37 @@ export function deepStarsFromBuffer(buffer: ArrayBuffer): DeepStars {
                   ((slot & 1) * 16)) &
               0xff
         : (slot: number) => (data[slot * 2] ?? 0) >>> 24;
+    const cellStars = Uint32Array.from({ length: cells }, (_, cell) =>
+        view.getUint32((DEEP_HEADER + cell * DEEP_CELL) * 4, true),
+    );
+    return {
+        count,
+        data,
+        compact,
+        blockSize,
+        blocks,
+        cellBlocks,
+        cellCones,
+        ...cellDepthsOf(cellBlocks, cellCones, cellStars, codeOf, blockSize),
+    };
+}
+
+/** Per cell and quarter magnitude its blocks that hold its stars up to there, the brightest star, and the luminance the
+ *  richest cell adds up to, from the magnitude code of each slot. */
+export function cellDepthsOf(
+    cellBlocks: Uint32Array,
+    cellCones: Float32Array,
+    cellStars: Uint32Array,
+    codeOf: (slot: number) => number,
+    blockSize = 64,
+): { cellDepths: Uint32Array; brightest: number; luminance: number } {
+    const cells = cellStars.length;
     const cellDepths = new Uint32Array(cells * DEEP_STEPS);
     const lux = Float64Array.from({ length: 256 }, (_, code) => illuminanceFromMagnitude(code * 0.0625 - 2));
     let brightest = 255;
     let luminance = 0;
     for (let cell = 0; cell < cells; cell++) {
-        const stars = view.getUint32((DEEP_HEADER + cell * DEEP_CELL) * 4, true);
+        const stars = cellStars[cell] ?? 0;
         const first = cellBlocks[cell] ?? 0;
         // Brightest first: the stars up to a quarter magnitude end where the next one's begin.
         let star = 0;
@@ -402,18 +427,7 @@ export function deepStarsFromBuffer(buffer: ArrayBuffer): DeepStars {
         const radius = cellCones[cell * 4 + 3] ?? 0;
         if (radius > 0) luminance = Math.max(luminance, light / (2 * Math.PI * (1 - Math.cos(radius))));
     }
-    return {
-        count,
-        data,
-        compact,
-        blockSize,
-        blocks,
-        cellBlocks,
-        cellCones,
-        cellDepths,
-        brightest: brightest * 0.0625 - 2,
-        luminance,
-    };
+    return { cellDepths, brightest: brightest * 0.0625 - 2, luminance };
 }
 
 /**

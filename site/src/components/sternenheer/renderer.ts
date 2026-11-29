@@ -57,6 +57,7 @@ import {
 import { quality } from "../dunstkreis/atmosphere";
 import { createGridPass } from "./grid";
 import { METER_FLOATS, meteredEV100, moonSky, type SkySamples, skySamplesFrom, viewCone } from "./meter";
+import { type PassStars, STAR_TIERS, type StarSource, starsOf, wantTierFor } from "./tiers";
 
 type Vec3 = readonly [number, number, number];
 
@@ -239,6 +240,9 @@ export interface StarsFrame {
     /** Stops added to the metered exposure, +1 twice as bright, at once rather than followed; 0 by default. */
     exposureCompensation?: number;
     stars: boolean;
+    /** The stars as `loadStars` gives them where the site serves them (tiers.ts): Tycho-2's tiers, each fetched as the
+     *  view's limit nears it, or Yale's catalog whole; `faintStars` and `deepStars` then count for nothing. */
+    starSource?: StarSource;
     /** The Hipparcos stars besides the bright star catalog's. */
     faintStars: boolean;
     /** The deep stars, Tycho-2's, fetched once asked for. */
@@ -343,6 +347,8 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
     let faintStars: PackedStars | null = null;
     let deepStars: DeepStars | null = null;
     let deepState: "none" | "loading" | "loaded" | "missing" = "none";
+    // The stars the pass was made with, where the frame asks for `starSource` and they are served.
+    let passStars: PassStars | null = null;
     let moonMaps: MoonMaps | null = null;
     let milkyWay: MilkyWay | null = null;
     let mapsBound: MapSize | "" = "";
@@ -382,16 +388,19 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
         });
     }
     loadMoon("512");
-    sharedCatalog ??= Promise.all([loadCatalog(), loadConstellations(), loadFaintStars().catch(() => null)]);
-    sharedCatalog.then(([loaded, lines, faint]) => {
-        catalog = loaded;
-        constellations = lines;
-        faintStars = faint;
-        starsPass?.pass.destroy();
-        starsPass = null;
-        starsBuilding = "";
-        requestRender();
-    });
+    // Today's catalogs, fetched once a frame draws them.
+    let todayAsked = false;
+    function loadToday() {
+        if (todayAsked) return;
+        todayAsked = true;
+        sharedCatalog ??= Promise.all([loadCatalog(), loadConstellations(), loadFaintStars().catch(() => null)]);
+        sharedCatalog.then(([loaded, lines, faint]) => {
+            catalog = loaded;
+            constellations = lines;
+            faintStars = faint;
+            requestRender();
+        });
+    }
 
     // The pass is made anew for the grid and the veil, keyed as `lens`.
     function buildSky(luts: AtmosphereLUTs, grid: boolean, veil: boolean) {
@@ -420,16 +429,16 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             requestRender();
         });
     }
-    function buildStars(key: string) {
+    function buildStars(key: string, from: PassStars | null) {
         if (starsBuilding === key) return;
         starsBuilding = key;
+        const stars = from
+            ? { ...from.options, constellations: from.lines }
+            : { catalog, constellations, faintStars, deepStars, depth: null };
         createStarsPass(device, {
             format: "rgba32float",
             toneMap: false,
-            catalog,
-            constellations,
-            faintStars,
-            deepStars,
+            ...stars,
             // The faint stars crowd the Milky Way's tiles in a wide view.
             capacity: 256,
             milkyWay,
@@ -438,6 +447,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             if (starsBuilding !== key) return pass.destroy();
             starsPass?.pass.destroy();
             starsPass = { pass, key };
+            passStars = from;
             starsBuilding = "";
             requestRender();
         });
@@ -495,8 +505,12 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
     }
 
     return {
-        /** The catalog, once loaded. */
-        catalog: () => catalog,
+        /** The catalog, once loaded: the bright stars of those the pass draws. */
+        catalog: () => passStars?.options.catalog ?? catalog,
+        /** The stars of `starSource` the pass draws, null on today's catalogs. */
+        drawnStars: () => passStars,
+        /** Where the pass draws the stars of `starSource`: how deep its last frame went. Null on today's catalogs. */
+        depth: () => (passStars ? (starsPass?.pass.depth() ?? null) : null),
         /** Whether the faint stars are missing, once the catalog is there. */
         faintMissing: () => catalog !== null && faintStars === null,
         /** The deep stars once asked for: being fetched, there with their count, or missing. */
@@ -511,10 +525,17 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                 if (!sky || sky.luts !== luts) return null;
             }
             loadMaps(frame.maps === "auto" ? mapForPixel(pixelAngle(frame.inverseViewProjection, height)) : frame.maps);
-            if (frame.deepStars) loadDeep();
-            const starsKey = `${catalog ? "stars" : "none"} ${mapsBound} ${deepStars ? "deep" : ""}`;
+            const source = frame.starSource && STAR_TIERS ? starsOf(frame.starSource, requestRender) : "missing";
+            // Until the first of them are there, nothing; where they are missing, today's catalogs.
+            if (source === null) return null;
+            const held = source === "missing" ? null : source;
+            if (!held) loadToday();
+            if (!held && frame.deepStars) loadDeep();
+            const starsKey = held
+                ? `${held.key} ${mapsBound}`
+                : `${catalog ? "stars" : "none"} ${mapsBound} ${deepStars ? "deep" : ""}`;
             if (!starsPass || starsPass.key !== starsKey) {
-                buildStars(starsKey);
+                buildStars(starsKey, held);
                 if (!starsPass) return null;
             }
             const discPixels = (s.moonAngularDiameter * DEG) / pixelAngle(frame.inverseViewProjection, height);
@@ -616,8 +637,8 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                 time: frame.time,
                 spread: frame.glare ? (frame.spread ?? 1) : 0,
                 constellations: frame.constellations,
-                faintStars: frame.faintStars ? Number.POSITIVE_INFINITY : 0,
-                deepStars: frame.deepStars ? Number.POSITIVE_INFINITY : 0,
+                faintStars: passStars || frame.faintStars ? Number.POSITIVE_INFINITY : 0,
+                deepStars: passStars || frame.deepStars ? Number.POSITIVE_INFINITY : 0,
                 constellationWidth: 1.25 * frame.pixelRatio,
                 constellationGap: 4 * frame.pixelRatio,
                 starLight: frame.stars ? 1 : 0,
@@ -696,6 +717,8 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             } else moonPass.pass.encode(encoder, target, moonOptions);
             device.queue.submit([encoder.finish()]);
             const passesMs = performance.now() - started;
+            const depth = passStars && frame.starSource ? starsPass.pass.depth() : null;
+            if (depth && frame.starSource) wantTierFor(frame.starSource, depth.camera, passStars);
             const skyKey = `${s.jd},${s.heightM},${frame.moon}`;
             if (frame.air && skyKey !== skyMeteredFor) {
                 skyMeteredFor = skyKey;

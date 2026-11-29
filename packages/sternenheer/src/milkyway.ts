@@ -17,6 +17,10 @@ export interface MilkyWayFiles {
  *  40° N over a year. The Hipparcos stars are a quarter of that light: a sky drawn without them lacks it. The same for
  *  the 8K map, which the script scales by its texels' area. */
 export const MILKY_WAY_LUMINANCE = 1.1554e-3;
+/** That calibration over its band of declinations 35° to 45°, in cd/m²: the integrated starlight, 23.20 magnitudes a
+ *  square arcsecond, and the share the shipped catalog and the Hipparcos stars give, 55.8 %, the map the rest. A pass
+ *  with the stars' `depth` scales the map by what its own stars leave of the starlight instead. */
+export const MILKY_WAY_BAND = { starlight: 5.74479e-5, stars: 3.20395e-5 } as const;
 /** The stops below 1 the package's maps' 8 bits span: 255 steps of 3.3% each, so the dark sky between the clouds
  *  resolves as finely as the clouds. */
 export const MILKY_WAY_STOPS = 12;

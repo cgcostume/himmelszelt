@@ -24,18 +24,25 @@ import {
     loadCatalog,
     loadDeepStars,
     loadFaintStars,
+    loadStars,
     MILKY_WAY_MAPS,
     type MilkyWay,
     type PackedStars,
+    STAR_FILES,
     type StarCatalog,
+    type StarsDepth,
     type StarsParams,
     type StarsPass,
     starAt,
+    starsPassOptions,
     TYCHO,
 } from "../dist/index.js";
 
 const DEG = Math.PI / 180;
 export const REFERENCE_DIR = fileURLToPath(new URL("./reference/", import.meta.url));
+/** `STERNENHEER_STARS=tiers` draws the pictures with the stars `loadStars` gives, the three tiers for Hipparcos' and
+ *  Tycho-2's sets and Yale's original for Yale's, to compare against the references made with today's catalogs. */
+export const TIERS = process.env.STERNENHEER_STARS === "tiers";
 export const MANIFEST = `${REFERENCE_DIR}manifest.json`;
 
 /** The site's metered exposure (sternenheer/meter.ts) on a moonless night, from what the stars pass knows: the sky's
@@ -201,8 +208,12 @@ const fetchFile = (async (url: string | URL) =>
 
 /** The files a picture needs that are made locally and may be missing on this machine. */
 export function missingFiles(picture: Picture): string[] {
-    const needed = [...(picture.sets.includes("H") ? [HIPPARCOS.compact] : [])];
-    if (picture.sets.includes("T")) needed.push(TYCHO.compact);
+    const needed = TIERS
+        ? picture.sets === "Y"
+            ? [STAR_FILES.yale]
+            : [STAR_FILES[1], STAR_FILES[2], STAR_FILES[3]]
+        : [...(picture.sets.includes("H") ? [HIPPARCOS.compact] : [])];
+    if (!TIERS && picture.sets.includes("T")) needed.push(TYCHO.compact);
     needed.push(MILKY_WAY_MAPS[mapFor(picture)].url as URL);
     return needed.filter((url) => !existsSync(url)).map((url) => fileURLToPath(url));
 }
@@ -212,6 +223,8 @@ interface Data {
     faint: PackedStars | null;
     deep: DeepStars | null;
     maps: Map<string, MilkyWay>;
+    tiers?: ReturnType<typeof starsPassOptions>;
+    yale?: ReturnType<typeof starsPassOptions>;
 }
 let data: Data | null = null;
 
@@ -220,8 +233,13 @@ async function loaded(device: GPUDevice, picture: Picture): Promise<Data> {
     globalThis.fetch = fetchFile;
     try {
         data ??= { catalog: await loadCatalog(), faint: null, deep: null, maps: new Map() };
-        if (picture.sets.includes("H")) data.faint ??= await loadFaintStars();
-        if (picture.sets.includes("T")) data.deep ??= await loadDeepStars();
+        if (picture.sets.includes("H") && !TIERS) data.faint ??= await loadFaintStars();
+        if (picture.sets.includes("T") && !TIERS) data.deep ??= await loadDeepStars();
+        if (TIERS && picture.sets === "Y") data.yale ??= starsPassOptions(await loadStars({ catalog: "yale" }));
+        if (TIERS && picture.sets !== "Y") {
+            const [one, two, three] = await Promise.all(([1, 2, 3] as const).map((tier) => loadStars({ tier })));
+            if (one && two && three) data.tiers ??= starsPassOptions(one.with(two).with(three));
+        }
     } finally {
         globalThis.fetch = realFetch;
     }
@@ -284,6 +302,8 @@ export interface Rendered {
     milkyWay: Float32Array;
     display: Float32Array;
     bright: BrightStar[];
+    /** How deep the linear frame drew, with the stars of `loadStars`. */
+    depth?: StarsDepth | null;
 }
 
 export interface BrightStar {
@@ -296,9 +316,13 @@ export interface BrightStar {
 // The radius in pixels the aperture of a bright star sums its light over.
 const APERTURE = 3;
 
-/** Draws a picture four times: all of it linear, the stars alone, the Milky Way alone, and all of it for a display. */
-export async function renderPicture(device: GPUDevice, picture: Picture): Promise<Rendered> {
-    const { catalog, faint, deep, maps } = await loaded(device, picture);
+/** Draws a picture four times: all of it linear, the stars alone, the Milky Way alone, and all of it for a display;
+ *  over another map of the Milky Way where one is given. */
+export async function renderPicture(device: GPUDevice, picture: Picture, map?: MilkyWay): Promise<Rendered> {
+    const data = await loaded(device, picture);
+    const { faint, deep, maps } = data;
+    const tiered = TIERS ? (picture.sets === "Y" ? data.yale : data.tiers) : undefined;
+    const catalog = tiered?.catalog ?? data.catalog;
     const { width, height } = FIXED;
     const view = aim(picture);
     const table = picture.air ? airTable(DEFAULT_ATMOSPHERE_MODEL, FIXED.place.heightM) : null;
@@ -308,10 +332,12 @@ export async function renderPicture(device: GPUDevice, picture: Picture): Promis
     const ev100 = FIXED.exposures[picture.exposure];
     const made = {
         format: "rgba32float" as const,
-        catalog,
-        faintStars: picture.sets.includes("H") ? faint : null,
-        deepStars: picture.sets.includes("T") ? deep : null,
-        milkyWay: maps.get(mapFor(picture)) ?? null,
+        ...(tiered ?? {
+            catalog,
+            faintStars: picture.sets.includes("H") ? faint : null,
+            deepStars: picture.sets.includes("T") ? deep : null,
+        }),
+        milkyWay: map ?? maps.get(mapFor(picture)) ?? null,
         headroom: FIXED.headroom,
         ...FIXED.options,
         background: false,
@@ -352,6 +378,7 @@ export async function renderPicture(device: GPUDevice, picture: Picture): Promis
     // Written in cd/m², the cut-off, the knee and the spread at the display's exposure, as the site has it.
     const linear = { ev100: -Math.log2(1.2), displayEV100: ev100 };
     const all = await frame(linearPass, { ...linear, starLight: 1, milkyWay: 1 });
+    const depth = linearPass.depth();
     const starsAlone = luminance(await frame(linearPass, { ...linear, starLight: 1, milkyWay: 0 }));
     const images = await linearPass.readStars(0, catalog.count);
     const milkyWay = luminance(await frame(linearPass, { ...linear, starLight: 0, milkyWay: 1 }));
@@ -386,7 +413,7 @@ export async function renderPicture(device: GPUDevice, picture: Picture): Promis
         if (magnitude >= 8) continue;
         bright.push({ index, magnitude, pixel: [x, y], light: aperture(starsAlone, x, y) });
     }
-    return { linear: rgb(all), stars: starsAlone, milkyWay, display, bright };
+    return { linear: rgb(all), stars: starsAlone, milkyWay, display, bright, depth };
 }
 
 /** The luminance of a star's image: the stars' luminance summed over the pixels within `APERTURE` of its middle. */

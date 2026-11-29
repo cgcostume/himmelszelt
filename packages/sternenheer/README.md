@@ -130,6 +130,23 @@ compressed, which the loaders unpack with `DecompressionStream`; serve the `.gz`
 `pnpm data:catalog`, `data:hipparcos`, `data:tycho`, `data:constellations` and `data:milkyway` each its own; a script does
 nothing while its output is newer than its inputs.
 
+The stars in tiers, the layout the pass moves to: Tycho-2 with its supplement 1 and the Hipparcos catalogue, cut at
+V 8.0, 10.0 and 11.5 into three files that add up (`stars-1.bin.gz`, 57,536 stars, 0.41 MB; `stars-2.bin.gz`,
+312,320, 1.56 MB; `stars-3.bin.gz`, 1,131,412, 5.62 MB), with `stars.json` and the notice `stars-LICENSE.txt`, ESA's
+CC BY-NC 3.0 IGO, credit "ESA": made by `pnpm data:stars` from the unaltered catalogues, or fetched from the asset
+mirror. For who may not use ESA's data, the Yale catalog's unaltered `catalog.gz`, read at load:
+
+```sh
+npx @himmelszelt/sternenheer data stars --tier 2   # tiers 1 and 2; --tier all, or --build to make all three
+npx @himmelszelt/sternenheer data yale             # the Yale catalog's catalog.gz and ReadMe, unaltered
+```
+
+`loadStars()` reads tier 1, `loadStars({ tier: 2 })` the next, appended by `with`; `loadStars({ catalog: "yale" })`
+the Yale catalog whole. `starsPassOptions(stars)` hands either to `createStarsPass` as its `catalog`, `faintStars`,
+`deepStars` and `depth`. With `depth` each frame draws to the camera's limiting magnitude, from its exposure and field
+of view, the last half magnitude faded in, and the Milky Way carries the light of the stars left out; `pass.depth()`
+says how deep the last frame went, and `starTierFor(depth.camera, 0.5)` names the tier it needs, half a magnitude early.
+
 The Milky Way ships at 2048 and 4096 texels around. NASA's own 8K map makes a larger one, not shipped, fetched from the
 asset mirror (github.com/cgcostume/himmelszelt-assets), or with `--build` built with `sharp` (`npm install sharp`):
 
@@ -145,5 +162,5 @@ map's stars are found on the same grid of 4096 texels around.
 ## License
 
 MIT for the code. The data keeps its own terms, `data/LICENSE.md`: the Yale catalog as NASA's HEASARC distributes it,
-the Hipparcos and Tycho-2 catalogues ESA's CC BY-NC 3.0 IGO, the constellations' lines d3-celestial's BSD 3-Clause,
+the Hipparcos and Tycho-2 catalogues and the star tiers made from them ESA's CC BY-NC 3.0 IGO, the constellations' lines d3-celestial's BSD 3-Clause,
 the Milky Way NASA's.

@@ -70,6 +70,12 @@ export const LICENSES = {
         credit: "ESA",
         url: "https://www.cosmos.esa.int/web/hipparcos/catalogues",
     },
+    stars: {
+        name: "the star tiers, made from the Tycho-2 Catalogue (Høg et al. 2000) with its supplement 1 and the Hipparcos Catalogue (ESA 1997)",
+        terms: "CC BY-NC 3.0 IGO: free to share and adapt for non-commercial use, with credit; the changes are listed in stars-LICENSE.txt",
+        credit: "ESA",
+        url: "https://www.cosmos.esa.int/web/hipparcos/catalogues",
+    },
     constellations: {
         name: "d3-celestial's constellation lines (Olaf Frohn)",
         terms: "BSD 3-Clause, data/LICENSE-d3-celestial.txt",

@@ -67,6 +67,8 @@ struct ShParams {
     // The share of a spread's light each level of the spread grid spreads, four a vec4, finest first, adding up to 1:
     // the spread's profile at its width, `spreadWeights`.
     spreadWeights: array<vec4f, 3>,
+    // The magnitudes before `magnitudeLimit` over which a star's light fades out towards it, 0 for a hard cut.
+    magnitudeFade: f32,
 }
 
 // One star binned into the tiles its image reaches: where it is on the target, in pixels, its image's width there, the

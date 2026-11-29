@@ -17,8 +17,9 @@ import {
     type StarCatalog,
 } from "./catalog.js";
 import { type ConstellationLines, constellationMask } from "./constellations.js";
-import { illuminanceFromMagnitude } from "./light.js";
+import { illuminanceFromMagnitude, limitingMagnitude } from "./light.js";
 import type { MilkyWay } from "./milkyway.js";
+import { depthDrawn, type StarDepth } from "./tiers.js";
 import * as wgsl from "./wgsl/internal.js";
 
 export interface StarsPassOptions {
@@ -35,6 +36,10 @@ export interface StarsPassOptions {
      *  the pixels around it, so they fill no tile, and only the cells of the sky in view are read. Drawn with
      *  `catalog` only. */
     deepStars?: DeepStars | null;
+    /** How deep the stars go, `starsPassOptions`' `depth`. With it each frame draws to the camera's limiting magnitude,
+     *  from its exposure and field of view, the last half magnitude faded in, never past `completeTo`, and the Milky
+     *  Way carries the light of the stars left out, so stars and map add up to the starlight it is calibrated to. */
+    depth?: StarDepth | null;
     /** The constellations' lines, `loadConstellations`, between stars of `catalog`; without, none are drawn. */
     constellations?: ConstellationLines | null;
     /** The Milky Way, `loadMilkyWay`; without, the stars alone. */
@@ -210,6 +215,9 @@ export interface EncodeOptions {
 export interface StarsPass {
     /** Takes the parameters over and writes the uniforms. */
     update(params: Partial<StarsParams>): void;
+    /** How deep the last frame drew, with `depth`: the camera's limiting magnitude, the one drawn to, how many stars of
+     *  the sky that takes, and what the Milky Way's map was multiplied by. Null without `depth` or before a frame. */
+    depth(): StarsDepth | null;
     /** Records the stars into `target`, which needs `STORAGE_BINDING` usage and the pass' format. */
     encode(encoder: GPUCommandEncoder, target: GPUTexture, options?: EncodeOptions): void;
     /** Replaces the catalog, its stars drawn from the next frame on; the faint and the deep stars stay as made. */
@@ -224,9 +232,19 @@ export interface StarsPass {
     destroy(): void;
 }
 
+/** What `StarsPass.depth` reports. */
+export interface StarsDepth {
+    camera: number;
+    drawn: number;
+    stars: number;
+    milkyWay: number;
+}
+
 /** Byte size of ShParams in params.wgsl: a mat4x4, a mat3x3 of three padded columns, eight vec4-sized rows, the
- *  seeing's two, the white balance, another padded mat3x3, and the spread's twelve weights. */
-export const PARAMS_SIZE = (16 + 12 + 32 + 8 + 12 + 12) * 4;
+ *  seeing's two, the white balance, another padded mat3x3, the spread's twelve weights, and the fade padded to a row. */
+export const PARAMS_SIZE = (16 + 12 + 32 + 8 + 12 + 12 + 4) * 4;
+/** The magnitudes before the limit over which a pass with `depth` fades the stars out: the twinkling's margin. */
+const FADE = 0.5;
 /** Byte size of ShLineParams in lineparams.wgsl: the lines' color, opacity, width and gap, and the constellations. */
 export const LINE_PARAMS_SIZE = 48;
 const PIECE_SIZE = 48;
@@ -351,6 +369,10 @@ interface Frame {
     deepStars?: boolean;
     /** How many bits a tile entry gives the star's index, `tileIndexBits`; 17 by default. */
     indexBits?: number;
+    /** The magnitude stars are drawn to, and how many magnitudes before it they fade: by default the parameters'
+     *  `magnitudeLimit`, and 0, a hard cut. */
+    magnitudeLimit?: number;
+    magnitudeFade?: number;
 }
 
 /** How many bits a tile entry gives the index of `stars` stars, the rest for their brightness, 8 at least. */
@@ -387,8 +409,12 @@ function projectRay(m: Float32Array, x: number, y: number, d: number): Vec3 {
 }
 
 /** The view as a cone: its axis, the angle from it of the target's farthest corner in radians, and the most pixels a
- *  radian of sky spans anywhere on a target `height` pixels high. */
-function viewCone(params: StarsParams, height: number): { axis: Vec3; angle: number; pixelsPerRadian: number } {
+ *  radian of sky spans anywhere on a target `height` pixels high, along the radius and across it, as the shader
+ *  measures a star's. */
+function viewCone(
+    params: StarsParams,
+    height: number,
+): { axis: Vec3; angle: number; pixelsPerRadian: number; acrossPerRadian: number } {
     const d = Math.min(Math.max(params.projectionDistance, 0), 1);
     const ray = (x: number, y: number) => projectRay(params.inverseViewProjection, x, y, d);
     const between = (a: Vec3, b: Vec3) => Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
@@ -406,8 +432,11 @@ function viewCone(params: StarsParams, height: number): { axis: Vec3; angle: num
     const angle = Math.max(...corners.map(([x, y]) => between(axis, ray(x, y))));
     // Along the radius the image stretches most: rho' = (d + 1)(d cos θ + 1) / (d + cos θ)² times the center's scale.
     const cos = Math.cos(angle);
+    // Across it, (d + 1) / (d + cos θ): the image's radius over the sine of the angle.
     const stretch = d + cos > 1e-3 ? ((d + 1) * (d * cos + 1)) / (d + cos) ** 2 : Number.POSITIVE_INFINITY;
-    return { axis, angle, pixelsPerRadian: (stretch * 2) / between(axis, ray(0, 4 / height)) };
+    const across = d + cos > 1e-3 ? (d + 1) / (d + cos) : Number.POSITIVE_INFINITY;
+    const center = 2 / between(axis, ray(0, 4 / height));
+    return { axis, angle, pixelsPerRadian: stretch * center, acrossPerRadian: across * center };
 }
 
 /**
@@ -471,7 +500,7 @@ export function paramsData(params: StarsParams, frame: Frame): ArrayBuffer {
     f[35] = params.glare;
     f[36] = params.starLight * 2 ** params.starCompensation;
     f[37] = params.milkyWay * 2 ** params.milkyWayCompensation;
-    f[38] = params.magnitudeLimit;
+    f[38] = frame.magnitudeLimit ?? params.magnitudeLimit;
     f[39] = params.projectionDistance;
     u[40] =
         (air ? 1 : 0) |
@@ -510,6 +539,7 @@ export function paramsData(params: StarsParams, frame: Frame): ArrayBuffer {
     const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = params.whiteBalance;
     f.set([m0, m1, m2, 0, m3, m4, m5, 0, m6, m7, m8], 68);
     f.set(spreadWeights(width, levels), 80);
+    f[92] = frame.magnitudeFade ?? 0;
     return data;
 }
 
@@ -545,6 +575,7 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         milkyWay = null,
         constellations = null,
         faintStars = null,
+        depth = null,
         toneMap = "neutral",
         headroom = 1,
         background = true,
@@ -678,10 +709,29 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         };
         return sums.buffer;
     }
+    /** How deep a frame draws, with `depth`: to the camera's limit, held to what is complete and to `magnitudeLimit`,
+     *  and the Milky Way's luminance for it, the light of the stars not drawn. The stars' on and off, `starLight`, moves
+     *  neither: the camera's limit is its exposure's alone. */
+    let lastDepth: StarsDepth | null = null;
+    function depthFor(height: number): { limit: number; milkyWay: number | null } {
+        const luminance = milkyWay?.luminance ?? null;
+        if (!depth) return { limit: params.magnitudeLimit, milkyWay: luminance };
+        const camera = limitingMagnitude({
+            ev100: params.displayEV100 ?? params.ev100,
+            pixelsPerRadian: viewCone(params, height).acrossPerRadian,
+            psfPixels: params.psfPixels,
+            threshold: params.threshold,
+            starLight: 2 ** params.starCompensation,
+        });
+        const drawn = Math.min(camera, depth.completeTo, params.magnitudeLimit);
+        const { stars, milkyWay: scale } = depthDrawn(depth, drawn, FADE);
+        lastDepth = { camera, drawn, stars, milkyWay: scale };
+        return { limit: drawn, milkyWay: luminance === null ? null : luminance * scale };
+    }
     /** The blocks of deep stars this frame draws, written for their pass; 0 where the exposure shows none of them. */
-    function deepBlocks(height: number): number {
+    function deepBlocks(height: number, drawnTo: number): number {
         if (!deep || !deepStars || params.starLight <= 0) return 0;
-        const limit = Math.min(params.deepStars, params.magnitudeLimit);
+        const limit = Math.min(params.deepStars, drawnTo);
         // Neither the brightest of them alone nor all of the richest cell together, four times over, reach a sixteenth
         // of the threshold: by day, say.
         const exposure =
@@ -1013,6 +1063,7 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
         update(patch) {
             Object.assign(params, patch);
         },
+        depth: () => lastDepth,
         setCatalog(next) {
             takeCatalog(next);
         },
@@ -1153,7 +1204,8 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
             const t = tilesFor(width, height);
             const ran = new Set<string>();
             const { faintDrawn, faintLimit } = faintFor(params.faintStars);
-            const deepDrawn = deepBlocks(height);
+            const drawnTo = depthFor(height);
+            const deepDrawn = deepBlocks(height, drawnTo.limit);
             device.queue.writeBuffer(
                 uniform,
                 0,
@@ -1163,13 +1215,15 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
                     tileSize,
                     capacity,
                     stars: catalog !== null,
-                    milkyWay: milkyWay?.luminance ?? null,
+                    milkyWay: drawnTo.milkyWay,
                     milkyWayStops: milkyWay?.stops ?? 0,
                     faintStars: faintCount,
                     faintDrawn,
                     faintLimit,
                     deepStars: deepDrawn > 0,
                     indexBits,
+                    magnitudeLimit: drawnTo.limit,
+                    magnitudeFade: depth ? FADE : 0,
                 }),
             );
             const air = { binding: 15, resource: (params.air?.texture ?? noAir).createView() };
