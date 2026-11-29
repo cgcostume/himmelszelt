@@ -1,0 +1,13 @@
+{
+    "id": "Q-86",
+    "title": "NASA's Milky Way map in the MIT package",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "The Milky Way map we ship in npm is NASA's picture, made from ESA's Gaia DR2 data. NASA releases its picture freely and asks for the credit \"Gaia DR2: ESA/Gaia/DPAC\", which we do not give yet. The check says ESA now licenses Gaia data itself for non-commercial use only. Keep the map in the package with the credit added, or move it out beside the star tiers?",
+    "recommend": "Keep it in the package and add the credit. It is NASA's published picture, not ESA's catalog, and NASA sets its terms. This is the same kind of question as Q-75; if you answer that one \"nothing ESA-derived in npm\", the consistent answer here would be to move the map too, and then the package draws no Milky Way out of the box.",
+    "options": [
+        "Keep it in npm, add NASA's credit line (recommended)",
+        "Move it beside the tiers: nothing derived from ESA data in the MIT package"
+    ],
+    "report": "leitstand/reviews/2026-11-29-sternenheer-sota.md"
+}
