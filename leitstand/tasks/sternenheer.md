@@ -181,6 +181,8 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 
 ## Tests
 
+- [ ] **sh-079** [P1] Trim the tests for 1.0: the reference pictures (652 MB on disk, git-ignored, 21 views) down to the manifest's numbers or a few small views; `reference.ts` (688 lines) and `variants.spec.ts` kept only as far as they guard the release
+      Daniel, 2026-11-29: good while the stars are worked on, out of proportion to keep. In git the tests are 3,519 lines beside 3,511 of source, like sternzeit's. After the freeze (M5).
 - [ ] **sh-043** [P2] Add GPU contract tests: `background: false` alpha 0, `occluder`, two encodes, size changes, `destroy` (9)
 - [ ] **sh-044** [P2] Add GPU tests for constellation lines, tone curves, `setCatalog` and `debug` timings (9)
 
