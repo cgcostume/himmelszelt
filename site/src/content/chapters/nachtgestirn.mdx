@@ -96,12 +96,12 @@ npm install @himmelszelt/nachtgestirn @himmelszelt/sternzeit
 
 ```ts
 import {
-    createMoonPass, loadMoonMaps, moonEV100, moonOrientation, MOON_MAPS,
+    createMoonPass, loadMoonMaps, moonEV100, moonOrientation, skyCamera,
 } from "@himmelszelt/nachtgestirn";
 import { fromDate, julianEphemerisDay, moon } from "@himmelszelt/sternzeit";
 
-const maps = await loadMoonMaps(device, MOON_MAPS["1k"]);
-const pass = await createMoonPass(device, { format: "rgba8unorm", maps });
+const maps = await loadMoonMaps(device);
+const pass = await createMoonPass(device, { maps });
 
 // Per frame, from where you stand: where the Moon is, how large, how lit,
 // how turned, and an exposure for a sunlit rock.
@@ -115,16 +115,17 @@ const orientation = moonOrientation({
     positionAngleOfAxis: moon.topocentricPositionAngleOfAxis(time, observer),
     parallacticAngle: moon.parallacticAngle(time, observer),
 });
+// The camera looks at the Moon, two degrees of sky high.
+const view = skyCamera({ forward: direction, fovY: 2, aspect: width / height });
+const ev100 = moonEV100(moon.phaseAngle(jde), moon.illuminatedFraction(jde));
 pass.update({
     direction,
     angularDiameter: moon.topocentricAngularDiameter(time, observer),
     sunDirection: moon.sunDirection(time, observer),
     orientation,
-    ev100: moonEV100(moon.phaseAngle(jde), moon.illuminatedFraction(jde)),
-    inverseViewProjection, // your camera, as dunstkreis' sky pass takes it
-    projectionDistance, // its bend towards a fisheye: 0 none, 1 stereographic
+    camera: { ...view, size: [width, height], ev100 },
 });
-pass.encode(encoder, target, { background: sky }); // the sky in cd/m²
+pass.encode(encoder, context.getCurrentTexture());
 ```
 
 The sections below take these inputs one at a time, from the sky down to the code: the Moon's face and how it is
@@ -244,9 +245,9 @@ vanishes into a sky as bright as itself, which is [the air's doing](#through-the
 
 <Laws />
 
-In the shader the law is a single WGSL function, `ngReflectance`, and the pass takes another in its place as
-`reflectance`. The package ships the law of 1963 that way, as `wgsl.hapke1963`, and the figures here swap in Lambert's
-and Oren and Nayar's the same way.
+In the shader the law is a single WGSL function, `ngReflectance`, which the package exports as a snippet,
+`reflectance`, for a shader of your own. The figures here put the law of 1963, Lambert's and Oren and Nayar's in its
+place, each a function of the same name.
 
 ## Maps and relief
 
@@ -259,11 +260,12 @@ the right, so a point's longitude and latitude read straight off them.
 
 <Maps />
 
-They come in four sizes, 512 to 4096 texels around, `MOON_MAPS["512"]` to `MOON_MAPS["4k"]`, from 145 KB to 7.8 MB a
-set. The package ships the two smaller ones, and `npx @himmelszelt/nachtgestirn data maps --size 2k,4k` fetches the
+They come in five sizes, 512 to 8192 texels around, `MOON_MAPS["512"]` to `MOON_MAPS["8k"]`, from 145 KB to 28 MB a
+set. The package ships the two smallest, and `npx @himmelszelt/nachtgestirn data maps --size 2k,4k` fetches the
 others. Which one a renderer needs follows from the disc on screen: a map wraps around the whole Moon, so it stays sharp
 on a disc up to about a third of its own width. The smallest set does for a disc some 160 pixels across, the Moon of
-most skies, the next two for 330 and 650, and the largest is for zooming in. `mapWidthFor` picks the size for a disc.
+most skies, the next two for 330 and 650, and the largest two are for zooming in. `moonMapsFor` picks the size for a
+disc.
 
 Below a texel the ground goes on. A third map holds how rough it is at scales the heights no longer show, from the
 altimeter's tracks <Cite id="rosenburg2011" />: the maria smooth, with slopes around 1° over 57 m, the highlands
@@ -290,8 +292,7 @@ the astronauts photographed it, and a neutral disc over a sky in physical units 
 And the map's small differences in hue are real: the titanium-rich basalt of Mare Tranquillitatis is a little bluer
 than the highlands, which a gray map flattens into the same shade of dark. nachtgestirn scales the map to
 <Term of="Normal albedo">normal albedo</Term> by the near side's mean and tints it towards the Moon's own color,
-keeping its variations; `mapColor` reads it as published, or as gray, for a renderer that wants the paper-white Moon
-of the posters.
+keeping its variations. The figure reads it as published too, and as gray, the paper-white Moon of the posters.
 
 <Color />
 
@@ -332,8 +333,9 @@ casts soft shadows whatever the disc's size.
 The night side of a thin crescent glows faintly, lit by sunlight Earth reflects onto it, and it glows most when the
 crescent is thinnest, because the Moon then looks at an almost full Earth; sternzeit has [the phenomenon and its
 law](../sternzeit/#the-moon). For a renderer, earthshine is a second, very faint light on the Moon, in lux, and
-`earthshineIlluminance` gives it: Earth as a Lambert sphere of its geometric albedo, 0.434 <Cite id="nssdc" />, at its
-phase as the Moon sees it, which is the Moon's own phase turned around <Cite id="vandehulst1980" />. A full Earth
+`earthshineIlluminance` gives it from the Moon's phase: Earth as a Lambert sphere of its geometric albedo, 0.434
+<Cite id="nssdc" />, at its phase as the Moon sees it, which is the Moon's own phase turned around
+<Cite id="vandehulst1980" />. A full Earth
 lights the Moon with some 15 lux, a little over a ten thousandth of sunlight, and almost forty times what the Moon
 gives Earth back at its brightest: Earth is almost four times as wide and almost three times as bright.
 
@@ -348,12 +350,14 @@ import { earthshineIlluminance } from "@himmelszelt/nachtgestirn";
 import { moon } from "@himmelszelt/sternzeit";
 
 // Earth's phase as the Moon sees it is the Moon's own turned around:
-// full at new moon, some 15 lux; nothing at full moon.
+// full at new moon, some 15 lux; nothing at full moon. Per channel, a
+// little bluer than sunlight.
 const distanceKm = moon.distance(jde);
-const phaseAngle = moon.phaseAngle(jde);
-const earthshine = earthshineIlluminance(180 - phaseAngle, distanceKm);
+const earthshine = earthshineIlluminance(moon.phaseAngle(jde), distanceKm);
 pass.update({ earthshine, distanceKm });
 ```
+
+The pass does this itself where you leave `earthshine` out, from the directions it has.
 
 Exposed for the night side, eight stops past the crescent's, it comes up out of the dark with its maria, as in a long
 exposure, while a Moon drawn without earthshine stays a hole in the sky (<Fig id="earthshine-crescent" />).
@@ -407,24 +411,23 @@ edge both turn pale, not turquoise.
 
 <EclipsePhotos />
 
-The air is dunstkreis' atmosphere model, traced on the CPU. Adding it up takes some 200 ms, once per eclipse, and
-gives a table of 64 colors from the shadow's axis to the penumbra's edge, `refractedSunlight`, which the pass reads
-per point of the surface:
+The air is dunstkreis' atmosphere model, traced on the CPU. Adding it up gives a table of 64 colors from the shadow's
+axis to the penumbra's edge, `refractedSunlight`, which the pass reads per point of the surface. Without one the pass
+takes the same table over dunstkreis' default air, made once for the Moon at its mean distance:
 
 ```ts
 import { refractedSunlight } from "@himmelszelt/nachtgestirn";
 import { eclipse } from "@himmelszelt/sternzeit";
 
 // Once per eclipse: the shadow's size from sternzeit, the air from your
-// atmosphere model, `deflection` and `transmittance` of a ray grazing
-// Earth at a height in km, as dunstkreis traces them.
+// atmosphere model, `deflection` in degrees and `transmittance` of a ray
+// grazing Earth at a height in km, as dunstkreis traces them.
 const shadow = eclipse.lunar(jde);
 const refracted = refractedSunlight({
     deflection, transmittance,
     umbraKm: shadow.umbraRadiusKm,
     penumbraKm: shadow.penumbraRadiusKm,
     distanceKm: moon.distance(jde),
-    sunAngularRadius: 0.00465,
 });
 ```
 
@@ -432,8 +435,7 @@ What no model of clear air knows is this year's dust. The dust a volcano leaves 
 eclipses after it, which the <Term of="Danjon scale">Danjon scale</Term> grades <Cite id="espenak2009" />, so the
 brightness stays a factor the renderer sets, `umbraLight`. And a renderer that cannot spare the geometry per point can
 color the disc from the eclipse's single phase instead, as sternzeit's chapter suggests and osgHimmel did
-<Cite id="mueller2012vmv" />, with `typicalUmbra` as a hand-set copper. It gives up the soft edge sweeping across
-the relief.
+<Cite id="mueller2012vmv" />, with a hand-set copper. It gives up the soft edge sweeping across the relief.
 
 ## Through the air
 
@@ -447,22 +449,21 @@ both in physical units gets the pale daytime Moon without trying.
 
 The air also bends the light, the <Term of="Atmospheric refraction">refraction</Term>, more the lower it comes in. On
 the horizon it lifts the Moon's lower limb some 6 arcminutes more than its upper, and the rising Moon shows squeezed to
-four fifths of its height. The pass bends every ray the way dunstkreis bends them for the Sun's disc: `refractionTable`
-asks any refraction you hand it how far the air bends a ray, and what it lets through, at 32 altitudes across the disc.
+four fifths of its height. The pass bends every ray the way dunstkreis bends them for the Sun's disc, and dims it by
+what the air lets through, both read from dunstkreis' [table of the air](../dunstkreis/#light-from-beyond-the-air),
+the one the stars are lifted by. You give the Moon's true direction; where it shows is the pass' to work out.
 
 ```ts
-import { refractionTable } from "@himmelszelt/nachtgestirn";
-import { airTransmittance, refractionAngle } from "@himmelszelt/dunstkreis";
+import { airTable, createAirTexture } from "@himmelszelt/dunstkreis";
 
-// How far the air bends a ray seen at an apparent altitude, and what it
-// lets through, both from dunstkreis' model and the observer's height.
-const refraction = refractionTable(
-    direction, angularDiameter,
-    (altitude) => refractionAngle(model, heightM, altitude),
-    (altitude) => airTransmittance(model, heightM, altitude),
-);
-pass.update({ direction, angularDiameter, refraction });
+// Once per observer height: how far the air bends a ray seen at each
+// altitude and what it lets through, on the CPU and as a texture.
+const table = airTable(model, heightM);
+const air = { texture: createAirTexture(device, table), table };
+pass.update({ direction, angularDiameter, air });
 ```
+
+Without dunstkreis, `refractionTable` asks any refraction formula the same at 32 altitudes across the disc.
 
 On the horizon that adds up to a Moon at a tenth of its light, lifted by about its own width
 (<Fig id="rising" />). Raise the observer, and the horizon sinks below the level, so a ray grazing it dips deeper into
@@ -477,9 +478,9 @@ night, and more the more air the light crosses <Cite id="fried1966" /> <Cite id=
 by the same air it dims the Moon by, so a Moon on the horizon, seen through some forty times the air overhead,
 trembles most, and one seen from a mountain less. The air also bends blue a little more than red, and lifts the blue
 image over the red by a hundredth of the refraction, tens of arcseconds on the horizon <Cite id="edlen1966" />
-<Cite id="filippenko1982" />. `shimmer` sets the seeing and the clock. It is a camera's view of the air, one short
-exposure at a time; the eye sees the Moon's limb tremble the same way on a warm night, and
-[dunstkreis' chapter](../dunstkreis/#shimmer) shows it live, next to the table of the air.
+<Cite id="filippenko1982" />. That is dunstkreis' to draw: its shimmer pass takes the Moon's layer and moves it
+about. It is a camera's view of the air, one short exposure at a time; the eye sees the Moon's limb tremble the same
+way on a warm night, and [dunstkreis' chapter](../dunstkreis/#shimmer) shows it live, next to the table of the air.
 
 ## The Moon tonight
 
@@ -504,8 +505,8 @@ and dunstkreis draws it when its sky pass is made with `moonlight`. The second i
 is not haze is made in the camera or the eye, <Term of="Veiling glare">veiling glare</Term>; helldunkel adds it to the
 finished image, where it belongs, and the pass draws none.
 
-The third is the exposure. The pass takes an <Term of="EV100">EV100</Term>, as dunstkreis' sky pass does, and the two
-agree, since both start from the same sunlight above the air. A full Moon exposes around 14, like a sunny day: the
+The third is the exposure. The pass takes the camera's <Term of="EV100">EV100</Term>, as dunstkreis' sky pass does,
+and the two agree, since both start from the same sunlight above the air. A full Moon exposes around 14, like a sunny day: the
 photographer's "looney 11", f/11 at the film's speed. That is why a night sky metered for the stars burns the Moon out
 to a white disc. `moonEV100` meters on the lit part, and the figure takes that or the sky's exposure, whichever is
 brighter.
@@ -513,9 +514,9 @@ brighter.
 That is the camera's night, the day's sky a million times dimmer and still blue. The eye sees it differently: below
 some 4 cd/m² its <Term of="Scotopic vision">rods</Term> take over from the cones, which see color, and by moonlight
 the rods see alone. Colors fade, red goes dark first, and what is left looks blue, which painters have always given
-the night. The pass' `nightVision`, by one of [helldunkel's models](../helldunkel/#the-eye-at-night), turns the
-composed light into that before it is exposed; the disc itself, far brighter than what the rods handle, keeps its
-color. Jensen and colleagues' blue shift <Cite id="jensen2001" /> gives the painters' blue, the measured default a
+the night. `nightVision` in the pass' `display` options, by one of
+[helldunkel's models](../helldunkel/#the-eye-at-night), turns the composed light into that before it is exposed; the
+disc itself, far brighter than what the rods handle, keeps its color. Jensen and colleagues' blue shift <Cite id="jensen2001" /> gives the painters' blue, the measured default a
 nearly gray night. Switch the metering off in the figure, take the exposure down to −3, choose Jensen's model and zoom
 out: the night around the full Moon is blue either way, the camera's blue or the eye's.
 
@@ -525,27 +526,28 @@ The frame a renderer writes is the quick start with the sky behind it:
 import { createSkyPass } from "@himmelszelt/dunstkreis";
 import { moonEV100, moonIlluminance } from "@himmelszelt/nachtgestirn";
 
-const sky = await createSkyPass(device, { ...skyOptions, moonlight: true });
-// Per frame: the sky lit by the Sun and the Moon, then the Moon over it,
-// both at one exposure.
-const ev100 = moonEV100(phaseAngle, illuminatedFraction);
+const sky = await createSkyPass(device, { ...skyOptions, output: "scene", moonlight: true });
+// Per frame: the sky lit by the Sun and the Moon into its layer, then the
+// Moon over it, both on one camera at one exposure.
+const camera = { ...view, size, ev100: moonEV100(phaseAngle, illuminatedFraction) };
 sky.update({
-    sunDirection, moonDirection: direction,
-    moonIlluminance: moonIlluminance(phaseAngle, distanceKm), ev100,
+    camera, sunDirection, moonDirection: direction,
+    moonIlluminance: moonIlluminance(phaseAngle, distanceKm),
 });
-sky.encode(encoder, skyTexture);
-// The quick start's inputs, the earthshine, the refraction table and, in an
-// eclipse, Earth's shadow, else null.
-pass.update({ earthshine, refraction, eclipse, ev100 });
-pass.encode(encoder, target, { background: skyTexture });
+sky.encode(encoder, skyLayer);
+// The quick start's inputs, the air and, in an eclipse, Earth's shadow,
+// else null.
+pass.update({ camera, air, eclipse });
+pass.encode(encoder, target, { background: skyLayer });
 ```
 
-The pass has two ways to hand over its Moon. By default it writes the disc alone into an rgba16float target, linear,
-its coverage in alpha, for a renderer that blends the Moon into its own HDR frame and tone maps the whole at the end.
-With `background` it composes the Moon over a sky in cd/m² itself, and with `toneMap` it applies one of helldunkel's
-curves, so the result shows on an 8-bit canvas as it is, as in the figures here. What a frame does not need stays out
-of its shader: the eclipse until the Moon touches Earth's penumbra, the air without a table, earthshine where none is
-asked for.
+The pass has two ways to hand over its Moon. By default it writes a finished picture, through one of helldunkel's
+tone curves, so the result shows on an 8-bit canvas as it is, as in the figures here. With `output: "scene"` it writes
+the frame's layer into an rgba16float target, linear, and in alpha what its disc leaves of what lies behind it, for a
+renderer that composes the Moon into its own HDR frame and tone maps the whole at the end. With a `background` it lays
+the sky over the Moon itself, whole, since the sky's light is the air's, in front of the Moon; `behind` takes the
+stars, which the disc hides. What a frame does not need stays out of its shader: the eclipse until the Moon touches
+Earth's penumbra, the air without a table, earthshine at full Moon.
 
 The same pass draws more than the Moon in a sky. Zoomed in and out of the air, it is the globe at the top, which saves
 its view as a PNG, a print of the Moon tonight. With `earthDirection` the viewer need not be on Earth: the Moon from
@@ -558,15 +560,15 @@ its right place. And with another pair of maps, the same law draws any other dus
 A Moon in a sky is a disc of a dozen to a few hundred pixels, and needs little of the above. So the pass switches its
 machinery on by the disc's size on screen. Under 128 pixels across it casts no shadows, `shadowsFrom`; under 1024 it
 shades the relief on a smooth sphere instead of displacing it, `displacementFrom`. Each threshold is a number of
-pixels, 0 for always and Infinity for never. The maps follow [the same size](#maps-and-relief), picked by
-`mapWidthFor`.
+pixels, 0 for always and Infinity for never, and `quality` sets them together, "low" to "ultra". The maps follow
+[the same size](#maps-and-relief), picked by `moonMapsFor`.
 
 One ray per pixel does for most of the disc, `samples`, since the maps and the shadow map are filtered over the pixel's
 footprint. Along the terminator, where a crater rim turns from lit to dark within a pixel, and along a displaced limb,
-the pass takes four, `terminatorSamples`. The rest is a choice: `typicalUmbra` in place of the integral, no shimmer, and
-`compress`, which stores the color map as BC1 where the GPU has "texture-compression-bc", at an eighth of its memory,
-for colors a hundredth of a stop off. The maps are read anisotropically, so the poles and the limb come out as sharp as
-the center; `filter` switches the cheaper filters on.
+the pass takes four, `terminatorSamples`. A Moon alone in its layer costs only its own box of pixels, however large
+the frame. The rest is a choice: the default umbra in place of the integral, no shimmer, and `compress`, which stores
+the color map as BC1 where the GPU has "texture-compression-bc", at an eighth of its memory, for colors a hundredth of
+a stop off. The maps are read anisotropically, so the poles and the limb come out as sharp as the center.
 
 Everything on, with the next finer maps, costs a disc up to almost three times the time, under half a millisecond, and
 four times the memory; the seen maps download a third less than the whole ones and load nearly a fifth faster. What

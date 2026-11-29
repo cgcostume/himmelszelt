@@ -1,12 +1,15 @@
 // The frame's composing steps that no package owns yet (FRAME.md section 3), as plain as an engine would write them:
 // the sky and the bodies behind it where the depth is clear, the engine's color elsewhere; then the clouds over that.
-// The layers are pre-exposed; stars and the Moon are written without a background, the Moon's alpha its coverage.
+// The layers are pre-exposed; stars and the Moon are written without a background, the Moon's alpha what its disc
+// leaves of what lies behind it, and its layer written in the disc's box alone: outside it, the empty layer.
 
 struct RzFrame {
     stars: u32,
     moon: u32,
     scene: u32,
     skipped: u32,
+    // The pixels the Moon's pass wrote, first and one past the last.
+    moonBox: vec4u,
 }
 
 @group(0) @binding(0) var<uniform> rzFrame: RzFrame;
@@ -30,9 +33,9 @@ fn rzMerge(@builtin(global_invocation_id) id: vec3u) {
     if (rzFrame.stars != 0u) {
         behind = textureLoad(rzStars, id.xy, 0).rgb;
     }
-    if (rzFrame.moon != 0u) {
+    if (rzFrame.moon != 0u && all(id.xy >= rzFrame.moonBox.xy) && all(id.xy < rzFrame.moonBox.zw)) {
         let moon = textureLoad(rzMoon, id.xy, 0);
-        behind = moon.rgb + (1.0 - moon.a) * behind;
+        behind = moon.rgb + moon.a * behind;
     }
     textureStore(rzMerged, id.xy, vec4f(textureLoad(rzSky, id.xy, 0).rgb + behind, 1.0));
 }

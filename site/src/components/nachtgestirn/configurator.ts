@@ -137,49 +137,34 @@ function snippet(disc: number, config: Config) {
     if (config.on.displace !== disc >= 1024) options.push(`displacementFrom: ${config.on.displace ? 0 : "Infinity"}`);
     const names = ["createMoonPass", "loadMoonMaps", ...(config.on.roughness ? ["loadMoonRoughness"] : [])];
     const suffix = config.whole ? "_WHOLE" : "";
-    names.push(
-        ...(config.maps === "8k" ? [] : [`MOON_MAPS${suffix}`]),
-        ...(config.on.roughness ? [`MOON_ROUGHNESS${suffix}`] : []),
-    );
-    const seen = config.whole ? "" : "seen-";
-    const files = (indent: string) =>
-        config.maps === "8k"
-            ? wrap(
-                  indent,
-                  "{",
-                  [`color: "moon-color-${seen}8k.webp"`, `heights: "moon-height-${seen}8k.webp"`, "width: 8192"],
-                  "}",
-                  " ",
-                  // Room for the comma after it.
-                  79,
-              ).trimStart()
-            : `MOON_MAPS${suffix}["${config.maps}"]`;
+    names.push(`MOON_MAPS${suffix}`, ...(config.on.roughness ? [`MOON_ROUGHNESS${suffix}`] : []));
+    const files = `MOON_MAPS${suffix}["${config.maps}"]`;
     const rough = ROUGHNESS[config.maps];
-    const sizes = [...new Set([config.maps, ...(config.on.roughness ? [rough] : [])])];
-    const made = config.whole ? sizes : sizes.filter((size) => !SHIPPED.includes(size));
-    const build = `npx @himmelszelt/nachtgestirn data maps${config.on.roughness ? " roughness" : ""}${config.whole ? " --whole" : ""} --size ${made.join(",")}`;
+    // The seen color and height maps to 1K are shipped; every other map, and every roughness map, is made.
+    const made = config.whole || !SHIPPED.includes(config.maps) ? [config.maps] : [];
+    const flags = config.whole ? " --whole" : "";
+    const builds = [
+        ...(made.length ? [`npx @himmelszelt/nachtgestirn data maps${flags} --size ${made.join(",")}`] : []),
+        ...(config.on.roughness ? [`npx @himmelszelt/nachtgestirn data roughness${flags} --size ${rough}`] : []),
+    ];
     const set = config.whole ? "The whole maps" : "The seen maps";
     const compress = config.on.compress ? ["{ compress: true }"] : [];
-    const load = wrap("", "const maps = await loadMoonMaps(", ["device", files(""), ...compress], ");");
     const lines = [
         wrap("", "import {", names, '} from "@himmelszelt/nachtgestirn";', " "),
         "",
-        `// A disc ${disc} px across. ${config.maps === "8k" ? "The 8K maps, yours to host." : made.length ? `${set}:\n// ${build}` : `${set}, shipped.`}`,
-        load.includes("\n")
-            ? wrap("", "const maps = await loadMoonMaps(", ["device", files("    "), ...compress], ");")
-            : load,
+        `// A disc ${disc} px across. ${builds.length ? `${set}:\n${builds.map((build) => `// ${build}`).join("\n")}` : `${set}, shipped.`}`,
+        wrap("", "const maps = await loadMoonMaps(", ["device", files, ...compress], ");"),
         wrap("", "const pass = await createMoonPass(device, {", options, "});", " "),
     ];
     if (config.on.roughness) {
         lines.push(
             wrap(
                 "",
-                "const roughness = await loadMoonRoughness(",
+                "const roughnessMap = await loadMoonRoughness(",
                 ["device", `MOON_ROUGHNESS${suffix}["${rough}"]`],
                 ");",
             ),
-            "pass.setRoughness(roughness);",
-            "pass.update({ roughness: true });",
+            "pass.update({ roughnessMap });",
         );
     }
     return lines.join("\n");
