@@ -2,7 +2,7 @@
     "id": "Q-77",
     "title": "Clouds that repeat: what to build",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "The voxel cloudscape is one tile of 16 km that repeats; it holds only 10 to 22 clouds, and the largest is what the eye finds again. Five ideas were prototyped and measured. Each sheet shows today's picture and the ideas, labelled in the picture. Which way do we go?",
     "recommend": "Two steps. First the tile at 32 km with voxels of 125 m as the default: it costs nothing, halves the repeats, and makes near clouds softer, which is where your references point (Q-73). Then \"read twice\" as an option from quality \"high\" on: the same volume read at two unequal sizes and summed. It is the only idea whose march and light stay exact, it needs no memory, also works for decks, and costs about 0.5 ms. Together they are the last panel, the best picture of the study. Dropping clouds per copy is left: it fails above half coverage and its ground shadows are wrong. The old `variation` goes once this is in; its marching errors are reproduced and explained in the report.",
     "options": [
@@ -18,11 +18,26 @@
         "Not covered yet: the layered model (its repeats were only read from the code), wind and change over time."
     ],
     "pictures": [
-        { "file": "Q-77/above.png", "caption": "From 10 km up" },
-        { "file": "Q-77/horizon.png", "caption": "From the ground towards the horizon" },
-        { "file": "Q-77/deck.png", "caption": "A deck, high coverage" },
-        { "file": "Q-77/sunset.png", "caption": "Sunset, with the light's error" },
-        { "file": "Q-77/variation.png", "caption": "The old variation's marching error, reproduced" }
+        {
+            "file": "Q-77/above.png",
+            "caption": "From 10 km up"
+        },
+        {
+            "file": "Q-77/horizon.png",
+            "caption": "From the ground towards the horizon"
+        },
+        {
+            "file": "Q-77/deck.png",
+            "caption": "A deck, high coverage"
+        },
+        {
+            "file": "Q-77/sunset.png",
+            "caption": "Sunset, with the light's error"
+        },
+        {
+            "file": "Q-77/variation.png",
+            "caption": "The old variation's marching error, reproduced"
+        }
     ],
     "numbers": [
         ["Idea", "Frame cost", "Memory", "March and light"],
@@ -32,5 +47,6 @@
         ["d. 32 km at 125 m", "as today", "as today", "exact"],
         ["d + b, 32 km read twice", "x 1.27 to 1.42", "+6 MiB", "exact"]
     ],
-    "report": "leitstand/reviews/2026-11-29-cloud-repetition.md"
+    "report": "leitstand/reviews/2026-11-29-cloud-repetition.md",
+    "answer": "32 km by default, the tile size configurable (16 km for more detail, up to about 40 km or more for one weather seen from afar); \"read twice\" from \"high\" on; dropping clouds is not built. A figure that sets tile size against resolution is wanted (gw-115). Daniel, 2026-11-29."
 }
