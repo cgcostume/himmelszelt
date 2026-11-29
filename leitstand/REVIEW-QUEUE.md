@@ -9,7 +9,6 @@ where the detail stands. Most urgent first. "Q-28 yes" is an answer.
 
 ## Decisions that block M1 and M2
 
-- [ ] **Q-22** Delete the stray `packages/nachtgestirn/src/orientation.d.ts`? A test's build wrote it, it fails lint, and an agent's deletion was refused. Recommended: yes (sz-054).
 - [ ] **Q-23** May Claude edit `site/src/components/sternzeit/tables.ts`? The API tables show nothing for the new event functions, which return dates. Blocks the push of sternzeit's second pass and its chapter (sz-040).
 - [ ] **Q-24** sternzeit, the observer's frame figure: the altitude and the vector as seen (refracted, as built now) or true, as `sun.direction` returns them? Recommended: true in this one figure, so its vector equals the code's.
 - [ ] **Q-25** sternzeit, the Moon calendar at height: it shows the apparent altitude, which is negative in orbit while the Moon is up. Recommended: show the altitude above the visible horizon.

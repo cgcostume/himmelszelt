@@ -173,7 +173,8 @@ nachtgestirn then inlines; the solar angle's new name only once the term is veri
       Done 2026-11-29. Done, in sun and moon.
 - [ ] **sz-053** [P1] Open choices of the second pass: `airPressureRatio` and `PRESSURE_SCALE_HEIGHT_M` are unused; `transit` is the meridian's; refraction jumps 4' below -1 deg at sea level
       Also: the Sun's 695,700 km against the eclipse canon's 696,000 km moves contacts by about 1.6 s. Not verified: the FK5 correction and Edlen's constant at their sources.
-- [ ] **sz-054** [P1] `packages/nachtgestirn/src/orientation.d.ts` is a stray file a sternzeit test's build wrote; it fails lint. Daniel removes it
+- [x] **sz-054** [P1] `packages/nachtgestirn/src/orientation.d.ts` is a stray file a sternzeit test's build wrote; it fails lint. Daniel removes it
+      Done 2026-11-29: Daniel deleted it (Q-22). What wrote it is not found yet: watch for it after sternzeit's tests.
 
 ## Decisions for Daniel
 

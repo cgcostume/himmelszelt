@@ -10,6 +10,7 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 - **Stars as quads wait for the reference pictures** (Q-35). Daniel likes the quads and doubts their fill rate and
   blending. Until the check is in, the compute path stays, and the Milky Way stays in the stars' pass: moving it into
   the sky's pass (sh-074) only pays once the stars no longer run per pixel.
+- **Q-22**: the stray `packages/nachtgestirn/src/orientation.d.ts` is deleted, by Daniel (sz-054).
 - **Open questions get a number** in `REVIEW-QUEUE.md` the moment they come up, so Daniel can answer by number.
 
 ## 2026-11-28
