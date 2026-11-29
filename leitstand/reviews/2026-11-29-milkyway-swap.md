@@ -65,7 +65,10 @@ at 85°, the default figure, the zenith with Yale alone (S/`t256`, `tiers`, `t64
   2.5 deg² cell. At 128 across that noise drew streaks radiating over the sky (the card's "spokes" were the same thing in
   the prototype's plate carrée cells), at 64 a mottle, at 32 none (`yale-cells.png`).
 - The factor's own picture (S/`ratio-all.png`, map now over map before at 128 across): smooth at 10°, patchy at 60° and
-  85° where cells clamp at 0. At 32 the clamped cells are fewer (13 % of the band's against 27 %, C).
+  85° where cells clamp at 0. Corrected after the merge (section 10): the counts of clamped cells first given here came
+  from the analysis script, which left out the stars in each tier's last blocks past its cut (tier 1 to 9.5, tier 2
+  past 10), which the pass draws once the next tier is in. With the library's own table, at 11.5 the factor is 0 over
+  54 % of the band's area at 32 across; the excess of 1.4 % below was always the library's number.
 
 Chosen 32. A cell spans 6.3°: at 10° it is 170 pixels wide, so interpolation is needed and given; the kinks of bilinear
 interpolation sit in a smooth factor and did not show in any picture.
@@ -76,7 +79,8 @@ The prototype (`tiers-site/proto/proto.spec.ts`, `cells.mjs`) put a texel x at r
 and the shader have it at (0.5 − u)·360° (`shMilkyWayAt`: `fract(0.5 - ra / 2π)`). So every cell paired the stars of one
 direction with the map of the opposite one, and the clamps where the stars exceeded the wrong map added up. Reproduced
 (C, S/`analyse.mjs`, first run, with the prototype's mapping): band total 1.17 to 1.18 of the anchor at V 11.5 for any
-cell size and either bright cut, 46 % of the band's cells clamped. With the mapping fixed: 1.02 at 128 across.
+cell size and either bright cut, 46 % of the band's cells clamped. With the mapping fixed: 1.02 at 128 across (that
+script counts a few per cent of the stars too few, section 10; the direction of the finding stands).
 
 Not the bright end counted twice: the bright cut changed the total by 0.001 (C). Not the fit's anchor: the anchor is
 met at every limit to 11 (below).
@@ -206,3 +210,43 @@ no visible jump (S/`scrub2/`, strips `scrub-ev-strip.png`, `scrub-zoom-strip.png
 - S3: the limit and with it the factors are the CPU's; the cells pass already runs on the GPU from a uniform, so moving
   the limit to the GPU is a binding, not a redesign.
 - sh-074 (the Milky Way in the sky's pass): the factor texture and `shEqualArea` go with it.
+
+## 10. The swap with four tiers (after merging main at 6ee35b7)
+
+**What changed.** The drawn stars' table now runs to the tiers' magnitude code's end, 13.875: 60 limits in place of 41.
+`starsPassOptions(stars, drawn)` builds it from the drawn tiers only, so a tier the dev switches turn off is neither
+drawn nor counted, and its light stays in the map (test "a tier left out ...": the table's sky total drops by exactly
+that tier's light past 6.5, to 1e-4). Nothing else in the rule moved. The default three tiers' results are unchanged:
+the 21 references at the camera's depth and at V 8 give the same totals, digit for digit, as in section 4 (M), and the
+GPU tests pass (74, 4 skipped).
+
+**Bytes and load time.** The table is 1,024 × 60 floats, 245,760 bytes on the CPU (twice that while built) and on the
+GPU, was 167,936. `starsPassOptions`, Node, median of 5, before (0dfa3af, the one factor) against the swap (M,
+S/`load4.mjs`): tiers 1-3 143 → 211 ms; tiers 1-4 220 → 340 ms; the set of four: tier 1 4 → 5, 1-2 21 → 37, 1-3 132
+→ 207, 1-4 223 → 335 ms.
+
+**The calibration band** (C, S/`band4.mjs`, the shipped cells and the library's table, drawn to where each set ends):
+
+| Stars | Map's share of the anchor | Excess over the anchor | Band area where the map is black |
+|---|---|---|---|
+| set of four, low (to 7) | 0.654 | 0 | 0 % |
+| medium (to 9.5) | 0.364 | 0 | 0 % |
+| high (to 11.5) | 0.108 | 1.4 % | 54 % |
+| ultra (all, to 13.875) | 0.055 | 6.4 % | 75 % |
+| today's 1-3, to 8 / 10 / 11.5 | 0.548 / 0.297 / 0.108 | 0 / 0 / 1.4 % | 0 / 0 / 54 % |
+| today's 1-4, to 13.875 | 0.055 | 6.4 % | 75 % |
+
+Past 11.5 Tycho-2 is incomplete (the tier report: 70 %, 30 %, 10 % in the next half magnitudes) and its stars are also
+in NASA's map, which holds Gaia's stars from about 11.5 on: ultra counts them twice in the cells where the map is gone,
+hence the 6.4 %. Within the Milky Way the map keeps its light (the galactic center's cells never clamp).
+
+**What the 120° view shows now** (`site/public/leitstand/Q-72/wide-120-levels.png`, `gc-10-levels.png` in the main
+tree, remade from the tier report's harness against my server on port 4334, the old layout with "the Milky Way by the
+swap rule" in the title). At high and ultra the band through Sagittarius and Scorpius keeps its glow and its dark lanes,
+as bright as at medium; the one-factor pictures had it gone. Away from the band the faint background goes dark at high
+and ultra, which at 120° and EV100 -7 shows as nothing: it was below the display's first steps already. At 10° on the
+galactic center the clouds hold at every level; what changes is only the stars added.
+
+**Correction to section 2.** The clamped-cell counts there came from my analysis script, which left out the stars in
+each tier's last blocks past its cut; the library's table includes them, as the pass draws them. The band's excess of
+1.4 % was always the library's number; the black share at high is 54 % of the band's area, not 13 %.
