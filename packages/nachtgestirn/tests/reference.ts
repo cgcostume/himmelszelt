@@ -33,8 +33,8 @@ type Vec3 = [number, number, number];
 
 export interface View {
     name: string;
-    /** "display": display output, tone mapped rgba8unorm, its RGB compared. "linear": scene output, the Moon alone,
-     *  premultiplied, rgba16float, all four channels compared. */
+    /** "display": display output, tone mapped rgba8unorm. "linear": scene output, the Moon alone, premultiplied,
+     *  rgba16float. All four channels are compared, the display's alpha 1, the layer's what the disc leaves behind. */
     output: "display" | "linear";
     /** Which of the shipped maps, or none: a disc of even albedo. */
     maps: "512" | "1k" | null;
@@ -74,7 +74,7 @@ export const VIEWS: readonly View[] = [
     view("terminator", { output: "display", maps: "1k", disc: 900, offset: [0.05, -0.45], phase: 85, ev100: 12 }),
     view("limb", { output: "display", maps: "1k", disc: 1400, offset: [0.3, -0.93], phase: 100, ev100: 11.5 }),
     view("crescent", { output: "display", maps: "1k", disc: 220, phase: 150, ev100: 10.5 }),
-    view("earthshine", { output: "display", maps: "1k", disc: 220, phase: 165, ev100: 1.5, earthshine: 14.8 }),
+    view("earthshine", { output: "display", maps: "1k", disc: 220, phase: 165, ev100: 1.5, earthshine: 8.2 }),
     view("eclipse-partial", {
         output: "display",
         maps: "1k",
@@ -88,7 +88,7 @@ export const VIEWS: readonly View[] = [
         maps: "1k",
         disc: 220,
         phase: 0.4,
-        ev100: 0,
+        ev100: 3,
         eclipse: { offKm: 2135, umbra: "typical" },
     }),
     view("small", { output: "display", maps: "512", disc: 20, phase: 60, ev100: 13 }),
@@ -336,25 +336,20 @@ export async function settled(device: GPUDevice, v: View): Promise<Uint8Array> {
     for (let tries = 0; tries < 40; tries++) {
         await new Promise((resolve) => setTimeout(resolve, 50));
         const again = await render(device, v);
-        const [before, now] = [compared(v, bytes), compared(v, again)];
+        const same = sha256(bytes) === sha256(again);
         bytes = again;
-        if (tries >= 4 && sha256(before) === sha256(now)) break;
+        if (tries >= 4 && same) break;
     }
     return bytes;
 }
 
-/** What of a view is compared: the RGB of display output, whose alpha is 1, and all of the scene's layer, whose alpha
- *  is what the disc leaves of what lies behind it. */
-export function compared(v: View, bytes: Uint8Array): Uint8Array {
-    if (v.output === "linear") return bytes;
-    const rgb = new Uint8Array((bytes.length / 4) * 3);
-    for (let i = 0; i < bytes.length / 4; i++) rgb.set(bytes.subarray(i * 4, i * 4 + 3), i * 3);
-    return rgb;
-}
-
 /** 8-bit RGB to look at: display output as it is, the linear layer as x / (1 + x), sRGB encoded. */
 export function shown(v: View, bytes: Uint8Array): Uint8Array {
-    if (v.output === "display") return compared(v, bytes);
+    if (v.output === "display") {
+        const rgb = new Uint8Array((bytes.length / 4) * 3);
+        for (let i = 0; i < bytes.length / 4; i++) rgb.set(bytes.subarray(i * 4, i * 4 + 3), i * 3);
+        return rgb;
+    }
     const n = SIZE[0] * SIZE[1];
     const rgb = new Uint8Array(n * 3);
     const halves = new Uint16Array(bytes.buffer, bytes.byteOffset, n * 4);

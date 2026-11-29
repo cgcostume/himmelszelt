@@ -1,6 +1,6 @@
 {
-    "made": "2026-11-29T19:13:49.152Z",
-    "dist": "e8c127dfcaed501268e262808a2be9e9fcaf0b7b4bfab5e91b45c1b61013a033",
+    "made": "2026-11-29T20:58:22.194Z",
+    "dist": "48da9fec03f2402f0bb5210e665b249e092b33763f153a294a9dbe77619e6090",
     "size": [
         256,
         256
@@ -15,7 +15,7 @@
                 "phase": 7,
                 "ev100": 13.5
             },
-            "sha256": "e5e7dcd84eef49bd8613cf4d89f3e2354806440910c601661f12ffabbc076c03"
+            "sha256": "cbc173dc0bb23d9f54250844d17981765284e8f4558fe06e826afb1df4a1eb0e"
         },
         {
             "view": {
@@ -27,7 +27,7 @@
                 "sunTilt": 20,
                 "ev100": 13
             },
-            "sha256": "9491c0dbe2c09de205db077da0d143340a20b83b0656cd2cb69007a00a09aad4"
+            "sha256": "a98a11f066c8a210d697f927fe1da1f758f1de3614f6d5e82f6eaa0975db0a91"
         },
         {
             "view": {
@@ -38,7 +38,7 @@
                 "phase": 90,
                 "ev100": 12.5
             },
-            "sha256": "8c7ce39f19587ee906008049341afa477aa128543320b5d4aecf6f0089919a12"
+            "sha256": "48449b692a93e317d4d3d5a4292e15dc2948b73cfb8fecc8d8cf2ecd062230fa"
         },
         {
             "view": {
@@ -54,7 +54,7 @@
                     "latitude": -6.5
                 }
             },
-            "sha256": "09f16adfa3323467b57d0f605d5426826becd04e92c4e3d974ee02cabc09aba0"
+            "sha256": "50ceb9185afbfd1197389e96efd5a09e5d351246187e8b9820f50564858c699d"
         },
         {
             "view": {
@@ -69,7 +69,7 @@
                 "phase": 85,
                 "ev100": 12
             },
-            "sha256": "444928a8b6aa130f94cdecdc25cd73745b4893d2aef6e775f8919d2ac5e3b170"
+            "sha256": "9b3c12f7b4c43766bd6179e8f117cced2013d4ba705be8d2bcd57b733f80d9d3"
         },
         {
             "view": {
@@ -84,7 +84,7 @@
                 "phase": 100,
                 "ev100": 11.5
             },
-            "sha256": "1d61b766c430052aac7de9c3457deccca5cfbb21b62ceba2e6656a4fec00252f"
+            "sha256": "767436b95caa80a9977023a5e48bd592796281800719eb5128e34249475c020c"
         },
         {
             "view": {
@@ -95,7 +95,7 @@
                 "phase": 150,
                 "ev100": 10.5
             },
-            "sha256": "7cb928059751d65048fddae0e08875f5ab978578c60fba34bc3e5f29787b4f58"
+            "sha256": "5ca16193e2eb9903a324b957bdb39f95ed699928b91125505b112877889507c5"
         },
         {
             "view": {
@@ -105,9 +105,9 @@
                 "disc": 220,
                 "phase": 165,
                 "ev100": 1.5,
-                "earthshine": 14.8
+                "earthshine": 8.2
             },
-            "sha256": "663aee86011d415d5857ec041e829b305765c474093e69dfc3a67ad0c480d912"
+            "sha256": "a2030f1c54db0f4a4e922a0e9adbd48d22172bbd7b3e2dae331c200942b17a54"
         },
         {
             "view": {
@@ -122,7 +122,7 @@
                     "umbra": "refracted"
                 }
             },
-            "sha256": "f39d4a34b0361418a565da91ea170b8091ea4696d0a752ff32548946a7146300"
+            "sha256": "b992ea9147792f722f9160dd65c000e8c0b8d9a13481d15aa2c3dce479920b89"
         },
         {
             "view": {
@@ -131,13 +131,13 @@
                 "maps": "1k",
                 "disc": 220,
                 "phase": 0.4,
-                "ev100": 0,
+                "ev100": 3,
                 "eclipse": {
                     "offKm": 2135,
                     "umbra": "typical"
                 }
             },
-            "sha256": "69b768d7df944571f33653fd082d059dbae641a03d04f97774118a569531ab5b"
+            "sha256": "83704c7de23eab018388219543c392fc2b45920c8c9a6cfa71a5df024e5405f9"
         },
         {
             "view": {
@@ -148,7 +148,7 @@
                 "phase": 60,
                 "ev100": 13
             },
-            "sha256": "1bb64febd0690cac86d7369905bc5ae2c4ecb1832cb4104f6c62f96ea217de51"
+            "sha256": "5b38128a6c812f42dadfc386c48a07f8ee68cd2e0a0a9cd0be4d276091d5f235"
         },
         {
             "view": {
@@ -172,7 +172,7 @@
                     ]
                 }
             },
-            "sha256": "a93091345114cc8b1f7f5b4ce970881e39ace5f32c2ec46a3407525ab0e3468a"
+            "sha256": "2ce5eeaef5a5dcae37beaefb42616909b64827b3df7d10d56b0151eeec69c34b"
         },
         {
             "view": {
@@ -195,7 +195,7 @@
                     ]
                 }
             },
-            "sha256": "c93a8e45286e02bbe024855b2f4a55b3c3fc71065c5652c5a1a908bd07d571d2"
+            "sha256": "40de3fdd921b71af73adf90f9a009bc71b7e85926a31c3d0c1996a758aa3fd4c"
         },
         {
             "view": {
@@ -206,7 +206,7 @@
                 "phase": 30,
                 "ev100": 13
             },
-            "sha256": "4e8129eff98e5be9a0cb1f7d1cad7fc60eff90e0b3b332c0f3738662f3b24cc0"
+            "sha256": "b04a6f59f3961ad392a57e83228a9721455ba70204dd0484853b077f23df929b"
         },
         {
             "view": {
@@ -217,7 +217,7 @@
                 "phase": 90,
                 "ev100": 12.5
             },
-            "sha256": "8c4929c40181f7d9721f683fbefc7f7d86e6eacb66627d010a35d8271ecaf81a"
+            "sha256": "8c217a2e9a1aaa966daa7b81b5ae97e7722204115cf1abf94de6f2a61df4f64b"
         }
     ]
 }
