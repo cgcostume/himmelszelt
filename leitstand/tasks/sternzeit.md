@@ -203,6 +203,7 @@ nachtgestirn then inlines; the solar angle's new name only once the term is veri
 State of the art check: `reviews/2026-11-29-sternzeit-sota.md`. Hardening report: `reviews/2026-11-29-sternzeit-hardening.md`.
 
 - [ ] **sz-055** [P0] The three sentences promising "UTC within 0.9 s of UT1" reworded, and what a `Date` means after leap seconds end (Q-65)
+      Q-65, Daniel 2026-11-29: (a). From the day leap seconds end a `Date` is UTC: TT = UTC + 69.184 s, UT1 = TT - ΔT; before it, as today. The resolution's date and wording to be read at the source and cited. Starts once the planets are in (same files).
 - [ ] **sz-056** [P2] The Moon from a longer ELP/MPP02 table: 1.6" against 16.9", eclipse times 3 s against 19 s, some 2 to 5 kB; after 1.0, if "close to Meeus" may stretch
 - [ ] **sz-057** [P2] The lunar eclipse's shadow after Herald and Sinnott 2014 in place of Danjon's: 10 to 30 s on umbral contacts (estimated)
 - [ ] **sz-058** [P2] ΔT before 1600 after Stephenson, Morrison and Hohenkerk 2016: 404 s at -500, 104 s at 1000
