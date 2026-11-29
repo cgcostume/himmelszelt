@@ -241,9 +241,9 @@ async function unzipped(bytes: ArrayBuffer | Uint8Array): Promise<ArrayBuffer> {
 }
 
 /**
- * The files `loadStars` fetches by default, resolved next to the package's own files. Not shipped: the tiers are
- * ESA's, CC BY-NC 3.0 IGO, made or fetched by `npx @himmelszelt/sternenheer data stars`; the Yale catalog, the
- * unaltered file of CDS V/50, by `npx @himmelszelt/sternenheer data yale`. An application serves them from where it
+ * The files `loadStars` fetches by default, resolved next to the package's own files. The tiers are not shipped, ESA's,
+ * CC BY-NC 3.0 IGO, made or fetched by `npx @himmelszelt/sternenheer data stars`; the Yale catalog ships, the unaltered
+ * file of CDS V/50, fetched anew by `npx @himmelszelt/sternenheer data yale`. An application serves them from where it
  * likes and passes `from`.
  */
 export const STAR_FILES = {

@@ -26,6 +26,7 @@ references:
     - larson1997
     - puschnig2014
     - iauconstellations
+    - d3celestial
     - jimenez2014
 ---
 
@@ -458,8 +459,8 @@ constellations is less than one would think. The International Astronomical Unio
 their boundaries in 1928, areas that cover the whole sky between them, and it defines no figures at all
 <Cite id="iauconstellations" />. The lines that join a constellation's stars into a shape are convention.
 
-sternenheer ships one set of them, the figures of [d3-celestial](https://github.com/ofrohn/d3-celestial): 743 lines,
-each between two stars of the catalog, in 4 KB. `loadConstellations` brings them, the pass takes them as
+sternenheer ships one set of them, d3-celestial's, after the charts the IAU publishes <Cite id="d3celestial" />: 743
+lines, each between two stars of the catalog, in 4 KB. `loadConstellations` brings them, the pass takes them as
 `constellations`, and its parameter of the same name picks which to draw, by their abbreviations: `["Ori"]`, the
 exported `ZODIAC`, or `null` for all 88.
 
@@ -900,7 +901,8 @@ that spreads it <Cite id="jimenez2014" />. Gregory Ward Larson, Holly Rushmeier 
 luminance to a color's three numbers in 1997, the brightness the eye at night goes by <Cite id="larson1997" />.
 
 Andrew Young worked out how the twinkling scales with the air, which Dainis Dravins and his colleagues measured over
-three papers in the nineties <Cite id="dravins1998" />. The constellations' figures are Olaf Frohn's, from his
-d3-celestial. The Milky Way's map is Ernie Wright's, of NASA's Scientific Visualization Studio <Cite id="svs4851" />,
+three papers in the nineties <Cite id="dravins1998" />. The constellations' figures come by way of Olaf Frohn's
+d3-celestial from the charts Alan MacRobert, Roger Sinnott and Rick Fienberg of Sky & Telescope drew for the IAU. The
+Milky Way's map is Ernie Wright's, of NASA's Scientific Visualization Studio, from Gaia's second release <Cite id="svs4851" />,
 and its calibration rests on Eduard Masana and colleagues' map of the natural night sky, which summed the light of
 Gaia's stars <Cite id="masana2021" />.
