@@ -78,8 +78,8 @@ export function summedAlongTheRay(device: GPUDevice): GPUDevice {
             if (property === "createBindGroup")
                 return (d: GPUBindGroupDescriptor) => {
                     const entries = [...d.entries];
-                    // The march's group is the one with the light grid, the sunlight's table and the deep layer's light.
-                    const march = [4, 6, 17].every((binding) => entries.some((e) => e.binding === binding));
+                    // The march's group alone has the light grid, the sunlight's table, the deck's means and the noise's sampler.
+                    const march = [4, 6, 12, 13].every((binding) => entries.some((e) => e.binding === binding));
                     if (march && coverage) entries.push({ binding: 18, resource: { buffer: coverage } });
                     return target.createBindGroup({ ...d, entries });
                 };

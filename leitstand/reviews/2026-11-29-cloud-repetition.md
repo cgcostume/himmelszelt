@@ -404,3 +404,13 @@ each main at medium, the build at medium and at high, and 16 km at high; `built-
 - The noise is read once per reading where a point is in both clouds; one read could serve both.
 - The figure that sets tile size against resolution (gw-115) is not built; `built-fray.png` is its material.
 - The 14 voxel references want remaking once the look is approved.
+
+**After main's fix to clouds through clouds (0e2ca69), merged in.** The references were copied in again: the 18 of the
+layered model are bit for bit, the same 14 of the voxel model move. All other tests pass, 87 under the GPU.
+`tests/throughover.spec.ts` now runs with the cloudscape read once and read twice, and passes both with its bound
+untouched. Its scene is pinned to the 16 km tile it was laid out on: on the new default of 32 km the same scene draws
+other clouds and measures a mean error of 3.6 % read once and 4.4 % read twice against the bound of 3 % (**M**), so
+the order's approximation depends on the scene more than the bound allows for; that is the fix's to judge (Q-82), not
+changed here. `tests/direct.ts` finds the march's group by other bindings, as the deep layer's light left it. The
+timings and the `built-*.png` pictures above were made against main at 5b2386b; the fix touches the march only where
+a deep layer is on, which none of them has. `/gewoelk/` and `/moep` loaded again without console errors.
