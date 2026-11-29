@@ -47,9 +47,20 @@ test("the spectral data give the model's coefficients at Bruneton's wavelengths 
     expect([680, 550, 440].map(solarIrradianceAt)).toEqual([1.474, 1.8504, 1.91198]);
 });
 
-test("the default matrix is baked as the fit gives it, to the last bit, and the presets are what they were", () => {
-    expect(spectrumToRgb(DEFAULT_ATMOSPHERE_MODEL)).toEqual(fitSpectrumToRgb(DEFAULT_WAVELENGTHS));
-    expect(spectrumToRgb({ ...DEFAULT_ATMOSPHERE_MODEL, wavelengths: [640, 580, 510, 440] })).toEqual(
+// The fit's last bits follow the machine's exp and pow, so the baked matrix is held to 1e-9, far below a display step.
+function expectMatrix(found: readonly (readonly number[])[], expected: readonly (readonly number[])[]): void {
+    expect(found.length).toBe(expected.length);
+    found.forEach((row, i) => {
+        row.forEach((value, j) => {
+            expect(value).toBeCloseTo(expected[i]?.[j] ?? Number.NaN, 9);
+        });
+    });
+}
+
+test("the default matrix is baked as the fit gives it, and the presets are what they were", () => {
+    expectMatrix(spectrumToRgb(DEFAULT_ATMOSPHERE_MODEL), fitSpectrumToRgb(DEFAULT_WAVELENGTHS));
+    expectMatrix(
+        spectrumToRgb({ ...DEFAULT_ATMOSPHERE_MODEL, wavelengths: [640, 580, 510, 440] }),
         fitSpectrumToRgb([640, 580, 510, 440]),
     );
     expect(spectrumToRgb(RGB_ATMOSPHERE_MODEL)[0]).toEqual([1, 0, 0, 0]);
