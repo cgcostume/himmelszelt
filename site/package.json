@@ -19,6 +19,7 @@
         "assets": "node scripts/assets.mjs",
         "bench": "node scripts/bench.mjs",
         "bench:hero": "node scripts/bench-hero.mjs",
+        "bench:raster": "node scripts/bench-raster.mjs",
         "test:browser": "playwright test"
     },
     "dependencies": {
