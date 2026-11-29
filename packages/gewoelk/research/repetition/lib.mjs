@@ -137,13 +137,28 @@ export async function studio(device) {
         return target;
     }
 
+    // The clouds of a pass numbered for a cloudscape, once: see labels.mjs.
+    const labelled = new Map();
+    async function built(options, shot, width, height) {
+        const pass = await passOf(options);
+        const params = await paramsOf(shot, width, height);
+        pass.update(params);
+        if (shot.label) {
+            const key = `${JSON.stringify(options)} ${JSON.stringify(params.cloudscape)}`;
+            if (labelled.get(pass) !== key)
+                console.log("  clouds:", JSON.stringify({ ...(await shot.label(device, pass)), number: undefined }));
+            labelled.set(pass, key);
+        }
+        return { pass, params };
+    }
+
     /** A shot rendered by a pass made with `options`, as 8 bit RGB, row after row. */
     async function render(options, shot, width = 1200, height = 675) {
-        const pass = await passOf(options);
+        const { pass, params } = await built(options, shot, width, height);
         const background = await skyBehind(shot, width, height);
         const target = device.createTexture({ size: [width, height], format: "rgba16float", usage: usage() });
         const encoder = device.createCommandEncoder();
-        pass.update(await paramsOf(shot, width, height), encoder);
+        pass.update(params, encoder);
         pass.encode(encoder, target, { background });
         device.queue.submit([encoder.finish()]);
         const rgb = await readRgb(device, target);
@@ -154,11 +169,16 @@ export async function studio(device) {
 
     /** The steps every ray of a shot takes, by a pass made with `options` and `GW_STUDY_STEPS`: mean, and the share at `maxSteps`. */
     async function steps(options, shot, width = 1200, height = 675) {
-        const pass = await passOf({ ...options, study: { ...options.study, GW_STUDY_STEPS: 1 } });
+        const { pass, params } = await built(
+            { ...options, study: { ...options.study, GW_STUDY_STEPS: 1 } },
+            shot,
+            width,
+            height,
+        );
         const background = await skyBehind(shot, width, height);
         const target = device.createTexture({ size: [width, height], format: "rgba16float", usage: usage() });
         const encoder = device.createCommandEncoder();
-        pass.update(await paramsOf(shot, width, height), encoder);
+        pass.update(params, encoder);
         pass.encode(encoder, target, { background });
         device.queue.submit([encoder.finish()]);
         const halfs = new Uint16Array((await readBytes(device, pass.cloudsTexture, 8)).buffer);
@@ -180,7 +200,7 @@ export async function studio(device) {
         };
     }
 
-    return { luts, sky, lightOf, passOf, paramsOf, skyBehind, render, steps };
+    return { luts, sky, lightOf, passOf, paramsOf, skyBehind, built, render, steps };
 }
 
 const half = (h) => {

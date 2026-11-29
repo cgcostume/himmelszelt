@@ -1,6 +1,8 @@
 // The ideas side by side: every shot by today's pass and by each idea's, their pictures, and for each idea its march
 // against one without the distance field and its light grid against the light summed along the ray.
 // `node ideas.mjs [idea ...]`, all without names.
+
+import { labelClouds } from "./labels.mjs";
 import { difference, differenceRgb, gpu, png, studio } from "./lib.mjs";
 import { OUT, PASS, SHOTS } from "./shots.mjs";
 
@@ -8,6 +10,12 @@ import { OUT, PASS, SHOTS } from "./shots.mjs";
 export const IDEAS = {
     today: { study: {} },
     bend: { study: { GW_STUDY_BEND: 1.6, GW_STUDY_BEND_ACROSS: 60 } },
+    // Four clouds in ten left out of every copy, the rest up to a quarter smaller; more of them built, so as many stay.
+    drop: {
+        study: { GW_STUDY_DROP: 0.4, GW_STUDY_SHRINK: 0.25 },
+        label: labelClouds,
+        cloudscape: (c) => ({ coverage: Math.min(c.coverage * 1.1, 0.95) }),
+    },
 };
 
 const device = await gpu();
@@ -16,7 +24,11 @@ const names = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(IDEA
 for (const name of names) {
     const idea = IDEAS[name];
     for (const [view, base] of Object.entries(SHOTS)) {
-        const shot = { ...base, cloudscape: { ...base.cloudscape, ...idea.cloudscape?.(base.cloudscape) } };
+        const shot = {
+            ...base,
+            label: idea.label,
+            cloudscape: { ...base.cloudscape, ...idea.cloudscape?.(base.cloudscape) },
+        };
         const options = { ...PASS, ...idea.pass, study: idea.study };
         const marched = await s.render(options, shot);
         png(`${OUT}${view}-${name}.png`, 1200, 675, marched);

@@ -25,6 +25,7 @@
 @group(0) @binding(15) var gwDeepLight: texture_2d<f32>;
 @group(0) @binding(16) var gwDeepDepth: texture_2d<f32>;
 @group(0) @binding(17) var gwCloudsDepth: texture_2d<f32>;
+@group(0) @binding(19) var gwStudyLabels: texture_2d<f32>;
 
 // Tone map for a display by Neutral (1), AgX (2), Filmic (3) or none (4); 0 writes the exposed luminance, linear.
 override GW_TONE_MAP: u32 = 1u;

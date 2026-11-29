@@ -40,6 +40,77 @@ fn gwBendStretch() -> f32 {
     return 1.0 + max(GW_STUDY_BEND, 0.0) * 6.2831853 / GW_STUDY_BEND_ACROSS * (waves.x + waves.y + waves.z);
 }
 
+// Whole clouds by the tile: of the volume's every copy, each cloud is there or not, and as large as it was built or
+// smaller, by a hash of the cloud and the copy. `GW_STUDY_DROP` is the share of clouds a copy leaves out,
+// `GW_STUDY_SHRINK` how far the map's threshold rises at most for those that stay, as towards a clearing. The pass
+// binds `gwStudyLabels`, a column of the volume per texel: r the cloud's number, 0 for a clear column; g how far the
+// nearest other cloud is, in texels of 255; b where its copy counts from, see gwFateOf; a the number of the nearest
+// cloud, a column's own where it has one, and b is that cloud's.
+override GW_STUDY_DROP: f32 = 0.0;
+override GW_STUDY_SHRINK: f32 = 0.0;
+
+// What becomes of a cloud in a copy of the volume: whether it is gone, how far its threshold is raised if not, and
+// how far the nearest other cloud is at least, in km.
+struct GwFate {
+    gone: bool,
+    raised: f32,
+    clear: f32,
+}
+
+fn gwStudyHash(v: vec3u) -> u32 {
+    var h = (v.x * 0x9E3779B1u) ^ (v.y * 0x85EBCA77u + 0x165667B1u) ^ (v.z * 0xC2B2AE3Du + 0x27D4EB2Fu);
+    h = (h ^ (h >> 16u)) * 0x7FEB352Du;
+    h = (h ^ (h >> 15u)) * 0x846CA68Bu;
+    return h ^ (h >> 16u);
+}
+
+// The fate of cloud `number` as the texel with `code` sees it from `tile`, a copy of the volume: the code holds how
+// many copies east and north of the cloud's own the texel lies, as (east + 2) + 5 (north + 2), so a cloud across a
+// copy's edge is one cloud; 255 for a cloud that reaches around the volume and joins itself, which always stays.
+fn gwFateOf(number: f32, code: f32, tile: vec2i) -> GwFate {
+    let c = u32(round(code * 255.0));
+    if (number <= 0.0 || c >= 25u) {
+        return GwFate(false, 0.0, 0.0);
+    }
+    let home = tile - (vec2i(i32(c % 5u), i32(c / 5u)) - 2);
+    let h = gwStudyHash(vec3u(vec2u(home + 32768), u32(round(number * 255.0))));
+    let gone = f32(h & 0xFFFFu) / 65536.0 < GW_STUDY_DROP;
+    return GwFate(gone, GW_STUDY_SHRINK * f32(h >> 16u) / 65536.0, 0.0);
+}
+
+// The copy of the volume a drifted ground point lies in.
+fn gwTile(drifted: vec2f) -> vec2i {
+    return vec2i(floor(gwBent(drifted) / gwParams.cloudscape.extent));
+}
+
+// The fate of the cloud at the unit-cube point `q` of copy `tile`: of the four columns its density is read from,
+// which hold at most one cloud, as two clouds are a clear column apart at least.
+fn gwFateAt(q: vec3f, tile: vec2i) -> GwFate {
+    let size = vec2i(textureDimensions(gwStudyLabels));
+    let corner = vec2i(floor(q.xy * vec2f(size) - 0.5));
+    var fate = GwFate(false, 0.0, 0.0);
+    var clear = 1.0;
+    for (var k = 0; k < 4; k = k + 1) {
+        let texel = corner + vec2i(k & 1, k >> 1);
+        let over = vec2i(floor(vec2f(texel) / vec2f(size)));
+        let label = textureLoad(gwStudyLabels, texel - over * size, 0);
+        if (label.r > 0.0) {
+            fate = gwFateOf(label.r, label.b, tile + over);
+            clear = min(clear, label.g);
+        }
+    }
+    // Two texels less: the other cloud's density reaches a texel beyond its columns, and so does this one's.
+    fate.clear = max(clear * 255.0 - 2.0, 0.0) * gwParams.cloudscape.extent / f32(size.x) / gwBendStretch();
+    return fate;
+}
+
+// Whether the cloud nearest to the unit-cube point `q` of copy `tile` is gone there.
+fn gwNearestGone(q: vec3f, tile: vec2i) -> bool {
+    let size = vec2i(textureDimensions(gwStudyLabels));
+    let label = textureLoad(gwStudyLabels, min(vec2i(q.xy * vec2f(size)), size - 1), 0);
+    return gwFateOf(label.a, label.b, tile).gone;
+}
+
 // The ray through a point of the target, in pixels from its top left corner, on dunstkreis' camera.
 fn gwPixelRay(position: vec2f, size: vec2u) -> vec3f {
     let uv = position / vec2f(size);
@@ -200,6 +271,10 @@ fn gwGroundShadow(g: vec3f, sun: vec3f) -> f32 {
         let slice = clamp((gwElevation(sun, b / length(b)) - span.x) / max(span.y - span.x, 1e-6), 0.0, 1.0) * 3.0;
         let summed = dot(textureSampleLevel(gwLight, gwVolumeSampler, vec3f(q.xy, 0.0), 0.0), max(1.0 - abs(slice - vec4f(0.0, 1.0, 2.0, 3.0)), vec4f(0.0)));
         through = gwDiffused(volume.extinction * summed * gwClearingOver(x.ground), volume.forwardG);
+        // The light grid holds every cloud: where the one nearest to the light's way in is gone, so is its shadow.
+        if (GW_STUDY_DROP > 0.0 && gwNearestGone(q, gwTile(x.ground - volume.drift))) {
+            through = 1.0;
+        }
     }
     let share = gwSunShare(up, sun);
     return mix(1.0, share * through + (1.0 - share) * gwDeck[1], gwClearingOver(gwGround(g)));

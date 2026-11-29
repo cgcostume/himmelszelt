@@ -175,6 +175,8 @@ export interface CloudPass {
     readonly keyframes: Keyframes | null;
     /** Bytes of the textures the pass holds: maps, volumes, the flood's and the detail noise. */
     readonly memoryBytes: number;
+    /** For the studies under `research/`, not part of the API: a column's cloud per texel, see `ray.wgsl`. */
+    readonly studyLabels: GPUTexture;
     /**
      * Takes the parameters over and writes the uniforms, and rebuilds what they changed: a cloud map when its shape
      * evolved, the cloudscape's voxels and distance field after its map, and its light after that or when the sun
@@ -267,6 +269,12 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
     const light = volume("gewoelk:light", "rgba16float");
     // Smooth across, as light through the clouds around is: half the grid's voxels east and north, a quarter the rays.
     const ambient = volume("gewoelk:ambient", "rgba16float", Math.max(1, grid.size >> 1));
+    const studyLabels = device.createTexture({
+        label: "gewoelk:studyLabels",
+        size: [grid.size, grid.size],
+        format: "rgba8unorm",
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+    });
     const detail = device.createTexture({
         label: "gewoelk:detail",
         dimension: "3d",
@@ -646,6 +654,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         { binding: 15, resource: (deepLayer?.maps ?? noDepth).createView({ dimension: "2d-array" }) },
         { binding: 16, resource: volumeSampler },
         { binding: 18, resource: { buffer: coverage } },
+        { binding: 19, resource: studyLabels.createView() },
     ];
     const clampSampler = device.createSampler({ magFilter: "linear", minFilter: "linear" });
     // Bound where no aerial perspective volume is: the shaders read it only with a reach above 0.
@@ -695,6 +704,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 { binding: 15, resource: far.createView() },
                 { binding: 16, resource: farDepth.createView() },
                 { binding: 17, resource: cloudsDepthView as GPUTextureView },
+                { binding: 19, resource: studyLabels.createView() },
             ]),
         ];
         return inputGroups;
@@ -951,6 +961,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         lightTexture: light,
         ambientTexture: ambient,
         detailTexture: detail,
+        studyLabels,
         keyframes,
         high: highSheet,
         deep: deepLayer,

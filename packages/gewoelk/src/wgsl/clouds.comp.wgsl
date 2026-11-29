@@ -31,11 +31,18 @@
 @group(1) @binding(1) var gwCloudsDepth: texture_storage_2d<rgba16float, write>;
 // For the studies under `research/`: the layers' statistics the light grid was summed with.
 @group(0) @binding(18) var<storage, read> gwStudyCoverage: array<f32>;
+@group(0) @binding(19) var gwStudyLabels: texture_2d<f32>;
 
 // The smooth density at a point as the light grid sums it, the profile times the density scale.
 fn gwStudySmooth(x: GwPoint) -> f32 {
-    let m = gwModelingAt(gwVolumeCoordinate(x));
-    return m.r * m.b;
+    let q = gwVolumeCoordinate(x);
+    let m = gwModelingAt(q);
+    var stays = 1.0;
+    if (m.r > 0.0 && (GW_STUDY_DROP > 0.0 || GW_STUDY_SHRINK > 0.0)) {
+        let fate = gwFateAt(q, gwTile(x.ground - gwParams.cloudscape.drift));
+        stays = select(gwThinning(x, 1.0, fate.raised).x, 0.0, fate.gone);
+    }
+    return m.r * m.b * stays;
 }
 
 // The density summed from `p` towards the sun, step for step as light.comp.wgsl's gwSummedToSun sums it into the light
@@ -64,7 +71,7 @@ fn gwStudySummed(p: vec3f, sun: vec3f) -> f32 {
         if (z <= 1.0) {
             let layer = min(u32(z * f32(size.z)), size.z - 1u);
             let gap = gwStudyCoverage[size.z + layer] * cell;
-            let far = min(gwStudyCoverage[layer], 1.0 / max(gap * volume.extinction, 1e-6));
+            let far = (1.0 - GW_STUDY_DROP) * min(gwStudyCoverage[layer], 1.0 / max(gap * volume.extinction, 1e-6));
             sum = sum + mix(far, gwStudySmooth(x), clamp(8.0 * cell / step, 0.0, 1.0)) * step;
         }
         s = s + step;
@@ -183,7 +190,7 @@ fn gwSignedDistance(m: vec4f, q: vec3f) -> f32 {
 // How far the clouds are thinned out at a point: the share of its profile that stays, and of the volume's clouds
 // around, for the light grid, which still holds them all. Changing little within a voxel, it holds for the light's
 // near samples too.
-fn gwThinning(x: GwPoint, left: f32) -> vec2f {
+fn gwThinning(x: GwPoint, left: f32, raised: f32) -> vec2f {
     let volume = gwParams.cloudscape;
     // Towards the clearing the map's coverage falls: its threshold rises, so small clouds go first and large ones
     // shrink from their edges in, keeping their density. Read at the point, as the volume repeats but the clearing not.
@@ -198,6 +205,8 @@ fn gwThinning(x: GwPoint, left: f32) -> vec2f {
         let field = textureSampleLevel(gwMap, gwVolumeSampler, turned, 0, 0.0).b;
         thinned = volume.variation * smoothstep(0.3, 0.7, field);
     }
+    // A cloud that is smaller in this copy of the volume, by the same threshold.
+    thinned = max(thinned, raised);
     var stays = 1.0;
     if (left < 1.0 || thinned > 0.0) {
         let uv = gwBent(drifted) / volume.extent;
@@ -310,7 +319,18 @@ fn gwCloudscape(o: vec3f, v: vec3f, sun: vec3f, t0: f32, t1: f32, jitter: f32, u
         }
         within = within && sdf < 0.0;
         if (sdf < 0.0) {
-            let thinning = gwThinning(x, left * gwFrontLeaves(p));
+            var fate = GwFate(false, 0.0, 0.0);
+            if (GW_STUDY_DROP > 0.0 || GW_STUDY_SHRINK > 0.0) {
+                fate = gwFateAt(q, gwTile(x.ground - volume.drift));
+            }
+            if (fate.gone) {
+                // Not there in this copy: on by what is clear of any other cloud, which the distance field does not
+                // know, as it holds this one.
+                within = false;
+                t = t + select(max(adaptive, fate.clear), adaptive, GW_STUDY_BRUTE);
+                continue;
+            }
+            let thinning = gwThinning(x, left * gwFrontLeaves(p), fate.raised);
             var sample = gwDensity(m, x, thinning, t);
             if (sample.full > 1e-4) {
                 sample.full = sample.full * gwDeepOutside(p);
@@ -320,7 +340,8 @@ fn gwCloudscape(o: vec3f, v: vec3f, sun: vec3f, t0: f32, t1: f32, jitter: f32, u
             // is not there until its steps run out, short of the clouds behind.
             if (thinning.x <= 0.0) {
                 within = false;
-                if (!GW_STUDY_BRUTE) {
+                // Not for a cloud made smaller by the copy: its neighbors are as near as ever.
+                if (!GW_STUDY_BRUTE && GW_STUDY_SHRINK <= 0.0) {
                     step = max(step, max(cell, 4.0 * adaptive));
                 }
             }
