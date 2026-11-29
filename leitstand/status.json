@@ -234,7 +234,7 @@
         "rundbild": {
             "api": {
                 "state": "check",
-                "note": "Frozen 2026-11-29 (0a531bb). Added after it, without breaking: multiple scattering as an option and an irradiance cube map, in work (rb-040, rb-044); the roughness mapping (rb-039)."
+                "note": "Frozen 2026-11-29 (0a531bb). Added after it: multiple scattering as an option, an irradiance cube map beside the coefficients, and roughness levels that halve towards the mirror (Q-56). Left: the site's adoption (rb-038), the chapter's passage (rbc-011)."
             },
             "quality": {
                 "state": "todo"

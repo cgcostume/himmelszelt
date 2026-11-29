@@ -33,8 +33,9 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
       Per-frame constants computed per pixel today; the site keeps copies (`rundbild/ground-math.ts:5, 13`).
 - [ ] **rb-012** [P2] Settle `azimuthOffset` units: degrees in TS (`panorama.ts:25`), radians in WGSL (`panorama.wgsl:83`) (sec. 3)
       Needs decision D7.
-- [ ] **rb-044** [P1] An irradiance cube map as an option beside the nine coefficients: the pass, a snippet to read it, tests against the coefficients' light
+- [x] **rb-044** [P1] An irradiance cube map as an option beside the nine coefficients: the pass, a snippet to read it, tests against the coefficients' light
       Decided 2026-11-29 (Q-33): both ways ship. The chapter says when to pick which (rbc-011).
+      Done 2026-11-29: `convolve` on the irradiance pass, `rbCubeIrradiance`, `rbCubeDiffuseLight`; 0.13 ms a refresh against 0.05; within 0.6 % mean of brute force where the coefficients are off by 7 to 27 % under a small sun.
 
 ## Quality
 
@@ -80,11 +81,13 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 - [ ] **rb-038** [P1] The site adopts the freeze: `rbSHIrradiance` for its 4 hand copies, half floats from `decodeRgbe`, `createCubeTexture`
       Copies: `scene.comp.wgsl:220`, `rundbild/harmonics.ts:34`, `dunstkreis/generator.ts:225, 398`, `gewoelk/clouds.ts:82`.
       `dunstkreis/preview.ts` reads dunstkreis' internal `cube`; it takes rundbild's. A figure for the specular pass belongs to rbc.
-- [ ] **rb-039** [P1] Roughness below the second level blends a mirror with a lobe of roughness 0.25: check it against brute force
+- [x] **rb-039** [P1] Roughness below the second level blends a mirror with a lobe of roughness 0.25: check it against brute force
       Levels hold roughness evenly, so 5 levels put nothing between 0 and 0.25. three.js and Filament space them unevenly.
       `rbSpecularLevel` hides the mapping, but the docs promise `i / (levels - 1)`: settle it before the freeze.
-- [ ] **rb-040** [P2] Multiple scattering for `rbSpecularLight` (Fdez-Aguera 2019): rough metals lose light without it. Needs a decision.
+      Done 2026-11-29: the first level is the mirror, then roughness halves from 1 down (0.125, 0.25, 0.5, 1 at 128). On an HDRI the worst mean error falls from 0.27 to 0.14 stops, at roughness 0.1 from 0.26 to 0.12; above 0.6 it rises to 0.09 from 0.03 to 0.05. Sample counts follow each lobe's size. Q-56.
+- [x] **rb-040** [P2] Multiple scattering for `rbSpecularLight` (Fdez-Aguera 2019): rough metals lose light without it. Needs a decision.
       Decided 2026-11-29 (Q-32): yes, as an option. The maps do not change: it is a few lines in the lighting snippet from the same split-sum table, beside the single-scattering one.
+      Done 2026-11-29: `rbSpecularLightMultiscattered`, after the paper's eq. 18, without its roughness-dependent Fresnel; a white furnace returns 1 within 1.2e-7, single scattering 0.31 at roughness 1 head-on.
 - [ ] **rb-041** [P2] The split-sum table's grazing column is not converged, on the GPU and in the test's reference alike; the test skips it
 - [ ] **rb-042** [P2] Family rules left: no `rundbildRequirements`, `samples` is a raw number and no quality level, nothing throws after `destroy`
 - [ ] **rb-043** [P2] The specular pass was tuned on one HDRI, a synthetic Sun and one GPU: repeat on more HDRIs before its numbers are quoted
