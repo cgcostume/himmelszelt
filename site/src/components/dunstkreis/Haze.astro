@@ -1,0 +1,44 @@
+---
+import { AEROSOL_TYPES } from "@himmelszelt/dunstkreis";
+import Slider from "../Slider.astro";
+import Try from "../Try.astro";
+import "./dunstkreis.css";
+import "./haze.css";
+import { HAZE_NAMES, HAZE_RANGE } from "./hazes";
+
+/** The haze of the air, from polar air to a polluted city's: the sky towards the Sun's horizon in each, one slider. */
+const [low, high] = HAZE_RANGE;
+const at = (opticalDepth: number) => (100 * (Math.log10(opticalDepth) - low)) / (high - low);
+const marks = Object.entries(HAZE_NAMES).map(([key, [label, title]]) => ({
+    at: at(AEROSOL_TYPES[key as keyof typeof HAZE_NAMES].opticalDepth),
+    label,
+    attributes: { "data-air": key, title },
+}));
+---
+
+<figure class="fig haze" id="haze">
+    <div class="sky-view haze-view as-seen" data-export="haze">
+        <canvas data-field="canvas" aria-label="The sky over the horizon below the Sun, in the chosen air"></canvas>
+    </div>
+    <Slider
+        name="haze"
+        title="The aerosol optical depth at 550 nm, on a logarithmic scale; the marks are named airs"
+        input={{ "data-field": "haze", min: low, max: high, step: 0.001, value: Math.log10(AEROSOL_TYPES.clear.opticalDepth), "aria-label": "The aerosol optical depth, logarithmic" }}
+        marks={marks}
+        output={{ "data-field": "depth" }}
+        outputCh="5ch"
+    />
+    <p class="view-status haze-numbers" data-field="numbers" aria-live="polite"></p>
+    <figcaption class="figure-caption">
+        The sky over the horizon below the Sun at the chosen moment and place, in an air from the cleanest to the
+        dirtiest, metered: the aerosols' optical depth, the visual range on the ground and the Sun's light there. The marks
+        are dunstkreis' named airs, the default a clear day.
+        <Try label="Sunset in Los Angeles" set="date=2026-10-16T01:00:00Z&lat=34.05&lon=-118.25&h=2" fig="haze">
+            the Sun 3° up gives some 10,000 lux on a clear day and about 1 at the urban mark.
+        </Try>
+    </figcaption>
+</figure>
+
+<script>
+    import "./haze";
+</script>

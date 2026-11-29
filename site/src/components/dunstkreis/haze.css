@@ -1,0 +1,20 @@
+/* The haze figure: a wide, low view over the horizon, and the named airs' marks under the slider, clickable. */
+.haze-view {
+    aspect-ratio: 5 / 2;
+}
+.haze-view canvas {
+    cursor: default;
+}
+.haze .figure-slider-scale {
+    pointer-events: auto;
+}
+.haze [data-air] {
+    cursor: pointer;
+}
+.haze [data-air]:hover,
+.haze [data-air][data-on] {
+    color: var(--accent);
+}
+.haze-numbers {
+    font-variant-numeric: tabular-nums;
+}
