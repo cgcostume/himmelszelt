@@ -1,0 +1,5 @@
+declare const source: string;
+declare const source$1: string;
+declare const source$2: string;
+declare const source$3: string;
+export { source as cube, source$1 as ground, source$2 as lighting, source$3 as panorama };

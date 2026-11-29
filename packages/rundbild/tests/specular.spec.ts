@@ -148,6 +148,28 @@ test("the split-sum table holds the mirror's closed form at roughness 0 and the 
     specular.destroy();
 });
 
+test("at roughness 1 the table's scale and bias sum to the closed form 1 - cos ln(1 + 1 / cos), grazing column too", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    // GGX at alpha 1 is D = 1 / pi, height-correlated Smith G2 = 2 cosV cosL / (cosV + cosL), so a white furnace sends
+    // back E(cosV) = the integral of cosL / (cosV + cosL) over cosL from 0 to 1, independent of the sampling.
+    const specular = await createSpecularPass(device, { size: 8, levels: 2 });
+    const size = specular.splitSum.width;
+    const table = await readLevel(device, specular.splitSum);
+    const errors = Array.from({ length: size }, (_, x) => {
+        const cos = Math.max(x / (size - 1), 1 / 4096);
+        const at = ((size - 1) * size + x) * 4;
+        return Math.abs((table[at] as number) + (table[at + 1] as number) - (1 - cos * Math.log(1 + 1 / cos)));
+    });
+    console.log(
+        `roughness 1, scale + bias off the closed form: grazing ${errors[0]?.toExponential(2)}, others at most ${Math.max(...errors.slice(1)).toExponential(2)}`,
+    );
+    expect(Math.max(...errors.slice(1))).toBeLessThan(3e-3);
+    expect(errors[0]).toBeLessThan(4e-3);
+    specular.destroy();
+});
+
 test("rbSplitSum interpolates the table to within 0.01 of the integral between its texels", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");

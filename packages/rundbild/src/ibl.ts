@@ -110,6 +110,7 @@ export async function createIrradiancePass(
     options: IrradiancePassOptions = {},
 ): Promise<IrradiancePass> {
     const { size = 32, convolve = false, cubified = false, sourceFormat = "rgba16float" } = options;
+    if (!Number.isInteger(size) || size < 1) throw new Error(`rundbild: an irradiance cube face of ${size} texels`);
     const filterable = sourceFormat !== "rgba32float" || device.features.has("float32-filterable");
     const reduce = wgsl.workgroupSum(64, device.features.has("subgroups"));
     const module = device.createShaderModule({
@@ -221,6 +222,9 @@ export async function createIrradiancePass(
             }
             if (source.dimension !== "2d" || source.depthOrArrayLayers !== 6 || source.width !== source.height) {
                 throw new Error("rundbild: the irradiance pass reads a cube map, a square 2D texture of six layers");
+            }
+            if (!(source.usage & GPUTextureUsage.TEXTURE_BINDING)) {
+                throw new Error("rundbild: the irradiance pass needs TEXTURE_BINDING usage on what it reads");
             }
             if (source !== lastSource || !projectGroup) {
                 lastSource = source;

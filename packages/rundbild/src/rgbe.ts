@@ -1,8 +1,16 @@
 /**
  * Float RGBA pixels, row after row from the top, as the bytes of a Radiance HDR file: RGBE, a shared exponent for the
- * three channels, in flat scanlines, which every reader takes. Alpha is dropped.
+ * three channels (Ward 1991, "Real Pixels"), rounded down as Radiance's own `setcolr` does, in flat scanlines, which
+ * every reader takes. Alpha is dropped and negative light becomes 0. Throws on fewer pixels than the size, and on a
+ * value that is not finite or beyond RGBE's largest, 2^127.
  */
 export function encodeRgbe(pixels: Float32Array, width: number, height: number): Uint8Array<ArrayBuffer> {
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
+        throw new Error(`rundbild: a Radiance HDR file of ${width}x${height} texels`);
+    }
+    if (pixels.length < width * height * 4) {
+        throw new Error(`rundbild: ${pixels.length / 4} rgba pixels for a ${width}x${height} Radiance HDR file`);
+    }
     const header = new TextEncoder().encode(`#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y ${height} +X ${width}\n`);
     const bytes = new Uint8Array(header.length + width * height * 4);
     bytes.set(header);
@@ -13,6 +21,7 @@ export function encodeRgbe(pixels: Float32Array, width: number, height: number):
             number,
         ];
         const top = Math.max(r, g, b);
+        if (!(top < 2 ** 127)) throw new Error(`rundbild: pixel ${i / 4} holds ${top}, which RGBE cannot`);
         if (!(top > 1e-32)) continue;
         // The exponent e with top / 2^e in [0.5, 1), as frexp gives it.
         let e = Math.floor(Math.log2(top)) + 1;
@@ -37,7 +46,8 @@ export interface RgbeDecodeOptions {
     /**
      * Half floats, IEEE 754 binary16 bits in a `Uint16Array`, to upload as rgba16float with `writeTexture` as they are,
      * rounded to the nearest and held at 65504, the largest: what the passes here read, with no `Float16Array` needed.
-     * Off by default, floats in a `Float32Array`.
+     * A Sun brighter than that is clipped without a word: Poly Haven's Golden Gate Hills peaks at 90,000 (1K) and
+     * 101,000 (4K), and loses 9 and 13 % of its light on level ground. Off by default, floats in a `Float32Array`.
      */
     half?: boolean;
 }
@@ -67,9 +77,10 @@ function toHalf(value: number): number {
 }
 
 /**
- * The pixels of a Radiance HDR file, flat or run-length encoded by scanline, as HDRIs are shared. Only the usual layout,
- * rows from the top and columns from the left. The file's `EXPOSURE` lines are left out of it, as most tools do. Throws
- * on a file that ends before its last pixel.
+ * The pixels of a Radiance HDR file, flat or run-length encoded by scanline, as HDRIs are shared, each channel its
+ * mantissa plus a half times 2 to its exponent, as Radiance's `colr_color` reads it. Only the usual layout, rows from
+ * the top and columns from the left. The file's `EXPOSURE` lines are left out of it, as most tools do. Throws on a file
+ * that ends before its last pixel.
  */
 export function decodeRgbe(file: ArrayBuffer | Uint8Array, options?: { half?: false }): RgbeImage;
 export function decodeRgbe(

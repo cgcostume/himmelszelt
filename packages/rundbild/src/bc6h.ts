@@ -73,6 +73,17 @@ export async function createBc6hPass(device: GPUDevice, options: Bc6hPassOptions
                 throw new Error(`rundbild: this pass writes bc6h-rgb-ufloat, not ${target.format}`);
             }
             if (!(target.usage & GPUTextureUsage.COPY_DST)) throw new Error("rundbild: the BC6H target needs COPY_DST");
+            if (!(source.usage & GPUTextureUsage.TEXTURE_BINDING)) {
+                throw new Error("rundbild: BC6H needs TEXTURE_BINDING usage on what it reads");
+            }
+            const layers = Math.min(source.depthOrArrayLayers, target.depthOrArrayLayers);
+            const levels = Math.min(source.mipLevelCount, target.mipLevelCount);
+            if (!Number.isInteger(layer) || layer < 0 || layer >= layers) {
+                throw new Error(`rundbild: BC6H reads and writes layers 0 to ${layers - 1} here, not ${layer}`);
+            }
+            if (!Number.isInteger(level) || level < 0 || level >= levels) {
+                throw new Error(`rundbild: BC6H reads and writes levels 0 to ${levels - 1} here, not ${level}`);
+            }
             const width = Math.max(1, source.width >> level);
             const height = Math.max(1, source.height >> level);
             const across = Math.ceil(width / 4);

@@ -129,3 +129,60 @@ test("the fisheye takes a direction below the horizon to its corner, beyond the 
         expect(p[1]).toBe(0);
     }
 });
+
+test("each projection's solid angle per unit of uv is its closed form", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    // |d/du x d/dv| by central differences in WGSL, against each projection's own Jacobian of the unit direction d.
+    const jacobian = `
+fn jacobian(projection: u32, uv: vec2f) -> vec4f {
+    let h = 1e-3;
+    let du = rbPanoramaDirection(projection, uv + vec2f(h, 0.0), 0.4) - rbPanoramaDirection(projection, uv - vec2f(h, 0.0), 0.4);
+    let dv = rbPanoramaDirection(projection, uv + vec2f(0.0, h), 0.4) - rbPanoramaDirection(projection, uv - vec2f(0.0, h), 0.4);
+    return vec4f(rbPanoramaLocal(rbPanoramaDirection(projection, uv, 0.4), 0.4), length(cross(du, dv)) / (4.0 * h * h));
+}`;
+    const closed: [number, string, (d: number[]) => number, (uv: number[]) => boolean][] = [
+        // The plate carrée: 2 pi by pi, sin of the zenith angle.
+        [
+            1,
+            "equirectangular",
+            (d) => 2 * Math.PI ** 2 * Math.hypot(d[0] ?? 0, d[1] ?? 0),
+            ([, v = 0]) => v > 0.01 && v < 0.99,
+        ],
+        // The octahedron's faces projected affinely: 4 |d|_1^3 for the unit d.
+        [
+            2,
+            "octahedral",
+            (d) => 4 * (Math.abs(d[0] ?? 0) + Math.abs(d[1] ?? 0) + Math.abs(d[2] ?? 0)) ** 3,
+            ([u = 0, v = 0]) => {
+                const [x, y] = [1 - 2 * u, 1 - 2 * v];
+                return Math.min(Math.abs(x), Math.abs(y), Math.abs(Math.abs(x) + Math.abs(y) - 1)) > 0.01;
+            },
+        ],
+        // Azimuthal equidistant: pi^2 sin(zenith angle) / zenith angle.
+        [
+            3,
+            "fisheye",
+            (d) => {
+                const z = Math.acos(d[2] ?? 1);
+                return z < 1e-6 ? Math.PI ** 2 : (Math.PI ** 2 * Math.sin(z)) / z;
+            },
+            ([u = 0, v = 0]) => Math.hypot(2 * u - 1, 2 * v - 1) < 0.98,
+        ],
+        // Lambert's equal-area: the sphere's 4 pi over the inscribed circle's pi / 4.
+        [4, "sphere", () => 16, ([u = 0, v = 0]) => Math.hypot(2 * u - 1, 2 * v - 1) < 0.98],
+    ];
+    const grid: Vec4[] = [];
+    for (let j = 0; j < 48; ++j) for (let i = 0; i < 48; ++i) grid.push([(i + 0.37) / 48, (j + 0.61) / 48, 0, 0]);
+    for (const [projection, name, expected, inside] of closed) {
+        const inputs = grid.filter(inside);
+        const out = await evaluateWgsl(device, `${source}${jacobian}`, `jacobian(${projection}u, input.xy)`, inputs);
+        let worst = 0;
+        out.forEach((o) => {
+            worst = Math.max(worst, Math.abs(o[3] / expected(o) - 1));
+        });
+        console.log(`${name}: solid angle per uv off its closed form by at most ${worst.toExponential(1)}`);
+        expect(worst, name).toBeLessThan(2e-3);
+    }
+});

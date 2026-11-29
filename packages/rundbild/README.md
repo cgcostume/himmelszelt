@@ -45,6 +45,10 @@ device.queue.submit([encoder.finish()]);
 // For an HDRI with the Sun in it, createIrradiancePass(device, { convolve: true }) and bind diffuse.irradiance.
 ```
 
+Half floats hold at most 65504, and a Sun brighter than that is clipped without a word: Poly Haven's Golden Gate Hills
+loses 9 % (1K) and 13 % (4K) of its light on level ground. The cube maps here are rgba16float too, so decode such an
+HDRI to floats, scale it under the limit and scale the light back where it is shaded.
+
 ## What it does
 
 Not a renderer: you hand it a `GPUDevice` and textures you own, and it records into your command encoder. It takes any
@@ -95,7 +99,8 @@ middle. The mappings both ways are in `wgsl.panorama`, `rbPanoramaUv` and `rbPan
 equirectangular of width W holds, its faces need W/π texels, `cubeFaceSizeFor(W)`.
 
 `await createCubeMipPass(device, { format })`, then `encode(encoder, cube)`, fills levels 1 and down from level 0, each
-texel the mean of the four it covers, in rgba16float or rgba32float. dunstkreis' sky cube takes its levels from it.
+texel the mean of what it covers above, four texels or, below an odd level such as `cubeFaceSizeFor`'s, three by three
+weighted by their shares, in rgba16float or rgba32float. dunstkreis' sky cube takes its levels from it.
 
 `await createCubeFromPanoramaPass(device, { projection, azimuthOffset, cubify, samples, sourceFormat })`, then
 `encode(encoder, panorama, cube)`, writes a panorama, rgba16float or rgba32float, into an rgba16float cube map, with its
@@ -107,8 +112,9 @@ call keeps its own fade, so several blends, up to 64, can go into one submit. `m
 for their spherical harmonics coefficients.
 
 `wgsl.cube` holds the layout: `rbCubeDirection` for writing a texel, and, for a cubified cube map, osgHimmel's `cubify`,
-`rbSphereFromCube` after petrocket's mapping and its inverse `rbCubeFromSphere` after Nowell's. A cubified cube map's
-largest texel spans 4/3 of the smallest one's solid angle, not some 5.2 times.
+`rbSphereFromCube` after Nowell's mapping of the cube onto the sphere and its inverse `rbCubeFromSphere` after
+petrocket's. A cubified cube map's
+largest texel spans at most 4/3 of the smallest one's solid angle, not some 5.2 times.
 
 ### Lighting from an environment
 
@@ -121,9 +127,11 @@ the normal from the direction its light comes from on average. `readSH()` reads 
 
 `await createSpecularPass(device, { size, levels, samples, cubified, sourceFormat, splitSumSize })` makes
 `prefiltered`, an rgba16float cube map of `size`, 128 by default, as many mip levels as halve it down to 8 texels, the
-first the mirror, the last roughness 1, and each in between half the roughness of the next: 0.125, 0.25, 0.5 and 1 for
-128. Sharp lobes change fastest, so they lie closest together. And `splitSum`, a table of GGX's scale and bias to F0
-over the cosine to the eye and the roughness, filled once when the pass is made. `encode(encoder, cube, { level, face })`
+first the mirror and the last roughness 1, and `splitSum`, a table of GGX's scale and bias to F0 over the cosine to the
+eye and the roughness, filled once when the pass is made. Read both only through `rbSpecularLevel`,
+`rbPrefilteredLight` and `rbSplitSum`: which roughness a level holds and how the table lays out its axes are details
+that may improve in a minor release. Today the levels in between halve the roughness of the next, 0.125, 0.25, 0.5 and
+1 for 128, since sharp lobes change fastest. `encode(encoder, cube, { level, face })`
 filters a cube map into `prefiltered`: all of it, or one mip level or one face, for a sky that moves and is filtered
 again over several frames. Its levels read the source alone, so any order works. Give the source its mip levels: each
 sample reads it where its texels are as large as the sample's share of the lobe.
@@ -163,8 +171,9 @@ multiple of 4. A cube map is encoded face by face, `layer` 0 to 5.
 ### Files
 
 `decodeRgbe(bytes)` gives the pixels of a Radiance HDR file as floats; `decodeRgbe(bytes, { half: true })` as half
-float bits in a `Uint16Array`, rounded to the nearest and held at 65504, to upload as rgba16float as they are. It throws
-on a file that ends early. `encodeRgbe(pixels, width, height)` gives the bytes of one.
+float bits in a `Uint16Array`, rounded to the nearest and held at 65504, to upload as rgba16float as they are; a Sun
+above that is clipped, see the quick start. It throws on a file that ends early. `encodeRgbe(pixels, width, height)`
+gives the bytes of one, rounded down as Radiance's own writer rounds, and throws on a value that is not finite.
 
 ### Ground
 
@@ -211,9 +220,16 @@ cube with its mips:
 A cube map's mip levels from a 512 one cost 0.04 ms. Against a brute-force reference, every source texel weighted by
 the lobe, read where the lighting snippet reads it, at roughness 0.06 to 0.9, between levels too: a cube of 128 from
 dunstkreis' clear sky with the aureole is off by 0.006 to 0.037 stops on average, an HDRI with the Sun in it by 0.044
-to 0.14, its sharp levels glinting with the samples' pattern where the Sun is: more `samples` take that out, at the
-cost above. Levels spread evenly in roughness were off by about twice that below roughness 0.4, 0.26 stops at 0.1;
+to 0.14. Those are means. The worst texels lie near the Sun, where single samples land on it and its sharp levels
+glint with the samples' pattern: within 60° of the Sun of Golden Gate Hills, a 256 cube from the 1K file prefiltered
+at 128, up to 1.5 stops at roughness 0.125 with the default 32 samples, 0.9 to 1.0 with 128 and 0.6 to 0.7 with 512,
+and 0.7, 0.5 and 0.4 at roughness 0.25. More `samples` make the glints fainter, at the cost above; they do not remove
+them. Levels spread evenly in roughness were off by about twice the mean below roughness 0.4, 0.26 stops at 0.1;
 above 0.6, where the lobes are wide and the light smooth, by up to half as much.
+
+The split-sum table of 32 texels, read bilinearly, is within 0.5 % of the integral for cosines to the eye above 0.15,
+1.3 % from 0.05 to 0.15 and 10 % below, the outermost quarter percent of a sphere's disc; 64 texels are no better
+there.
 
 | Irradiance refresh, from a sky of 128, 256 or 512 | 16 | 32, the default |
 |---|---|---|
@@ -252,12 +268,18 @@ sampler; "subgroups" makes the sums over a workgroup cheaper; "texture-compressi
 - Burley, B. 2012. Physically-Based Shading at Disney. SIGGRAPH course notes.
 - Duff, T., et al. 2017. Building an Orthonormal Basis, Revisited. JCGT 6(1).
 - Narkowicz, K. GPURealTimeBC6H, MIT.
-- Nowell, P. Mapping a Cube to a Sphere; petrocket, sphere to cube mapping; Limberger (Müller), D. 2012, osgHimmel.
+- Nowell, P. 2005. Mapping a Cube to a Sphere. Math Proofs (blog).
+- Peterson, A. (petrocket) 2010. Sphere to Cube Mapping. Blog post and Stack Overflow question 2656899.
+- Limberger (Müller), D. 2012. osgHimmel.
+- Engelhardt, T., and Dachsbacher, C. 2008. Octahedron Environment Maps. Vision, Modeling, and Visualization.
+- Miller, G. S., and Hoffman, C. R. 1984. Illumination and Reflection Maps. SIGGRAPH course notes.
+- Roberts, M. 2018. The Unreasonable Effectiveness of Quasirandom Sequences (the R2 sequence).
+- Ward, G. 1991. Real Pixels. Graphics Gems II; and the Radiance file formats, the RGBE encoding of `color.c`.
 - three.js GroundedSkybox; Unreal Engine HDRI Backdrop.
 
 ## License
 
-MIT. The BC6H encoder is after Narkowicz's GPURealTimeBC6H, MIT, its notice in the shader.
+MIT. The BC6H encoder is after Narkowicz's GPURealTimeBC6H, MIT, its notice in `LICENSE` and in the shader.
 
 ## Development
 
