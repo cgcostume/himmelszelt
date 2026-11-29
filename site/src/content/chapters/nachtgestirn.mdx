@@ -328,10 +328,10 @@ casts soft shadows whatever the disc's size.
 The night side of a thin crescent glows faintly, lit by sunlight Earth reflects onto it, and it glows most when the
 crescent is thinnest, because the Moon then looks at an almost full Earth; sternzeit has [the phenomenon and its
 law](../sternzeit/#the-moon). For a renderer, earthshine is a second, very faint light on the Moon, in lux, and
-`earthshineIlluminance` gives it: Earth as a Lambert sphere of its geometric albedo, 0.367 <Cite id="nssdc" />, at its
+`earthshineIlluminance` gives it: Earth as a Lambert sphere of its geometric albedo, 0.434 <Cite id="nssdc" />, at its
 phase as the Moon sees it, which is the Moon's own phase turned around <Cite id="vandehulst1980" />. A full Earth
-lights the Moon with some 13 lux, a ten thousandth of sunlight, and about fifty times what a full Moon gives Earth
-back: Earth is four times wider and three times brighter.
+lights the Moon with some 15 lux, a little over a ten thousandth of sunlight, and about fifty times what a full Moon
+gives Earth back: Earth is almost four times as wide and almost four times as bright.
 
 The night side then shines at half a candela per square meter, thirteen stops below the sunlit crescent. That is why
 a photograph exposed for the crescent barely shows it, while the eye, which adapts across the disc, sees it plainly.
@@ -344,7 +344,7 @@ import { earthshineIlluminance } from "@himmelszelt/nachtgestirn";
 import { moon } from "@himmelszelt/sternzeit";
 
 // Earth's phase as the Moon sees it is the Moon's own turned around:
-// full at new moon, some 13 lux; nothing at full moon.
+// full at new moon, some 15 lux; nothing at full moon.
 const distanceKm = moon.distance(jde);
 const phaseAngle = moon.phaseAngle(jde);
 const earthshine = earthshineIlluminance(180 - phaseAngle, distanceKm);

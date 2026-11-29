@@ -23,7 +23,7 @@ other package at runtime: the astronomy comes in as directions and angles, from
   after Jensen et al. 2001, as osgHimmel had it, or one of your own. A point seen straight on at opposition reflects its normal albedo like a Lambert surface, so a full Moon of geometric
   albedo 0.12 in 128,000 lux is some 4,900 cd/m² before the air, as measured.
 - **Earthshine**, Earth's illuminance at the Moon in lux: `earthshineIlluminance` gives it from Earth's phase as the
-  Moon sees it, some 13 lux for a full Earth, a ten thousandth of the Sun.
+  Moon sees it, some 15 lux for a full Earth, a little over a ten thousandth of the Sun.
 - **Earth's shadow**: per point of the surface, the share of the Sun's disc Earth leaves uncovered, which is the
   penumbra, plus the sunlight Earth's atmosphere bends into the umbra, deep red in the middle and brighter towards
   the rim, from a table over the shadow's radius: `refractedSunlight` integrates it after Link's theory, ring of air

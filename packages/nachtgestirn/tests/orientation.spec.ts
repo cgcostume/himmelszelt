@@ -91,10 +91,10 @@ test("the orientation is a rotation", () => {
     }
 });
 
-test("a full Earth lights the Moon with some 13 lux, a ten thousandth of the Sun", () => {
+test("a full Earth lights the Moon with some 15 lux, a little over a ten thousandth of the Sun", () => {
     const full = earthshineIlluminance(0, 384_400);
-    expect(full).toBeGreaterThan(12);
-    expect(full).toBeLessThan(14);
+    expect(full).toBeGreaterThan(15);
+    expect(full).toBeLessThan(15.5);
     expect(earthshineIlluminance(180, 384_400)).toBeCloseTo(0, 6);
     expect(earthshineIlluminance(90, 384_400)).toBeCloseTo(full / Math.PI, 3);
 });

@@ -110,15 +110,15 @@ export const SUN_COLOR: Vec3 = [1.091, 0.9771, 0.9589];
 export const MOON_GEOMETRIC_ALBEDO = 0.12;
 export const MOON_RADIUS_KM = 1737.4;
 
-/** Earth's visual geometric albedo, 0.367, and mean radius in km, after NASA's fact sheet. */
-export const EARTH_GEOMETRIC_ALBEDO = 0.367;
+/** Earth's geometric albedo in visible light, 0.434, and mean radius in km, after NASA's fact sheet. */
+export const EARTH_GEOMETRIC_ALBEDO = 0.434;
 export const EARTH_RADIUS_KM = 6371;
 
 /**
  * Earthshine: Earth's illuminance at the Moon, in lux, from its phase as the Moon sees it, `phaseAngle` in degrees, 0
  * for a full Earth, which the Moon sees at new moon, 180 - `moon.phaseAngle` of `@himmelszelt/sternzeit`, and its
- * distance in km. Earth as a Lambert sphere of its geometric albedo: a full Earth lights the Moon with some 13 lux,
- * a ten thousandth of the Sun, and about fifty times a full Moon lights Earth.
+ * distance in km. Earth as a Lambert sphere of its geometric albedo: a full Earth lights the Moon with some 15 lux,
+ * a little over a ten thousandth of the Sun, and about fifty times a full Moon lights Earth.
  */
 export function earthshineIlluminance(
     phaseAngle: number,
