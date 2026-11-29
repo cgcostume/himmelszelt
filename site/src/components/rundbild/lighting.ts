@@ -1,5 +1,5 @@
 import type { AtmosphereLUTs, SkyPass, SkyPassOptions } from "@himmelszelt/dunstkreis";
-import { apparentDirection, clampObserverHeight, createSkyPass, DEFAULT_AUREOLE } from "@himmelszelt/dunstkreis";
+import { apparentDirection, createSkyPass, DEFAULT_AUREOLE } from "@himmelszelt/dunstkreis";
 import type { Direction } from "@himmelszelt/sternzeit";
 import { find } from "../dom";
 import {
@@ -21,6 +21,7 @@ import {
     type Sky,
     tables,
 } from "../dunstkreis/atmosphere";
+import { clampObserverHeight } from "../dunstkreis/height";
 import { geometry } from "../dunstkreis/lutmap";
 import { onDemand } from "../frame";
 import { cameraFrame, createScene } from "../scene/scene";
@@ -81,7 +82,7 @@ function sunSeen(live: boolean, luts: AtmosphereLUTs, sky: Sky) {
     if (!live) return { discDirection: sky.apparentSun, discIlluminance: environment.sun, horizonZ };
     const key = `${sky.sunDirection},${height},${luts.model.refractivity}`;
     if (apparentFor?.key !== key) {
-        apparentFor = { key, direction: apparentDirection(sky.sunDirection, luts.model, height) };
+        apparentFor = { key, direction: apparentDirection(luts.model, height, sky.sunDirection) };
     }
     return { discDirection: apparentFor.direction, discIlluminance: environment.sun, horizonZ };
 }
@@ -103,7 +104,7 @@ function readySkyPass(luts: AtmosphereLUTs) {
     if (same(skyPassFor)) return true;
     if (same(building)) return false;
     building = settings;
-    createSkyPass(gpuDevice(), { ...settings, format: "rgba16float", toneMap: false }).then((next) => {
+    createSkyPass(gpuDevice(), { ...settings, output: "scene" }).then((next) => {
         if (building !== settings) return next.destroy();
         skyPass?.destroy();
         skyPass = next;
@@ -121,24 +122,27 @@ function updateSkyPass(pass: SkyPass, sky: Sky, width: number, height: number) {
     pass.update({
         sunDirection: sky.sunDirection,
         sunAngularDiameter: sky.sunAngularDiameter,
-        // Where the camera is, not where the observer stands: moving out lifts it into the air.
-        observerHeightM: cameraHeight(),
-        // A reversed-z projection's with an infinite far plane, the near plane at 1, as the sky figure's.
-        inverseViewProjection: new Float32Array([
-            ...right.map((c) => c * tx),
-            0,
-            ...up.map((c) => c * ty),
-            0,
-            0,
-            0,
-            0,
-            1,
-            ...forward,
-            0,
-        ]),
-        projectionDistance: 0,
-        // An exposure of exactly 1: the luminance itself.
-        ev100: -Math.log2(1.2),
+        camera: {
+            // A reversed-z projection's with an infinite far plane, the near plane at 1, as the sky figure's.
+            inverseViewProjection: [
+                ...right.map((c) => c * tx),
+                0,
+                ...up.map((c) => c * ty),
+                0,
+                0,
+                0,
+                0,
+                1,
+                ...forward,
+                0,
+            ],
+            size: [width, height],
+            // Where the camera is, not where the observer stands: moving out lifts it into the air.
+            originKm: [0, 0, cameraHeight() / 1000],
+            // An exposure of exactly 1: the luminance itself, the disc as far as half floats hold it.
+            ev100: -Math.log2(1.2),
+        },
+        sunDiscCeiling: 0,
     });
 }
 

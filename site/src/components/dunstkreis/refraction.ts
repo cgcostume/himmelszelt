@@ -3,6 +3,7 @@ import {
     apparentDirection,
     createSkyPass,
     DEFAULT_ATMOSPHERE_MODEL,
+    LENS_VEIL,
     precomputeAtmosphere,
 } from "@himmelszelt/dunstkreis";
 import { TONE_CURVE_IDS } from "@himmelszelt/helldunkel";
@@ -37,7 +38,7 @@ const canvas = find<HTMLCanvasElement>('[data-field="canvas"]', root);
 const overlay = find<SVGSVGElement>('[data-field="overlay"]', root);
 
 // Aimed at where the Sun shows, so it stays in view with the refraction off.
-const aim = apparentDirection(sunDirection, DEFAULT_ATMOSPHERE_MODEL, observer.heightM);
+const aim = apparentDirection(DEFAULT_ATMOSPHERE_MODEL, observer.heightM, sunDirection);
 const camera = { yaw: Math.atan2(aim[0], aim[1]), pitch: altitudeOf(aim), fov: PHOTO_FOV };
 
 function basis(aspect: number) {
@@ -117,6 +118,8 @@ function drawOverlay(b: Basis, width: number, height: number) {
 // before. Mixed into the sky by a small share, it moves light rather than adding it; then tone mapped and dithered.
 const GLOW = 0.002;
 const GLOW_LEVELS = 8;
+// What the marking sky's disc stops at, in exposed light: far over white, far under the disc.
+const MARK = "16.0";
 const glowSource = `
 ${tonemap}
 
@@ -132,6 +135,7 @@ struct Params {
 @group(0) @binding(4) var output: texture_storage_2d<rgba8unorm, write>;
 @group(0) @binding(5) var<uniform> params: Params;
 @group(0) @binding(6) var clear: texture_2d<f32>;
+@group(0) @binding(7) var marked: texture_2d<f32>;
 
 // The disc's light can run past what half floats hold: scaled down whole, its color kept.
 fn held(light: vec4f) -> vec4f {
@@ -188,10 +192,12 @@ fn composite(@builtin(global_invocation_id) id: vec3u) {
         return;
     }
     // The sky without the disc, and the disc's own light from the difference to the sky with it, by the share of the
-    // pixel it covers: tone mapped apart and mixed after, so a pixel the disc barely touches does not turn white.
+    // pixel it covers: tone mapped apart and mixed after, so a pixel the disc barely touches does not turn white. The
+    // share from a third sky, whose disc stops at a known ceiling: what it adds over that ceiling.
     let lit = textureLoad(level, id.xy, 0);
     var sky = held(textureLoad(clear, id.xy, 0)).rgb;
-    let share = lit.a;
+    let added = textureLoad(marked, id.xy, 0).rgb - sky;
+    let share = clamp(max(added.r, max(added.g, added.b)) / ${MARK}, 0.0, 1.0);
     var disc = held(vec4f(max(lit.rgb - sky, vec3f(0.0)) / max(share, 1e-4), 1.0)).rgb;
     if (params.glow > 0.0) {
         let uv = (vec2f(id.xy) + 0.5) / vec2f(size);
@@ -209,7 +215,8 @@ let glowPipelines: Record<"down" | "up" | "composite", GPUComputePipeline> | nul
 let glowSampler: GPUSampler | null = null;
 let glowParams: GPUBuffer | null = null;
 // The sky, linear and exposed, and the pyramid's levels, each with its sum of the levels below.
-let glowTextures: { sky: GPUTexture; clear: GPUTexture; levels: GPUTexture[]; sums: GPUTexture[] } | null = null;
+type Glow = { sky: GPUTexture; clear: GPUTexture; marked: GPUTexture; levels: GPUTexture[]; sums: GPUTexture[] };
+let glowTextures: Glow | null = null;
 
 function glowResources(width: number, height: number) {
     const device = gpuDevice();
@@ -227,7 +234,13 @@ function glowResources(width: number, height: number) {
     }
     if (glowTextures?.sky.width !== width || glowTextures.sky.height !== height) {
         if (glowTextures)
-            for (const texture of [glowTextures.sky, glowTextures.clear, ...glowTextures.levels, ...glowTextures.sums])
+            for (const texture of [
+                glowTextures.sky,
+                glowTextures.clear,
+                glowTextures.marked,
+                ...glowTextures.levels,
+                ...glowTextures.sums,
+            ])
                 texture.destroy();
         const usage = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING;
         const texture = (w: number, h: number) =>
@@ -238,7 +251,8 @@ function glowResources(width: number, height: number) {
             levels.push(texture(width >> i, height >> i));
             sums.push(texture(width >> i, height >> i));
         }
-        glowTextures = { sky: texture(width, height), clear: texture(width, height), levels, sums };
+        const full = () => texture(width, height);
+        glowTextures = { sky: full(), clear: full(), marked: full(), levels, sums };
     }
     return {
         pipelines: glowPipelines,
@@ -251,7 +265,7 @@ function glowResources(width: number, height: number) {
 /** Records the glow over the linear sky in `sky` and writes it, tone mapped, into `target`. */
 function encodeGlow(encoder: GPUCommandEncoder, target: GPUTexture) {
     const device = gpuDevice();
-    const { pipelines, sampler, params, sky, clear, levels, sums } = glowResources(target.width, target.height);
+    const { pipelines, sampler, params, sky, clear, marked, levels, sums } = glowResources(target.width, target.height);
     device.queue.writeBuffer(params, 0, new Float32Array([GLOW, levels.length, TONE_CURVE_IDS[display.toneCurve], 0]));
     const dispatch = (pipeline: GPUComputePipeline, entries: [number, GPUBindingResource][], size: GPUTexture) => {
         const pass = encoder.beginComputePass();
@@ -300,6 +314,7 @@ function encodeGlow(encoder: GPUCommandEncoder, target: GPUTexture) {
         [3, view(sky)],
         [4, view(target)],
         [6, view(clear)],
+        [7, view(marked)],
     ];
     dispatch(pipelines.composite, [...entries, [5, { buffer: params }]], target);
 }
@@ -327,7 +342,7 @@ function drawTables(): AtmosphereLUTs | null {
     return null;
 }
 
-// The sky with the disc, its share of each pixel in alpha, and the sky without it.
+// The sky with the disc at its own light, the sky without it, and the sky whose disc marks its share of each pixel.
 let pass: { lit: SkyPass; clear: SkyPass } | null = null;
 let passLuts: AtmosphereLUTs | null = null;
 let passFor: { luts?: AtmosphereLUTs; building?: boolean } = {};
@@ -340,23 +355,23 @@ const draw = onDemand(() => {
         if (passFor.building) return;
         const settings = { luts, building: true };
         passFor = settings;
-        const options = { luts, format: "rgba16float" as const, toneMap: false as const, debugGrid: true };
+        // The lens' veil in the layer, as these skies have always held it.
+        const options = { luts, output: "scene" as const, veil: LENS_VEIL, skyGrid: true };
         const made = { ...options, groundLight: quality.groundLight };
-        Promise.all([
-            createSkyPass(gpuDevice(), { ...made, discAlpha: true }),
-            createSkyPass(gpuDevice(), { ...made, sunDisc: false }),
-        ]).then(([lit, clear]) => {
-            const next = { lit, clear };
-            const old = passLuts;
-            pass?.lit.destroy();
-            pass?.clear.destroy();
-            // Own tables nothing draws with any more.
-            if (old && old !== luts && old !== tables()?.luts && old !== own?.luts) old.destroy();
-            pass = next;
-            passLuts = luts;
-            settings.building = false;
-            draw();
-        });
+        Promise.all([createSkyPass(gpuDevice(), made), createSkyPass(gpuDevice(), { ...made, sunDisc: false })]).then(
+            ([lit, clear]) => {
+                const next = { lit, clear };
+                const old = passLuts;
+                pass?.lit.destroy();
+                pass?.clear.destroy();
+                // Own tables nothing draws with any more.
+                if (old && old !== luts && old !== tables()?.luts && old !== own?.luts) old.destroy();
+                pass = next;
+                passLuts = luts;
+                settings.building = false;
+                draw();
+            },
+        );
         return;
     }
     if (!pass) return;
@@ -369,28 +384,28 @@ const draw = onDemand(() => {
     const params = {
         sunDirection,
         sunAngularDiameter,
-        observerHeightM: observer.heightM,
-        ev100: PHOTO_EV100,
+        camera: {
+            inverseViewProjection: [...r.map((c) => c * tx), 0, ...u.map((c) => c * ty), 0, 0, 0, 0, 1, ...f, 0],
+            size: [width, height],
+            originKm: [0, 0, observer.heightM / 1000],
+            ev100: PHOTO_EV100,
+        },
         pixelRatio: dpr,
-        inverseViewProjection: new Float32Array([
-            ...r.map((c) => c * tx),
-            0,
-            ...u.map((c) => c * ty),
-            0,
-            0,
-            0,
-            0,
-            1,
-            ...f,
-            0,
-        ]),
-    };
-    const encoder = gpuDevice().createCommandEncoder();
+    } as const;
     const target = context.getCurrentTexture();
-    const { sky, clear } = glowResources(width, height);
-    pass.lit.update(params, encoder);
+    const { sky, clear, marked } = glowResources(width, height);
+    // The lit sky twice from one pass, each in a submission of its own: its disc at the mark, then at its own light.
+    for (const [sunDiscCeiling, into] of [
+        [Number(MARK), marked],
+        [0, sky],
+    ] as const) {
+        const drawn = gpuDevice().createCommandEncoder();
+        pass.lit.update({ ...params, sunDiscCeiling }, drawn);
+        pass.lit.encode(drawn, into);
+        gpuDevice().queue.submit([drawn.finish()]);
+    }
+    const encoder = gpuDevice().createCommandEncoder();
     pass.clear.update(params, encoder);
-    pass.lit.encode(encoder, sky);
     pass.clear.encode(encoder, clear);
     encodeGlow(encoder, target);
     gpuDevice().queue.submit([encoder.finish()]);

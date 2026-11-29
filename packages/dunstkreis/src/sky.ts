@@ -1,20 +1,35 @@
-import { blueNoiseTexture, exposureFromEV100, NO_WHITE_BALANCE, type ToneCurve } from "@himmelszelt/helldunkel";
-import { createCubeMipPass } from "@himmelszelt/rundbild";
-import { solarEclipse } from "./eclipse.js";
-import { autoExposureCompensation, autoExposureTint } from "./exposure.js";
-import { createLut, dispatch } from "./luts.js";
-import { spectrumToRgb } from "./model.js";
 import {
-    type AerialPerspectiveOptions,
-    type AerialPerspectivePass,
-    type AerialPerspectiveVolume,
-    type AtmosphereLUTs,
-    clampObserverHeight,
-    MIN_OBSERVER_HEIGHT_M,
-    type SkyCubeOptions,
-    type SkyCubePass,
-    type SkyParams,
-    type SkyPass,
+    blueNoiseTexture,
+    type DisplayFormat,
+    type DisplayOptions,
+    NO_WHITE_BALANCE,
+    TONE_CURVE_IDS,
+} from "@himmelszelt/helldunkel";
+import { createCubeMipPass } from "@himmelszelt/rundbild";
+import {
+    CAMERA_OFFSETS,
+    CAMERA_SIZE,
+    type Camera,
+    cameraData,
+    LIGHTS_SIZE,
+    type Lights,
+    lightsFromData,
+    type Vec3,
+} from "../../../reisszeug/hz.js";
+import { solarEclipse } from "./eclipse.js";
+import { createLut, dispatch } from "./luts.js";
+import { meterWeight, veilUnder } from "./meter.js";
+import { clampObserverHeight, type QualityLevel } from "./model.js";
+import type {
+    AerialPerspectivePass,
+    AerialPerspectiveVolume,
+    AerialPerspectiveVolumeOptions,
+    AtmosphereLUTs,
+    SkyCubePass,
+    SkyCubePassOptions,
+    SkyEncodeOptions,
+    SkyParams,
+    SkyPass,
 } from "./pass.js";
 import {
     type Aureole,
@@ -24,47 +39,63 @@ import {
     LENS_VEIL,
     pipelineConstants,
     refractionConstants,
+    SKY_QUALITY,
     scatteringConstants,
 } from "./quality.js";
 import { apparentDirection } from "./refraction.js";
 import * as wgsl from "./wgsl/internal.js";
 
+/** What a sky pass is made for, fixed for its life. Only `luts` is required. */
 export interface SkyPassOptions {
+    /** The tables of `precomputeAtmosphere`, which stay the caller's. */
     luts: AtmosphereLUTs;
     /**
-     * Format of the target the pass writes into, which needs `STORAGE_BINDING` usage: rgba8unorm for a display (a
-     * canvas configured with it), bgra8unorm with the "bgra8unorm-storage" feature, rgba16float or rgba32float for
-     * linear output with `toneMap` off, or for an HDR canvas with `headroom`.
+     * What the pass writes. "display", the default: a finished image, white balanced, tone mapped, sRGB encoded and
+     * dithered by the `display` group, with alpha 1, for a canvas; nothing composes over it. "scene": the frame's
+     * layer, light in cd/m² times the camera's exposure, linear and nothing else, with what of each pixel is sky in
+     * alpha, 0 where the ground hides what lies behind: for stars, a Moon and clouds composed over it and one finish
+     * by helldunkel's display pass. A value above 65504, the largest half float, is scaled down to it, color kept.
      */
-    format: GPUTextureFormat;
+    output?: "display" | "scene";
     /**
-     * Tone map for a display: exposed, compressed into [0, 1] and sRGB encoded, for an 8-bit target, by "neutral", the
-     * default, "agx", "filmic" or "clip", none, to compare (`ToneCurve`). `false` writes the exposed luminance itself, linear and unclamped, for a float
-     * target and a renderer that tone maps the whole frame, with helldunkel's `wgsl.tonemap` if it likes.
+     * Format of the target, which needs `STORAGE_BINDING` usage. Display output: "rgba8unorm", the default, a canvas
+     * configured with it; "bgra8unorm" on a device with the "bgra8unorm-storage" feature; "rgba16float" for an HDR
+     * canvas with a `headroom`. Scene output: "rgba16float", the default, or "rgba32float" for light a half float
+     * cannot hold, cd/m² with the camera's exposure at 1, an `ev100` of -log2(1.2).
      */
-    toneMap?: ToneCurve | false;
+    format?: DisplayFormat | "rgba32float";
     /**
-     * The display's headroom, how many times SDR white it shows at most: above 1, "neutral" and "clip" compress or cut
-     * off there instead, extended sRGB, for an rgba16float canvas configured with `toneMapping: { mode: "extended" }`
-     * on an HDR display. "agx" and "filmic" stay within 1. Default 1, SDR.
+     * How display output is shown, helldunkel's display options: the tone curve, "neutral" by default; the display's
+     * `headroom`, 1, above it only into "rgba16float"; `dither` against banding, on by default for an 8-bit target;
+     * the `whiteBalance`, which `update` may change per frame; and `darkAdapted`, the sky as the eye sees it at night
+     * rather than a camera, the rods' blue shift, off by default. Scene output takes none.
      */
-    headroom?: number;
-    /**
-     * Dither the tone mapped output against banding by a step of helldunkel's blue noise, false by default: for an
-     * 8-bit target over smooth gradients.
-     */
-    dither?: boolean;
+    display?: DisplayOptions;
     /** The blue noise to dither by, helldunkel's `blueNoiseTexture(device)` by default: one for a frame's passes. */
     blueNoise?: GPUTexture;
     /**
-     * Expose by a light meter instead of `ev100`: the geometric mean luminance of the sky above the horizon, measured
-     * on the GPU whenever the sky-view table is rebuilt, and read by the sky pass without a round trip to the CPU. For a
-     * renderer without its own exposure, or to follow day into night.
+     * The frame's camera on the GPU, 128 bytes of `HzCamera` with `UNIFORM` usage, shared by a frame's passes: the pass
+     * reads rays and exposure from it and never writes it, so an exposure metered on the GPU reaches it without the
+     * CPU. `update` still takes the same `Camera`, which keys the tables. Without one the pass keeps a buffer of its own.
+     */
+    camera?: GPUBuffer;
+    /**
+     * The quality level, the tables' own by default, "medium". "low" leaves out the supersampling and the sky's light
+     * on the ground, on tables made at "low"; "medium" and "high" are alike until the aureole comes from a table;
+     * "ultra" is "high" on reference tables. The tables' sizes are set where they are made, `precomputeAtmosphere`.
+     */
+    quality?: QualityLevel;
+    /**
+     * Expose display output by the pass' own light meter instead of the camera's `ev100`: the view's reading, the
+     * sky under a center weight and the veil of the Sun and the Moon, measured on the GPU whenever the sky or the
+     * camera moved and read by the pass without a round trip to the CPU, less `exposureCompensation`, held within
+     * `autoExposureRange`. A fallback for a sky drawn alone, to follow day into night; a frame of several passes
+     * sets the camera's exposure instead, by helldunkel's exposure pass. Off by default.
      */
     autoExposure?: boolean;
-    /** Draw the debug overlay: altitude lines every 10 degrees, the compass directions and a sun symbol where the Sun truly
-     *  is, unbent by the air. */
-    debugGrid?: boolean;
+    /** Draw the sky grid: altitude lines every 10 degrees, the compass directions, finer lines of both as the view
+     *  zooms in, and a sun symbol where the Sun truly is, unbent by the air. In `skyGridInk`. Off by default. */
+    skyGrid?: boolean;
     /** Draw the sun disc. Default true. */
     sunDisc?: boolean;
     /**
@@ -77,10 +108,11 @@ export interface SkyPassOptions {
      * The veil around the sun, the glow an eye or a lens lays around anything that bright, by CIE's glare equation from
      * the sun's illuminance at the observer, which the light meter writes with every sky-view table, and with
      * `moonlight` around the Moon from its own. Its strength: 1 for the eye's own, which washes out some 10° around the
-     * Sun by day; `LENS_VEIL`, a two-hundredth, for a camera's lens, the default, without which the disc stands as a
-     * bare white circle above the haze; 0 for none. Only of what is looked at: it fades as the sun leaves the frame and
-     * is gone 40 % of the image's half extent beyond its edge. It knows nothing of what hides the sun but the planet and
-     * the Moon: a renderer with clouds or terrain in front turns it off and adds `hdVeil` with the light that gets through.
+     * Sun by day; `LENS_VEIL`, a two-hundredth, for a camera's lens, the default in display output, without which the
+     * disc stands as a bare white circle above the haze; 0 for none. Only of what is looked at: it fades as the sun
+     * leaves the frame and is gone 40 % of the image's half extent beyond its edge. It knows nothing of what hides the
+     * sun but the planet and the Moon. In scene output 0 by default: the veil belongs to the frame's finish, over
+     * whatever stands before the Sun; given there, the pass adds it to the layer all the same.
      */
     veil?: number;
     /**
@@ -102,57 +134,49 @@ export interface SkyPassOptions {
      */
     limbDarkening?: boolean;
     /**
-     * The sky as the eye sees it at night rather than a camera, by helldunkel's `hdDarkAdaptedEye`: below some 4 cd/m² the
-     * rods take over from the cones, colors fade and shift towards blue, and by moonlight the sky turns from a camera's
-     * violet gray to the blue painters give the night. Per pixel, before the exposure. A renderer that composes the sky
-     * with more makes it on the composed light instead. Off by default, as a camera sees it.
-     */
-    darkAdapted?: boolean;
-    /**
-     * With `toneMap` off, write how much of each pixel the sun disc covers into alpha, 0 off the disc, rather than 1: a
-     * caller that tone maps can curve the sky and the disc apart and mix them after, so the disc's edge stays smooth.
-     * The disc's own light is the difference to a pass without it, divided by the share. Off by default.
-     */
-    discAlpha?: boolean;
-    /**
      * Supersample the pixels the sun disc's edge or the horizon crosses, 16 rays each, every one bent by the air on its
-     * own: the disc squeezed near the horizon and the planet's rim seen from space stay smooth. On by default, at the
-     * cost of those few pixels; off, they are antialiased by the pixel's footprint alone.
+     * own: the disc squeezed near the horizon and the planet's rim seen from space stay smooth. On from "medium" up,
+     * at the cost of those few pixels; off, they are antialiased by the pixel's footprint alone.
      */
     supersample?: boolean;
     /**
-     * Light the ground below the horizon by the sky as well as the sun, true by default: the sky's irradiance on it,
-     * integrated over the table texel by texel, exactly. Off, it is lit by the sun alone, a sky-view dispatch cheaper.
+     * Light the ground below the horizon by the sky as well as the sun, on from "medium" up: the sky's irradiance on
+     * it, integrated over the table texel by texel, exactly, and the lights' `skyIrradiance`. Off, the ground is lit
+     * by the sun alone, a sky-view dispatch cheaper, and `skyIrradiance` is 0.
      */
     groundLight?: boolean;
-    /**
-     * Which orders of scattering the sky adds up: `single`, the light scattered once, straight from the sun, which
-     * carries the glow around it and the blue overhead; `multiple`, the light scattered more than once, which lights
-     * the shadow side of the sky and twilight. Both by default; one alone, to see what it does.
-     */
-    scattering?: { single?: boolean; multiple?: boolean };
     /**
      * Build Hillaire's aerial perspective volume as well, for the air in front of the caller's geometry, terrain as
      * clouds: `true` for 32x32 froxels in 32 slices out to 32 km, or its shape. In linear sRGB, read by
      * `dkAerialPerspective` from `wgsl.aerial` or laid over a rendered scene by `createAerialPerspectivePass`. Off by
      * default.
      */
-    aerialPerspective?: boolean | AerialPerspectiveOptions;
+    aerialPerspective?: AerialPerspectiveVolumeOptions | boolean;
     /**
      * The Moon as a second light of the sky: a sky-view table of its own, built from `moonDirection` by the same march,
      * read beside the Sun's, and an aureole around it. The sky by moonlight, blue like the day at a few millionths of
-     * its light, and the glow around the Moon in haze, and its light in the aerial perspective volume. The meter and
-     * the ground's light from the sky stay the Sun's. Off by default.
+     * its light, and the glow around the Moon in haze, and its light in the aerial perspective volume and in the view's
+     * metered EV100. The whole sky's `meteredLuminance` and the ground's light from the sky stay the Sun's. Off by
+     * default.
      */
     moonlight?: boolean;
+    /**
+     * How far an input may move before a table is rebuilt for it: `degrees` the Sun or the Moon across the sky, 0.01
+     * by default, and `heightRatio` the observer's height, and the Moon's light, as a share of itself, 0.001. Below
+     * them nothing shows; a clock that runs or a camera bobbing by a centimeter then rebuilds nothing. The sun disc
+     * and the camera follow every update exactly. 0 for exact: a rebuild on any change.
+     */
+    rebuildTolerance?: { degrees?: number; heightRatio?: number };
 }
 
-/**
- * Byte size of DkSkyParams in frame.wgsl: a vec3 and a scalar, a mat4x4, four scalars, a vec2 and two scalars, a vec3
- * and a scalar twice, a vec3 and a scalar, three scalars padded to 16, a mat3x3 of three columns padded to 16, and a
- * vec3 and two scalars padded to 16.
- */
-const SKY_PARAMS_SIZE = 256;
+/** Options no public entry takes: the site's figures that take the sky apart. */
+export interface SkyPassInternals {
+    /** Which orders of scattering the sky adds up, the light scattered once and more than once. */
+    scattering?: { single?: boolean; multiple?: boolean };
+}
+
+/** Byte size of DkSkyParams in frame.wgsl. */
+const SKY_PARAMS_SIZE = 208;
 /** `x` as a half float holds it, to the nearest: the aerial perspective volume keeps its reach in one. */
 const halfFloat = (x: number) => {
     const step = 2 ** (Math.floor(Math.log2(x)) - 10);
@@ -189,28 +213,14 @@ function inFrame(m: ArrayLike<number>, d: number, direction: readonly number[]):
 /** The light meter's directions per cap, `DK_METER_SAMPLES` in frame.wgsl, one per invocation of 128 per workgroup. */
 const METER_SAMPLES = 4096;
 const METER_WORKGROUPS = METER_SAMPLES / 128;
-/** Byte size of DkMetering before its bend per sky-view row: a scalar, two vec3s and two vec4s, each aligned to 16,
- *  then the meter's samples, a vec2f each. */
-const METERING_SIZE = 80 + METER_SAMPLES * 8;
+/** Byte size of DkMetering before its bend per sky-view row: a scalar and two vec4s, each aligned to 16, then the
+ *  meter's samples, a vec2f each. */
+const METERING_SIZE = 48 + METER_SAMPLES * 8;
 
-const DEFAULTS: SkyParams = {
-    sunDirection: [0, 0, 1],
-    observerHeightM: MIN_OBSERVER_HEIGHT_M,
-    // A camera looking north with a 90° field of view, until the caller sets its own: all zeros would make every ray NaN.
-    inverseViewProjection: new Float32Array([1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0]),
-    ev100: 14,
-    autoExposureRange: [4, 20],
-    autoExposureKeys: [],
-    exposureCompensation: 0,
-    pixelRatio: 1,
-    sunAngularDiameter: 0.533,
-    projectionDistance: 0,
-    moonDirection: [0, 0, -1],
-    moonIlluminance: 0,
-    moonAngularDiameter: 0,
-    gridInk: 1,
-    sunDiscCeiling: null,
-    whiteBalance: NO_WHITE_BALANCE,
+// A camera looking north with a 90° field of view at the target's own size, until the caller gives one.
+const DEFAULT_CAMERA: Camera = {
+    inverseViewProjection: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0],
+    size: [0, 0],
 };
 
 /**
@@ -252,57 +262,123 @@ function skyViewScale(solarIlluminance: number, sunAltitude: number): number {
     return 2 ** Math.round(10 - brightest);
 }
 
+const DEG = Math.PI / 180;
+const altitudeOf = ([x, y, z]: Vec3) => Math.atan2(z, Math.hypot(x, y)) / DEG;
+/** The angle between two unit vectors, in degrees. */
+const apart = (a: Vec3, b: Vec3) =>
+    (2 * Math.asin(Math.min(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 2, 1))) / DEG;
+/** `direction` turned up within its vertical plane by `lift` degrees. */
+function lifted(direction: Vec3, lift: number): Vec3 {
+    const horizontal = Math.hypot(direction[0], direction[1]);
+    if (horizontal < 1e-9 || lift === 0) return direction;
+    const altitude = (altitudeOf(direction) + lift) * DEG;
+    const c = Math.cos(altitude) / horizontal;
+    return [direction[0] * c, direction[1] * c, Math.sin(altitude)];
+}
+const same = (a: ArrayLike<number>, b: ArrayLike<number>) => {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+};
+
+/** A compute pass' descriptor with the timestamps a call was given: `first` and `last` say where in a call that
+ *  records several passes this one stands, the beginning written on the first and the end on the last. */
+function timed(label: string, writes: GPUComputePassTimestampWrites | undefined, first = true, last = true) {
+    if (!writes || (!first && !last)) return { label };
+    const { querySet, beginningOfPassWriteIndex: begin, endOfPassWriteIndex: end } = writes;
+    return {
+        label,
+        timestampWrites: {
+            querySet,
+            ...(first && begin !== undefined && { beginningOfPassWriteIndex: begin }),
+            ...(last && end !== undefined && { endOfPassWriteIndex: end }),
+        },
+    };
+}
+
 /**
- * A sky pass. Owns the per-frame sky-view table and the compute pipelines, and nothing else: no device, no canvas, no
- * context of its own. Resolves once its pipelines are compiled, which happens without blocking.
+ * A sky pass. Owns the per-frame sky-view table, the lights and the compute pipelines, and nothing else: no device, no
+ * canvas, no context of its own. Resolves once its pipelines are compiled, which happens without blocking.
  *
  * `update()` rebuilds the sky-view table only when the sun or the observer moved; a camera move just rewrites the
  * uniforms. `encode()` then costs one texture fetch per pixel.
  */
-export async function createSkyPass(device: GPUDevice, options: SkyPassOptions): Promise<SkyPass> {
-    const { luts, format } = options;
+export const createSkyPass = (device: GPUDevice, options: SkyPassOptions): Promise<SkyPass> =>
+    createSkyPassWith(device, options);
+
+/** `createSkyPass` with the options the site's figures alone take. */
+export async function createSkyPassWith(
+    device: GPUDevice,
+    options: SkyPassOptions,
+    internals: SkyPassInternals = {},
+): Promise<SkyPass> {
+    const { luts, output = "display" } = options;
+    if (!luts) throw new Error("dunstkreis: a sky pass without `luts`; the tables of precomputeAtmosphere");
+    if (output !== "display" && output !== "scene")
+        throw new Error(`dunstkreis: output "${output}"; "display" or "scene"`);
+    const scene = output === "scene";
     const { config, model } = luts;
+    const quality = options.quality ?? luts.quality ?? "medium";
+    if (!(quality in SKY_QUALITY))
+        throw new Error(`dunstkreis: quality "${quality}"; "low", "medium", "high" or "ultra"`);
+    const format = options.format ?? (scene ? "rgba16float" : "rgba8unorm");
+    const formats = scene ? ["rgba16float", "rgba32float"] : ["rgba8unorm", "bgra8unorm", "rgba16float"];
+    if (!formats.includes(format)) {
+        const allowed = formats.map((f) => `"${f}"`).join(", ");
+        throw new Error(`dunstkreis: format "${format}" for ${output} output; ${allowed}`);
+    }
+    if (format === "bgra8unorm" && !device.features.has("bgra8unorm-storage"))
+        throw new Error(`dunstkreis: format "bgra8unorm" on a device without "bgra8unorm-storage"; "rgba8unorm"`);
+    if (scene && options.display)
+        throw new Error("dunstkreis: a `display` group in scene output; the finish is helldunkel's");
+    if (scene && options.autoExposure)
+        throw new Error("dunstkreis: `autoExposure` in scene output; the frame's exposure is the camera's");
     const {
         toneMap = "neutral",
+        headroom = 1,
+        dither = format !== "rgba16float",
+        darkAdapted = false,
+        whiteBalance = NO_WHITE_BALANCE,
+    } = options.display ?? {};
+    if (!(toneMap in TONE_CURVE_IDS)) throw new Error(`dunstkreis: tone curve "${toneMap}"; a ToneCurve`);
+    if (headroom !== 1 && (!(headroom > 1) || format !== "rgba16float"))
+        throw new Error(`dunstkreis: a headroom of ${headroom}; 1, or more into an "rgba16float" target`);
+    const {
         autoExposure = false,
-        debugGrid = false,
+        skyGrid = false,
         sunDisc = true,
         aureole,
-        veil = LENS_VEIL,
+        veil = scene ? 0 : LENS_VEIL,
         moonVeil = true,
         solarCorona = true,
         limbDarkening = true,
-        discAlpha = false,
-        supersample = true,
-        groundLight = true,
-        headroom = 1,
+        supersample = SKY_QUALITY[quality].supersample,
+        groundLight = SKY_QUALITY[quality].groundLight,
         moonlight = false,
-        darkAdapted = false,
     } = options;
     if (!(veil >= 0)) throw new Error(`dunstkreis: a veil of ${veil}; its strength is 0 or more`);
     if (aureole && !(aureole.share >= 0 && aureole.share <= 1 && aureole.g > 0 && aureole.g < 1)) {
         throw new Error(
-            "dunstkreis: an aureole takes a share from 0 to 1 of the aerosols' scattering and a g within (0, 1)",
+            `dunstkreis: an aureole of share ${aureole.share} and g ${aureole.g}; a share from 0 to 1 and a g within (0, 1)`,
         );
     }
-    const dither = options.dither ?? false;
+    const tolerance = { degrees: 0.01, heightRatio: 0.001, ...options.rebuildTolerance };
+    if (!(tolerance.degrees >= 0 && tolerance.heightRatio >= 0))
+        throw new Error("dunstkreis: a negative rebuildTolerance; 0 for exact, or more");
+    const sharedCamera = options.camera ?? null;
+    if (sharedCamera && (sharedCamera.size < CAMERA_SIZE || !(sharedCamera.usage & GPUBufferUsage.UNIFORM)))
+        throw new Error(`dunstkreis: a camera buffer of ${sharedCamera.size} bytes; ${CAMERA_SIZE} with UNIFORM usage`);
     // Bound whatever `dither` says: the binding stays in the layout.
     const blueNoise = options.blueNoise ?? blueNoiseTexture(device);
-    const storable = ["rgba8unorm", "rgba16float", "rgba32float"].includes(format);
-    if (!storable && !(format === "bgra8unorm" && device.features.has("bgra8unorm-storage"))) {
-        throw new Error(`dunstkreis: the sky pass writes ${format} as a storage texture, which this device cannot`);
-    }
-    if (headroom !== 1 && (!(headroom > 1) || toneMap === false || !["rgba16float", "rgba32float"].includes(format))) {
-        throw new Error(`dunstkreis: a headroom of ${headroom} needs a tone curve, a float target and more than 1`);
-    }
     const constants = (features: Partial<Features>, samples: { cube?: number } = {}) => ({
         ...pipelineConstants(config, samples),
-        ...featureConstants(features),
+        ...featureConstants({ moonlight, autoExposure, ...features }),
         ...refractionConstants(model),
-        ...scatteringConstants(options.scattering),
+        ...scatteringConstants(internals.scattering),
         ...aureoleConstants(aureole),
     });
     const prelude = [
+        wgsl.hz,
         wgsl.quality,
         wgsl.features,
         wgsl.atmosphere,
@@ -313,30 +389,19 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
         wgsl.frame,
     ];
     // Everything but the output, which differs between an image and a cube map.
-    const skySource = (output: string) =>
+    const skySource = (target: string) =>
         [
             ...prelude,
-            wgsl.camera,
             wgsl.cube,
             wgsl.sun,
             wgsl.glare,
             wgsl.whitebalance,
             wgsl.tonemap,
             wgsl.vision,
-            wgsl.grid,
-            output,
+            wgsl.skygrid,
+            target,
             wgsl.sky,
         ].join("\n");
-    // A cube map's format and settings.
-    const checkEnvironment = (format: GPUTextureFormat, sunDisc: boolean, samples: number) => {
-        if (format !== "rgba16float" && format !== "rgba32float") {
-            throw new Error(`dunstkreis: the sky's cube map is rgba16float or rgba32float, not ${format}`);
-        }
-        if (sunDisc && format !== "rgba32float") {
-            throw new Error("dunstkreis: the sun disc needs rgba32float, being far brighter than rgba16float holds");
-        }
-        if (!Number.isInteger(samples) || samples < 1) throw new Error("dunstkreis: at least 1 sample per texel");
-    };
 
     const skyView = createLut(device, "dunstkreis:skyView", config.skyView.width, config.skyView.height);
     const moonView = moonlight
@@ -357,7 +422,10 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
             aerial.maxDistanceKm <= 65504
         )
     ) {
-        throw new Error("dunstkreis: the aerial perspective volume takes whole froxels and a distance up to 65504 km");
+        throw new Error(
+            `dunstkreis: an aerial perspective volume of ${aerial.width}x${aerial.height}x${aerial.depth} out to ` +
+                `${aerial.maxDistanceKm} km; whole froxels and a distance up to 65504 km`,
+        );
     }
     // The volume holds its reach in a half float, so the pass that fills it marches to that very number.
     const aerialReach = aerial ? halfFloat(aerial.maxDistanceKm) : 0;
@@ -379,18 +447,36 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
               maxDistanceKm: aerialReach,
           }
         : null;
-    // Everything that changes per frame, read by every pass here: the sky-view table, the meter and the sky pass.
+    // Everything that changes per frame but the camera, read by every pass here.
     const skyParams = device.createBuffer({
         label: "dunstkreis:skyParams",
         size: SKY_PARAMS_SIZE,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
-    // The light meter's reading, the sun's illuminance and the sky's light on the ground, written on the GPU and read
-    // there.
+    const ownCamera = sharedCamera
+        ? null
+        : device.createBuffer({
+              label: "dunstkreis:camera",
+              size: CAMERA_SIZE,
+              usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+          });
+    const cameraBuffer = (sharedCamera ?? ownCamera) as GPUBuffer;
+    // The light meter's samples, the observer's horizon and the sky's light on the ground, written on the GPU and read
+    // there, and the lights, `HzLights`, which the meter writes for the passes here and for whoever else reads them.
     const metering = device.createBuffer({
         label: "dunstkreis:metering",
         size: METERING_SIZE + 4 * config.skyView.height,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
+    });
+    const lights = device.createBuffer({
+        label: "dunstkreis:lights",
+        size: LIGHTS_SIZE,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_SRC,
+    });
+    const lightsStaging = device.createBuffer({
+        label: "dunstkreis:lightsReadback",
+        size: LIGHTS_SIZE,
+        usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
     });
 
     // The sky-view table in one step, or with the ground lit by the sky in three: the sky, the sky's light on the
@@ -398,15 +484,17 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
     const skyViewModule = device.createShaderModule({
         code: [wgsl.workgroupSum(64, device.features.has("subgroups")), ...prelude, wgsl.skyview].join("\n"),
     });
-    const skyViewStep = (entryPoint: string, skyViewRows: 0 | 1 | 2, moonView = false) =>
+    const skyViewStep = (entryPoint: string, skyViewRows: 0 | 1 | 2, moon = false) =>
         device.createComputePipelineAsync({
-            label: `dunstkreis:${moonView ? "moonView" : entryPoint}`,
+            label: `dunstkreis:${moon ? "moonView" : entryPoint}`,
             layout: "auto",
-            compute: { module: skyViewModule, entryPoint, constants: constants({ skyViewRows, moonView }) },
+            compute: { module: skyViewModule, entryPoint, constants: constants({ skyViewRows, moonView: moon }) },
         });
     const meterModule = device.createShaderModule({
         code: [
             wgsl.workgroupSum(128, device.features.has("subgroups")),
+            wgsl.hz,
+            wgsl.features,
             wgsl.atmosphere,
             wgsl.common,
             wgsl.lut,
@@ -414,14 +502,19 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
             wgsl.raymarch,
             wgsl.spiral,
             wgsl.frame,
-            wgsl.exposure,
+            wgsl.meter,
         ].join("\n"),
     });
+    const meterConstants = {
+        ...featureConstants({ moonlight, autoExposure }),
+        ...refractionConstants(model),
+        ...aureoleConstants(aureole),
+    };
     const meterStep = (entryPoint: string) =>
         device.createComputePipelineAsync({
             label: `dunstkreis:${entryPoint}`,
             layout: "auto",
-            compute: { module: meterModule, entryPoint, constants: refractionConstants(model) },
+            compute: { module: meterModule, entryPoint, constants: meterConstants },
         });
     const [
         skyViewPipeline,
@@ -445,18 +538,17 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
                 module: device.createShaderModule({ code: skySource(wgsl.skyOutput(format)) }),
                 entryPoint: "dkSky",
                 constants: constants({
+                    scene,
+                    sceneHalf: scene && format === "rgba16float",
                     toneMap,
                     headroom,
-                    dither,
-                    autoExposure,
-                    debugGrid,
+                    dither: !scene && dither,
+                    skyGrid,
                     sunDisc,
                     veil,
                     solarCorona,
                     limbDarkening,
-                    discAlpha,
                     supersample,
-                    moonlight,
                     darkAdapted,
                 }),
             },
@@ -468,6 +560,7 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
                 compute: {
                     module: device.createShaderModule({
                         code: [
+                            wgsl.hz,
                             wgsl.atmosphere,
                             wgsl.common,
                             wgsl.lut,
@@ -481,7 +574,7 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
                     entryPoint: "dkPrecomputeAerialPerspective",
                     constants: {
                         ...refractionConstants(model),
-                        ...scatteringConstants(options.scattering),
+                        ...scatteringConstants(internals.scattering),
                         ...aureoleConstants(aureole),
                         DK_AERIAL_PERSPECTIVE_DISTANCE: aerialReach,
                         DK_AERIAL_MOONLIGHT: Number(moonlight),
@@ -522,23 +615,24 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
             { binding: 6, resource: { buffer: metering } },
             { binding: 7, resource: skyView.createView() },
         ]);
-    // The meter's sampling reads the table, its summing only the samples; "auto" layouts hold what each one reads.
-    const sampleBindGroup = bindGroup(samplePipeline, [
+    // The meter's sampling reads the tables, its summing the samples; "auto" layouts hold what each one reads.
+    const meterEntries: GPUBindGroupEntry[] = [
         { binding: 0, resource: { buffer: luts.atmosphereBuffer } },
         { binding: 1, resource: { buffer: skyParams } },
-        { binding: 2, resource: skyView.createView() },
         { binding: 3, resource: luts.sampler },
         { binding: 4, resource: { buffer: metering } },
         { binding: 5, resource: luts.transmittance.createView() },
         { binding: 6, resource: luts.multiScattering.createView() },
+    ];
+    const sampleBindGroup = bindGroup(samplePipeline, [
+        ...meterEntries,
+        { binding: 2, resource: skyView.createView() },
     ]);
     const meterBindGroup = bindGroup(meterPipeline, [
-        { binding: 0, resource: { buffer: luts.atmosphereBuffer } },
-        { binding: 1, resource: { buffer: skyParams } },
-        { binding: 3, resource: luts.sampler },
-        { binding: 4, resource: { buffer: metering } },
-        { binding: 5, resource: luts.transmittance.createView() },
-        { binding: 6, resource: luts.multiScattering.createView() },
+        ...meterEntries,
+        { binding: 7, resource: (moonView ?? skyView).createView() },
+        { binding: 8, resource: { buffer: lights } },
+        { binding: 9, resource: { buffer: cameraBuffer } },
     ]);
     // One bind group per pipeline: layouts derived by "auto" never match another pipeline's.
     const skyBindGroupFor = (pipeline: GPUComputePipeline) =>
@@ -552,6 +646,8 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
             { binding: 6, resource: { buffer: metering } },
             { binding: 7, resource: (moonView ?? skyView).createView() },
             { binding: 8, resource: blueNoise.createView() },
+            { binding: 9, resource: { buffer: cameraBuffer } },
+            { binding: 10, resource: { buffer: lights } },
         ]);
     const skyBindGroup = skyBindGroupFor(skyPipeline);
     const aerialBindGroup =
@@ -565,6 +661,7 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
             { binding: 4, resource: luts.sampler },
             { binding: 5, resource: aerialVolume.luminance.createView() },
             { binding: 6, resource: aerialVolume.transmittance.createView() },
+            { binding: 7, resource: { buffer: cameraBuffer } },
         ]);
 
     const sweep = (pass: GPUComputePassEncoder, pipeline: GPUComputePipeline, group: GPUBindGroup, rows: number) => {
@@ -573,188 +670,226 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
         pass.dispatchWorkgroups(dispatch(config.skyView.width), dispatch(rows));
     };
 
-    let params: SkyParams = { ...DEFAULTS };
+    let params: SkyParams = {
+        camera: DEFAULT_CAMERA,
+        sunDirection: [0, 0, 1],
+        sunAngularDiameter: 0.533,
+        moonDirection: [0, 0, -1],
+        moonIlluminance: 0,
+        moonAngularDiameter: 0,
+        exposureCompensation: 0,
+        autoExposureRange: [4, 20],
+        sunDiscCeiling: scene && format === "rgba16float" ? 2 : 0,
+        whiteBalance,
+        skyGridInk: 1,
+        pixelRatio: 1,
+    };
+    let destroyed = false;
+    const alive = () => {
+        if (destroyed) throw new Error("dunstkreis: the sky pass was destroyed");
+    };
+    const derived = new Set<{ destroy(): void }>();
     const outputs = new WeakMap<GPUTexture, GPUBindGroup>();
-    let skyViewKey = "";
-    let moonViewKey = "";
-    let meteredMoonKey = "";
-    let aerialKey = "";
-    let compensation = 0;
-    let scale = 1;
-    // Where the sun shows, for the aureole and the veil, and the sun and height it was traced for.
-    let apparent: { key: string; direction: readonly number[] } = { key: "", direction: [0, 0, 1] };
-    let apparentMoon: { key: string; direction: readonly number[] } = { key: "", direction: [0, 0, -1] };
+    // What each table was last built for, and the scales and the lifts that go with it.
+    let skyFor: { sun: Vec3; heightM: number; eclipse: number[]; scale: number; lift: number } | null = null;
+    let moonFor: { moon: Vec3; heightM: number; share: number; scale: number; lift: number } | null = null;
+    let aerialFor: Float32Array | null = null;
+    let meteredFor: Float32Array | null = null;
+    let reading: Promise<unknown> = Promise.resolve();
+    const cameraFloats = new Float32Array(CAMERA_SIZE / 4);
 
-    async function readMetering(offset: number, floats: number): Promise<Float32Array> {
-        const staging = device.createBuffer({
-            size: floats * 4,
-            usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
-        });
-        const encoder = device.createCommandEncoder({ label: "dunstkreis:meterReadback" });
-        encoder.copyBufferToBuffer(metering, offset, staging, 0, floats * 4);
-        device.queue.submit([encoder.finish()]);
-        await staging.mapAsync(GPUMapMode.READ);
-        const values = new Float32Array(staging.getMappedRange().slice(0));
-        staging.destroy();
-        return values;
-    }
+    const pass: SkyPass = {
+        lights,
 
-    return {
-        skyViewTexture: skyView,
-
-        get skyViewScale() {
-            return scale;
+        get environmentScale() {
+            return skyFor?.scale ?? 1;
         },
 
         aerialPerspective: aerialVolume,
 
-        lightBuffer: metering,
+        debug: { skyView },
 
-        update(next, frameEncoder) {
+        update(next = {}, frameEncoder) {
+            alive();
             params = { ...params, ...next };
-            const [sx, sy, sz] = params.sunDirection;
-            const height = clampObserverHeight(params.observerHeightM);
+            const { camera } = params;
+            if (!(camera.inverseViewProjection.length >= 16))
+                throw new Error("dunstkreis: a camera without the 16 numbers of `inverseViewProjection`");
+            if (scene && !same(params.whiteBalance, NO_WHITE_BALANCE))
+                throw new Error("dunstkreis: a `whiteBalance` in scene output; the finish is helldunkel's");
+            const sun = params.sunDirection;
+            const moon = params.moonDirection;
+            // The camera as the GPU takes it; its own size where it has one, else the target's.
+            const sized = camera.size[0] > 0 && camera.size[1] > 0;
+            const whole: Camera = sized ? camera : { ...camera, size: [1, 1] };
+            cameraData(whole, cameraFloats);
+            if (!sized) cameraFloats.fill(0, CAMERA_OFFSETS.size / 4, CAMERA_OFFSETS.size / 4 + 2);
+            if (ownCamera) device.queue.writeBuffer(ownCamera, 0, cameraFloats);
+            const height = clampObserverHeight((cameraFloats[CAMERA_OFFSETS.positionKm / 4 + 2] as number) * 1000);
+            const matrix = cameraFloats.subarray(0, 16);
+            const bend = cameraFloats[CAMERA_OFFSETS.projectionDistance / 4] as number;
 
-            const sky = new Float32Array(SKY_PARAMS_SIZE / 4);
-            sky.set([sx, sy, sz, height / 1000], 0);
-            sky.set(params.inverseViewProjection, 4);
-            sky[20] = exposureFromEV100(params.ev100);
-            sky[21] = (params.sunAngularDiameter / 2) * (Math.PI / 180);
-            sky[22] = params.projectionDistance;
-            const { groundRadiusKm } = model.planet;
-            const dip = (Math.acos(groundRadiusKm / (groundRadiusKm + height / 1000)) * 180) / Math.PI;
-            compensation =
-                params.exposureCompensation + autoExposureCompensation(params.autoExposureKeys, [sx, sy, sz], dip);
-            sky[23] = compensation;
-            sky.set(params.autoExposureRange, 24);
-            // Of the sun and the observer alone, like the table: it changes only when the table is rebuilt.
-            const sunAltitude = (Math.atan2(sz, Math.hypot(sx, sy)) * 180) / Math.PI + dip;
-            scale = skyViewScale(model.solarIlluminance, sunAltitude);
-            sky[26] = scale;
-            sky[27] = params.pixelRatio;
-            // Traced by bisection on the CPU, so once per sun and height.
-            const sunKey = `${sx},${sy},${sz},${height}`;
-            if (apparent.key !== sunKey)
-                apparent = { key: sunKey, direction: apparentDirection([sx, sy, sz], model, height) };
-            sky.set(apparent.direction, 28);
-            // The Moon's light as a share of the Sun's, and its table's scale, from its altitude as the Sun's is.
-            const [mx, my, mz] = params.moonDirection;
-            const moonShare = moonView ? Math.max(params.moonIlluminance, 0) / model.solarIlluminance : 0;
-            const moonAltitude = (Math.atan2(mz, Math.hypot(mx, my)) * 180) / Math.PI + dip;
-            sky[31] = moonShare;
-            sky.set([mx, my, mz], 32);
-            sky[35] = moonShare > 0 ? skyViewScale(model.solarIlluminance * moonShare, moonAltitude) : 1;
-            const moonKey = `${mx},${my},${mz},${height}`;
-            if (moonShare > 0 && apparentMoon.key !== moonKey)
-                apparentMoon = { key: moonKey, direction: apparentDirection([mx, my, mz], model, height) };
-            sky.set(apparentMoon.direction, 36);
-            sky[39] = params.gridInk;
-            sky[40] = params.sunDiscCeiling ?? 0;
-            sky[41] = params.moonAngularDiameter > 0 ? Math.cos((params.moonAngularDiameter * Math.PI) / 360) : 2;
-            // The veil by how far the Sun is out of the frame, and by the Moon likewise.
-            sky[42] = inFrame(params.inverseViewProjection, params.projectionDistance, apparent.direction);
-            sky[43] =
-                moonShare > 0 && veil > 0 && moonVeil
-                    ? inFrame(params.inverseViewProjection, params.projectionDistance, apparentMoon.direction)
-                    : 0;
-            // The keys' tint after the white balance, its rows scaled: without one, the matrix as it is.
-            const [r, g, b] = autoExposureTint(params.autoExposureKeys, [sx, sy, sz], dip);
-            const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = params.whiteBalance;
-            sky.set([m0 * r, m1 * g, m2 * b, 0, m3 * r, m4 * g, m5 * b, 0, m6 * r, m7 * g, m8 * b], 44);
-            const eclipse = solarEclipse(
-                [sx, sy, sz],
-                [mx, my, mz],
-                params.moonAngularDiameter,
-                params.sunAngularDiameter,
-            );
-            sky.set(eclipse, 56);
-            device.queue.writeBuffer(skyParams, 0, sky);
+            const { groundRadiusKm, thicknessKm } = model.planet;
+            const dip = Math.acos(groundRadiusKm / (groundRadiusKm + height / 1000)) / DEG;
+            const inSpace = height / 1000 > thicknessKm;
+            const eclipse = solarEclipse(sun, moon, params.moonAngularDiameter, params.sunAngularDiameter);
+            const eclipsed = (eclipse[4] ?? 0) > 0;
+            const heightMoved = (from: number) => Math.abs(height - from) > tolerance.heightRatio * from;
+            const crossed = (from: number) => from / 1000 > thicknessKm !== inSpace;
 
             // Rebuilding the sky-view table is the expensive part, and it is why the sky pass itself is one fetch
-            // per pixel rather than a raymarch. It depends on nothing but the Sun and the observer. Above the
-            // atmosphere nothing reads the table: the sky pass raymarches per pixel, and so does the meter.
-            // And on the Moon, while it stands before the Sun for some of the air.
-            const key = `${sx},${sy},${sz},${height}${(eclipse[4] ?? 0) > 0 ? `,${eclipse.join(",")}` : ""}`;
-            const rebuildSkyView = key !== skyViewKey;
-            const inSpace = height / 1000 > model.planet.thicknessKm;
-            const moonTableKey = moonShare > 0 && !inSpace ? `${moonKey},${moonShare}` : "";
-            const rebuildMoon = moonTableKey !== "" && moonTableKey !== moonViewKey;
-            // The meter also writes the Moon's light at the observer, from space as well.
-            const moonLightKey = moonShare > 0 ? `${moonKey},${moonShare}` : "";
+            // per pixel rather than a raymarch. It depends on nothing but the Sun and the observer, and on the Moon
+            // while it stands before the Sun for some of the air. Above the atmosphere nothing reads the table: the sky
+            // pass raymarches per pixel, and so does the meter.
+            const rebuildSkyView =
+                !skyFor ||
+                apart(sun, skyFor.sun) > tolerance.degrees ||
+                heightMoved(skyFor.heightM) ||
+                crossed(skyFor.heightM) ||
+                ((eclipsed || (skyFor.eclipse[4] ?? 0) > 0) && !same(eclipse, skyFor.eclipse));
+            if (rebuildSkyView) {
+                // Traced by bisection on the CPU, so once per rebuild: between them the Sun keeps its lift.
+                const shown = apparentDirection(model, height, sun);
+                skyFor = {
+                    sun,
+                    heightM: height,
+                    eclipse,
+                    // Of the sun and the observer alone, like the table, whose values it scales.
+                    scale: skyViewScale(model.solarIlluminance, altitudeOf(sun) + dip),
+                    lift: altitudeOf(shown) - altitudeOf(sun),
+                };
+            }
+            const sky = skyFor as NonNullable<typeof skyFor>;
+            // The Moon's light as a share of the Sun's, and its table's scale, from its altitude as the Sun's is.
+            const moonShare = moonView ? Math.max(params.moonIlluminance, 0) / model.solarIlluminance : 0;
+            const rebuildMoonLight =
+                moonShare > 0 &&
+                (!moonFor ||
+                    Math.abs(moonShare - moonFor.share) > tolerance.heightRatio * moonFor.share ||
+                    apart(moon, moonFor.moon) > tolerance.degrees ||
+                    heightMoved(moonFor.heightM) ||
+                    crossed(moonFor.heightM));
+            if (rebuildMoonLight) {
+                const shown = apparentDirection(model, height, moon);
+                moonFor = {
+                    moon,
+                    heightM: height,
+                    share: moonShare,
+                    scale: skyViewScale(model.solarIlluminance * moonShare, altitudeOf(moon) + dip),
+                    lift: altitudeOf(shown) - altitudeOf(moon),
+                };
+            }
+            const moonGone = moonShare === 0 && moonFor !== null;
+            if (moonGone) moonFor = null;
+            const apparentSun = lifted(sun, sky.lift);
+            const apparentMoon = moonFor ? lifted(moon, moonFor.lift) : moon;
+            const weight = meterWeight(whole);
+
+            const data = new Float32Array(SKY_PARAMS_SIZE / 4);
+            data.set([...sun, height / 1000, ...apparentSun, (params.sunAngularDiameter / 2) * DEG], 0);
+            data.set([...moon, moonShare, ...apparentMoon, moonFor?.scale ?? 1], 8);
+            data.set([...weight.forward, weight.skyKappa, ...params.autoExposureRange], 16);
+            data.set([params.exposureCompensation, sky.scale, params.skyGridInk, params.pixelRatio], 22);
+            data[26] = Math.max(params.sunDiscCeiling, 0);
+            data[27] = params.moonAngularDiameter > 0 ? Math.cos((params.moonAngularDiameter * Math.PI) / 360) : 2;
+            // The veil by how far the Sun is out of the frame, and by the Moon likewise.
+            data[28] = inFrame(matrix, bend, apparentSun);
+            data[29] = moonShare > 0 && veil > 0 && moonVeil ? inFrame(matrix, bend, apparentMoon) : 0;
+            data[30] = veilUnder(weight, apparentSun, params.sunAngularDiameter);
+            data[31] = moonShare > 0 ? veilUnder(weight, apparentMoon, params.moonAngularDiameter || 0.518) : 0;
+            const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = params.whiteBalance;
+            data.set([m0, m1, m2, 0, m3, m4, m5, 0, m6, m7, m8], 32);
+            data.set(eclipse, 44);
+            device.queue.writeBuffer(skyParams, 0, data);
+
+            const rebuildMoon = rebuildMoonLight && !inSpace;
             // The air in front of geometry follows the camera too, and the Moon where it lights the air.
-            const cameraKey = `${key},${moonLightKey},${params.inverseViewProjection.join(",")}`;
-            const rebuildAerial = Boolean(aerialPipeline) && cameraKey !== aerialKey;
-            const remeter = rebuildSkyView || moonLightKey !== meteredMoonKey;
-            if (!remeter && !rebuildAerial && !rebuildMoon) return;
-            skyViewKey = key;
-            aerialKey = cameraKey;
-            moonViewKey = moonTableKey;
-            meteredMoonKey = moonLightKey;
+            const rebuildAerial =
+                Boolean(aerialPipeline) &&
+                (rebuildSkyView || rebuildMoonLight || moonGone || !aerialFor || !same(matrix, aerialFor));
+            // The lights follow the tables, and the view's reading the camera: what the meter sums from.
+            const exposure = cameraFloats[CAMERA_OFFSETS.exposure / 4] as number;
+            const meterKey = new Float32Array([...data.subarray(16, 23), data[30] ?? 0, data[31] ?? 0, exposure]);
+            const resample = rebuildSkyView || rebuildMoonLight || moonGone;
+            const remeter = resample || !meteredFor || !same(meterKey, meteredFor);
+            if (!remeter && !rebuildAerial) return false;
+            if (rebuildAerial) aerialFor = matrix.slice();
+            meteredFor = meterKey;
             const encoder = frameEncoder ?? device.createCommandEncoder({ label: "dunstkreis:skyView" });
-            const pass = encoder.beginComputePass({ label: "dunstkreis:skyView" });
+            const compute = encoder.beginComputePass({ label: "dunstkreis:skyView" });
             const { height: rows } = config.skyView;
             if (rebuildMoon && moonViewPipeline && moonViewBindGroup) {
-                sweep(pass, moonViewPipeline, moonViewBindGroup, rows);
+                sweep(compute, moonViewPipeline, moonViewBindGroup, rows);
             }
             if (!rebuildSkyView) {
                 // The camera alone moved: the table stands.
             } else if (inSpace) {
                 // In space: the meter alone.
             } else if (groundPipeline && groundBindGroup && groundIrradiancePipeline && groundIrradianceBindGroup) {
-                sweep(pass, skyViewPipeline, skyViewBindGroup, Math.floor(rows / 2));
-                pass.setPipeline(groundIrradiancePipeline);
-                pass.setBindGroup(0, groundIrradianceBindGroup);
-                pass.dispatchWorkgroups(1);
-                sweep(pass, groundPipeline, groundBindGroup, rows - Math.floor(rows / 2));
+                sweep(compute, skyViewPipeline, skyViewBindGroup, Math.floor(rows / 2));
+                compute.setPipeline(groundIrradiancePipeline);
+                compute.setBindGroup(0, groundIrradianceBindGroup);
+                compute.dispatchWorkgroups(1);
+                sweep(compute, groundPipeline, groundBindGroup, rows - Math.floor(rows / 2));
             } else {
-                sweep(pass, skyViewPipeline, skyViewBindGroup, rows);
+                sweep(compute, skyViewPipeline, skyViewBindGroup, rows);
+            }
+            if (resample) {
+                // The light meter reads the tables just built, so its reading always matches the sky.
+                compute.setPipeline(samplePipeline);
+                compute.setBindGroup(0, sampleBindGroup);
+                compute.dispatchWorkgroups(METER_WORKGROUPS);
             }
             if (remeter) {
-                // The light meter reads the table just built, so its reading always matches the sky, and writes the
+                // One workgroup sums the samples, under the view's weight too, and writes the lights and the
                 // observer's horizon for the sky pass.
-                pass.setPipeline(samplePipeline);
-                pass.setBindGroup(0, sampleBindGroup);
-                pass.dispatchWorkgroups(METER_WORKGROUPS);
-                pass.setPipeline(meterPipeline);
-                pass.setBindGroup(0, meterBindGroup);
-                pass.dispatchWorkgroups(1);
+                compute.setPipeline(meterPipeline);
+                compute.setBindGroup(0, meterBindGroup);
+                compute.dispatchWorkgroups(1);
             }
             // One invocation per column of froxels, which marches through all of its slices.
             if (rebuildAerial && aerial && aerialPipeline && aerialBindGroup) {
-                pass.setPipeline(aerialPipeline);
-                pass.setBindGroup(0, aerialBindGroup);
-                pass.dispatchWorkgroups(dispatch(aerial.width), dispatch(aerial.height));
+                compute.setPipeline(aerialPipeline);
+                compute.setBindGroup(0, aerialBindGroup);
+                compute.dispatchWorkgroups(dispatch(aerial.width), dispatch(aerial.height));
             }
-            pass.end();
+            compute.end();
             if (!frameEncoder) device.queue.submit([encoder.finish()]);
+            return rebuildSkyView || rebuildMoon || rebuildAerial;
         },
 
-        async meteredEV100() {
-            const [log2Luminance] = await readMetering(0, 1);
-            const [min, max] = params.autoExposureRange;
-            return Math.min(Math.max((log2Luminance as number) + 3 - compensation, min), max);
+        readLights() {
+            alive();
+            // One after the other over the one staging buffer, each as the lights stand when its turn comes.
+            const read = reading.then(async (): Promise<Lights> => {
+                alive();
+                const encoder = device.createCommandEncoder({ label: "dunstkreis:lightsReadback" });
+                encoder.copyBufferToBuffer(lights, 0, lightsStaging, 0, LIGHTS_SIZE);
+                device.queue.submit([encoder.finish()]);
+                await lightsStaging.mapAsync(GPUMapMode.READ);
+                const values = lightsFromData(new Float32Array(lightsStaging.getMappedRange()));
+                lightsStaging.unmap();
+                return values;
+            });
+            reading = read.catch(() => {});
+            return read;
         },
 
-        async sunIlluminance() {
-            const [r, g, b] = await readMetering(16, 3);
-            return [r as number, g as number, b as number];
-        },
-
-        async moonIlluminance() {
-            const [r, g, b] = await readMetering(32, 3);
-            return [r as number, g as number, b as number];
-        },
-
-        async skyIrradiance() {
-            const spectral = await readMetering(48, 4);
-            return spectrumToRgb(model).map((row) =>
-                row.reduce((sum, m, j) => sum + m * (spectral[j] as number), 0),
-            ) as [number, number, number];
-        },
-
-        async createCubePass(cubeOptions: SkyCubeOptions) {
-            const { format: cubeFormat, samples = 1, cubify = false, sunDisc = false, scaled = false } = cubeOptions;
-            checkEnvironment(cubeFormat, sunDisc, samples);
+        async createCubePass(cubeOptions: SkyCubePassOptions = {}) {
+            alive();
+            const {
+                format: cubeFormat = "rgba16float",
+                samples = 1,
+                cubify = false,
+                sunDisc: disc = false,
+                scaled = false,
+            } = cubeOptions;
+            if (cubeFormat !== "rgba16float" && cubeFormat !== "rgba32float")
+                throw new Error(`dunstkreis: a cube map of format "${cubeFormat}"; "rgba16float" or "rgba32float"`);
+            if (disc && cubeFormat !== "rgba32float")
+                throw new Error(`dunstkreis: the sun disc in an "rgba16float" cube map; "rgba32float", far brighter`);
+            if (!Number.isInteger(samples) || samples < 1)
+                throw new Error(`dunstkreis: ${samples} samples per texel; a whole number from 1 up`);
             const [pipeline, mips] = await Promise.all([
                 device.createComputePipelineAsync({
                     label: "dunstkreis:skyCube",
@@ -763,17 +898,7 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
                         module: device.createShaderModule({ code: skySource(wgsl.skyCubeOutput(cubeFormat)) }),
                         entryPoint: "dkSky",
                         constants: constants(
-                            {
-                                toneMap: false,
-                                dither: false,
-                                cube: true,
-                                cubeScaled: scaled,
-                                cubify,
-                                sunDisc,
-                                veil: 0,
-                                limbDarkening,
-                                moonlight,
-                            },
+                            { cube: true, cubeScaled: scaled, cubify, sunDisc: disc, veil: 0, limbDarkening },
                             { cube: samples },
                         ),
                     },
@@ -781,69 +906,78 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
                 createCubeMipPass(device, { format: cubeFormat }),
             ]);
             const cubeBindGroup = skyBindGroupFor(pipeline);
-            const level = (target: GPUTexture, mip: number, dimension: GPUTextureViewDimension) =>
-                target.createView({ dimension, baseMipLevel: mip, mipLevelCount: 1 });
-
+            let gone = false;
             const cubePass: SkyCubePass = {
-                encode(encoder, target) {
-                    const { width, height, depthOrArrayLayers, mipLevelCount, usage } = target;
-                    if (target.dimension !== "2d" || depthOrArrayLayers !== 6 || width !== height) {
-                        throw new Error("dunstkreis: a cube map is a square 2D texture with six layers");
+                encode(encoder, target, { timestampWrites } = {}) {
+                    if (gone || destroyed) throw new Error("dunstkreis: the cube pass was destroyed");
+                    const { width, height, depthOrArrayLayers: layers, mipLevelCount, usage } = target;
+                    if (target.dimension !== "2d" || layers !== 6 || width !== height) {
+                        throw new Error(
+                            `dunstkreis: a cube map of ${width}x${height}x${layers}; a square 2D texture with six layers`,
+                        );
                     }
                     if (target.format !== cubeFormat) {
-                        throw new Error(`dunstkreis: this cube pass writes ${cubeFormat}, not ${target.format}`);
+                        throw new Error(
+                            `dunstkreis: a cube map of format "${target.format}"; this pass writes "${cubeFormat}"`,
+                        );
                     }
                     if (!(usage & GPUTextureUsage.STORAGE_BINDING)) {
-                        throw new Error("dunstkreis: the cube map needs STORAGE_BINDING usage");
+                        throw new Error(
+                            "dunstkreis: a cube map without STORAGE_BINDING usage; the pass stores into it",
+                        );
                     }
-                    if (mipLevelCount > 1 && !(usage & GPUTextureUsage.TEXTURE_BINDING)) {
-                        throw new Error("dunstkreis: the cube map's mip levels read the level above: TEXTURE_BINDING");
+                    const mipped = mipLevelCount > 1;
+                    if (mipped && !(usage & GPUTextureUsage.TEXTURE_BINDING)) {
+                        throw new Error(
+                            "dunstkreis: a cube map with mip levels and no TEXTURE_BINDING usage; each reads the level above",
+                        );
                     }
-                    const pass = encoder.beginComputePass({ label: "dunstkreis:skyCube" });
-                    pass.setPipeline(pipeline);
-                    pass.setBindGroup(0, cubeBindGroup);
-                    pass.setBindGroup(
+                    const compute = encoder.beginComputePass(
+                        timed("dunstkreis:skyCube", timestampWrites, true, !mipped),
+                    );
+                    compute.setPipeline(pipeline);
+                    compute.setBindGroup(0, cubeBindGroup);
+                    const face = target.createView({ dimension: "2d-array", baseMipLevel: 0, mipLevelCount: 1 });
+                    compute.setBindGroup(
                         1,
                         device.createBindGroup({
                             layout: pipeline.getBindGroupLayout(1),
-                            entries: [{ binding: 0, resource: level(target, 0, "2d-array") }],
+                            entries: [{ binding: 0, resource: face }],
                         }),
                     );
-                    pass.dispatchWorkgroups(dispatch(width), dispatch(width), 6);
-                    pass.end();
-                    mips.encode(encoder, target);
+                    compute.dispatchWorkgroups(dispatch(width), dispatch(width), 6);
+                    compute.end();
+                    const end = mipped ? timed("", timestampWrites, false, true).timestampWrites : undefined;
+                    mips.encode(encoder, target, end ? { timestampWrites: end } : {});
+                },
+                destroy() {
+                    gone = true;
+                    derived.delete(cubePass);
                 },
             };
+            derived.add(cubePass);
             return cubePass;
         },
 
-        async createAerialPerspectivePass(passOptions) {
-            const { format: targetFormat, clearDepth = 1, metersPerUnit = 1 } = passOptions;
-            if (!aerialVolume) throw new Error("dunstkreis: this sky pass was made without `aerialPerspective`");
+        async createAerialPerspectivePass({ format: targetFormat = "rgba16float" } = {}) {
+            alive();
+            if (!aerialVolume)
+                throw new Error(
+                    "dunstkreis: an aerial perspective pass of a sky pass without one; make it with `aerialPerspective`",
+                );
             if (targetFormat !== "rgba16float" && targetFormat !== "rgba32float") {
-                throw new Error(`dunstkreis: the aerial perspective pass writes linear light, not ${targetFormat}`);
+                throw new Error(
+                    `dunstkreis: an aerial perspective pass of format "${targetFormat}"; "rgba16float" or "rgba32float"`,
+                );
             }
-            if (!(metersPerUnit > 0)) throw new Error("dunstkreis: a scene's unit is more than 0 meters");
+            const code = [wgsl.hz, wgsl.features, wgsl.aerial, wgsl.skyOutput(targetFormat), wgsl.aerialapply];
             const pipeline = await device.createComputePipelineAsync({
                 label: "dunstkreis:aerialPerspectivePass",
                 layout: "auto",
                 compute: {
-                    module: device.createShaderModule({
-                        code: [
-                            wgsl.features,
-                            wgsl.frame,
-                            wgsl.whitebalance,
-                            wgsl.aerial,
-                            wgsl.skyOutput(targetFormat),
-                            wgsl.aerialapply,
-                        ].join("\n"),
-                    }),
+                    module: device.createShaderModule({ code: code.join("\n") }),
                     entryPoint: "dkApplyAerialPerspective",
-                    constants: {
-                        ...featureConstants({ autoExposure }),
-                        DK_AERIAL_CLEAR_DEPTH: clearDepth,
-                        DK_AERIAL_UNIT_KM: metersPerUnit / 1000,
-                    },
+                    constants: featureConstants({ autoExposure }),
                 },
             });
             const [luminance, transmittance] = [
@@ -851,73 +985,104 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
                 aerialVolume.transmittance.createView(),
             ];
             // The group that takes the scene, remade only when its textures change.
-            let scene: { color: GPUTexture; depth: GPUTexture; group: GPUBindGroup } | null = null;
+            let held: { color: GPUTexture; depth: GPUTexture; group: GPUBindGroup } | null = null;
             const targets = new WeakMap<GPUTexture, GPUBindGroup>();
+            let gone = false;
             const aerialPass: AerialPerspectivePass = {
-                encode(encoder, target, { color, depth }) {
+                encode(encoder, target, { color, depth, timestampWrites }) {
+                    if (gone || destroyed) throw new Error("dunstkreis: the aerial perspective pass was destroyed");
                     if ([color, depth].some((t) => t.width !== target.width || t.height !== target.height)) {
-                        throw new Error("dunstkreis: the scene's color and depth are the target's size");
+                        throw new Error(
+                            `dunstkreis: a scene of ${color.width}x${color.height} with a depth of ` +
+                                `${depth.width}x${depth.height}; the target's ${target.width}x${target.height}`,
+                        );
                     }
                     if (target.format !== targetFormat) {
-                        throw new Error(`dunstkreis: this pass writes ${targetFormat}, not ${target.format}`);
+                        throw new Error(
+                            `dunstkreis: a target of format "${target.format}"; this pass writes "${targetFormat}"`,
+                        );
                     }
-                    if (scene?.color !== color || scene.depth !== depth) {
+                    if (held?.color !== color || held.depth !== depth) {
                         const group = bindGroup(pipeline, [
-                            { binding: 0, resource: { buffer: skyParams } },
-                            { binding: 1, resource: { buffer: metering } },
+                            { binding: 0, resource: { buffer: cameraBuffer } },
+                            { binding: 1, resource: { buffer: lights } },
                             { binding: 2, resource: luminance },
                             { binding: 3, resource: transmittance },
                             { binding: 4, resource: luts.sampler },
                             { binding: 5, resource: color.createView() },
                             { binding: 6, resource: depth.createView({ aspect: "depth-only" }) },
                         ]);
-                        scene = { color, depth, group };
+                        held = { color, depth, group };
                     }
-                    let output = targets.get(target);
-                    if (!output) {
-                        output = device.createBindGroup({
+                    let into = targets.get(target);
+                    if (!into) {
+                        into = device.createBindGroup({
                             layout: pipeline.getBindGroupLayout(1),
                             entries: [{ binding: 0, resource: target.createView() }],
                         });
-                        targets.set(target, output);
+                        targets.set(target, into);
                     }
-                    const pass = encoder.beginComputePass({ label: "dunstkreis:aerialPerspectivePass" });
-                    pass.setPipeline(pipeline);
-                    pass.setBindGroup(0, scene.group);
-                    pass.setBindGroup(1, output);
-                    pass.dispatchWorkgroups(dispatch(target.width), dispatch(target.height));
-                    pass.end();
+                    const compute = encoder.beginComputePass(
+                        timed("dunstkreis:aerialPerspectivePass", timestampWrites),
+                    );
+                    compute.setPipeline(pipeline);
+                    compute.setBindGroup(0, held.group);
+                    compute.setBindGroup(1, into);
+                    compute.dispatchWorkgroups(dispatch(target.width), dispatch(target.height));
+                    compute.end();
+                },
+                destroy() {
+                    gone = true;
+                    held = null;
+                    derived.delete(aerialPass);
                 },
             };
+            derived.add(aerialPass);
             return aerialPass;
         },
 
-        encode(encoder, target) {
+        encode(encoder, target, { timestampWrites }: SkyEncodeOptions = {}) {
+            alive();
+            if (target.format !== format)
+                throw new Error(`dunstkreis: a target of format "${target.format}"; this pass writes "${format}"`);
+            const [width, height] = params.camera.size;
+            if (width > 0 && (width !== target.width || height !== target.height)) {
+                throw new Error(
+                    `dunstkreis: a target of ${target.width}x${target.height}; the camera's size, ${width}x${height}`,
+                );
+            }
             // One bind group per target, kept as long as the target lives: a canvas hands out a new texture every
             // frame, an offscreen target is the same one each time.
-            let output = outputs.get(target);
-            if (!output) {
-                output = device.createBindGroup({
+            let into = outputs.get(target);
+            if (!into) {
+                into = device.createBindGroup({
                     layout: skyPipeline.getBindGroupLayout(1),
                     entries: [{ binding: 0, resource: target.createView() }],
                 });
-                outputs.set(target, output);
+                outputs.set(target, into);
             }
-            const pass = encoder.beginComputePass({ label: "dunstkreis:sky" });
-            pass.setPipeline(skyPipeline);
-            pass.setBindGroup(0, skyBindGroup);
-            pass.setBindGroup(1, output);
-            pass.dispatchWorkgroups(dispatch(target.width), dispatch(target.height));
-            pass.end();
+            const compute = encoder.beginComputePass(timed("dunstkreis:sky", timestampWrites));
+            compute.setPipeline(skyPipeline);
+            compute.setBindGroup(0, skyBindGroup);
+            compute.setBindGroup(1, into);
+            compute.dispatchWorkgroups(dispatch(target.width), dispatch(target.height));
+            compute.end();
         },
 
         destroy() {
+            if (destroyed) return;
+            for (const made of [...derived]) made.destroy();
+            destroyed = true;
             skyView.destroy();
             moonView?.destroy();
             skyParams.destroy();
+            ownCamera?.destroy();
             aerialVolume?.luminance.destroy();
             aerialVolume?.transmittance.destroy();
             metering.destroy();
+            lights.destroy();
+            lightsStaging.destroy();
         },
     };
+    return pass;
 }

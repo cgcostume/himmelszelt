@@ -210,12 +210,47 @@ export interface PrecomputedTextureConfig {
     };
 }
 
-export const DEFAULT_TEXTURE_CONFIG: PrecomputedTextureConfig = {
-    transmittance: { width: 256, height: 64 },
-    multiScattering: { width: 128, height: 64 },
-    skyView: { width: 128, height: 256 },
-    integralSamples: { transmittance: 100, multiScattering: 40, skyView: 30 },
+/**
+ * The quality levels every himmelszelt pass takes: "low" the sparse tier, "medium" the default, "high" the full one,
+ * "ultra" a reference. A level sets every dial; each dial stays an option of its own that overrides it.
+ */
+export type QualityLevel = "low" | "medium" | "high" | "ultra";
+
+/**
+ * The tables' sizes and sample counts per quality level. "low": the faster sample counts and a multiple scattering
+ * table of 64x64, for a rebuild two thirds as long and deep twilight some 3 % off on average. "medium" and "high": the
+ * default. "ultra": a reference, twice the transmittance and sky-view tables' texels along their critical axis and the
+ * sample counts beyond which nothing measured improves.
+ */
+export const TEXTURE_CONFIGS: Record<QualityLevel, PrecomputedTextureConfig> = {
+    low: {
+        transmittance: { width: 256, height: 64 },
+        multiScattering: { width: 64, height: 64 },
+        skyView: { width: 128, height: 256 },
+        integralSamples: { transmittance: 40, multiScattering: 20, skyView: 20 },
+    },
+    medium: {
+        transmittance: { width: 256, height: 64 },
+        multiScattering: { width: 128, height: 64 },
+        skyView: { width: 128, height: 256 },
+        integralSamples: { transmittance: 100, multiScattering: 40, skyView: 30 },
+    },
+    high: {
+        transmittance: { width: 256, height: 64 },
+        multiScattering: { width: 128, height: 64 },
+        skyView: { width: 128, height: 256 },
+        integralSamples: { transmittance: 100, multiScattering: 40, skyView: 30 },
+    },
+    ultra: {
+        transmittance: { width: 512, height: 128 },
+        multiScattering: { width: 128, height: 64 },
+        skyView: { width: 128, height: 512 },
+        integralSamples: { transmittance: 128, multiScattering: 64, skyView: 64 },
+    },
 };
+
+/** The tables' sizes and sample counts by default: `TEXTURE_CONFIGS.medium`. */
+export const DEFAULT_TEXTURE_CONFIG: PrecomputedTextureConfig = TEXTURE_CONFIGS.medium;
 
 /** Radius of the top of the atmosphere, in km, i.e. `Rt`. */
 export function atmosphereTopRadiusKm(model: AtmosphereModel): number {
@@ -254,4 +289,20 @@ export function luminanceScale(model: AtmosphereModel): number {
         row.reduce((sum, m, j) => sum + m * (model.solarSpectrum[j] as number), 0),
     );
     return model.solarIlluminance / luminanceOf(rgb);
+}
+
+/**
+ * Lowest observer height above the ground, in meters, that the passes will use: eye level, give or take. Right at the
+ * ground the horizon is exactly horizontal, every downward ray ends at once, and the sky looks nothing like the one
+ * a person sees.
+ */
+export const MIN_OBSERVER_HEIGHT_M = 1;
+
+/** Highest observer height, in meters: the International Space Station's orbit, some 408 km up. */
+export const MAX_OBSERVER_HEIGHT_M = 408_000;
+
+/** An observer height in meters, held within `MIN_OBSERVER_HEIGHT_M` and `MAX_OBSERVER_HEIGHT_M`: every function and
+ *  pass that takes a height holds it so itself. */
+export function clampObserverHeight(heightM: number): number {
+    return Math.min(Math.max(heightM, MIN_OBSERVER_HEIGHT_M), MAX_OBSERVER_HEIGHT_M);
 }

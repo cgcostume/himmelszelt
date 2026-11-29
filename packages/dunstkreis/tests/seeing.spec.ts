@@ -53,9 +53,10 @@ test("the profile is Hufnagel and Valley's 5/7: Fried's 5 cm and 7 µrad at 500 
     expect(turbulenceWind(9400)).toBeCloseTo(1.52, 2);
 });
 
-test("straight up from sea level the table's turbulence is one, and the flat Earth's holds well above the horizon", () => {
+test("straight up from the ground the table's turbulence is one, and the flat Earth's holds well above the horizon", () => {
     const zenith = air(0, 90);
-    expect(zenith.seeing.amount).toBeCloseTo(1, 2);
+    // From 1 m, the lowest the table is made for: the first meter holds 0.8% of the seeing's turbulence.
+    expect(zenith.seeing.amount).toBeCloseTo(0.992, 2);
     expect(zenith.scintillation.amount).toBeCloseTo(1, 2);
     // Most of the seeing comes from the first kilometers, most of the flicker from the tropopause.
     expect(zenith.seeing.distanceM).toBeGreaterThan(2000);

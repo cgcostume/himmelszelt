@@ -386,7 +386,7 @@ const DEEP_PARAMS_SIZE = 32;
 
 type Vec3 = [number, number, number];
 
-/** The ray through a clip-space point, as dunstkreis' `dkProjectRay`: for what the pass culls on the CPU. */
+/** The ray through a clip-space point, as dunstkreis' `hzProjectRay`: for what the pass culls on the CPU. */
 function projectRay(m: Float32Array, x: number, y: number, d: number): Vec3 {
     const unproject = (px: number, py: number): Vec3 => {
         const at = (row: number) =>
@@ -594,7 +594,7 @@ export async function createStarsPass(device: GPUDevice, options: StarsPassOptio
     }
     // With `debug`, what the passes leave between them can be copied out.
     const readable = debug ? GPUBufferUsage.COPY_SRC : 0;
-    const shared = [wgsl.air, wgsl.seeing, wgsl.params, wgsl.camera, wgsl.glare];
+    const shared = [wgsl.air, wgsl.seeing, wgsl.params, wgsl.hz, wgsl.glare];
     const binModule = device.createShaderModule({
         label: "sternenheer:bin",
         code: [...shared, wgsl.bin, wgsl.stars].join("\n"),

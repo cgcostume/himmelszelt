@@ -1,11 +1,5 @@
-import type { AtmosphereLUTs, AtmosphereModel, GroundGridPass, SkyPass } from "@himmelszelt/dunstkreis";
-import {
-    airTransmittance,
-    clampObserverHeight,
-    createGroundGridPass,
-    createSkyPass,
-    refractionAngle,
-} from "@himmelszelt/dunstkreis";
+import type { AtmosphereLUTs, AtmosphereModel, SkyPass } from "@himmelszelt/dunstkreis";
+import { airTransmittance, createSkyPass, LENS_VEIL, refractionAngle } from "@himmelszelt/dunstkreis";
 import type {
     EarthShadow,
     MapFilter,
@@ -46,6 +40,9 @@ import {
 } from "@himmelszelt/sternzeit";
 import * as wgsl from "../../../../packages/nachtgestirn/src/wgsl/internal.js";
 import { quality, SDR } from "../dunstkreis/atmosphere";
+import { wholeSkyEV100 } from "../dunstkreis/exposureramp";
+import { clampObserverHeight } from "../dunstkreis/height";
+import { groundGridPass } from "../groundgrid";
 import { skyWhite, type WhiteChoice } from "../white";
 import lambert from "./laws/lambert.wgsl";
 import orenNayar from "./laws/oren-nayar.wgsl";
@@ -398,7 +395,7 @@ export interface MoonFrame {
     /** A lens's veil around the Sun and the Moon, dunstkreis' default, on by default. */
     veil?: boolean;
     /** A grid on the ground under the air: how far the view has flown, in km east and north. */
-    ground?: { east: number; north: number } | null;
+    ground?: { eastKm: number; northKm: number } | null;
     /** How the maps are filtered, "anisotropic" by default, as the package does. */
     filter?: MapFilter;
     /** The air's shimmer over the disc, as the pass takes it, or none. */
@@ -427,7 +424,6 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
     let mapsWanted = "";
     let mapsSet = "";
     let background: GPUTexture | null = null;
-    let groundPass: GroundGridPass | null = null;
     // dunstkreis' meter on the sky, read back once per sky the tiles show, as several tiles may show different ones: by
     // day the sky sets the exposure.
     const skyMeters = new Map<string, number>();
@@ -442,15 +438,14 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
         skyBuilding = luts;
         skyBuildingGrid = wanted;
         createSkyPass(device, {
-            debugGrid: grid,
+            skyGrid: grid,
             luts,
+            output: "scene",
             format: "rgba32float",
-            toneMap: false,
-            autoExposure: false,
             moonlight: true,
             groundLight: quality.groundLight,
-            dither: false,
-            ...(veil ? {} : { veil: 0 }),
+            // The lens' veil in the layer itself, until the frame's finish draws it.
+            veil: veil ? LENS_VEIL : 0,
         }).then((pass) => {
             if (skyBuilding !== luts || skyBuildingGrid !== wanted) return pass.destroy();
             sky?.pass.destroy();
@@ -676,19 +671,20 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
             inverseViewProjection: frame.inverseViewProjection,
             projectionDistance: frame.projectionDistance,
         };
-        sky.pass.update({
+        const camera = {
             ...view,
+            size: [target.width, target.height],
+            originKm: [0, 0, m.heightM / 1000],
+            ev100: UNIT_EV100,
+        } as const;
+        sky.pass.update({
+            camera,
             sunDirection: m.sunDirection,
             sunAngularDiameter: m.sunAngularDiameter,
-            observerHeightM: m.heightM,
             pixelRatio: frame.pixelRatio,
-            ev100: UNIT_EV100,
             // The grid in an eighth of what the Moon's pass exposes as white: mixed into the linear light, before the
             // tone curve and the encoding, it shows about as faint as dunstkreis' sky mixes it into the encoded image.
-            gridInk: (1.2 * 2 ** ev100) / 8,
-            autoExposureKeys: [],
-            // Metered for the figure's own exposure, down into the night, where the Moon sets it.
-            autoExposureRange: [-6, 20],
+            skyGridInk: (1.2 * 2 ** ev100) / 8,
             // The sky by moonlight, dimmed in Earth's shadow as the disc is, and the Moon's width, which hides the Sun's
             // disc behind it in a solar eclipse.
             moonDirection: m.trueDirection,
@@ -732,16 +728,11 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
         let underneath = background;
         if (frame.air) {
             sky.pass.encode(encoder, background);
-            if (frame.ground) {
-                groundPass ??= createGroundGridPass(device);
-                const radiusKm = m.model.planet.groundRadiusKm;
-                underneath = groundPass.encode(encoder, background, {
-                    inverseViewProjection: frame.inverseViewProjection,
-                    projectionDistance: frame.projectionDistance,
-                    heightM: m.heightM,
-                    radiusKm,
-                    flown: frame.ground,
-                });
+            const ground = frame.ground ? groundGridPass(device, "rgba32float", requestRender) : null;
+            if (ground && frame.ground) {
+                ground.update({ camera, planetRadiusKm: m.model.planet.groundRadiusKm, flown: frame.ground });
+                underneath = ground.textureLike(background);
+                ground.encode(encoder, background, underneath);
             }
         } else {
             const [r, g, b] = frame.background ?? [0, 0, 0];
@@ -768,7 +759,9 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
         if (frame.air && !skyMeters.has(skyKey) && !skyMetering.has(skyKey)) {
             skyMetering.add(skyKey);
             const { pass } = sky;
-            pass.meteredEV100().then((value) => {
+            pass.readLights().then((lights) => {
+                // Metered for the figure's own exposure, down into the night, where the Moon sets it.
+                const value = wholeSkyEV100(lights, 0, [-6, 20]);
                 skyMetering.delete(skyKey);
                 if (sky?.pass !== pass) return;
                 if (skyMeters.size > 64) skyMeters.clear();

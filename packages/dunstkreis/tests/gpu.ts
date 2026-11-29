@@ -8,7 +8,16 @@
  * baseline there. Run them when touching WGSL.
  */
 import { readFileSync } from "node:fs";
+import type { Camera } from "../../../reisszeug/hz.js";
 import { reisszeugSource } from "../../../reisszeug/source.js";
+
+/** The matrix of a camera looking north with a 90° field of view. */
+export const NORTH = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0];
+
+/** A camera `heightM` up, looking north by default, at the target's own size: the rest as given. */
+export function cameraAt(heightM: number, rest: Partial<Camera> = {}): Camera {
+    return { inverseViewProjection: NORTH, size: [0, 0], originKm: [0, 0, heightM / 1000], ...rest };
+}
 
 /**
  * Reads a shader by name from `src/wgsl/`, a compute pass by its `.comp.wgsl`. The tests load the files directly rather
@@ -23,6 +32,7 @@ export function wgslSource(name: string): string {
             ...shared.map((chunk) => reisszeugSource(chunk, "dk")),
             readFileSync(new URL(`../src/wgsl/${name}.wgsl`, import.meta.url), "utf8"),
         ].join("\n");
+    if (name === "hz") return readFileSync(new URL("../../../reisszeug/hz.wgsl", import.meta.url), "utf8");
     // Fragments shared with the packages that own them.
     const owner =
         {

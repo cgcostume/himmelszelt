@@ -1,6 +1,9 @@
-// The grid over a view of the sky, in the observer's frame, unbent: lines of altitude every 10 degrees with the horizon
-// stronger, the eight compass directions up to 80 degrees, and the sun symbol where the Sun truly is, at any exposure.
-// Binding-free and self-contained, so any view composes it; the sky pass draws it with `debugGrid`.
+// The sky grid, the ground grid's twin over a view of the sky, in the observer's frame, unbent: lines of altitude every
+// 10 degrees with the horizon stronger, the eight compass directions up to 80 degrees, finer lines of both every 5, 1
+// and 0.1 degrees as the view zooms in, and the sun symbol where the Sun truly is, at any exposure. Binding-free and
+// self-contained, so any view composes it; the sky pass draws it with `skyGrid`.
+//
+// Public: dkSkyGridCoverage, dkSkyGrid and dkSunSymbol. Directions are unit ENU vectors.
 
 const DK_DEG_TO_RAD: f32 = 0.01745329251994330;
 // The grid's lines' width, as a share of the angle a pixel spans across and down, and how far their strongest goes
@@ -52,12 +55,32 @@ fn dkSunSymbol(view: vec3f, sun: vec3f, pixel: f32, disc: f32, ratio: f32) -> f3
     return max(circle, bead);
 }
 
+// The finer lines' steps, in degrees, and how many CSS pixels a step spans where its lines begin to show and where
+// they stand in full: below that they would crowd the view.
+const DK_SKY_GRID_STEPS: vec3f = vec3f(5.0, 1.0, 0.1);
+const DK_SKY_GRID_SHOWN: vec2f = vec2f(40.0, 120.0);
+
+// The finer lines through `value` degrees, 0 to 1: the strongest of the steps wide enough apart on screen. `scale`
+// turns degrees of `value` into degrees on the sky, 1 for an altitude, the cosine of the altitude for an azimuth;
+// `width` is the line's width in degrees on the sky and `pixel` the angle of a CSS pixel in degrees.
+fn dkSkyGridFiner(value: f32, scale: f32, width: f32, pixel: f32) -> f32 {
+    var lines = 0.0;
+    for (var i = 0u; i < 3u; i = i + 1u) {
+        let step = DK_SKY_GRID_STEPS[i];
+        let seen = smoothstep(DK_SKY_GRID_SHOWN.x, DK_SKY_GRID_SHOWN.y, step * scale / pixel);
+        if (seen > 0.0) {
+            lines = max(lines, dkLine(abs(fract(value / step + 0.5) - 0.5) * step * scale, width) * seen);
+        }
+    }
+    return lines;
+}
+
 // How strongly the grid covers the pixel of `view`, 0 to 0.3 at the horizon and the Sun's symbol, for a view to draw it
 // over its own marks, such as texel edges, rather than under. `right` and `below` are the rays of the neighboring
 // pixels: a compute pass has no fwidth, so the lines' widths come from how much the angles change from one pixel to
 // the next. `sun` is the Sun's true direction, `sunAngularRadius` its disc's radius in radians, `pixelRatio` device
 // pixels per CSS pixel, `ground` how much of the pixel is ground, where only the horizon and the Sun's symbol show.
-fn dkGridCoverage(view: vec3f, right: vec3f, below: vec3f, sun: vec3f, sunAngularRadius: f32, pixelRatio: f32, ground: f32) -> f32 {
+fn dkSkyGridCoverage(view: vec3f, right: vec3f, below: vec3f, sun: vec3f, sunAngularRadius: f32, pixelRatio: f32, ground: f32) -> f32 {
     let altitude = dkAltitudeDeg(view);
     let azimuth = dkAzimuthDeg(view);
     // The lines about a device pixel thin, from the angle a pixel spans across and down; the symbol's size and the
@@ -81,13 +104,22 @@ fn dkGridCoverage(view: vec3f, right: vec3f, below: vec3f, sun: vec3f, sunAngula
     let crossing = acos(clamp(dot(view, vec3f(sin(compass), cos(compass), 0.0)), -1.0, 1.0)) / sunPixel;
     let gap = smoothstep(9.0, 12.0, crossing);
 
+    // The finer lines, fainter than those they lie between, the azimuth's fading out towards the zenith as the compass'.
+    let pixelDeg = sunPixel / DK_DEG_TO_RAD;
+    let level = cos(altitude * DK_DEG_TO_RAD);
+    let finer = max(
+        dkSkyGridFiner(altitude, 1.0, altitudeWidth, pixelDeg),
+        dkSkyGridFiner(azimuth, level, azimuthWidth * level, pixelDeg) * (1.0 - smoothstep(70.0, 80.0, abs(altitude))),
+    );
+
     // Faint, the Sun as strong as the horizon.
-    let grid = max(max(0.1 * altitudeLine, 0.15 * compassLine) * (1.0 - ground), 0.3 * horizonLine) * gap;
+    let lines = max(max(0.1 * altitudeLine, 0.15 * compassLine), 0.06 * finer);
+    let grid = max(lines * (1.0 - ground), 0.3 * horizonLine) * gap;
     return max(grid, 0.3 * symbol);
 }
 
-// The grid over `color` in `ink`, as dkGridCoverage covers it.
-fn dkGridOverlay(
+// The grid over `color` in `ink`, as dkSkyGridCoverage covers it.
+fn dkSkyGrid(
     color: vec3f,
     view: vec3f,
     right: vec3f,
@@ -98,5 +130,5 @@ fn dkGridOverlay(
     pixelRatio: f32,
     ground: f32,
 ) -> vec3f {
-    return mix(color, ink, dkGridCoverage(view, right, below, sun, sunAngularRadius, pixelRatio, ground) / DK_GRID_FAINT);
+    return mix(color, ink, dkSkyGridCoverage(view, right, below, sun, sunAngularRadius, pixelRatio, ground) / DK_GRID_FAINT);
 }

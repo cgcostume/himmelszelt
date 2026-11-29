@@ -1,4 +1,4 @@
-import { rayleighAt, rgbOfSpectrum, solarIrradianceAt } from "@himmelszelt/dunstkreis";
+import { rayleighAt, rgbOfSpectrum, solarIrradianceAt } from "../../../../packages/dunstkreis/src/spectral.js";
 import { find } from "../dom";
 import { onDemand } from "../frame";
 import { drawSvg, SUN_SYMBOL, sunGlow, sunRays, svgText, THUMB_RADIUS } from "../sternzeit/figure";

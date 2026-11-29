@@ -19,6 +19,7 @@ import {
 } from "../bench";
 import { gpu, gpuDevice } from "./atmosphere";
 import { type CostKey, CUBE_SIZE, MEASURED } from "./cost-rows";
+import { cameraAt as skyCameraAt } from "./height";
 
 // A Sun a little higher each time, so every update rebuilds the sky view; a camera turned a little each time, so every
 // update rebuilds the volume.
@@ -50,8 +51,11 @@ export async function bench(options: BenchOptions): Promise<CostsResult & { code
 
     // As the chapter's sky has it: exposed by its meter, dithered.
     const skyCount = counting(device);
-    const sky = await createSkyPass(skyCount.device, { luts, format: "rgba8unorm", dither: true, autoExposure: true });
-    sky.update({ sunDirection: sunAt(0), observerHeightM: 10, inverseViewProjection: cameraAt(0) });
+    // Exact rebuilds, so every update of a case rebuilds what it times.
+    const exact = { rebuildTolerance: { degrees: 0, heightRatio: 0 } };
+    const view = (i: number) => skyCameraAt(10, { inverseViewProjection: cameraAt(i) });
+    const sky = await createSkyPass(skyCount.device, { luts, autoExposure: true, ...exact });
+    sky.update({ sunDirection: sunAt(0), camera: view(0) });
     memory.skyView = skyCount.total();
     const target = (width: number, height: number, format: GPUTextureFormat, usage: number) =>
         device.createTexture({ label: "sternwarte:costs", size: [width, height], format, usage });
@@ -60,14 +64,8 @@ export async function bench(options: BenchOptions): Promise<CostsResult & { code
     memory.sky1080 = 0;
     memory.sky2160 = 0;
     memory.skyBare = 0;
-    const bare = await createSkyPass(device, {
-        luts,
-        format: "rgba8unorm",
-        dither: true,
-        autoExposure: true,
-        aureole: false,
-    });
-    bare.update({ sunDirection: sunAt(0), observerHeightM: 10, inverseViewProjection: cameraAt(0) });
+    const bare = await createSkyPass(device, { luts, autoExposure: true, aureole: false });
+    bare.update({ sunDirection: sunAt(0), camera: view(0) });
 
     const cubeCount = counting(device);
     const cube = cubeCount.device.createTexture({
@@ -78,20 +76,20 @@ export async function bench(options: BenchOptions): Promise<CostsResult & { code
         usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
         textureBindingViewDimension: "cube",
     });
-    const cubePass = await sky.createCubePass({ format: "rgba16float", samples: 8 });
+    const cubePass = await sky.createCubePass({ samples: 8 });
     memory.cube = cubeCount.total();
 
     // The volume at its default shape, and the pass that lays it over a scene of 1920 by 1080 pixels.
     const aerialCount = counting(device);
     const aerial = await createSkyPass(aerialCount.device, {
         luts,
-        format: "rgba16float",
-        autoExposure: true,
+        output: "scene",
         aerialPerspective: true,
+        ...exact,
     });
     memory.aerial = aerialCount.total() - memory.skyView;
-    aerial.update({ sunDirection: sunAt(0), observerHeightM: 10, inverseViewProjection: cameraAt(0) });
-    const apply = await aerial.createAerialPerspectivePass({ format: "rgba16float" });
+    aerial.update({ sunDirection: sunAt(0), camera: view(0) });
+    const apply = await aerial.createAerialPerspectivePass();
     const scene = {
         color: target(1920, 1080, "rgba16float", GPUTextureUsage.TEXTURE_BINDING),
         depth: target(1920, 1080, "depth32float", GPUTextureUsage.TEXTURE_BINDING),
@@ -107,7 +105,7 @@ export async function bench(options: BenchOptions): Promise<CostsResult & { code
         cube: () => send((encoder) => cubePass.encode(encoder, cube)),
         aerial: (i) =>
             send((encoder) => {
-                aerial.update({ inverseViewProjection: cameraAt(i + 1) }, encoder);
+                aerial.update({ camera: view(i + 1) }, encoder);
                 apply.encode(encoder, lit, scene);
             }),
     };

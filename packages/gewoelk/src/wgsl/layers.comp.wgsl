@@ -85,7 +85,7 @@ const GW_LAYER_LUMA: vec3f = vec3f(0.2126, 0.7152, 0.0722);
 fn gwLayerRay(position: vec2f, size: vec2u) -> vec3f {
     let uv = position / vec2f(size);
     let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
-    return dkProjectRay(gwParams.inverseViewProjection, ndc, clamp(gwParams.projectionDistance, 0.0, 1.0));
+    return hzProjectRay(gwParams.inverseViewProjection, ndc, clamp(gwParams.projectionDistance, 0.0, 1.0));
 }
 
 // The march's jitter for a ray: interleaved gradient noise, `gwJitter`, or the blue noise, each texel's rank at the

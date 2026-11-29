@@ -1,11 +1,5 @@
 import type { AtmosphereLUTs, AtmosphereModel, SkyPass } from "@himmelszelt/dunstkreis";
-import {
-    apparentDirection,
-    clampObserverHeight,
-    createGroundGridPass,
-    createSkyPass,
-    refractionAngle,
-} from "@himmelszelt/dunstkreis";
+import { apparentDirection, createSkyPass, LENS_VEIL, refractionAngle } from "@himmelszelt/dunstkreis";
 import type {
     CloudParams,
     CloudPass,
@@ -46,10 +40,13 @@ import {
     skyViewChanged,
     tables,
 } from "../dunstkreis/atmosphere";
+import { rampAt, wholeSkyEV100 } from "../dunstkreis/exposureramp";
 import { flightIn } from "../dunstkreis/flight";
+import { clampObserverHeight } from "../dunstkreis/height";
 import { PHOTO_RAMP } from "../dunstkreis/ramps";
 import { type Basis, cameraBasis, lookAround, project } from "../dunstkreis/skycamera";
 import { onDemand } from "../frame";
+import { groundGridPass } from "../groundgrid";
 import { paintRange } from "../range";
 import { COMPASS } from "../sternzeit/figure";
 import { momentAndPlace, momentStamp, onChange, state } from "../sternzeit/state";
@@ -185,7 +182,7 @@ export function cloudsFigure(root: HTMLElement) {
     let background: GPUTexture | null = null;
     // What the sky pass measured last: the metered exposure and the sunlight, read back after each sky-view rebuild.
     let ev100 = 14;
-    let sunIlluminance: [number, number, number] = [0, 0, 0];
+    let sunIlluminance: readonly [number, number, number] = [0, 0, 0];
     let skyViewFor = "";
     let skyIrradiance: [number, number, number] = [0, 0, 0];
     let groundIrradiance: [number, number, number] = [0, 0, 0];
@@ -207,11 +204,11 @@ export function cloudsFigure(root: HTMLElement) {
         skyBuilding = building;
         createSkyPass(gpu.device, {
             luts,
+            output: "scene",
             format: "rgba32float",
-            toneMap: false,
-            autoExposure: false,
+            // The lens' veil in the layer itself, until the frame's finish draws it.
+            veil: LENS_VEIL,
             groundLight: quality.groundLight,
-            dither: false,
             // The air in front of the clouds, out to the farthest cloud in sight.
             aerialPerspective: { maxDistanceKm: reach },
         }).then((pass) => {
@@ -364,7 +361,6 @@ export function cloudsFigure(root: HTMLElement) {
     }
 
     const textures = gpu ? texturePanel(root, gpu.device) : null;
-    const groundPass = gpu ? createGroundGridPass(gpu.device) : null;
     // Flight, and the height and the place over the ground the figure is seen from: its own, no other figure follows.
     const { flown, height: heightM } = flightIn(root, canvas, camera, () => requestRender());
     // Each layer's motion as last drawn: a new wind or evolution goes on from where the clouds stand.
@@ -377,7 +373,7 @@ export function cloudsFigure(root: HTMLElement) {
         // Flown over: the clouds lie as far back as the observer has come, their own motion as it was.
         const motion = motions[layer] as LayerMotion;
         const [east, north] = motion.driftOffsetKm ?? [0, 0];
-        return { ...motion, driftOffsetKm: [east - flown.east, north - flown.north] };
+        return { ...motion, driftOffsetKm: [east - flown.eastKm, north - flown.northKm] };
     }
 
     // The lab's weather cycle: the next preset, its button checked as a click would.
@@ -447,7 +443,7 @@ export function cloudsFigure(root: HTMLElement) {
                   }
                 : null,
             highWind: windOf(slider("sheet.windSpeed"), slider("sheet.windFrom") + 180),
-            observerKm: [flown.east, flown.north] as const,
+            observerKm: [flown.eastKm, flown.northKm] as const,
             deep: front,
             deepSinceS: frontSince,
         };
@@ -498,17 +494,15 @@ export function cloudsFigure(root: HTMLElement) {
         const observerHeightM = clampObserverHeight(heightM());
         const basis = cameraBasis(camera, width / height);
         const ivp = inverseViewProjection(basis);
-        sky.pass.update({
-            sunDirection,
-            sunAngularDiameter,
-            observerHeightM: heightM(),
+        const skyCamera = {
             inverseViewProjection: ivp,
             projectionDistance: basis.d,
-            pixelRatio: dpr,
+            size: [width, height],
+            originKm: [0, 0, heightM() / 1000],
             ev100: UNIT_EV100,
-            autoExposureKeys: PHOTO_RAMP,
-        });
-        const [x, y, z] = apparentDirection(sunDirection, table.luts.model, observerHeightM);
+        } as const;
+        sky.pass.update({ sunDirection, sunAngularDiameter, camera: skyCamera, pixelRatio: dpr });
+        const [x, y, z] = apparentDirection(table.luts.model, observerHeightM, sunDirection);
         const sunNote = maybe("sun");
         if (sunNote) {
             sunNote.textContent =
@@ -521,9 +515,19 @@ export function cloudsFigure(root: HTMLElement) {
         if (skyViewKey !== skyViewFor) {
             skyViewFor = skyViewKey;
             const { pass } = sky;
-            skyViewChanged({ pass, sunDirection, apparentSun: [x, y, z], sunAngularDiameter, observerHeightM });
-            Promise.all([pass.meteredEV100(), pass.sunIlluminance()]).then(([metered, illuminance]) => {
+            // Exposed by the whole sky's reading, with the site's ramp over the day.
+            const { compensation } = rampAt(PHOTO_RAMP, sunDirection, observerHeightM);
+            skyViewChanged({
+                pass,
+                sunDirection,
+                apparentSun: [x, y, z],
+                sunAngularDiameter,
+                observerHeightM,
+                compensation,
+            });
+            pass.readLights().then((lights) => {
                 if (sky?.pass !== pass) return;
+                const [metered, illuminance] = [wholeSkyEV100(lights, compensation), lights.sunIlluminance];
                 const changed = Math.abs(metered - ev100) > 0.02 || illuminance.some((v, i) => v !== sunIlluminance[i]);
                 ev100 = metered;
                 sunIlluminance = illuminance;
@@ -547,17 +551,13 @@ export function cloudsFigure(root: HTMLElement) {
         placeCompass(basis, canvas.clientWidth, canvas.clientHeight);
         sky.pass.encode(encoder, background);
         // The ground's grid, drawn onto the sky's ground before the clouds are composed over it.
-        const radiusKm = table.luts.model.planet.groundRadiusKm;
-        const behind =
-            groundPass && pressed("ground.grid")
-                ? groundPass.encode(encoder, background, {
-                      inverseViewProjection: ivp,
-                      projectionDistance: basis.d,
-                      heightM: observerHeightM,
-                      radiusKm,
-                      flown,
-                  })
-                : background;
+        const ground = pressed("ground.grid") ? groundGridPass(gpu.device, "rgba32float", requestRender) : null;
+        let behind = background;
+        if (ground) {
+            ground.update({ camera: skyCamera, planetRadiusKm: table.luts.model.planet.groundRadiusKm, flown });
+            behind = ground.textureLike(background);
+            ground.encode(encoder, background, behind);
+        }
         // The air in front of the clouds from dunstkreis' volume, or, chosen so, a blend into the sky behind them.
         const aerialPerspective = choice("air") === "volume" ? sky.pass.aerialPerspective : null;
         const timestamps = timing && !timing.busy && !lab;

@@ -1,7 +1,7 @@
 {
     "name": "@himmelszelt/dunstkreis",
     "version": "0.1.0",
-    "description": "WebGPU compute-based atmospheric scattering (Bruneton precomputed model) for sky rendering, a TypeScript port of osgHimmel's atmosphere rendering.",
+    "description": "The sky as a WebGPU compute pass: Hillaire's atmosphere on Bruneton's model, with refraction, the Sun's disc and glows, moonlight, aerial perspective and the lights a scene is lit by.",
     "type": "module",
     "license": "MIT",
     "sideEffects": false,
@@ -15,9 +15,13 @@
     "keywords": [
         "atmosphere",
         "atmospheric-scattering",
-        "bruneton",
+        "sky",
         "sky-rendering",
+        "hillaire",
+        "bruneton",
+        "aerial-perspective",
         "webgpu",
+        "wgsl",
         "compute-shader"
     ],
     "main": "./dist/index.js",

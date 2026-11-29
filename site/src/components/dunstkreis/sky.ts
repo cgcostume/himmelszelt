@@ -1,16 +1,17 @@
-import type { AtmosphereLUTs, AtmosphereModel, GroundGridPass, SkyPass, SkyPassOptions } from "@himmelszelt/dunstkreis";
-import {
-    apparentDirection,
-    clampObserverHeight,
-    createGroundGridPass,
-    createSkyPass,
-    DEFAULT_AUREOLE,
-    LENS_VEIL,
-    precomputeAtmosphere,
+import type {
+    AtmosphereLUTs,
+    AtmosphereModel,
+    Aureole,
+    DisplayFormat,
+    SkyPass,
+    ToneCurve,
 } from "@himmelszelt/dunstkreis";
+import { apparentDirection, DEFAULT_AUREOLE, LENS_VEIL, precomputeAtmosphere } from "@himmelszelt/dunstkreis";
 import { fromJulianDay, julianEphemerisDay, sun } from "@himmelszelt/sternzeit";
+import { createSkyPassWith } from "../../../../packages/dunstkreis/src/sky.js";
 import { find } from "../dom";
 import { onDemand, watchView } from "../frame";
+import { groundGridPass } from "../groundgrid";
 import { paintRange } from "../range";
 import { settings as chosen, exposureCompensation, onSetting } from "../settings";
 import { COMPASS } from "../sternzeit/figure";
@@ -34,7 +35,9 @@ import {
     skyViewChanged,
     tables,
 } from "./atmosphere";
+import { rampAt, tinted } from "./exposureramp";
 import { flightIn } from "./flight";
+import { clampObserverHeight } from "./height";
 import { PHOTO_RAMP } from "./ramps";
 import { type Basis, cameraBasis, lookAround, project } from "./skycamera";
 
@@ -43,6 +46,21 @@ import { type Basis, cameraBasis, lookAround, project } from "./skycamera";
 const INGREDIENTS = ["rayleigh", "mie", "ozone"] as const;
 const ORDERS = { single: true, multiple: true };
 const NONE = [0, 0, 0, 0] as const;
+
+/** What a figure's sky pass is made for, flat, so two frames' settings compare value by value. */
+interface Settings {
+    luts: AtmosphereLUTs;
+    skyGrid: boolean;
+    groundLight: boolean;
+    dither: boolean;
+    autoExposure: boolean;
+    toneMap: ToneCurve;
+    format: DisplayFormat;
+    headroom: number;
+    aureole: Aureole | false;
+    veil: number;
+    scattering?: { single: boolean; multiple: boolean } | undefined;
+}
 
 // Which of the page's tables a figure's own were made from, so new ones, of another model or size, make them anew.
 const ids = new WeakMap<AtmosphereLUTs, number>();
@@ -132,7 +150,6 @@ export function skyFigure(root: HTMLElement) {
     // Flight, with a grid on the ground while it lasts, and the height the figure is seen from: its own, but for the
     // primary's, which is the page's, since the other figures take their sky from it.
     const air = flightIn(root, canvas, camera, () => requestRender());
-    let groundPass: GroundGridPass | null = null;
 
     function setup() {
         const context = shared.error ? null : canvas.getContext("webgpu");
@@ -178,20 +195,21 @@ export function skyFigure(root: HTMLElement) {
 
     const gpu = setup();
     let pass: SkyPass | null = null;
-    let passFor: Partial<SkyPassOptions> = {};
+    let passFor: Partial<Settings> = {};
     // The pass the environment was last told of.
     let notified: SkyPass | null = null;
     let skyViewFor = "";
     // The settings of the pass being compiled, which takes its place once it is in.
-    let building: SkyPassOptions | null = null;
+    let building: Settings | null = null;
     const requestRender = onDemand(render);
 
     /** Makes the pass for `settings` without blocking; the last one asked for takes over, and the old tables go with it. */
-    function buildPass(settings: SkyPassOptions) {
+    function buildPass(settings: Settings) {
         if (!gpu || holds(building, settings)) return;
         building = settings;
-        const { luts, ...features } = settings;
-        createSkyPass(gpu.device, { luts, ...features }).then((next) => {
+        const { luts, toneMap, headroom, dither, scattering, ...features } = settings;
+        const display = { toneMap, headroom, dither };
+        createSkyPassWith(gpu.device, { luts, ...features, display }, scattering ? { scattering } : {}).then((next) => {
             if (building !== settings) return next.destroy();
             if (settings.format !== gpu.format) {
                 configureCanvas(gpu.context, settings.format);
@@ -237,7 +255,7 @@ export function skyFigure(root: HTMLElement) {
         const sunAngularDiameter = sun.angularDiameter(julianEphemerisDay(time));
         const astronomyMs = performance.now() - started;
 
-        const debugGrid = marks() === 2;
+        const skyGrid = marks() === 2;
         // Every sky follows the page's display choices; only the figure with every option has controls for them.
         const { format, headroom } = displayOutput();
         // Half floats need no dither: their steps are far finer than 8 bits'.
@@ -246,7 +264,7 @@ export function skyFigure(root: HTMLElement) {
         if (ditherButton) ditherButton.disabled = format !== SDR;
         const autoExposure = pressed("auto");
         // Where the sun shows, lifted by the same air the sky is traced through.
-        const [x, y, z] = apparentDirection(sunDirection, table.luts.model, clampObserverHeight(air.height()));
+        const [x, y, z] = apparentDirection(table.luts.model, air.height(), sunDirection);
         const sunNote = maybe("sun");
         const sunText =
             `Sun ${position.altitude.toFixed(2)}° high (${(Math.asin(z) / DEG).toFixed(2)}° apparent), ` +
@@ -259,14 +277,14 @@ export function skyFigure(root: HTMLElement) {
         }
         const skyStarted = performance.now();
         const toneMap = display.toneCurve;
-        const settings: SkyPassOptions = {
+        const settings: Settings = {
             luts: table.luts,
-            debugGrid,
+            skyGrid,
             groundLight: quality.groundLight,
             dither,
             autoExposure,
             toneMap,
-            format,
+            format: format as DisplayFormat,
             headroom,
             // On in every figure; the one with the air's parts switches it.
             aureole: pressed("aureole") ? DEFAULT_AUREOLE : false,
@@ -280,24 +298,37 @@ export function skyFigure(root: HTMLElement) {
         }
 
         const basis = cameraBasis(camera, width / height);
+        // The ramp over the day is the site's own: its stops on the meter's, its tint over the white balance.
+        const ramp = rampAt(pressed("ramp") ? PHOTO_RAMP : [], sunDirection, air.height());
+        const view = {
+            inverseViewProjection: inverseViewProjection(basis),
+            projectionDistance: basis.d,
+            size: [width, height],
+            originKm: [0, 0, air.height() / 1000],
+            ev100: evOfSlider(),
+        } as const;
         pass.update({
             sunDirection,
             sunAngularDiameter,
-            observerHeightM: air.height(),
-            inverseViewProjection: inverseViewProjection(basis),
-            projectionDistance: basis.d,
+            camera: view,
             pixelRatio: dpr,
-            ev100: evOfSlider(),
-            exposureCompensation: exposureCompensation(),
-            autoExposureKeys: pressed("ramp") ? PHOTO_RAMP : [],
-            whiteBalance: skyWhite(sunDirection),
+            exposureCompensation: exposureCompensation() + ramp.compensation,
+            whiteBalance: tinted(skyWhite(sunDirection), ramp.tint),
         });
         const skyViewKey = `${state.jd},${state.latitude},${state.longitude},${air.height()}`;
         if (primary && (skyViewKey !== skyViewFor || pass !== notified)) {
             skyViewFor = skyViewKey;
             notified = pass;
             const observerHeightM = clampObserverHeight(air.height());
-            skyViewChanged({ pass, sunDirection, apparentSun: [x, y, z], sunAngularDiameter, observerHeightM });
+            const compensation = exposureCompensation() + ramp.compensation;
+            skyViewChanged({
+                pass,
+                sunDirection,
+                apparentSun: [x, y, z],
+                sunAngularDiameter,
+                observerHeightM,
+                compensation,
+            });
         }
         // The pass above is kept current whatever shows, since the other figures take their sky from it; the canvas is
         // drawn only while it is on screen or about to be.
@@ -308,13 +339,13 @@ export function skyFigure(root: HTMLElement) {
         const target = gpu.context.getCurrentTexture();
         // The sky into a texture like the canvas', and from there with the grid on the ground onto the canvas; without
         // the grid, as the page's setting may have it, straight onto the canvas.
-        if (chosen.groundGrid) {
-            groundPass ??= createGroundGridPass(gpu.device);
-            const drawn = groundPass.skyFor(target);
+        const ground = chosen.groundGrid ? groundGridPass(gpu.device, gpu.format, requestRender) : null;
+        if (ground) {
+            const drawn = ground.textureLike(target);
             pass.encode(encoder, drawn);
-            const view = { inverseViewProjection: inverseViewProjection(basis), projectionDistance: basis.d };
-            const radiusKm = table.luts.model.planet.groundRadiusKm;
-            groundPass.encode(encoder, drawn, { ...view, heightM: air.height(), radiusKm, flown: air.flown }, target);
+            const planetRadiusKm = table.luts.model.planet.groundRadiusKm;
+            ground.update({ camera: view, planetRadiusKm, flown: air.flown });
+            ground.encode(encoder, drawn, target);
         } else pass.encode(encoder, target);
         gpu.device.queue.submit([encoder.finish()]);
         const submitted = performance.now();
@@ -348,7 +379,8 @@ export function skyFigure(root: HTMLElement) {
             say(evOfSlider().toFixed(1));
             return;
         }
-        pass?.meteredEV100().then((ev100) => {
+        pass?.readLights().then(({ exposure }) => {
+            const ev100 = -Math.log2(1.2 * exposure);
             if (slider && slider.value !== String(-ev100)) {
                 slider.value = String(-ev100);
                 paintRange(slider);

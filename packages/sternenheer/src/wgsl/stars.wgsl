@@ -140,7 +140,7 @@ fn shIlluminance(magnitude: f32) -> f32 {
 fn shPixelRay(position: vec2f) -> vec3f {
     let uv = position / vec2f(f32(shParams.width), f32(shParams.height));
     let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
-    return dkProjectRay(shParams.inverseViewProjection, ndc, clamp(shParams.projectionDistance, 0.0, 1.0));
+    return hzProjectRay(shParams.inverseViewProjection, ndc, clamp(shParams.projectionDistance, 0.0, 1.0));
 }
 
 // A point of the image plane, by clip-space coordinates, from the eye: the plane halfway into the depth range.
@@ -153,7 +153,7 @@ fn shPlanePoint(ndc: vec2f) -> vec3f {
 
 // Where a direction shows on the target, in pixels, and whether it shows at all: behind what the projection reaches
 // for a third value of 0 or less, past 90° from the axis only for a rectilinear view, further the more it bends. The
-// inverse of `dkProjectRay`: the angle from the axis to the image plane's radius.
+// inverse of `hzProjectRay`: the angle from the axis to the image plane's radius.
 fn shProject(direction: vec3f) -> vec3f {
     let center = shPlanePoint(vec2f(0.0));
     let right = shPlanePoint(vec2f(1.0, 0.0)) - center;

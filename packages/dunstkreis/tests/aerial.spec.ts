@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 // From the built package: the passes import their `.wgsl` files, which only the bundler inlines; `pnpm test` builds first.
 import { type AtmosphereLUTs, createSkyPass, precomputeAtmosphere, readTexture } from "../dist/index.js";
-import { gpuDevice, wgslSource } from "./gpu.js";
+import { cameraAt, gpuDevice, wgslSource } from "./gpu.js";
 
 type Vec4 = [number, number, number, number];
 interface Query {
@@ -213,6 +213,7 @@ const right = [(ty * 16) / 9, 0, 0];
 const up = [0, -Math.sin(pitch) * ty, Math.cos(pitch) * ty];
 const forward = [0, Math.cos(pitch), Math.sin(pitch)];
 const inverseViewProjection = new Float32Array([...right, 0, ...up, 0, 0, 0, 0, 1, ...forward, 0]);
+const camera = cameraAt(altitudeKm * 1000, { inverseViewProjection });
 // The ray through screen coordinates uv, from the top left, not normalized: its length is the distance per unit of
 // distance along the axis.
 const rayAt = ([u, v]: readonly [number, number]) =>
@@ -278,20 +279,20 @@ test("the aerial perspective volume agrees with the raymarch at its froxels, and
     if (!device) return;
 
     const luts = await precomputeAtmosphere(device);
-    const plain = await createSkyPass(device, { luts, format: "rgba16float", toneMap: false });
+    const plain = await createSkyPass(device, { luts, output: "scene" });
     expect(plain.aerialPerspective).toBeNull();
     await expect(plain.createAerialPerspectivePass({ format: "rgba16float" })).rejects.toThrow(/aerialPerspective/);
     plain.destroy();
 
-    const pass = await createSkyPass(device, { luts, format: "rgba16float", toneMap: false, aerialPerspective: true });
+    const pass = await createSkyPass(device, { luts, output: "scene", aerialPerspective: true });
     const volume = pass.aerialPerspective;
     expect(volume?.maxDistanceKm).toBe(32);
     if (!volume) return;
-    pass.update({ sunDirection: sun, observerHeightM: altitudeKm * 1000, inverseViewProjection });
+    pass.update({ sunDirection: sun, camera });
     await compareFroxels(device, luts, volume, { direction: sun, share: 1 });
     // The luminance's exponent undoes the sky-view table's scale.
     const exponent = (await readTexture(device, volume.luminance, 0)).data[3];
-    expect(exponent).toBe(-Math.log2(pass.skyViewScale));
+    expect(exponent).toBe(-Math.log2(pass.environmentScale));
 
     pass.destroy();
     luts.destroy();
@@ -305,14 +306,13 @@ test("a reach a half float does not hold is rounded to one, and the volume is fi
     const luts = await precomputeAtmosphere(device);
     const pass = await createSkyPass(device, {
         luts,
-        format: "rgba16float",
-        toneMap: false,
+        output: "scene",
         aerialPerspective: { maxDistanceKm: 123.456 },
     });
     const volume = pass.aerialPerspective;
     expect(volume?.maxDistanceKm).toBe(123.4375);
     if (!volume) return;
-    pass.update({ sunDirection: sun, observerHeightM: altitudeKm * 1000, inverseViewProjection });
+    pass.update({ sunDirection: sun, camera });
     await compareFroxels(device, luts, volume, { direction: sun, share: 1 });
 
     pass.destroy();
@@ -325,7 +325,7 @@ test("by night the volume holds the Moon's light in the air, and next to nothing
     if (!device) return;
 
     const luts = await precomputeAtmosphere(device);
-    const options = { luts, format: "rgba16float", toneMap: false, aerialPerspective: true } as const;
+    const options = { luts, output: "scene", aerialPerspective: true } as const;
     const pass = await createSkyPass(device, { ...options, moonlight: true });
     const volume = pass.aerialPerspective;
     if (!volume) return;
@@ -337,7 +337,7 @@ test("by night the volume holds the Moon's light in the air, and next to nothing
         Math.sin(degrees(40)),
     ] as const;
     const moonIlluminance = 0.25;
-    const frame = { sunDirection: night, observerHeightM: altitudeKm * 1000, inverseViewProjection };
+    const frame = { sunDirection: night, camera };
     pass.update({ ...frame, moonDirection: moon, moonIlluminance });
     const share = moonIlluminance / luts.model.solarIlluminance;
     await compareFroxels(device, luts, volume, { direction: moon, share });
@@ -372,13 +372,13 @@ test("the aerial perspective pass lays the air over a scene by its depth, and le
     if (!device) return;
 
     const luts = await precomputeAtmosphere(device);
-    const sky = await createSkyPass(device, { luts, format: "rgba16float", toneMap: false, aerialPerspective: true });
+    const sky = await createSkyPass(device, { luts, output: "scene", aerialPerspective: true });
     const volume = sky.aerialPerspective;
     if (!volume) return;
     const ev100 = 10;
-    sky.update({ sunDirection: sun, observerHeightM: altitudeKm * 1000, inverseViewProjection, ev100 });
     // A scene in units of a kilometer, on a reversed depth buffer.
-    const air = await sky.createAerialPerspectivePass({ format: "rgba32float", clearDepth: 0, metersPerUnit: 1000 });
+    sky.update({ sunDirection: sun, camera: { ...camera, ev100, clearDepth: 0, metersPerUnit: 1000 } });
+    const air = await sky.createAerialPerspectivePass({ format: "rgba32float" });
 
     const [width, height] = [16, 8];
     const usage = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST;
@@ -470,5 +470,39 @@ test("the aerial perspective pass lays the air over a scene by its depth, and le
 
     for (const texture of [color, depth, target]) texture.destroy();
     sky.destroy();
+    luts.destroy();
+});
+
+test("the volume holds from the ground to the station's orbit: light and transmittance finite at every height", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+
+    const luts = await precomputeAtmosphere(device);
+    const pass = await createSkyPass(device, { luts, output: "scene", aerialPerspective: true });
+    const volume = pass.aerialPerspective;
+    if (!volume) return;
+    const last = volume.luminance.depthOrArrayLayers - 1;
+    const center = (16 * volume.luminance.width + 16) * 4;
+    const transmitted: number[] = [];
+    for (const heightM of [0, 1, 2000, 20_000, 99_000, 101_000, 408_000]) {
+        pass.update({ sunDirection: sun, camera: cameraAt(heightM, { inverseViewProjection }) });
+        const [light, through] = await Promise.all([
+            readTexture(device, volume.luminance, last),
+            readTexture(device, volume.transmittance, last),
+        ]);
+        for (const image of [light, through]) expect(image.data.every((v) => Number.isFinite(v))).toBe(true);
+        for (let c = 0; c < 3; ++c) {
+            expect(light.data[center + c], `light at ${heightM} m`).toBeGreaterThanOrEqual(0);
+            expect(through.data[center + c], `transmittance at ${heightM} m`).toBeGreaterThanOrEqual(0);
+            expect(through.data[center + c], `transmittance at ${heightM} m`).toBeLessThanOrEqual(1);
+        }
+        transmitted.push(through.data[center + 2] ?? 0);
+    }
+    // The ground is 1 m: the same volume. The higher, the thinner the 32 km of air ahead; none above the atmosphere.
+    expect(transmitted[0]).toBe(transmitted[1]);
+    expect(transmitted[3]).toBeGreaterThan(transmitted[2] as number);
+    expect(transmitted[6]).toBeCloseTo(1, 4);
+    pass.destroy();
     luts.destroy();
 });

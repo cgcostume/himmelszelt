@@ -393,7 +393,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
             module("gewoelk:clouds", [
                 wgsl.noise,
                 wgsl.params,
-                wgsl.camera,
+                wgsl.hz,
                 wgsl.aerial,
                 wgsl.ray,
                 wgsl.layerread,
@@ -412,7 +412,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
             "compose",
             module("gewoelk:compose", [
                 wgsl.params,
-                wgsl.camera,
+                wgsl.hz,
                 wgsl.aerial,
                 wgsl.ray,
                 wgsl.corona,

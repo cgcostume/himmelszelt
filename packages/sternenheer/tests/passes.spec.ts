@@ -15,11 +15,11 @@ import { compileWgsl, gpuDevice } from "./gpu.js";
 
 /** A shader by name, this package's or one of the fragments it bundles from the packages that own them. */
 function wgslSource(name: string): string {
+    if (name === "hz") return readFileSync(new URL("../../../reisszeug/hz.wgsl", import.meta.url), "utf8");
     const helldunkel = "../../helldunkel/src/wgsl";
     const dunstkreis = "../../dunstkreis/src/wgsl";
     const owner =
         {
-            camera: dunstkreis,
             air: dunstkreis,
             seeing: dunstkreis,
             glare: helldunkel,
@@ -37,12 +37,12 @@ function wgslSource(name: string): string {
 
 // Each pass with exactly the fragments its header names, so none grows a dependency it does not declare.
 const PASSES: Record<string, readonly string[]> = {
-    bin: ["air", "seeing", "params", "camera", "glare", "bin", "stars"],
-    compose: ["air", "seeing", "params", "camera", "glare", "whitebalance", "tonemap", "vision", "compose", "stars"],
+    bin: ["air", "seeing", "params", "hz", "glare", "bin", "stars"],
+    compose: ["air", "seeing", "params", "hz", "glare", "whitebalance", "tonemap", "vision", "compose", "stars"],
     spread: ["air", "seeing", "params", "spread"],
-    lines: ["air", "seeing", "params", "lineparams", "camera", "lines", "stars"],
+    lines: ["air", "seeing", "params", "lineparams", "hz", "lines", "stars"],
     composelines: [
-        ...["air", "seeing", "params", "camera", "glare", "whitebalance", "tonemap", "vision", "compose", "stars"],
+        ...["air", "seeing", "params", "hz", "glare", "whitebalance", "tonemap", "vision", "compose", "stars"],
         ...["lineparams", "composelines"],
     ],
 };

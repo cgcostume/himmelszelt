@@ -98,7 +98,7 @@ test("lifted is the inverse of unbent, and where apparentDirection puts a body",
         for (let i = 0; i < 30; ++i) {
             const real = table.trueHorizon + 0.02 + (table.trueTop - table.trueHorizon - 0.02) * random() ** 3;
             const lifted = liftedDirection(table, towards(real));
-            const traced = apparentDirection(towards(real), model, heightM);
+            const traced = apparentDirection(model, heightM, towards(real));
             expect(Math.abs(altitudeOf(lifted) - altitudeOf(traced))).toBeLessThan(0.6 * ARCSEC);
             // Turned within its vertical plane: the azimuth and the length stay.
             expect(lifted[0] / lifted[1]).toBeCloseTo(0.75, 9);
@@ -267,4 +267,10 @@ test("the WGSL lookups read what the TypeScript ones do", async () => {
             });
         });
     }
+});
+
+test("the air table takes the ground as 1 m and anything above the station's orbit as 408 km", () => {
+    expect(airTable(model, 0).data).toEqual(airTable(model, 1).data);
+    expect(airTable(model, 0).observerHeightM).toBe(1);
+    expect(airTable(model, 1e7).data).toEqual(airTable(model, 408_000).data);
 });

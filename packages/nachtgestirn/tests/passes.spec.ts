@@ -25,10 +25,10 @@ function wgslSource(name: string): string {
             ...shared.map((chunk) => reisszeugSource(chunk, "ng")),
             readFileSync(new URL(`../src/wgsl/${name}.comp.wgsl`, import.meta.url), "utf8"),
         ].join("\n");
+    if (name === "hz") return readFileSync(new URL("../../../reisszeug/hz.wgsl", import.meta.url), "utf8");
     const helldunkel = "../../helldunkel/src/wgsl";
     const owner =
         {
-            camera: "../../dunstkreis/src/wgsl",
             cube: "../../rundbild/src/wgsl",
             tonemap: helldunkel,
             vision: helldunkel,
@@ -44,7 +44,7 @@ function wgslSource(name: string): string {
 
 // Each pass with exactly the fragments its header names, so none grows a dependency it does not declare.
 // The Moon pass takes any law that defines `ngReflectance`: Hapke's of 2012, or of 1963.
-const MOON = ["params", "surface", "reflectance", "camera", "whitebalance", "tonemap", "vision", "moon"];
+const MOON = ["params", "surface", "reflectance", "hz", "whitebalance", "tonemap", "vision", "moon"];
 const PASSES: Record<string, readonly string[]> = {
     moon: MOON,
     "moon with Hapke's law of 1963": MOON.map((name) => (name === "reflectance" ? "hapke1963" : name)),
@@ -143,7 +143,7 @@ test("the Sun's color is dunstkreis' and helldunkel's, and the Moon's white the 
     expect(luminance(SUN_COLOR)).toBeCloseTo(1, 3);
     expect([...SUN_COLOR]).toEqual([...SUN_WHITE]);
     // Above the air, where dunstkreis' Sun is what its spectrum makes it.
-    const above = lightThroughAir(DEFAULT_ATMOSPHERE_MODEL, [0, 0, 1], 200_000);
+    const above = lightThroughAir(DEFAULT_ATMOSPHERE_MODEL, 200_000, [0, 0, 1]);
     for (const [i, c] of above.entries()) expect(c / SUN_ILLUMINANCE).toBeCloseTo(SUN_COLOR[i] ?? 0, 3);
     const moon = SUN_COLOR.map((c, i) => c * (MOON_COLOR[i] ?? 1));
     for (const [i, c] of moon.entries()) expect(c / luminance(moon)).toBeCloseTo(MOON_WHITE[i] ?? 0, 3);

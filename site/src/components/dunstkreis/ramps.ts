@@ -1,4 +1,4 @@
-import type { AutoExposureKey } from "@himmelszelt/dunstkreis";
+import type { AutoExposureKey } from "./exposureramp";
 
 /**
  * The site's ramp over the day, a photographer's: night darker, the blue hour lifted a little so its blue shows, the

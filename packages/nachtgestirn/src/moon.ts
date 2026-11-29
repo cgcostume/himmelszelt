@@ -471,7 +471,7 @@ export async function createMoonPass(device: GPUDevice, options: MoonPassOptions
         wgsl.params,
         wgsl.surface,
         reflectance,
-        wgsl.camera,
+        wgsl.hz,
         wgsl.whitebalance,
         wgsl.tonemap,
         wgsl.vision,

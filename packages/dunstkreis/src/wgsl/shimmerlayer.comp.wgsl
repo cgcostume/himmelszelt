@@ -1,25 +1,25 @@
-// The shimmer as a pass of its own: a linear layer in, the same layer as the air shows it out, for whatever draws
-// over it next. Requires `camera.wgsl`, `air.wgsl`, `seeing.wgsl`, `shimmer.wgsl` and the output binding for the
+// The shimmer as a pass of its own: a layer of the frame in, the same layer as the air shows it out, for whatever
+// composes it next. Requires `hz.wgsl`, `air.wgsl`, `seeing.wgsl`, `shimmer.wgsl` and the output binding for the
 // target's format, `dkShimmerOutput`.
 
 struct DkShimmerParams {
-    inverseViewProjection: mat4x4f,
     shimmer: DkShimmer,
     seeing: DkSeeing,
-    projectionDistance: f32,
 }
 
 @group(0) @binding(0) var<uniform> dkShimmerParams: DkShimmerParams;
 @group(0) @binding(1) var dkShimmerSource: texture_2d<f32>;
 @group(0) @binding(2) var dkShimmerSampler: sampler;
 @group(0) @binding(3) var dkShimmerAir: texture_2d<f32>;
+@group(0) @binding(4) var<uniform> dkCamera: HzCamera;
 
-// The ray through a point of the target, in pixels from its top left corner.
+// The ray through a point of the target, in pixels from its top left corner: hzCameraRay, by the camera's own size, or
+// by the target's where the camera holds none.
 fn dkShimmerRay(position: vec2f, size: vec2u) -> vec3f {
-    let uv = position / vec2f(size);
+    let full = select(dkCamera.size, vec2f(size), dkCamera.size.x <= 0.0);
+    let uv = (position + dkCamera.jitter) / full;
     let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
-    let bent = clamp(dkShimmerParams.projectionDistance, 0.0, 1.0);
-    return dkProjectRay(dkShimmerParams.inverseViewProjection, ndc, bent);
+    return hzProjectRay(dkCamera.inverseViewProjection, ndc, clamp(dkCamera.projectionDistance, 0.0, 1.0));
 }
 
 @compute @workgroup_size(8, 8, 1)

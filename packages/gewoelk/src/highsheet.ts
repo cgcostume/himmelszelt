@@ -3,7 +3,7 @@ import type { HighSheet, LayeredParams } from "./layers.js";
 import { DRIFT_PERIOD_KM, drift, evolutionAt, steppedS } from "./params.js";
 import highmap from "./wgsl/highmap.comp.wgsl";
 import highsheet from "./wgsl/highsheet.comp.wgsl";
-import { camera, cloudOutput, noise, params as paramsWgsl } from "./wgsl/internal.js";
+import { cloudOutput, hz, noise, params as paramsWgsl } from "./wgsl/internal.js";
 
 /** What a high sheet's pass is made with. */
 export interface HighSheetOptions {
@@ -121,7 +121,7 @@ export async function createHighSheet(device: GPUDevice, options: HighSheetOptio
     const mapModule = device.createShaderModule({ label: "gewoelk:highMap", code: [noise, highmap].join("\n") });
     const sheetModule = device.createShaderModule({
         label: "gewoelk:highSheet",
-        code: [paramsWgsl, camera, cloudOutput("rgba16float"), highsheet].join("\n"),
+        code: [paramsWgsl, hz, cloudOutput("rgba16float"), highsheet].join("\n"),
     });
     const pipeline = (module: GPUShaderModule, entryPoint: string, constants?: Record<string, number>) =>
         device.createComputePipelineAsync({

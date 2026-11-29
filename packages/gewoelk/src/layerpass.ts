@@ -210,7 +210,7 @@ export async function createLayerMarch(device: GPUDevice, options: LayerMarchOpt
                 ...(constants ? { constants } : {}),
             },
         });
-    const read = [wgsl.params, wgsl.camera, wgsl.rainbow, wgsl.layerread];
+    const read = [wgsl.params, wgsl.hz, wgsl.rainbow, wgsl.layerread];
     const march = [wgsl.noise, ...read, wgsl.cloudOutput("rgba16float"), layers, godrays];
     const constants = {
         GW_LAYER_MAX_STEPS: maxSteps,

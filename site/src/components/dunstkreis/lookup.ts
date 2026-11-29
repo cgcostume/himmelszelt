@@ -1,4 +1,3 @@
-import { clampObserverHeight } from "@himmelszelt/dunstkreis";
 import Zdog from "zdog";
 import { find } from "../dom";
 import { onDemand, redrawable } from "../frame";
@@ -6,6 +5,7 @@ import { paintRange } from "../range";
 import { COMPASS, themeColor, themeColors } from "../sternzeit/figure";
 import { onChange, state } from "../sternzeit/state";
 import { gpu, onSkyView, onTables, quality, recompute, type Sky, tables } from "./atmosphere";
+import { clampObserverHeight } from "./height";
 import {
     type Geometry,
     geometry,
@@ -437,7 +437,7 @@ if (gpu.error) {
     });
     onSkyView((next) => {
         sky = next;
-        show("skyView", next.pass.skyViewTexture);
+        show("skyView", next.pass.debug.skyView);
         requestUpdate();
     });
     onPick(requestUpdate);

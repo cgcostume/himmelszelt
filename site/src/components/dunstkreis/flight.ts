@@ -201,7 +201,7 @@ export function flight(
  */
 export function flightIn(root: HTMLElement, canvas: HTMLCanvasElement, camera: SkyCamera, render: () => void) {
     const seenFrom = frameHeight(root, render);
-    const flown = { east: 0, north: 0 };
+    const flown = { eastKm: 0, northKm: 0 };
     const flying = () => canvas.hasAttribute("data-flying");
     // The place flown to, exactly, and what of it the page was last given: changed elsewhere, the flight goes on there.
     const place = { latitude: state.latitude, longitude: state.longitude };
@@ -236,8 +236,8 @@ export function flightIn(root: HTMLElement, canvas: HTMLCanvasElement, camera: S
         button: root.querySelector('[data-field="fly"]'),
         height: seenFrom.get,
         move(eastKm, northKm, heightM) {
-            flown.east += eastKm;
-            flown.north += northKm;
+            flown.eastKm += eastKm;
+            flown.northKm += northKm;
             fly(eastKm, northKm);
             give(PLACE_STEP);
             seenFrom.set(heightM);

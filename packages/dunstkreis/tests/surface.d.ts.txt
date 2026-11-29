@@ -1,0 +1,398 @@
+type Spectral = readonly [number, number, number, number];
+interface PlanetGeometry {
+  groundRadiusKm: number;
+  thicknessKm: number;
+}
+interface ExponentialLayer {
+  scaleHeightKm: number;
+}
+interface TentLayer {
+  centerAltitudeKm: number;
+  widthKm: number;
+}
+interface AtmosphereModel {
+  planet: PlanetGeometry;
+  wavelengths: Spectral;
+  colorConversion: "fitted" | "samples";
+  solarSpectrum: Spectral;
+  solarIlluminance: number;
+  groundAlbedo: readonly [number, number, number];
+  rayleigh: ExponentialLayer & {
+    beta: Spectral;
+  };
+  mie: ExponentialLayer & {
+    betaScattering: Spectral;
+    betaExtinction: Spectral;
+    g: number;
+  };
+  ozone: TentLayer & {
+    betaAbsorption: Spectral;
+  };
+  refractivity: number;
+}
+export declare const DEFAULT_ATMOSPHERE_MODEL: AtmosphereModel;
+interface PrecomputedTextureConfig {
+  transmittance: {
+    width: number;
+    height: number;
+  };
+  multiScattering: {
+    width: number;
+    height: number;
+  };
+  skyView: {
+    width: number;
+    height: number;
+  };
+  integralSamples: {
+    transmittance: number;
+    multiScattering: number;
+    skyView: number;
+  };
+}
+type QualityLevel = "low" | "medium" | "high" | "ultra";
+export declare const TEXTURE_CONFIGS: Record<QualityLevel, PrecomputedTextureConfig>;
+export declare const DEFAULT_TEXTURE_CONFIG: PrecomputedTextureConfig;
+export declare function atmosphereTopRadiusKm(model: AtmosphereModel): number;
+export declare function spectrumToRgb(model: AtmosphereModel): number[][];
+export declare function luminanceScale(model: AtmosphereModel): number;
+export declare const MIN_OBSERVER_HEIGHT_M = 1;
+export declare const MAX_OBSERVER_HEIGHT_M = 408000;
+export declare const DEFAULT_WAVELENGTHS: readonly [630, 580, 510, 440];
+type Vec3 = readonly [x: number, y: number, z: number];
+type Rgb = readonly [r: number, g: number, b: number];
+interface Camera {
+  inverseViewProjection: ArrayLike<number>;
+  size: readonly [width: number, height: number];
+  projectionDistance?: number;
+  position?: Vec3;
+  metersPerUnit?: number;
+  originKm?: Vec3;
+  ev100?: number;
+  clearDepth?: number;
+  jitter?: readonly [x: number, y: number];
+  frame?: number;
+}
+interface Lights {
+  sunIlluminance: Rgb;
+  sunDirection: Vec3;
+  moonIlluminance: Rgb;
+  moonDirection: Vec3;
+  skyIrradiance: Rgb;
+  meteredLuminance: number;
+  meteredEV100: number;
+  exposure: number;
+  environmentScale: number;
+}
+export declare const CAMERA_SIZE = 128;
+export declare const LIGHTS_SIZE = 80;
+export declare const CAMERA_OFFSETS: {
+  readonly inverseViewProjection: 0;
+  readonly positionKm: 64;
+  readonly projectionDistance: 76;
+  readonly size: 80;
+  readonly jitter: 88;
+  readonly exposure: 96;
+  readonly pixelAngle: 100;
+  readonly unitKm: 104;
+  readonly clearDepth: 108;
+  readonly frame: 112;
+};
+export declare const LIGHTS_OFFSETS: {
+  readonly sunIlluminance: 0;
+  readonly meteredLuminance: 12;
+  readonly sunDirection: 16;
+  readonly meteredEV100: 28;
+  readonly moonIlluminance: 32;
+  readonly exposure: 44;
+  readonly moonDirection: 48;
+  readonly environmentScale: 60;
+  readonly skyIrradiance: 64;
+};
+export declare function cameraData(camera: Camera, target?: Float32Array): Float32Array;
+export declare function lightsData(lights: Lights, target?: Float32Array): Float32Array;
+export declare function lightsFromData(data: ArrayLike<number>): Lights;
+interface SkyView {
+  forward: Vec3;
+  up?: Vec3;
+  fovY: number;
+  aspect: number;
+  fisheye?: number;
+}
+export declare function skyCamera(view: SkyView): {
+  inverseViewProjection: Float32Array;
+  projectionDistance: number;
+};
+export declare function cameraRay(camera: Camera, pixel: readonly [x: number, y: number]): Vec3;
+export declare function projectDirection(camera: Camera, direction: Vec3): [x: number, y: number] | null;
+type WhiteBalance = readonly [number, number, number, number, number, number, number, number, number];
+type ToneCurve = "neutral" | "agx" | "filmic" | "clip";
+type DisplayFormat = "rgba8unorm" | "bgra8unorm" | "rgba16float";
+interface DisplayOptions {
+  toneMap?: ToneCurve;
+  headroom?: number;
+  dither?: boolean;
+  whiteBalance?: WhiteBalance;
+  darkAdapted?: boolean;
+}
+export declare const ATMOSPHERE_UNIFORM_SIZE = 192;
+export declare function atmosphereUniformData(model: AtmosphereModel, target?: Float32Array): Float32Array;
+export declare const LENS_VEIL = 0.005;
+interface Aureole {
+  share: number;
+  g: number;
+}
+export declare const DEFAULT_AUREOLE: Aureole;
+export declare const shaderConstants: (model: AtmosphereModel, { aureole }?: {
+  aureole?: Aureole | false;
+}) => Record<string, number>;
+interface RequirementOptions {
+  format?: GPUTextureFormat;
+  outputSize?: number;
+  config?: PrecomputedTextureConfig;
+  cube?: {
+    format?: "rgba16float" | "rgba32float";
+    size?: number;
+  };
+  aerialPerspective?: boolean | {
+    width?: number;
+    height?: number;
+    depth?: number;
+  };
+}
+interface DeviceRequirements {
+  requiredFeatures: GPUFeatureName[];
+  requiredLimits: Record<string, number>;
+}
+export declare function skyRequirements(options?: RequirementOptions, adapter?: GPUAdapter): DeviceRequirements;
+export declare function unmetRequirements(gpu: GPUAdapter | GPUDevice, options?: RequirementOptions): string[];
+interface AtmosphereLUTs {
+  readonly model: AtmosphereModel;
+  readonly config: PrecomputedTextureConfig;
+  readonly quality: QualityLevel | null;
+  readonly transmittance: GPUTexture;
+  readonly multiScattering: GPUTexture;
+  readonly sampler: GPUSampler;
+  readonly atmosphereBuffer: GPUBuffer;
+  destroy(): void;
+}
+interface SkyParams {
+  camera: Camera;
+  sunDirection: Vec3;
+  sunAngularDiameter: number;
+  moonDirection: Vec3;
+  moonIlluminance: number;
+  moonAngularDiameter: number;
+  exposureCompensation: number;
+  autoExposureRange: readonly [min: number, max: number];
+  sunDiscCeiling: number;
+  whiteBalance: WhiteBalance;
+  skyGridInk: number;
+  pixelRatio: number;
+}
+interface SkyCubePassOptions {
+  format?: "rgba16float" | "rgba32float";
+  samples?: number;
+  cubify?: boolean;
+  sunDisc?: boolean;
+  scaled?: boolean;
+}
+interface SkyEncodeOptions {
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+interface SkyCubePass {
+  encode(encoder: GPUCommandEncoder, target: GPUTexture, options?: SkyEncodeOptions): void;
+  destroy(): void;
+}
+interface AerialPerspectiveVolumeOptions {
+  width?: number;
+  height?: number;
+  depth?: number;
+  maxDistanceKm?: number;
+}
+interface AerialPerspectiveVolume {
+  readonly luminance: GPUTexture;
+  readonly transmittance: GPUTexture;
+  readonly maxDistanceKm: number;
+}
+interface AerialPerspectivePassOptions {
+  format?: "rgba16float" | "rgba32float";
+}
+interface AerialPerspectiveScene {
+  color: GPUTexture;
+  depth: GPUTexture;
+}
+interface AerialPerspectiveEncodeOptions extends SkyEncodeOptions, AerialPerspectiveScene {}
+interface AerialPerspectivePass {
+  encode(encoder: GPUCommandEncoder, target: GPUTexture, options: AerialPerspectiveEncodeOptions): void;
+  destroy(): void;
+}
+interface SkyPassDebug {
+  readonly skyView: GPUTexture;
+}
+interface SkyPass {
+  readonly lights: GPUBuffer;
+  readonly environmentScale: number;
+  readonly aerialPerspective: AerialPerspectiveVolume | null;
+  readonly debug: SkyPassDebug;
+  update(params?: Partial<SkyParams>, encoder?: GPUCommandEncoder): boolean;
+  readLights(): Promise<Lights>;
+  createCubePass(options?: SkyCubePassOptions): Promise<SkyCubePass>;
+  createAerialPerspectivePass(options?: AerialPerspectivePassOptions): Promise<AerialPerspectivePass>;
+  encode(encoder: GPUCommandEncoder, target: GPUTexture, options?: SkyEncodeOptions): void;
+  destroy(): void;
+}
+interface PrecomputeOptions {
+  model?: AtmosphereModel;
+  quality?: QualityLevel;
+  config?: PrecomputedTextureConfig;
+}
+export declare function precomputeAtmosphere(device: GPUDevice, options?: PrecomputeOptions): Promise<AtmosphereLUTs>;
+interface SkyPassOptions {
+  luts: AtmosphereLUTs;
+  output?: "display" | "scene";
+  format?: DisplayFormat | "rgba32float";
+  display?: DisplayOptions;
+  blueNoise?: GPUTexture;
+  camera?: GPUBuffer;
+  quality?: QualityLevel;
+  autoExposure?: boolean;
+  skyGrid?: boolean;
+  sunDisc?: boolean;
+  aureole?: Aureole | false;
+  veil?: number;
+  moonVeil?: boolean;
+  solarCorona?: boolean;
+  limbDarkening?: boolean;
+  supersample?: boolean;
+  groundLight?: boolean;
+  aerialPerspective?: AerialPerspectiveVolumeOptions | boolean;
+  moonlight?: boolean;
+  rebuildTolerance?: {
+    degrees?: number;
+    heightRatio?: number;
+  };
+}
+export declare const createSkyPass: (device: GPUDevice, options: SkyPassOptions) => Promise<SkyPass>;
+export declare function airRefractivity(temperatureC?: number, pressureHPa?: number): number;
+export declare function refractionAngle(model: AtmosphereModel, observerHeightM: number, apparentAltitude: number): number | null;
+export declare function airTransmittance(model: AtmosphereModel, observerHeightM: number, apparentAltitude: number, passes?: number): [number, number, number] | null;
+export declare function lightThroughAir(model: AtmosphereModel, observerHeightM: number, direction: Vec3, illuminance?: number): [number, number, number];
+export declare function apparentDirection(model: AtmosphereModel, observerHeightM: number, direction: Vec3): [number, number, number];
+export declare function discUncovered(sun: number, moon: number, apart: number): number;
+interface Turbulence {
+  amount: number;
+  distanceM: number;
+  wind: number;
+}
+interface PathTurbulence {
+  seeing: Turbulence;
+  scintillation: Turbulence;
+}
+export declare function turbulenceThrough(airmass: number): PathTurbulence;
+interface Seeing {
+  r0?: number;
+  wind?: number;
+  speed?: number;
+  aperture?: number;
+  exposure?: number;
+}
+export declare function scintillation(seeing: Seeing, turbulence: Turbulence): {
+  variance: number;
+  time: number;
+};
+export declare function scintillationIndex(seeing: Seeing, turbulence: Turbulence): number;
+export declare const SEEING_UNIFORM_SIZE = 32;
+export declare function seeingUniformData(seeing?: Seeing, target?: Float32Array): Float32Array;
+export declare const AIR_CHANNEL_DISPERSION: readonly [0.9964, 1, 1.0078];
+export declare const AIR_TABLE_WIDTH = 256;
+export declare const AIR_TABLE_ROWS = 5;
+export declare const AIR_TABLE_FORMAT = "rgba32float";
+interface Air extends PathTurbulence {
+  bend: number;
+  transmittance: [number, number, number];
+  airmass: number;
+  dilution: number;
+}
+interface AirTable {
+  horizon: number;
+  top: number;
+  trueHorizon: number;
+  trueTop: number;
+  observerHeightM: number;
+  data: Float32Array;
+}
+export declare function airTableFrom(air: (apparentAltitude: number) => Pick<Air, "bend" | "transmittance" | "airmass"> & Partial<PathTurbulence>, { horizon, top, observerHeightM }: {
+  horizon: number;
+  top?: number;
+  observerHeightM?: number;
+}): AirTable;
+export declare function airTable(model: AtmosphereModel, observerHeightM: number): AirTable;
+export declare function airAt(table: AirTable, apparentAltitude: number): Air | null;
+export declare function airLift(table: AirTable, trueAltitude: number): number;
+export declare function liftedDirection(table: AirTable, direction: Vec3): [number, number, number];
+export declare function unbentDirection(table: AirTable, view: Vec3): [number, number, number];
+export declare function airShows(table: AirTable, view: Vec3): boolean;
+export declare function createAirTexture(device: GPUDevice, table?: AirTable): GPUTexture;
+export declare function writeAirTexture(device: GPUDevice, texture: GPUTexture, table: AirTable): void;
+interface ShimmerParts {
+  motion?: number;
+  boiling?: number;
+  dispersion?: number;
+}
+interface ShimmerParams extends Required<ShimmerParts> {
+  camera: Camera;
+  direction: Vec3;
+  reach: number;
+  seeing: Seeing;
+  timeS: number;
+}
+export declare function shimmerExtent(seeing: Seeing, air: Air, parts?: ShimmerParts): number;
+export declare function shimmerReach(seeing: Seeing, air: Air, radius: number, pixel: number, parts?: ShimmerParts): number;
+export declare function shimmerShows(seeing: Seeing, air: Air, pixel: number, parts?: ShimmerParts): boolean;
+interface ShimmerPassOptions {
+  format?: "rgba16float" | "rgba32float";
+  camera?: GPUBuffer;
+}
+interface ShimmerEncodeOptions {
+  air: GPUTexture;
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+interface ShimmerPass {
+  update(params?: Partial<ShimmerParams>): void;
+  encode(encoder: GPUCommandEncoder, source: GPUTexture, target: GPUTexture, options: ShimmerEncodeOptions): void;
+  destroy(): void;
+}
+export declare function createShimmerPass(device: GPUDevice, options?: ShimmerPassOptions): Promise<ShimmerPass>;
+export declare const GROUND_GRID_STRENGTH = 0.3;
+interface GroundGridFlown {
+  eastKm: number;
+  northKm: number;
+}
+export declare function groundGridOffsets(flown: GroundGridFlown): number[];
+interface GroundGridPassOptions {
+  format?: GPUTextureFormat;
+}
+interface GroundGridParams {
+  camera: Camera;
+  planetRadiusKm: number;
+  flown: GroundGridFlown;
+  strength: number;
+}
+interface GroundGridEncodeOptions {
+  timestampWrites?: GPUComputePassTimestampWrites;
+}
+interface GroundGridPass {
+  update(params?: Partial<GroundGridParams>): void;
+  textureLike(texture: GPUTexture): GPUTexture;
+  encode(encoder: GPUCommandEncoder, source: GPUTexture, target: GPUTexture, options?: GroundGridEncodeOptions): void;
+  destroy(): void;
+}
+export declare function createGroundGridPass(device: GPUDevice, options?: GroundGridPassOptions): Promise<GroundGridPass>;
+interface TexturePixels {
+  width: number;
+  height: number;
+  data: Float32Array;
+}
+export declare function readTexture(device: GPUDevice, texture: GPUTexture, layer?: number, mipLevel?: number): Promise<TexturePixels>;
+export type { AerialPerspectiveEncodeOptions, AerialPerspectivePass, AerialPerspectivePassOptions, AerialPerspectiveScene, AerialPerspectiveVolume, AerialPerspectiveVolumeOptions, Air, AirTable, AtmosphereLUTs, AtmosphereModel, Aureole, Camera, DeviceRequirements, DisplayFormat, DisplayOptions, ExponentialLayer, GroundGridEncodeOptions, GroundGridFlown, GroundGridParams, GroundGridPass, GroundGridPassOptions, Lights, PathTurbulence, PlanetGeometry, PrecomputeOptions, PrecomputedTextureConfig, QualityLevel, RequirementOptions, Rgb, Seeing, ShimmerEncodeOptions, ShimmerParams, ShimmerParts, ShimmerPass, ShimmerPassOptions, SkyCubePass, SkyCubePassOptions, SkyEncodeOptions, SkyParams, SkyPass, SkyPassDebug, SkyPassOptions, SkyView, Spectral, TentLayer, TexturePixels, ToneCurve, Turbulence, Vec3, WhiteBalance };

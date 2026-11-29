@@ -331,7 +331,7 @@ export async function weatherFigure(root: HTMLElement) {
         const seen = skyAt(time ? time.jd(lab.clock) : state.jd, { ...state, heightM }, table.luts.model);
         // Where the patch lies from the camera, and how far it reaches.
         const centerKm: [number, number] =
-            orbit && patch ? [orbit.center.east - lab.flown.east, orbit.center.north - lab.flown.north] : [0, 0];
+            orbit && patch ? [orbit.center.east - lab.flown.eastKm, orbit.center.north - lab.flown.northKm] : [0, 0];
         const radiusKm = patch?.radiusKm ?? 0;
 
         // The clouds over the frame: lit by the Sun while it reaches the highest of them, by the Moon after.
@@ -384,7 +384,7 @@ export async function weatherFigure(root: HTMLElement) {
                     clearingCenterKm: centerKm,
                     timeS: lab.clock,
                     contrails: trails(wind, centerKm, radiusKm),
-                    observerKm: [lab.flown.east, lab.flown.north],
+                    observerKm: [lab.flown.eastKm, lab.flown.northKm],
                     march: {
                         stepKm: lab.value("stepKm"),
                         stepGrowth: lab.value("stepGrowth"),

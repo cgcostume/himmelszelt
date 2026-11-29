@@ -7,9 +7,9 @@ import { compileWgsl, composedSource, gpuDevice } from "./gpu.js";
 function wgslSource(name: string): string {
     const composed = composedSource(name);
     if (composed) return composed;
+    if (name === "hz") return readFileSync(new URL("../../../reisszeug/hz.wgsl", import.meta.url), "utf8");
     const dunstkreis = "../../dunstkreis/src/wgsl";
     const owners: Record<string, string> = {
-        camera: dunstkreis,
         aerial: dunstkreis,
         atmosphere: dunstkreis,
         common: dunstkreis,
@@ -34,8 +34,8 @@ const PASSES: Record<string, readonly string[]> = {
     detail: ["noise", "detail"],
     light: ["params", "light"],
     morph: ["morph"],
-    clouds: ["noise", "params", "camera", "aerial", "ray", "layerread", "clouds"],
-    compose: ["params", "camera", "aerial", "ray", "corona", "whitebalance", "tonemap", "compose"],
+    clouds: ["noise", "params", "hz", "aerial", "ray", "layerread", "clouds"],
+    compose: ["params", "hz", "aerial", "ray", "corona", "whitebalance", "tonemap", "compose"],
     sunlight: ["atmosphere", "common", "lut", "sampling", "sunlight"],
 };
 const OUTPUTS: Record<string, string> = { clouds: cloudOutput("rgba16float"), compose: cloudOutput("rgba8unorm") };
@@ -75,12 +75,7 @@ test("the clouds take the aerial perspective of dunstkreis' sky pass as it is", 
     const luts = await precomputeAtmosphere(device);
     device.pushErrorScope("validation");
     const reach = 400;
-    const sky = await createSkyPass(device, {
-        luts,
-        format: "rgba16float",
-        toneMap: false,
-        aerialPerspective: { maxDistanceKm: reach },
-    });
+    const sky = await createSkyPass(device, { luts, output: "scene", aerialPerspective: { maxDistanceKm: reach } });
     const volume = sky.aerialPerspective;
     if (!volume) return;
     const clouds = await createCloudPass(device, { format: "rgba16float", toneMap: false, background: false });
@@ -104,7 +99,9 @@ test("the clouds take the aerial perspective of dunstkreis' sky pass as it is", 
     const [px, py] = [32, 48];
     const render = async (aerialPerspective?: typeof volume) => {
         const encoder = device.createCommandEncoder();
-        sky.update(frame, encoder);
+        const { inverseViewProjection, observerHeightM, sunDirection } = frame;
+        const camera = { inverseViewProjection, size: [size, size], originKm: [0, 0, observerHeightM / 1000] } as const;
+        sky.update({ sunDirection, camera }, encoder);
         clouds.update({ ...DEFAULT_CLOUD_PARAMS, ...frame, ...unlit, cloudscape, ev100: -Math.log2(1.2) }, encoder);
         clouds.encode(encoder, target, aerialPerspective ? { aerialPerspective } : {});
         device.queue.submit([encoder.finish()]);

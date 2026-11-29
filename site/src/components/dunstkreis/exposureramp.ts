@@ -1,3 +1,11 @@
+import type { Lights, WhiteBalance } from "@himmelszelt/dunstkreis";
+import { ev100FromLuminance } from "@himmelszelt/helldunkel";
+
+/**
+ * A ramp of the exposure over the day, the site's own policy over dunstkreis' meter: compensations and tints by the
+ * Sun's altitude, which a figure adds to the sky pass' `exposureCompensation` and lays over its white balance.
+ */
+
 /** Linear sRGB gains, red, green and blue. */
 export type Tint = readonly [number, number, number];
 
@@ -107,4 +115,30 @@ function ramp(
     const e = Math.min(Math.max((horizontal > 0 ? x / horizontal : 0) / 0.5 + 0.5, 0), 1);
     const rising = e * e * (3 - 2 * e);
     return rising * curve("rising") + (1 - rising) * curve("setting");
+}
+
+/** What the keys give for a Sun seen from `heightM` over a planet of `radiusKm`: stops to add, and a tint. */
+export function rampAt(
+    keys: readonly AutoExposureKey[],
+    sunDirection: readonly [number, number, number],
+    heightM: number,
+    radiusKm = 6360,
+) {
+    const dip = (Math.acos(radiusKm / (radiusKm + Math.max(heightM, 1) / 1000)) * 180) / Math.PI;
+    return {
+        compensation: autoExposureCompensation(keys, sunDirection, dip),
+        tint: autoExposureTint(keys, sunDirection, dip),
+    };
+}
+
+/** A white balance with a tint laid over it: the matrix' rows scaled, red, green and blue. */
+export function tinted(balance: WhiteBalance, [r, g, b]: Tint): WhiteBalance {
+    const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = balance;
+    return [m0 * r, m1 * g, m2 * b, m3 * r, m4 * g, m5 * b, m6 * r, m7 * g, m8 * b];
+}
+
+/** The EV100 the whole sky's mean exposes with, as a figure lit by the sky takes it: `compensation` stops brighter,
+ *  held within `range`, which keeps the night dark. */
+export function wholeSkyEV100(lights: Lights, compensation = 0, [min, max]: readonly [number, number] = [4, 20]) {
+    return Math.min(Math.max(ev100FromLuminance(lights.meteredLuminance) - compensation, min), max);
 }

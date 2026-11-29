@@ -1,9 +1,15 @@
 // The passes' switches, pipeline-overridable like the sample counts in `quality.wgsl`: set once when a pass is made,
 // so what is off compiles out instead of branching per pixel, and the uniforms keep only what changes per frame.
 
-// Tone map for a display: exposed, compressed into [0, 1] and sRGB encoded, for an 8-bit target, by Khronos PBR Neutral
-// (1), AgX (2) or Filmic, Narkowicz's fit (3), or only cut off at 1 (4), see tonemap.wgsl. Off (0), the sky pass writes the
-// exposed luminance itself, linear and unclamped, for a float target and a renderer that tone maps the frame.
+// Scene output, the frame's layer: pre-exposed scene-linear light, neither white balanced, tone mapped nor dithered, and
+// in alpha what of the pixel is sky, 0 where the ground hides what lies behind. Off, display output: a finished image.
+override DK_SCENE: bool = false;
+
+// In scene output, hold a pixel to the largest half float, its color kept: for an rgba16float target.
+override DK_SCENE_HALF: bool = false;
+
+// Display output's tone curve, with its sRGB encoding: after Khronos PBR Neutral (1), AgX (2), Filmic, Narkowicz's fit
+// (3), or only cut off (4), see helldunkel's tonemap.wgsl.
 override DK_TONE_MAP: u32 = 1u;
 
 // The display's headroom, how many times SDR white it shows at most, for a float target on an HDR display: Neutral
@@ -11,13 +17,14 @@ override DK_TONE_MAP: u32 = 1u;
 override DK_HEADROOM: f32 = 1.0;
 
 // Dither the tone mapped output by one 8-bit step against the bands smooth gradients show on an 8-bit target.
-override DK_DITHER: bool = true;
+override DK_DITHER: bool = false;
 
-// Expose by the light meter's reading, compensated and held within its range, instead of the uniform's exposure.
+// Expose by the light meter's reading of the view, compensated and held within its range, instead of the camera's
+// exposure: the lights' `exposure`, which the meter then resolves.
 override DK_AUTO_EXPOSURE: bool = false;
 
-// Draw the debug overlay: altitude lines, the compass directions and the sun symbol at the Sun's true direction.
-override DK_DEBUG_GRID: bool = false;
+// Draw the sky grid: altitude lines, the compass directions and the sun symbol at the Sun's true direction.
+override DK_SKY_GRID: bool = false;
 
 // Draw the sun disc. Off for a cube map lighting a scene, which takes the sun as a light of its own: a disc of some
 // 10^9 cd/m² in a few texels would outshine the whole sky in every filtered lookup.
@@ -35,11 +42,6 @@ override DK_SOLAR_CORONA: bool = true;
 
 // The disc darker and redder towards its limb (sun.wgsl), its light the same.
 override DK_LIMB_DARKENING: bool = true;
-
-// Without a tone curve, write how much of each pixel the disc covers into alpha, 0 off it: a caller that tone maps can
-// then curve the sky and the disc apart and mix them after, as the pass does, rather than whitening every pixel the disc
-// barely touches.
-override DK_DISC_ALPHA: bool = false;
 
 // Supersample the pixels the sun disc's edge or the horizon crosses, by rays bent each on its own way: the air squeezes
 // the disc near the horizon and bends the planet's rim seen from space, sharper than one ray per pixel resolves.

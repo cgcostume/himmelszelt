@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 // From the built package: the passes import their `.wgsl` files, which only the bundler inlines; `pnpm test` builds first.
 import { createSkyPass, LENS_VEIL, precomputeAtmosphere, readTexture, type SkyPassOptions } from "../dist/index.js";
-import { gpuDevice } from "./gpu.js";
+import { cameraAt, gpuDevice } from "./gpu.js";
 
 const DEG = Math.PI / 180;
 // A camera looking north along the horizontal, 8° across 256 pixels, and the Sun in its middle: from 400 km the
@@ -33,13 +33,15 @@ async function frame(
     moon: { moonDirection?: [number, number, number]; moonAngularDiameter?: number } = {},
 ) {
     const luts = await precomputeAtmosphere(device);
-    const pass = await createSkyPass(device, { luts, format: "rgba32float", toneMap: false, ...options });
-    // An exposure of 1: the luminance itself.
+    const scene = { luts, output: "scene", format: "rgba32float", veil: LENS_VEIL } as const;
+    const pass = await createSkyPass(device, { ...scene, ...options });
+    // An exposure of 1: the luminance itself, the disc at its own.
+    const { inverseViewProjection, sunDirection } = towards(altitude, look);
     pass.update({
-        ...towards(altitude, look),
+        sunDirection,
         sunAngularDiameter: 0.533,
-        ev100: -Math.log2(1.2),
-        observerHeightM: heightM,
+        camera: cameraAt(heightM, { inverseViewProjection, ev100: -Math.log2(1.2) }),
+        sunDiscCeiling: 0,
         ...moon,
     });
     const target = device.createTexture({
@@ -51,7 +53,7 @@ async function frame(
     pass.encode(encoder, target);
     device.queue.submit([encoder.finish()]);
     const { data } = await readTexture(device, target);
-    const sun = await pass.sunIlluminance();
+    const sun = (await pass.readLights()).sunIlluminance;
     target.destroy();
     pass.destroy();
     luts.destroy();

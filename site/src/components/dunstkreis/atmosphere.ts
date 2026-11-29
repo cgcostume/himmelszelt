@@ -1,18 +1,14 @@
 import type { AtmosphereLUTs, SkyCubePass, SkyPass } from "@himmelszelt/dunstkreis";
-import {
-    DEFAULT_ATMOSPHERE_MODEL,
-    DEFAULT_TEXTURE_CONFIG,
-    OSGHIMMEL_ATMOSPHERE_MODEL,
-    precomputeAtmosphere,
-    RGB_ATMOSPHERE_MODEL,
-} from "@himmelszelt/dunstkreis";
+import { DEFAULT_ATMOSPHERE_MODEL, DEFAULT_TEXTURE_CONFIG, precomputeAtmosphere } from "@himmelszelt/dunstkreis";
 import type { IrradiancePass } from "@himmelszelt/rundbild";
 import { createIrradiancePass } from "@himmelszelt/rundbild";
 import type { Direction } from "@himmelszelt/sternzeit";
+import { OSGHIMMEL_ATMOSPHERE_MODEL, RGB_ATMOSPHERE_MODEL } from "../../../../packages/dunstkreis/src/model.js";
 import { watchView } from "../frame";
 import type { ToneCurve } from "../scene/scene";
 import { onSetting, setSetting, settings } from "../settings";
 import { gpu, gpuDevice, gpuFailed } from "../webgpu";
+import { wholeSkyEV100 } from "./exposureramp";
 
 /**
  * The GPU and the tables the whole page shares: the sky renders with them, the tables figure configures and shows
@@ -195,6 +191,8 @@ export type Sky = {
     apparentSun: Direction;
     sunAngularDiameter: number;
     observerHeightM: number;
+    /** Stops the sky's figure adds to its meter's reading, its ramp over the day and the page's: 0 without. */
+    compensation?: number;
 };
 export const onSkyView = (listener: (sky: Sky) => void) =>
     events.addEventListener("skyView", (event) => listener((event as CustomEvent<Sky>).detail));
@@ -347,16 +345,17 @@ async function buildEnvironment() {
     }
     let { cubePass } = cubePassFor;
     if (!cubePass || cubePassFor.pass !== sky.pass || cubePassFor.cubify !== cubify || cubePassFor.scaled !== scaled) {
-        cubePass = await sky.pass.createCubePass({ format: "rgba16float", samples: 8, cubify, scaled });
+        cubePass = await sky.pass.createCubePass({ samples: 8, cubify, scaled });
         cubePassFor = { pass: sky.pass, cubify, scaled, cubePass };
     }
     const encoder = device.createCommandEncoder({ label: "sternwarte:environment" });
     cubePass.encode(encoder, cube);
     // The scale it is written with, read as it is encoded: the next update may change it.
-    const scale = scaled ? sky.pass.skyViewScale : 1;
+    const scale = scaled ? sky.pass.environmentScale : 1;
     ibl.encode(encoder, cube);
     device.queue.submit([encoder.finish()]);
-    const [sh, sun, ev100] = await Promise.all([ibl.readSH(), sky.pass.sunIlluminance(), sky.pass.meteredEV100()]);
+    const [sh, lights] = await Promise.all([ibl.readSH(), sky.pass.readLights()]);
+    const [sun, ev100] = [lights.sunIlluminance, wholeSkyEV100(lights, sky.compensation)];
     Object.assign(environment, {
         cube,
         cubified: cubify,

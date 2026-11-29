@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 // From the built package: the passes import their `.wgsl` files, which only the bundler inlines; `pnpm test` builds first.
-import { createSkyPass, precomputeAtmosphere, readTexture } from "../dist/index.js";
-import { gpuDevice } from "./gpu.js";
+import { createSkyPass, LENS_VEIL, precomputeAtmosphere, readTexture } from "../dist/index.js";
+import { cameraAt, gpuDevice } from "./gpu.js";
 
 // Golden texels of the tables and the sky, computed by the shipped passes through Dawn, pinned from a run on an RX 7900
 // XT. Drift of the tables' values, which only the research script would otherwise show, fails here: a change to the
@@ -66,26 +66,30 @@ test("the tables, the sky-view table, the meter and a few pixels of sky hold the
     // Exposed by ev100, not metered, so the pixels below are of a known exposure; the meter runs and is read either way.
     // Without the aureole, which takes a share of the aerosols' forward lobe out of the table: the values are of the
     // march as Hillaire's.
-    const pass = await createSkyPass(device, { luts, format: "rgba16float", toneMap: false, aureole: false });
+    const pass = await createSkyPass(device, { luts, output: "scene", veil: LENS_VEIL, aureole: false });
     const width = 1920;
     const height = 1080;
-    const params = {
-        sunDirection,
-        sunAngularDiameter: 0.533,
-        ev100: 12,
-        inverseViewProjection: camera(width / height),
-    };
-    pass.update({ ...params, observerHeightM: 10 });
-    const skyView = await readTexture(device, pass.skyViewTexture);
-    const sky = (x: number, y: number) => texel(skyView, x, y).map((v) => v / pass.skyViewScale);
+    const params = { sunDirection, sunAngularDiameter: 0.533 };
+    const view = { inverseViewProjection: camera(width / height), size: [width, height], ev100: 12 } as const;
+    expect(pass.update({ ...params, camera: cameraAt(10, view) })).toBe(true);
+    const skyView = await readTexture(device, pass.debug.skyView);
+    const sky = (x: number, y: number) => texel(skyView, x, y).map((v) => v / pass.environmentScale);
     // Towards the sun just above the horizon, away from it, and the ground just below it.
     near(sky(10, 127), [37056, 24576, 11904, 3016], 0.01);
     near(sky(100, 200), [307.75, 286.75, 324.75, 332], 0.01);
     near(sky(64, 128), [785.5, 766, 837, 711.5], 0.01);
-    expect(await pass.meteredEV100()).toBeCloseTo(12.8891, 1);
-    near(await pass.sunIlluminance(), [40391, 17550, 2147.6], 0.01);
+    const lights = await pass.readLights();
+    // The whole sky's mean, as an EV100, and the view's reading, north of a Sun in the east.
+    expect(Math.log2(lights.meteredLuminance * 8)).toBeCloseTo(12.8891, 1);
+    expect(lights.meteredEV100).toBeGreaterThan(11);
+    expect(lights.meteredEV100).toBeLessThan(14);
+    near(lights.sunIlluminance, [40391, 17550, 2147.6], 0.01);
     // The sky alone on the ground, bluer than the low Sun.
-    near(await pass.skyIrradiance(), [1804.5, 2456.7, 3429.8], 0.01);
+    near(lights.skyIrradiance, [1804.5, 2456.7, 3429.8], 0.01);
+    // Where the Sun shows, lifted by the air; the exposure, the camera's; the scale of the sky-view table.
+    expect(Math.asin(lights.sunDirection[2]) / (Math.PI / 180)).toBeGreaterThan(3.1);
+    expect(lights.exposure).toBeCloseTo(1 / (1.2 * 2 ** 12), 9);
+    expect(lights.environmentScale).toBe(pass.environmentScale);
 
     // The exposed sky itself, linear: a pixel of sky to the left, one near the zenith, the ground below the horizon.
     const target = device.createTexture({
@@ -102,46 +106,20 @@ test("the tables, the sky-view table, the meter and a few pixels of sky hold the
     near(texel(image, 960, 1000).slice(0, 3), [0.038116, 0.032867, 0.034485], 0.01);
 
     // From space the meter raymarches: the lit planet, and the sun's light with nothing in the way.
-    pass.update({ ...params, observerHeightM: 300_000 });
-    expect(await pass.meteredEV100()).toBeCloseTo(12.3397, 1);
-    near(await pass.sunIlluminance(), [139650, 125070, 122740], 0.01);
+    pass.update({ ...params, camera: cameraAt(300_000, view) });
+    const above = await pass.readLights();
+    expect(Math.log2(above.meteredLuminance * 8)).toBeCloseTo(12.3397, 1);
+    near(above.sunIlluminance, [139650, 125070, 122740], 0.01);
+    // And from the station's orbit, the highest the pass is made for, as from anywhere above it.
+    pass.update({ ...params, camera: cameraAt(408_000, view) });
+    const station = await pass.readLights();
+    near(station.sunIlluminance, [139650, 125070, 122740], 0.01);
+    expect(Number.isFinite(station.meteredEV100)).toBe(true);
+    pass.update({ ...params, camera: cameraAt(1e7, view) });
+    expect((await pass.readLights()).meteredLuminance).toBeCloseTo(station.meteredLuminance, 3);
 
     target.destroy();
     pass.destroy();
-    luts.destroy();
-});
-
-test("the light scattered once and the light scattered more than once add up to the whole sky", async () => {
-    const device = await gpuDevice();
-    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
-    if (!device) return;
-
-    const luts = await precomputeAtmosphere(device);
-    const params = { sunDirection, sunAngularDiameter: 0.533, ev100: 12, inverseViewProjection: camera(16 / 9) };
-    // Towards the sun just above the horizon, and high up away from it: each order alone, and both. Not the ground, whose
-    // own reflection of the sun each order adds once.
-    const skyOf = async (scattering: { single?: boolean; multiple?: boolean }) => {
-        const pass = await createSkyPass(device, { luts, format: "rgba16float", toneMap: false, scattering });
-        pass.update({ ...params, observerHeightM: 10 });
-        const skyView = await readTexture(device, pass.skyViewTexture);
-        const texels = [texel(skyView, 10, 127), texel(skyView, 100, 60)].map((t) =>
-            t.map((v) => v / pass.skyViewScale),
-        );
-        pass.destroy();
-        return texels;
-    };
-    const [both, single, multiple] = await Promise.all([
-        skyOf({}),
-        skyOf({ multiple: false }),
-        skyOf({ single: false }),
-    ]);
-    for (const [i, whole] of both.entries()) {
-        const sum = (single[i] as number[]).map((v, c) => v + ((multiple[i] as number[])[c] as number));
-        near(sum, whole, 0.01);
-        // Each order alone is a part of it, not all.
-        for (const part of [single[i], multiple[i]])
-            expect((part as number[])[0]).toBeLessThan((whole[0] as number) * 0.99);
-    }
     luts.destroy();
 });
 
@@ -161,15 +139,15 @@ test("the aureole sits on the setting sun and runs on across the horizon without
         sunDirection: [0, Math.cos(altitude), Math.sin(altitude)] as [number, number, number],
         sunAngularDiameter: 0.533,
         // An exposure of 1: the luminance itself.
-        ev100: -Math.log2(1.2),
-        inverseViewProjection,
-        observerHeightM: 10,
+        camera: cameraAt(10, { inverseViewProjection, ev100: -Math.log2(1.2) }),
+        sunDiscCeiling: 0,
     };
     const render = async (aureole: false | undefined) => {
         const pass = await createSkyPass(device, {
             luts,
+            output: "scene",
             format: "rgba32float",
-            toneMap: false,
+            veil: LENS_VEIL,
             sunDisc: false,
             ...(aureole === false ? { aureole } : {}),
         });

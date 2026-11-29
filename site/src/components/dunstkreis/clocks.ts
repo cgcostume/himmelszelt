@@ -22,6 +22,7 @@ import {
     type Sky,
     tables,
 } from "./atmosphere";
+import { cameraAt as skyCameraAt } from "./height";
 import { type PreviewOptions, renderPixels, SCALE, TABLE_PREVIEW } from "./preview";
 
 // Four pieces, four clocks: every texture and buffer dunstkreis computes, laned by what makes it run again, with its
@@ -459,7 +460,7 @@ async function showAerial(sky: Sky) {
     const device = gpuDevice();
     if (aerialFor !== luts) {
         aerialFor = luts;
-        const next = await createSkyPass(device, { luts, format: "rgba8unorm", dither: true, aerialPerspective: true });
+        const next = await createSkyPass(device, { luts, aerialPerspective: true });
         if (aerialFor !== luts) return next.destroy();
         aerialPass?.destroy();
         aerialPass = next;
@@ -473,10 +474,10 @@ async function showAerial(sky: Sky) {
         [Math.sin(yaw), Math.cos(yaw), 0],
         [2 * Math.cos(yaw), -2 * Math.sin(yaw), 0],
     ];
-    const camera = new Float32Array([...right, 0, 0, 0, 1, 0, 0, 0, 0, 1, ...forward, 0]);
+    const inverseViewProjection = [...right, 0, 0, 0, 1, 0, 0, 0, 0, 1, ...forward, 0];
     const encoder = device.createCommandEncoder({ label: "sternwarte:clocksAerial" });
     pass.update(
-        { sunDirection: sky.sunDirection, observerHeightM: sky.observerHeightM, inverseViewProjection: camera },
+        { sunDirection: sky.sunDirection, camera: skyCameraAt(sky.observerHeightM, { inverseViewProjection }) },
         encoder,
     );
     // One row of 32 texels of four half floats is 256 bytes, as a copy's rows must be.
@@ -525,7 +526,7 @@ async function showAerial(sky: Sky) {
 
 function showSky(sky: Sky | null) {
     if (!sky) return;
-    thumbnail("skyView", sky.pass.skyViewTexture, { ...TABLE_PREVIEW.skyView, filter: "linear" });
+    thumbnail("skyView", sky.pass.debug.skyView, { ...TABLE_PREVIEW.skyView, filter: "linear" });
     showAerial(sky);
 }
 
@@ -646,16 +647,14 @@ async function measure() {
         costs.tables = await timeGpu(device, precomputing(device, luts));
         requestRender();
 
-        const sky: SkyPass = await createSkyPass(device, {
-            luts,
-            format: "rgba8unorm",
-            dither: true,
-            autoExposure: true,
-        });
+        // Exact rebuilds, so every update here rebuilds what it times.
+        const exact = { rebuildTolerance: { degrees: 0, heightRatio: 0 } };
+        const sky: SkyPass = await createSkyPass(device, { luts, autoExposure: true, ...exact });
         passes.push(sky);
+        const view = skyCameraAt(10, { size: [...FULL_HD] });
         costs.skyView = await timeGpu(
             device,
-            encoding(device, (encoder, i) => sky.update({ sunDirection: sunAt(i), observerHeightM: 10 }, encoder)),
+            encoding(device, (encoder, i) => sky.update({ sunDirection: sunAt(i), camera: view }, encoder)),
         );
         requestRender();
 
@@ -683,7 +682,7 @@ async function measure() {
             textureBindingViewDimension: "cube",
         });
         const cubeTarget = cube;
-        const cubePass: SkyCubePass = await sky.createCubePass({ format: "rgba16float", samples: 8 });
+        const cubePass: SkyCubePass = await sky.createCubePass({ samples: 8 });
         const ibl: IrradiancePass = await createIrradiancePass(device, { size: irradianceSize });
         passes.push(ibl);
         costs.cube = await timeGpu(
@@ -696,17 +695,14 @@ async function measure() {
         );
         requestRender();
 
-        const aerial = await createSkyPass(device, {
-            luts,
-            format: "rgba8unorm",
-            dither: true,
-            aerialPerspective: true,
-        });
+        const aerial = await createSkyPass(device, { luts, aerialPerspective: true, ...exact });
         passes.push(aerial);
-        aerial.update({ sunDirection: sunAt(0), observerHeightM: 10 });
+        aerial.update({ sunDirection: sunAt(0), camera: skyCameraAt(10) });
         costs.aerial = await timeGpu(
             device,
-            encoding(device, (encoder, i) => aerial.update({ inverseViewProjection: cameraAt(i + 1) }, encoder)),
+            encoding(device, (encoder, i) =>
+                aerial.update({ camera: skyCameraAt(10, { inverseViewProjection: cameraAt(i + 1) }) }, encoder),
+            ),
         );
     } finally {
         // Kept even after a failure, so a pass that cannot be built is not tried over and over.

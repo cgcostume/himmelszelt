@@ -1,7 +1,6 @@
 // The sky after Hillaire, "A Scalable and Production Ready Sky and Atmosphere Rendering Technique" (EGSR 2020), on
 // Bruneton & Neyret's model: small tables precomputed per model, one of the whole sky per sun, and a
-// compute pass that writes it into the caller's target. Bruneton's four-dimensional table may come later as another
-// way to fill the sky-view table.
+// compute pass that writes it into the caller's target.
 
 // biome-ignore-all assist/source/organizeImports: exports are hand-grouped by domain, not alphabetical
 
@@ -11,6 +10,7 @@ export type {
     ExponentialLayer,
     PlanetGeometry,
     PrecomputedTextureConfig,
+    QualityLevel,
     Spectral,
     TentLayer,
 } from "./model.js";
@@ -20,44 +20,39 @@ export {
     spectrumToRgb,
     DEFAULT_ATMOSPHERE_MODEL,
     DEFAULT_TEXTURE_CONFIG,
-    OSGHIMMEL_ATMOSPHERE_MODEL,
-    RGB_ATMOSPHERE_MODEL,
+    MAX_OBSERVER_HEIGHT_M,
+    MIN_OBSERVER_HEIGHT_M,
+    TEXTURE_CONFIGS,
 } from "./model.js";
 
-// The four wavelengths the light is computed at, the spectral data behind the model, and the fitted matrix to RGB.
-export {
-    DEFAULT_WAVELENGTHS,
-    fitSpectrumToRgb,
-    luminanceOf,
-    ozoneAbsorptionAt,
-    rayleighAt,
-    reflectanceAt,
-    rgbOfSpectrum,
-    skySpectrum,
-    solarIrradianceAt,
-} from "./spectral.js";
+// The four wavelengths the light is computed at.
+export { DEFAULT_WAVELENGTHS } from "./spectral.js";
 
-// Exposure in EV100, for the sky in cd/m².
-export type { AutoExposureKey, Tint } from "./exposure.js";
-export { autoExposureCompensation, autoExposureTint } from "./exposure.js";
-export { ev100FromLuminance, exposureFromEV100 } from "@himmelszelt/helldunkel";
-// The white balance, before the exposure: a reference white shown as D65.
-export type { WhiteBalance } from "@himmelszelt/helldunkel";
-export { NO_WHITE_BALANCE, whiteBalance } from "@himmelszelt/helldunkel";
+// The frame's camera and lights, the same in every himmelszelt package: the types, the packers of `HzCamera` and
+// `HzLights` in `wgsl.hz`, and the camera helpers.
+export type { Camera, Lights, Rgb, SkyView, Vec3 } from "../../../reisszeug/hz.js";
+export {
+    CAMERA_OFFSETS,
+    CAMERA_SIZE,
+    cameraData,
+    cameraRay,
+    LIGHTS_OFFSETS,
+    LIGHTS_SIZE,
+    lightsData,
+    lightsFromData,
+    projectDirection,
+    skyCamera,
+} from "../../../reisszeug/hz.js";
+
+// helldunkel's types the `display` group takes; its functions come from helldunkel itself.
+export type { DisplayFormat, DisplayOptions, ToneCurve, WhiteBalance } from "@himmelszelt/helldunkel";
 
 // Packing the model into the DkAtmosphere uniform block the shaders take.
 export { ATMOSPHERE_UNIFORM_SIZE, atmosphereUniformData } from "./uniforms.js";
 
-// Pipeline-overridable sample counts, for specializing a shader at pipeline creation.
-export type { ToneCurve } from "@himmelszelt/helldunkel";
-export type { Aureole, QualityConstants } from "./quality.js";
-export {
-    aureoleConstants,
-    DEFAULT_AUREOLE,
-    DEFAULT_QUALITY,
-    LENS_VEIL,
-    pipelineConstants,
-} from "./quality.js";
+// The aureole and the veil around the Sun, and the constants of a pipeline that composes `wgsl.common`.
+export type { Aureole } from "./quality.js";
+export { DEFAULT_AUREOLE, LENS_VEIL, shaderConstants } from "./quality.js";
 
 // What a device needs: the features and limits to request it with, and what one lacks.
 export type { DeviceRequirements, RequirementOptions } from "./requirements.js";
@@ -65,32 +60,33 @@ export { skyRequirements, unmetRequirements } from "./requirements.js";
 
 // Precomputing the tables and rendering the sky with them.
 export type { PrecomputeOptions } from "./luts.js";
-export { MULTI_SCATTERING_LOG2_OFFSET, precomputeAtmosphere } from "./luts.js";
+export { precomputeAtmosphere } from "./luts.js";
 export type { SkyPassOptions } from "./sky.js";
 export { createSkyPass } from "./sky.js";
 
 // Pass and LUT interfaces. This package records into passes the caller owns; it creates no device, canvas,
 // context or render pass of its own.
 export type {
-    AerialPerspectiveOptions,
+    AerialPerspectiveEncodeOptions,
     AerialPerspectivePass,
     AerialPerspectivePassOptions,
     AerialPerspectiveScene,
     AerialPerspectiveVolume,
+    AerialPerspectiveVolumeOptions,
     AtmosphereLUTs,
-    SkyCubeOptions,
     SkyCubePass,
+    SkyCubePassOptions,
+    SkyEncodeOptions,
     SkyParams,
     SkyPass,
+    SkyPassDebug,
 } from "./pass.js";
-export { clampObserverHeight, MAX_OBSERVER_HEIGHT_M, MIN_OBSERVER_HEIGHT_M } from "./pass.js";
 
 // Atmospheric refraction, traced through the model's air like the view rays: where the sun shows, on the CPU.
 export {
     airRefractivity,
     airTransmittance,
     apparentDirection,
-    apparentHorizon,
     lightThroughAir,
     refractionAngle,
 } from "./refraction.js";
@@ -101,6 +97,7 @@ export { discUncovered } from "./eclipse.js";
 // bend, the transmittance, the airmass and the turbulence over the apparent altitude, looked up here and by `wgsl.air`.
 export type { Air, AirTable } from "./air.js";
 export {
+    AIR_CHANNEL_DISPERSION,
     AIR_TABLE_FORMAT,
     AIR_TABLE_ROWS,
     AIR_TABLE_WIDTH,
@@ -119,29 +116,33 @@ export {
 export type { PathTurbulence, Seeing, Turbulence } from "./seeing.js";
 export {
     SEEING_UNIFORM_SIZE,
-    SEEING_WAVELENGTH_M,
     scintillation,
     scintillationIndex,
     seeingUniformData,
-    shimmerScales,
-    turbulenceStrength,
     turbulenceThrough,
-    turbulenceWind,
-    zenithScintillation,
-    zenithTilt,
 } from "./seeing.js";
-export type { ShimmerParams, ShimmerParts, ShimmerPass, ShimmerPassOptions } from "./shimmer.js";
+export type {
+    ShimmerEncodeOptions,
+    ShimmerParams,
+    ShimmerParts,
+    ShimmerPass,
+    ShimmerPassOptions,
+} from "./shimmer.js";
 export {
-    AIR_CHANNEL_DISPERSION,
-    AIR_DISPERSION,
     createShimmerPass,
     shimmerExtent,
     shimmerReach,
     shimmerShows,
 } from "./shimmer.js";
 
-// The ground's grid, for orientation in a view one flies through, drawn over the sky's ground.
-export type { GroundGridPass, GroundGridView } from "./groundgrid.js";
+// The ground's grid, for orientation in a view one flies through, drawn over the sky's ground: the sky grid's twin.
+export type {
+    GroundGridEncodeOptions,
+    GroundGridFlown,
+    GroundGridParams,
+    GroundGridPass,
+    GroundGridPassOptions,
+} from "./groundgrid.js";
 export { createGroundGridPass, GROUND_GRID_STRENGTH, groundGridOffsets } from "./groundgrid.js";
 
 // Reading a LUT back to the CPU, for inspecting or exporting one.

@@ -6,7 +6,7 @@ import {
     luminanceScale,
     spectrumToRgb,
 } from "../src/model.js";
-import { DEFAULT_QUALITY, featureConstants, pipelineConstants } from "../src/quality.js";
+import { aureoleConstants, featureConstants, pipelineConstants, shaderConstants } from "../src/quality.js";
 import { reflectanceAt } from "../src/spectral.js";
 import { ATMOSPHERE_UNIFORM_SIZE, atmosphereUniformData } from "../src/uniforms.js";
 import { evaluateWgsl, gpuDevice, wgslSource } from "./gpu.js";
@@ -107,7 +107,25 @@ test("pipelineConstants names exactly the overrides quality.wgsl declares", () =
     const provided = Object.keys(pipelineConstants(DEFAULT_TEXTURE_CONFIG));
 
     expect(new Set(provided)).toEqual(new Set(declared));
-    expect(provided).toEqual(Object.keys(DEFAULT_QUALITY));
+});
+
+test("shaderConstants names common.wgsl's public overrides, and their defaults there are the TypeScript ones", () => {
+    const declared = new Map(
+        [...common.matchAll(/^override\s+(\w+)\s*:\s*\w+\s*=\s*([^;]+);/gm)].map((m) => [
+            m[1] as string,
+            m[2] as string,
+        ]),
+    );
+    const constants = shaderConstants(model);
+    expect(Object.keys(constants).sort()).toEqual(["DK_AUREOLE_G", "DK_AUREOLE_SHARE", "DK_REFRACTION"]);
+    for (const [name, value] of Object.entries(constants)) {
+        const written = declared.get(name);
+        expect(written === "true" ? 1 : Number(written), name).toBe(value);
+    }
+    expect(shaderConstants({ ...model, refractivity: 0 }, { aureole: false })).toEqual({
+        DK_REFRACTION: 0,
+        ...aureoleConstants(false),
+    });
 });
 
 test("featureConstants names exactly the overrides features.wgsl declares", () => {
@@ -121,8 +139,8 @@ test("pipelineConstants carries the configured sample counts, featureConstants t
     expect(constants.DK_SAMPLES_TRANSMITTANCE).toBe(DEFAULT_TEXTURE_CONFIG.integralSamples.transmittance);
     expect(constants.DK_SAMPLES_SKY_VIEW).toBe(DEFAULT_TEXTURE_CONFIG.integralSamples.skyView);
     expect(constants.DK_SAMPLES_CUBE).toBe(8);
-    expect(featureConstants().DK_DITHER).toBe(1);
-    expect(featureConstants({ dither: false }).DK_DITHER).toBe(0);
+    expect(featureConstants().DK_DITHER).toBe(0);
+    expect(featureConstants({ dither: true }).DK_DITHER).toBe(1);
 });
 
 test("ray-sphere distances are consistent from the ground and from the top", async () => {
@@ -267,10 +285,10 @@ test("overrides reach the shader and specialize it", async () => {
     const input: [number, number, number, number] = [0, 0, 0, 0];
 
     const [on] = await evaluateWgsl(device, source, expression, [input], {
-        constants: { ...pipelineConstants(DEFAULT_TEXTURE_CONFIG), ...featureConstants() },
+        constants: { ...pipelineConstants(DEFAULT_TEXTURE_CONFIG), ...featureConstants({ dither: true }) },
     });
     const [off] = await evaluateWgsl(device, source, expression, [input], {
-        constants: { ...pipelineConstants(DEFAULT_TEXTURE_CONFIG), ...featureConstants({ dither: false }) },
+        constants: { ...pipelineConstants(DEFAULT_TEXTURE_CONFIG), ...featureConstants() },
     });
 
     expect(on?.[0]).toBe(DEFAULT_TEXTURE_CONFIG.integralSamples.skyView);
@@ -279,5 +297,5 @@ test("overrides reach the shader and specialize it", async () => {
 
     // And the declared defaults apply when nothing is passed.
     const [fallback] = await evaluateWgsl(device, source, expression, [input]);
-    expect(fallback?.[0]).toBe(DEFAULT_QUALITY.DK_SAMPLES_SKY_VIEW);
+    expect(fallback?.[0]).toBe(DEFAULT_TEXTURE_CONFIG.integralSamples.skyView);
 });

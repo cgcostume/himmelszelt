@@ -36,6 +36,10 @@ import hz from "../../../../reisszeug/hz.wgsl"; // src/wgsl/index.ts: export { h
 export { type Camera, cameraData, CAMERA_SIZE, type Lights, lightsData, LIGHTS_SIZE } from "../../../reisszeug/hz.js";
 ```
 
+A package that exports `hz.ts`' types has its declarations bundled with the root's `tsconfig.dts.json`, as dunstkreis'
+`rolldown.config.ts` does (`dts({ tsconfig: "../../tsconfig.dts.json" })`): the declaration bundler emits only what
+lies under its tsconfig's directory, and `reisszeug` lies beside the packages, not inside one.
+
 ## The prefix
 
 Every identifier here is prefixed `rz`, `Rz` for structs and `RZ_` for constants. A package renames them to its own as

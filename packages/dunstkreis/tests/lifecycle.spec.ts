@@ -1,0 +1,191 @@
+import { expect, test } from "@playwright/test";
+// From the built package: the passes import their `.wgsl` files, which only the bundler inlines; `pnpm test` builds first.
+import {
+    createGroundGridPass,
+    createShimmerPass,
+    createSkyPass,
+    precomputeAtmosphere,
+    skyRequirements,
+    TEXTURE_CONFIGS,
+} from "../dist/index.js";
+import { cameraAt, gpuDevice } from "./gpu.js";
+
+const DEG = Math.PI / 180;
+const sunAt = (altitude: number): [number, number, number] => [0, Math.cos(altitude * DEG), Math.sin(altitude * DEG)];
+
+test("options that cannot take effect throw, naming what was given and what is allowed", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const luts = await precomputeAtmosphere(device);
+    const bad = (options: object) => createSkyPass(device, { luts, ...options } as never);
+    await expect(bad({ output: "linear" })).rejects.toThrow(/dunstkreis: output "linear"; "display" or "scene"/);
+    await expect(bad({ format: "rgba32float" })).rejects.toThrow(/format "rgba32float" for display output/);
+    await expect(bad({ output: "scene", format: "rgba8unorm" })).rejects.toThrow(/for scene output/);
+    await expect(bad({ display: { headroom: 2 } })).rejects.toThrow(/headroom of 2/);
+    await expect(bad({ display: { toneMap: "aces" } })).rejects.toThrow(/tone curve "aces"/);
+    await expect(bad({ quality: "best" })).rejects.toThrow(/quality "best"/);
+    await expect(bad({ veil: -1 })).rejects.toThrow(/veil of -1/);
+    await expect(bad({ aureole: { share: 2, g: 0.9 } })).rejects.toThrow(/aureole/);
+    await expect(bad({ aerialPerspective: { depth: 0 } })).rejects.toThrow(/aerial perspective volume/);
+    await expect(bad({ rebuildTolerance: { degrees: -1 } })).rejects.toThrow(/rebuildTolerance/);
+    await expect(precomputeAtmosphere(device, { quality: "best" as never })).rejects.toThrow(/quality "best"/);
+    await expect(createShimmerPass(device, { format: "rgba8unorm" as never })).rejects.toThrow(/shimmer pass/);
+    await expect(createGroundGridPass(device, { format: "r8unorm" })).rejects.toThrow(/ground grid/);
+
+    const sky = await createSkyPass(device, { luts });
+    const usage = GPUTextureUsage.STORAGE_BINDING;
+    const target = device.createTexture({ size: [8, 8], format: "rgba8unorm", usage });
+    const other = device.createTexture({ size: [8, 8], format: "rgba16float", usage });
+    const encoder = device.createCommandEncoder();
+    // Without a camera the target's own size holds; with one, the target has to match it.
+    sky.encode(encoder, target);
+    expect(() => sky.encode(encoder, other)).toThrow(/format "rgba16float"; this pass writes "rgba8unorm"/);
+    sky.update({ camera: cameraAt(1, { size: [16, 8] }) });
+    expect(() => sky.encode(encoder, target)).toThrow(/8x8; the camera's size, 16x8/);
+    expect(() => sky.update({ camera: { inverseViewProjection: [1, 0], size: [8, 8] } })).toThrow(/16 numbers/);
+    await expect(sky.createCubePass({ sunDisc: true })).rejects.toThrow(/rgba32float/);
+    await expect(sky.createCubePass({ samples: 0 })).rejects.toThrow(/samples/);
+    await expect(sky.createAerialPerspectivePass()).rejects.toThrow(/aerialPerspective/);
+    device.queue.submit([encoder.finish()]);
+    for (const made of [sky, target, other, luts]) made.destroy();
+});
+
+test("destroy is idempotent, every later call throws, and the passes made from a sky pass go with it", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const luts = await precomputeAtmosphere(device);
+    const sky = await createSkyPass(device, { luts, output: "scene", aerialPerspective: true });
+    const cube = await sky.createCubePass();
+    const aerial = await sky.createAerialPerspectivePass();
+    const kept = await sky.createCubePass();
+    const usage = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING;
+    const faces = device.createTexture({ size: [8, 8, 6], format: "rgba16float", usage });
+    const target = device.createTexture({ size: [8, 8], format: "rgba16float", usage });
+    const depth = device.createTexture({
+        size: [8, 8],
+        format: "depth32float",
+        usage: GPUTextureUsage.TEXTURE_BINDING,
+    });
+    const encoder = device.createCommandEncoder();
+    sky.update({}, encoder);
+    cube.encode(encoder, faces);
+    cube.destroy();
+    cube.destroy();
+    expect(() => cube.encode(encoder, faces)).toThrow(/destroyed/);
+    kept.encode(encoder, faces);
+    device.queue.submit([encoder.finish()]);
+    await device.queue.onSubmittedWorkDone();
+
+    device.pushErrorScope("validation");
+    sky.destroy();
+    sky.destroy();
+    expect(await device.popErrorScope()).toBeNull();
+    const later = device.createCommandEncoder();
+    expect(() => sky.update()).toThrow(/destroyed/);
+    expect(() => sky.encode(later, target)).toThrow(/destroyed/);
+    expect(() => sky.readLights()).toThrow(/destroyed/);
+    await expect(sky.createCubePass()).rejects.toThrow(/destroyed/);
+    expect(() => kept.encode(later, faces)).toThrow(/destroyed/);
+    expect(() => aerial.encode(later, target, { color: target, depth })).toThrow(/destroyed/);
+
+    const shimmer = await createShimmerPass(device);
+    shimmer.destroy();
+    shimmer.destroy();
+    expect(() => shimmer.update()).toThrow(/destroyed/);
+    for (const made of [faces, target, depth, luts]) made.destroy();
+});
+
+test("update rebuilds past its tolerance and not below it, and says so", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const luts = await precomputeAtmosphere(device);
+    const sky = await createSkyPass(device, { luts, output: "scene", aerialPerspective: true, moonlight: true });
+    const camera = cameraAt(100);
+    expect(sky.update({ sunDirection: sunAt(20), camera })).toBe(true);
+    const first = (await sky.readLights()).sunIlluminance;
+    expect(sky.update({ sunDirection: sunAt(20), camera })).toBe(false);
+    // A thousandth of a degree, a centimeter: below the tolerance, the tables and the lights stand.
+    expect(sky.update({ sunDirection: sunAt(20.001), camera: cameraAt(100.01) })).toBe(false);
+    expect((await sky.readLights()).sunIlluminance).toEqual(first);
+    // Past it the Sun's table is rebuilt, the lights follow.
+    expect(sky.update({ sunDirection: sunAt(20.02) })).toBe(true);
+    expect((await sky.readLights()).sunIlluminance[2]).toBeGreaterThan(first[2]);
+    expect(sky.update({ camera: cameraAt(101) })).toBe(true);
+    // The camera turned: the aerial perspective volume alone. Its exposure: the lights alone, no table.
+    const turned = [0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0];
+    expect(sky.update({ camera: cameraAt(101, { inverseViewProjection: turned }) })).toBe(true);
+    expect(sky.update({ camera: cameraAt(101, { inverseViewProjection: turned, ev100: 9 }) })).toBe(false);
+    expect((await sky.readLights()).exposure).toBeCloseTo(1 / (1.2 * 2 ** 9), 9);
+    // The Moon's table with its light; gone again, the volume is rebuilt without it.
+    expect(sky.update({ moonDirection: sunAt(40), moonIlluminance: 0.2 })).toBe(true);
+    expect(sky.update({ moonIlluminance: 0.2 })).toBe(false);
+    expect(sky.update({ moonIlluminance: 0 })).toBe(true);
+    sky.destroy();
+
+    // Exact, every change rebuilds.
+    const exact = await createSkyPass(device, {
+        luts,
+        output: "scene",
+        rebuildTolerance: { degrees: 0, heightRatio: 0 },
+    });
+    expect(exact.update({ sunDirection: sunAt(20), camera })).toBe(true);
+    expect(exact.update({ sunDirection: sunAt(20.0001) })).toBe(true);
+    expect(exact.update({ sunDirection: sunAt(20.0001) })).toBe(false);
+    exact.destroy();
+    luts.destroy();
+});
+
+test("the quality levels set the tables' sizes and what the sky pass leaves out", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    for (const quality of ["low", "medium", "high", "ultra"] as const) {
+        const luts = await precomputeAtmosphere(device, { quality });
+        expect(luts.config).toEqual(TEXTURE_CONFIGS[quality]);
+        expect(luts.quality).toBe(quality);
+        const sky = await createSkyPass(device, { luts, output: "scene" });
+        sky.update({ sunDirection: sunAt(30), camera: cameraAt(10) });
+        const lights = await sky.readLights();
+        // "low" leaves the sky's light on the ground out; the Sun's light is the same at every level, within the tables.
+        if (quality === "low") expect(lights.skyIrradiance).toEqual([0, 0, 0]);
+        else expect(lights.skyIrradiance[2]).toBeGreaterThan(1000);
+        expect(lights.sunIlluminance[1] / 100_000).toBeCloseTo(0.95, 1);
+        sky.destroy();
+        luts.destroy();
+    }
+    const own = await precomputeAtmosphere(device, { config: TEXTURE_CONFIGS.low });
+    expect(own.quality).toBeNull();
+    own.destroy();
+});
+
+test("the requirements name every limit the passes use, within WebGPU's defaults", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const { requiredLimits } = skyRequirements({ format: "rgba8unorm", outputSize: 3840, aerialPerspective: true });
+    expect(requiredLimits.maxBindingsPerBindGroup).toBe(11);
+    expect(requiredLimits.maxSampledTexturesPerShaderStage).toBe(5);
+    expect(requiredLimits.maxStorageTexturesPerShaderStage).toBe(2);
+    expect(requiredLimits.maxStorageBuffersPerShaderStage).toBe(2);
+    expect(requiredLimits.maxUniformBuffersPerShaderStage).toBe(4);
+    // WebGPU's default limits, which every device has.
+    const defaults: Record<string, number> = {
+        maxBindGroups: 4,
+        maxBindingsPerBindGroup: 1000,
+        maxUniformBuffersPerShaderStage: 12,
+        maxSampledTexturesPerShaderStage: 16,
+        maxSamplersPerShaderStage: 16,
+        maxStorageBuffersPerShaderStage: 8,
+        maxStorageTexturesPerShaderStage: 4,
+        maxComputeInvocationsPerWorkgroup: 256,
+        maxComputeWorkgroupSizeX: 256,
+        maxComputeWorkgroupStorageSize: 16384,
+        maxTextureDimension2D: 8192,
+        maxTextureDimension3D: 2048,
+    };
+    for (const [name, value] of Object.entries(requiredLimits))
+        expect(value, name).toBeLessThanOrEqual(defaults[name] ?? -1);
+});

@@ -13,7 +13,7 @@ test("the layered composition compiles from its declared fragments", async () =>
     const code = [
         cloudOutput("rgba8unorm"),
         composedSource("params") ?? "",
-        fragment("../../dunstkreis/src/wgsl/camera.wgsl"),
+        fragment("../../../reisszeug/hz.wgsl"),
         fragment("../src/wgsl/corona.wgsl"),
         fragment(`${helldunkel}/whitebalance.wgsl`),
         fragment(`${helldunkel}/tonemap.wgsl`),

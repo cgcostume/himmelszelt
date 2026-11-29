@@ -6,8 +6,9 @@
  * No fit is involved. Near the ground it lands within a few percent of Bennett's (Meeus 16.3), which a test pins, and
  * it holds at any height, looking up or down, from inside the atmosphere or through it from space.
  */
+import type { Vec3 } from "../../../reisszeug/hz.js";
 import type { AtmosphereModel } from "./model.js";
-import { luminanceScale, spectrumToRgb } from "./model.js";
+import { clampObserverHeight, luminanceScale, spectrumToRgb } from "./model.js";
 
 /**
  * Refractivity n - 1 of dry air around 550 nm, proportional to its density: 2.778e-4 at the standard atmosphere's
@@ -142,7 +143,7 @@ export function traceSeen(
     path?: Float64Array,
 ): TracedRay | null {
     const a = (apparentAltitude * Math.PI) / 180;
-    const h = observerHeightM / 1000;
+    const h = clampObserverHeight(observerHeightM) / 1000;
     const { groundRadiusKm: rg, thicknessKm } = model.planet;
     if (h <= thicknessKm) return trace(model, h, Math.sin(a), path);
 
@@ -168,7 +169,7 @@ export function traceSeen(
 export function apparentHorizon(model: AtmosphereModel, observerHeightM: number): number {
     const { groundRadiusKm: rg, thicknessKm } = model.planet;
     const n = (altitudeKm: number) => 1 + model.refractivity * Math.exp(-altitudeKm / model.rayleigh.scaleHeightKm);
-    const h = Math.max(observerHeightM / 1000, 0);
+    const h = clampObserverHeight(observerHeightM) / 1000;
     return (-Math.acos(Math.min((n(0) * rg) / (n(Math.min(h, thicknessKm)) * (rg + h)), 1)) * 180) / Math.PI;
 }
 
@@ -226,11 +227,11 @@ export function sunlightThrough(model: AtmosphereModel) {
  */
 export function lightThroughAir(
     model: AtmosphereModel,
-    direction: readonly [number, number, number],
     observerHeightM: number,
+    direction: Vec3,
     illuminance = model.solarIlluminance,
 ): [number, number, number] {
-    const apparent = apparentDirection(direction, model, observerHeightM);
+    const apparent = apparentDirection(model, observerHeightM, direction);
     const altitude = (Math.asin(Math.max(-1, Math.min(1, apparent[2]))) * 180) / Math.PI;
     const ray = traceSeen(model, observerHeightM, altitude);
     if (ray === null) return [0, 0, 0];
@@ -252,9 +253,9 @@ export function lightThroughAir(
  * planet, below even the most bent ray, is returned as it is.
  */
 export function apparentDirection(
-    direction: readonly [number, number, number],
     model: AtmosphereModel,
     observerHeightM: number,
+    direction: Vec3,
 ): [number, number, number] {
     const [x, y, z] = direction;
     const horizontal = Math.hypot(x, y);

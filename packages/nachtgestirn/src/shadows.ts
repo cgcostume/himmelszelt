@@ -55,7 +55,7 @@ export interface ShadowPlan {
     window: ShadowWindow | null;
 }
 
-// dunstkreis' dkUnproject and dkProjectRay, in camera.wgsl, as the pass casts its rays.
+// dunstkreis' hzUnproject and hzProjectRay, in camera.wgsl, as the pass casts its rays.
 function unproject(m: Float32Array, x: number, y: number): Vec3 {
     const at = (i: number) => m[i] ?? 0;
     const ew = at(11) === 0 ? 1 : at(11);

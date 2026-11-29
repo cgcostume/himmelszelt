@@ -1,5 +1,5 @@
 import type { AtmosphereLUTs, SkyPass } from "@himmelszelt/dunstkreis";
-import { apparentDirection, clampObserverHeight, createSkyPass, LENS_VEIL, readTexture } from "@himmelszelt/dunstkreis";
+import { apparentDirection, createSkyPass, LENS_VEIL, readTexture } from "@himmelszelt/dunstkreis";
 import { coronaShare, diffractionLobe } from "@himmelszelt/gewoelk";
 import { veilingGlare } from "@himmelszelt/helldunkel";
 import { fromJulianDay, julianEphemerisDay, sun } from "@himmelszelt/sternzeit";
@@ -9,6 +9,8 @@ import { paintRange } from "../range";
 import { drawSvg, LABEL_GAP, svgText } from "../sternzeit/figure";
 import { onChange, state } from "../sternzeit/state";
 import { gpu, gpuDevice, onTables, quality, tables } from "./atmosphere";
+import { rampAt, wholeSkyEV100 } from "./exposureramp";
+import { clampObserverHeight } from "./height";
 import { PHOTO_RAMP } from "./ramps";
 
 // The glows around the Sun over the angle from its center. The sky and the aureole are read from two sky passes of the
@@ -94,11 +96,9 @@ function ensurePasses() {
     building = luts;
     const options = {
         luts,
+        output: "scene" as const,
         format: "rgba32float" as const,
-        toneMap: false as const,
-        dither: false,
         sunDisc: false,
-        veil: 0,
         groundLight: quality.groundLight,
     };
     Promise.all([createSkyPass(gpuDevice(), { ...options, aureole: false }), createSkyPass(gpuDevice(), options)]).then(
@@ -126,7 +126,7 @@ async function read(made: NonNullable<typeof passes>, key: string) {
     const sunDirection = sun.direction(time, state);
     const sunAngularDiameter = sun.angularDiameter(julianEphemerisDay(time));
     const observerHeightM = clampObserverHeight(state.heightM);
-    const apparent = apparentDirection(sunDirection, made.luts.model, observerHeightM);
+    const apparent = apparentDirection(made.luts.model, observerHeightM, sunDirection);
     strips ??= [0, 1].map(() =>
         device.createTexture({
             label: "sternwarte:glows",
@@ -137,25 +137,25 @@ async function read(made: NonNullable<typeof passes>, key: string) {
     ) as [GPUTexture, GPUTexture];
     const encoder = device.createCommandEncoder();
     [made.plain, made.glowing].forEach((pass, i) => {
-        pass.update({
-            sunDirection,
-            sunAngularDiameter,
-            observerHeightM,
+        const camera = {
             inverseViewProjection: stripCamera(apparent),
-            projectionDistance: 0,
+            size: [STRIP, ROWS],
+            originKm: [0, 0, observerHeightM / 1000],
             ev100: UNIT_EV100,
-            autoExposureKeys: PHOTO_RAMP,
-        });
+        } as const;
+        pass.update({ sunDirection, sunAngularDiameter, camera });
         pass.encode(encoder, (strips as [GPUTexture, GPUTexture])[i] as GPUTexture);
     });
     device.queue.submit([encoder.finish()]);
-    const [plain, glowing, sunlight, ev100] = await Promise.all([
+    const [plain, glowing, lights] = await Promise.all([
         readTexture(device, strips[0]),
         readTexture(device, strips[1]),
-        made.glowing.sunIlluminance(),
-        made.glowing.meteredEV100(),
-    ]).catch(() => [null, null, null, null] as const);
-    if (!plain || !glowing || !sunlight || ev100 === null || reading !== key || passes !== made) return;
+        made.glowing.readLights(),
+    ]).catch(() => [null, null, null] as const);
+    if (!plain || !glowing || !lights || reading !== key || passes !== made) return;
+    // Exposed as the sky's figure is: the whole sky's reading, with the site's ramp over the day.
+    const sunlight = lights.sunIlluminance;
+    const ev100 = wholeSkyEV100(lights, rampAt(PHOTO_RAMP, sunDirection, observerHeightM).compensation);
 
     const illuminance = luminanceOf(...sunlight);
     const radius = sunAngularDiameter / 2;

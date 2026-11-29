@@ -23,9 +23,15 @@
  * shows two points, 1 overhead, 0.78 on the ground's horizon, a tenth at the limb's edge from orbit. A surface keeps
  * its brightness and is squeezed; a point's light is spread thinner by it, so a star's is multiplied by it.
  */
-import type { AtmosphereModel } from "./model.js";
+import type { Vec3 } from "../../../reisszeug/hz.js";
+import { type AtmosphereModel, clampObserverHeight } from "./model.js";
 import { apparentHorizon, sunlightThrough, TRACE_SAMPLES, traceSeen } from "./refraction.js";
 import { type PathTurbulence, turbulenceAlong, turbulenceThrough } from "./seeing.js";
+
+/** How much the air bends red, green and blue, as shares of the bend in green: `DK_AIR_DISPERSION` in `wgsl.air`. */
+export const AIR_CHANNEL_DISPERSION = [0.9964, 1, 1.0078] as const;
+/** How much more the air bends blue than red, as a share of the bend. */
+export const AIR_DISPERSION = AIR_CHANNEL_DISPERSION[2] - AIR_CHANNEL_DISPERSION[0];
 
 export const AIR_TABLE_WIDTH = 256;
 export const AIR_TABLE_ROWS = 5;
@@ -34,7 +40,6 @@ export const AIR_TABLE_FORMAT = "rgba32float" satisfies GPUTextureFormat;
 
 const DEG = Math.PI / 180;
 const LAST = AIR_TABLE_WIDTH - 1;
-type Vec3 = readonly [number, number, number];
 
 /** The air along one ray, seen at an apparent altitude. */
 export interface Air extends PathTurbulence {
@@ -126,8 +131,9 @@ export function airTableFrom(
  */
 export function airTable(model: AtmosphereModel, observerHeightM: number): AirTable {
     const { groundRadiusKm, thicknessKm } = model.planet;
-    const heightKm = Math.max(observerHeightM, 0) / 1000;
-    const horizon = apparentHorizon(model, observerHeightM);
+    const heightM = clampObserverHeight(observerHeightM);
+    const heightKm = heightM / 1000;
+    const horizon = apparentHorizon(model, heightM);
     const top =
         heightKm > thicknessKm ? -Math.acos((groundRadiusKm + thicknessKm) / (groundRadiusKm + heightKm)) / DEG : 90;
     const through = sunlightThrough(model);
@@ -137,9 +143,9 @@ export function airTable(model: AtmosphereModel, observerHeightM: number): AirTa
         (altitude) => {
             // The grazing ray itself ends on the ground: the first entry is the ray a hair above it.
             const ray =
-                traceSeen(model, observerHeightM, Math.max(altitude, horizon + 1e-6), path) ??
-                traceSeen(model, observerHeightM, altitude + 1e-4, path);
-            if (!ray) throw new Error(`airTable: the ray at ${altitude}° ends on the ground`);
+                traceSeen(model, heightM, Math.max(altitude, horizon + 1e-6), path) ??
+                traceSeen(model, heightM, altitude + 1e-4, path);
+            if (!ray) throw new Error(`dunstkreis: airTable, the ray at ${altitude}° ends on the ground`);
             return {
                 bend: ray.bend / DEG,
                 transmittance: through(ray.depth),
@@ -147,7 +153,7 @@ export function airTable(model: AtmosphereModel, observerHeightM: number): AirTa
                 ...turbulenceAlong(path, TRACE_SAMPLES, centerKm, groundRadiusKm, ray.start),
             };
         },
-        { horizon, top, observerHeightM },
+        { horizon, top, observerHeightM: heightM },
     );
 }
 

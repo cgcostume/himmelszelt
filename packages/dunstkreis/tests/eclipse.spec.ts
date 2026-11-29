@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 // From the built package: the passes import their `.wgsl` files, which only the bundler inlines; `pnpm test` builds first.
 import { createSkyPass, discUncovered, precomputeAtmosphere, readTexture } from "../dist/index.js";
-import { gpuDevice } from "./gpu.js";
+import { cameraAt, gpuDevice } from "./gpu.js";
 
 const DEG = Math.PI / 180;
 type Vec3 = [number, number, number];
@@ -28,7 +28,7 @@ type Moon = { moonDirection?: Vec3; moonAngularDiameter?: number };
  *  Sun's green illuminance there, with the Moon as given. */
 async function sky(device: GPUDevice, moon: Moon) {
     const luts = await precomputeAtmosphere(device);
-    const options = { luts, format: "rgba32float", toneMap: false, veil: 0, sunDisc: false } as const;
+    const options = { luts, output: "scene", format: "rgba32float", sunDisc: false } as const;
     const pass = await createSkyPass(device, options);
     const target = device.createTexture({
         size: [4, 4],
@@ -40,9 +40,7 @@ async function sky(device: GPUDevice, moon: Moon) {
         pass.update({
             sunDirection: SUN,
             sunAngularDiameter: 0.533,
-            observerHeightM: 100,
-            inverseViewProjection: towards(forward),
-            ev100: -Math.log2(1.2),
+            camera: cameraAt(100, { inverseViewProjection: towards(forward), ev100: -Math.log2(1.2) }),
             ...moon,
         });
         const encoder = device.createCommandEncoder();
@@ -51,7 +49,7 @@ async function sky(device: GPUDevice, moon: Moon) {
         const { data } = await readTexture(device, target);
         looks.push(data[1] ?? Number.NaN);
     }
-    const sun = await pass.sunIlluminance();
+    const sun = (await pass.readLights()).sunIlluminance;
     target.destroy();
     pass.destroy();
     luts.destroy();
@@ -111,9 +109,8 @@ test("Baily's beads: through the valleys of the Moon's limb a little of the Sun 
     const luts = await precomputeAtmosphere(device);
     const options = {
         luts,
+        output: "scene",
         format: "rgba32float",
-        toneMap: false,
-        veil: 0,
         solarCorona: false,
         limbDarkening: false,
     } as const;
@@ -128,9 +125,8 @@ test("Baily's beads: through the valleys of the Moon's limb a little of the Sun 
         pass.update({
             sunDirection: SUN,
             sunAngularDiameter: 0.533,
-            observerHeightM: 400_000,
-            inverseViewProjection: towards(SUN),
-            ev100: -Math.log2(1.2),
+            camera: cameraAt(400_000, { inverseViewProjection: towards(SUN), ev100: -Math.log2(1.2) }),
+            sunDiscCeiling: 0,
             moonDirection: at(60 + (apart ?? 30), 0),
             moonAngularDiameter: apart === null ? 0 : 0.56,
         });

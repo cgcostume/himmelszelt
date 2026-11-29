@@ -166,7 +166,7 @@ export async function createLayeredCloudPass(
                     label: "gewoelk:layered",
                     code: [
                         wgsl.params,
-                        wgsl.camera,
+                        wgsl.hz,
                         wgsl.corona,
                         wgsl.whitebalance,
                         wgsl.tonemap,

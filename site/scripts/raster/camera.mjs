@@ -131,7 +131,7 @@ export function siteCamera(yaw, pitch, fov, aspect) {
     return { inverseViewProjection: new Float32Array(ivp), projectionDistance: d, forward: f, tx, ty };
 }
 
-/** The ray through image point (x, y) in [-1, 1], y up, by the same bend as dunstkreis' `dkProjectRay`. */
+/** The ray through image point (x, y) in [-1, 1], y up, by the same bend as dunstkreis' `hzProjectRay`. */
 export function rayAt(camera, x, y) {
     const m = camera.inverseViewProjection;
     const apply = (v) => [0, 1, 2, 3].map((i) => m[i] * v[0] + m[4 + i] * v[1] + m[8 + i] * v[2] + m[12 + i] * v[3]);

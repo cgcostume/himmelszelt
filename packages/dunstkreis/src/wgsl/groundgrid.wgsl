@@ -1,5 +1,5 @@
 // The ground's grid, for orientation, speed and height in a view one flies through: thin lines every 10 km, 1 km,
-// 100 m and on down to 1 mm. Binding-free; requires `camera.wgsl`. Lengths in km, directions ENU.
+// 100 m and on down to 1 mm. Binding-free; requires `hz.wgsl`. Lengths in km, directions ENU.
 
 const DK_GROUND_GRID_LEVELS: u32 = 8u;
 
@@ -24,7 +24,7 @@ fn dkGroundGridPoint(radius: f32, v: vec3f, t: f32) -> vec2f {
 
 fn dkGroundGridRay(inverseViewProjection: mat4x4f, projectionDistance: f32, position: vec2f, size: vec2u) -> vec3f {
     let uv = position / vec2f(size);
-    return dkProjectRay(inverseViewProjection, vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0), clamp(projectionDistance, 0.0, 1.0));
+    return hzProjectRay(inverseViewProjection, vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0), clamp(projectionDistance, 0.0, 1.0));
 }
 
 // The grid through the pixel at `position` of a view `size` pixels large, 0 to 1: lines a pixel wide whichever way they

@@ -1,8 +1,9 @@
 import {
     type AtmosphereModel,
     DEFAULT_ATMOSPHERE_MODEL,
-    DEFAULT_TEXTURE_CONFIG,
     type PrecomputedTextureConfig,
+    type QualityLevel,
+    TEXTURE_CONFIGS,
 } from "./model.js";
 import type { AtmosphereLUTs } from "./pass.js";
 import { pipelineConstants, refractionConstants } from "./quality.js";
@@ -22,7 +23,12 @@ const WORKGROUP = 8;
 export const dispatch = (n: number) => Math.ceil(n / WORKGROUP);
 
 export interface PrecomputeOptions {
+    /** The air and the planet, `DEFAULT_ATMOSPHERE_MODEL` by default: Earth's, at four wavelengths. */
     model?: AtmosphereModel;
+    /** The quality level, "medium" by default: the tables' sizes and sample counts, `TEXTURE_CONFIGS`, and what a sky
+     *  pass made on the tables takes over. */
+    quality?: QualityLevel;
+    /** Sizes and sample counts of one's own, overriding the level's. */
     config?: PrecomputedTextureConfig;
 }
 
@@ -48,7 +54,10 @@ export async function precomputeAtmosphere(
     options: PrecomputeOptions = {},
 ): Promise<AtmosphereLUTs> {
     const model = options.model ?? DEFAULT_ATMOSPHERE_MODEL;
-    const config = options.config ?? DEFAULT_TEXTURE_CONFIG;
+    const quality = options.quality ?? "medium";
+    if (!(quality in TEXTURE_CONFIGS))
+        throw new Error(`dunstkreis: quality "${quality}"; "low", "medium", "high" or "ultra"`);
+    const config = options.config ?? TEXTURE_CONFIGS[quality];
     const constants = { ...pipelineConstants(config), ...refractionConstants(model) };
 
     const transmittance = createLut(
@@ -157,6 +166,7 @@ export async function precomputeAtmosphere(
     return {
         model,
         config,
+        quality: options.config ? null : quality,
         transmittance,
         multiScattering,
         sampler,

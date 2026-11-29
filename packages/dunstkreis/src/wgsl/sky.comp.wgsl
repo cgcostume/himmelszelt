@@ -1,13 +1,14 @@
 // The sky pass: a compute pass that turns the precomputed tables into pixels, one invocation per pixel of the target,
-// with no rasterization. Requires `atmosphere.wgsl`, `common.wgsl`, `lut.wgsl`, `sampling.wgsl`, `raymarch.wgsl`,
-// `camera.wgsl`, `cube.wgsl`, `sun.wgsl`, `glare.wgsl`, `whitebalance.wgsl`, `tonemap.wgsl`, `vision.wgsl`, `grid.wgsl`, `frame.wgsl`, `quality.wgsl` and
-// `features.wgsl`, plus the output
-// at group 1, `dkOutputSize` and `dkOutputStore`, declared by whoever builds the pipeline since its format has to be
-// spelled out: `skyOutput(format)` for an image, `skyCubeOutput(format)` for a cube map's six faces.
+// with no rasterization. Requires `hz.wgsl`, `atmosphere.wgsl`, `common.wgsl`, `lut.wgsl`, `sampling.wgsl`,
+// `raymarch.wgsl`, `cube.wgsl`, `sun.wgsl`, `glare.wgsl`, `whitebalance.wgsl`, `tonemap.wgsl`, `vision.wgsl`,
+// `skygrid.wgsl`, `frame.wgsl`, `quality.wgsl` and `features.wgsl`, plus the output at group 1, `dkOutputSize` and
+// `dkOutputStore`, declared by whoever builds the pipeline since its format has to be spelled out: `skyOutput(format)`
+// for an image, `skyCubeOutput(format)` for a cube map's six faces.
 //
-// For an image, it writes every pixel, so the sky goes first, as the background the rest of the frame is drawn over.
-// For a cube map, with DK_CUBE, it writes the luminance itself, in cd/m², neither exposed nor tone mapped, or times
-// skyViewScale with DK_CUBE_SCALED.
+// For an image, it writes every pixel, so the sky goes first, as the background the rest of the frame is drawn over:
+// with DK_SCENE the frame's layer, pre-exposed scene-linear light with the sky's share of the pixel in alpha, else a
+// finished image for a display. For a cube map, with DK_CUBE, it writes the luminance itself, in cd/m², neither exposed
+// nor tone mapped, or times skyViewScale with DK_CUBE_SCALED.
 
 @group(0) @binding(0) var<uniform> dkAtmosphere: DkAtmosphere;
 @group(0) @binding(1) var<uniform> dkParams: DkSkyParams;
@@ -20,6 +21,9 @@
 @group(0) @binding(7) var dkMoonViewLut: texture_2d<f32>;
 // helldunkel's blue noise, read with DK_DITHER.
 @group(0) @binding(8) var dkBlueNoise: texture_2d<f32>;
+// The frame's camera, and the lights the meter wrote.
+@group(0) @binding(9) var<uniform> dkCamera: HzCamera;
+@group(0) @binding(10) var<uniform> dkLights: HzLights;
 
 // Offsets within a texel, in [-0.5, 0.5), from Roberts' R2 sequence: evenly spread for any count, the first at the
 // center.
@@ -27,21 +31,19 @@ fn dkR2(i: u32) -> vec2f {
     return fract(vec2f(0.5) + f32(i) * vec2f(0.7548776662466927, 0.5698402909980532)) - 0.5;
 }
 
-// The grid in white, over the sky (see grid.wgsl).
-fn dkDebugOverlay(color: vec3f, view: vec3f, right: vec3f, below: vec3f, ground: f32) -> vec3f {
+// The sky grid in its ink, over the sky (see skygrid.wgsl).
+fn dkSkyGridOver(color: vec3f, view: vec3f, right: vec3f, below: vec3f, ground: f32) -> vec3f {
     let sun = dkParams.sunDirection;
-    return dkGridOverlay(color, view, right, below, vec3f(dkParams.gridInk), sun, dkParams.sunAngularRadius, dkParams.pixelRatio, ground);
+    return dkSkyGrid(color, view, right, below, vec3f(dkParams.skyGridInk), sun, dkParams.sunAngularRadius, dkParams.pixelRatio, ground);
 }
 
-// The exposure luminance in cd/m² is multiplied by. Metered, it is the light meter's EV100, log2(L * 100 / 12.5) for
-// the average luminance L, less the compensation, held within its range.
+// The exposure luminance in cd/m² is multiplied by: the camera's, or metered, what the light meter resolved from the
+// view's reading, less the compensation, held within its range.
 fn dkExposure() -> f32 {
     if (DK_AUTO_EXPOSURE) {
-        let range = dkParams.autoExposureRange;
-        let metered = dkMetering.log2Luminance + 3.0 - dkParams.exposureCompensation;
-        return 1.0 / (1.2 * exp2(clamp(metered, range.x, range.y)));
+        return dkLights.exposure;
     }
-    return dkParams.exposure;
+    return dkCamera.exposure;
 }
 
 // What the sky shows along a view ray, in linear sRGB.
@@ -223,8 +225,9 @@ fn dkSkySunLuminance(sky: DkSkySample, footprint: f32) -> vec3f {
     if (DK_LIMB_DARKENING) {
         luminance = luminance * dkSunLimbDarkening(sky.direction, dkParams.sunDirection, dkParams.sunAngularRadius);
     }
-    let brightest = max(luminance.r, max(luminance.g, luminance.b));
-    if (dkParams.sunDiscCeiling > 0.0 && brightest > dkParams.sunDiscCeiling) {
+    // The ceiling is in stored, exposed light; a cube map holds cd/m² and has none.
+    let brightest = max(luminance.r, max(luminance.g, luminance.b)) * dkExposure();
+    if (!DK_CUBE && dkParams.sunDiscCeiling > 0.0 && brightest > dkParams.sunDiscCeiling) {
         return luminance * (dkParams.sunDiscCeiling / brightest);
     }
     return luminance;
@@ -302,10 +305,10 @@ fn dkSkyVeil(view: vec3f) -> vec3f {
         let covered = 1.0 - dkEclipseShares(vec3f(0.0)).x;
         center = normalize(center + normalize(away) * (dkParams.sunAngularRadius * covered));
     }
-    var veil = hdVeil(view, center, dkMetering.sunIlluminance * dkParams.sunInFrame, 30.0, 1.0);
+    var veil = hdVeil(view, center, dkLights.sunIlluminance * dkParams.sunInFrame, 30.0, 1.0);
     if (DK_MOONLIGHT) {
         veil = veil
-            + hdVeil(view, dkParams.apparentMoonDirection, dkMetering.moonIlluminance, 30.0, 1.0) * dkParams.moonInFrame;
+            + hdVeil(view, dkParams.apparentMoonDirection, dkLights.moonIlluminance, 30.0, 1.0) * dkParams.moonInFrame;
     }
     return veil * DK_VEIL;
 }
@@ -418,11 +421,13 @@ fn dkPixelRay(pixel: vec2u, size: vec2u) -> vec3f {
     return dkPixelRayAt(vec2f(pixel) + 0.5, size);
 }
 
-// The ray through a point of the target, in pixels from its top left corner.
+// The ray through a point of the target, in pixels from its top left corner: hzCameraRay, by the camera's own size, or
+// by the target's where the camera holds none, the pass' camera until `update` is given one.
 fn dkPixelRayAt(position: vec2f, size: vec2u) -> vec3f {
-    let uv = position / vec2f(size);
+    let full = select(dkCamera.size, vec2f(size), dkCamera.size.x <= 0.0);
+    let uv = (position + dkCamera.jitter) / full;
     let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
-    return dkProjectRay(dkParams.inverseViewProjection, ndc, clamp(dkParams.projectionDistance, 0.0, 1.0));
+    return hzProjectRay(dkCamera.inverseViewProjection, ndc, clamp(dkCamera.projectionDistance, 0.0, 1.0));
 }
 
 // A texel of a cube map: the mean of DK_SAMPLES_CUBE rays through it, in cd/m², the disc included with DK_SUN_DISC; times
@@ -547,17 +552,7 @@ fn dkSky(@builtin(global_invocation_id) id: vec3u) {
 
     // The aureole, the veil and the Sun's corona, all smooth enough for the center ray.
     luminance = luminance + dkSkyAureole(view) + dkSkyVeil(view) + dkSkySunCorona(sky, ground, footprint);
-    if (DK_DARK_ADAPTED) {
-        luminance = hdDarkAdaptedEye(luminance);
-    }
-
-    // In cd/m², white balanced and exposed. Without tone mapping, that is what is written: linear, for the caller's own
-    // tone mapping.
-    let exposure = dkExposure();
-    var color = hdApplyWhiteBalance(luminance, dkParams.whiteBalance) * exposure;
-    // The disc by how much of the pixel it covers, on the sky's part of it, looked up only there. Tone mapped, sky and
-    // disc apart and mixed after, since the disc is far beyond white: mixed before, a pixel it barely touches would
-    // turn white, and its edge would step.
+    // The disc by how much of the pixel it covers, on the sky's part of it, looked up only there.
     if (!DK_SUN_DISC) {
         disc = 0.0;
     } else if (disc < 0.0) {
@@ -566,23 +561,39 @@ fn dkSky(@builtin(global_invocation_id) id: vec3u) {
             sunLuminance = dkSkySunLuminance(sky, footprint);
         }
     }
-    let sun = hdApplyWhiteBalance(sunLuminance, dkParams.whiteBalance) * exposure;
-    if (DK_TONE_MAP != 0u) {
-        var mapped = hdToneMap(color, DK_TONE_MAP, DK_HEADROOM);
-        if (disc > 0.0) {
-            mapped = mix(mapped, hdToneMap(color + sun, DK_TONE_MAP, DK_HEADROOM), disc);
+    let exposure = dkExposure();
+
+    if (DK_SCENE) {
+        // The frame's layer: cd/m² times the exposure, linear, and what of the pixel is sky in alpha.
+        var layer = (luminance + sunLuminance * disc) * exposure;
+        if (DK_SKY_GRID) {
+            let below = dkPixelRay(id.xy + vec2u(0u, 1u), size);
+            layer = dkSkyGridOver(layer, view, right, below, ground);
         }
-        color = mapped;
-    } else {
-        color = color + sun * disc;
+        let top = max(layer.r, max(layer.g, layer.b));
+        if (DK_SCENE_HALF && top > 65504.0) {
+            layer = layer * (65504.0 / top);
+        }
+        dkOutputStore(id.xy, 0u, vec4f(layer, 1.0 - ground));
+        return;
     }
 
-    if (DK_DEBUG_GRID) {
-        let below = dkPixelRay(id.xy + vec2u(0u, 1u), size);
-        color = dkDebugOverlay(color, view, right, below, ground);
+    if (DK_DARK_ADAPTED) {
+        luminance = hdDarkAdaptedEye(luminance);
     }
-    if (DK_TONE_MAP != 0u && DK_DITHER) {
+    // In cd/m², white balanced and exposed. Tone mapped, sky and disc apart and mixed after, since the disc is far
+    // beyond white: mixed before, a pixel it barely touches would turn white, and its edge would step.
+    var color = hdToneMap(hdApplyWhiteBalance(luminance, dkParams.whiteBalance) * exposure, DK_TONE_MAP, DK_HEADROOM);
+    if (disc > 0.0) {
+        let lit = hdApplyWhiteBalance(luminance + sunLuminance, dkParams.whiteBalance) * exposure;
+        color = mix(color, hdToneMap(lit, DK_TONE_MAP, DK_HEADROOM), disc);
+    }
+    if (DK_SKY_GRID) {
+        let below = dkPixelRay(id.xy + vec2u(0u, 1u), size);
+        color = dkSkyGridOver(color, view, right, below, ground);
+    }
+    if (DK_DITHER) {
         color = clamp(hdDitherBlue(color, id.xy, 255.0, dkBlueNoise), vec3f(0.0), hdEncodeSrgbExtended(vec3f(DK_HEADROOM), DK_HEADROOM));
     }
-    dkOutputStore(id.xy, 0u, vec4f(color, select(1.0, disc, DK_TONE_MAP == 0u && DK_DISC_ALPHA)));
+    dkOutputStore(id.xy, 0u, vec4f(color, 1.0));
 }

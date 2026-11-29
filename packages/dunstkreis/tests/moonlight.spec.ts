@@ -8,7 +8,7 @@ import {
     precomputeAtmosphere,
     readTexture,
 } from "../dist/index.js";
-import { gpuDevice } from "./gpu.js";
+import { cameraAt, gpuDevice } from "./gpu.js";
 
 // The sky by moonlight is the sky by day at the Moon's share of the Sun's light: the same march from the Moon's
 // direction, in a table of its own. Read on a cube map's zenith face, away from either aureole.
@@ -31,8 +31,8 @@ async function zenith(params: {
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return 0;
     const luts = await precomputeAtmosphere(device);
-    const sky = await createSkyPass(device, { luts, format: "rgba16float", toneMap: false, moonlight: true });
-    sky.update({ ...params, observerHeightM: 100, inverseViewProjection: new Float32Array(16), ev100: 0 });
+    const sky = await createSkyPass(device, { luts, output: "scene", moonlight: true });
+    sky.update({ ...params, camera: cameraAt(100, { ev100: 0 }) });
     const pass = await sky.createCubePass({ format: "rgba32float" });
     const cube = device.createTexture({
         size: [SIZE, SIZE, 6],
@@ -68,18 +68,18 @@ test("the Moon's light at the observer is the Sun's at its share, through the sa
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
     const luts = await precomputeAtmosphere(device);
-    const sky = await createSkyPass(device, { luts, format: "rgba16float", toneMap: false, moonlight: true });
-    const base = { observerHeightM: 100, inverseViewProjection: new Float32Array(16), ev100: 0 };
-    const luminance = ([r, g, b]: [number, number, number]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const sky = await createSkyPass(device, { luts, output: "scene", moonlight: true });
+    const base = { camera: cameraAt(100, { ev100: 0 }) };
+    const luminance = ([r, g, b]: readonly [number, number, number]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
     sky.update({ ...base, sunDirection: at(20, 90) });
-    const sun = await sky.sunIlluminance();
-    expect(luminance(await sky.moonIlluminance())).toBe(0);
+    const sun = (await sky.readLights()).sunIlluminance;
+    expect(luminance((await sky.readLights()).moonIlluminance)).toBe(0);
     // The Sun stays, only the Moon moves: the meter runs again for it.
     sky.update({ ...base, sunDirection: at(20, 90), moonDirection: at(20, 270), moonIlluminance: 0.3 });
-    const moon = await sky.moonIlluminance();
+    const moon = (await sky.readLights()).moonIlluminance;
     for (let c = 0; c < 3; c++) expect((moon[c] ?? 0) / (((sun[c] ?? 0) * 0.3) / 128_000)).toBeCloseTo(1, 2);
     sky.update({ ...base, sunDirection: at(20, 90), moonDirection: at(-5, 270), moonIlluminance: 0.3 });
-    expect(luminance(await sky.moonIlluminance())).toBeLessThan(luminance(moon) / 100);
+    expect(luminance((await sky.readLights()).moonIlluminance)).toBeLessThan(luminance(moon) / 100);
     sky.destroy();
     luts.destroy();
 });
@@ -89,17 +89,17 @@ test("airTransmittance on the CPU agrees with the transmittance table the meter 
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
     const luts = await precomputeAtmosphere(device);
-    const sky = await createSkyPass(device, { luts, format: "rgba16float", toneMap: false });
-    const base = { observerHeightM: 100, inverseViewProjection: new Float32Array(16), ev100: 0 };
+    const sky = await createSkyPass(device, { luts, output: "scene" });
+    const base = { camera: cameraAt(100, { ev100: 0 }) };
     sky.update({ ...base, sunDirection: at(90, 0) });
-    const above = await sky.sunIlluminance();
+    const above = (await sky.readLights()).sunIlluminance;
     for (const [altitude, tolerance] of [
         [30, 0.01],
         [5, 0.03],
     ] as const) {
         sky.update({ ...base, sunDirection: at(altitude, 90) });
-        const metered = await sky.sunIlluminance();
-        const [x, y, z] = apparentDirection(at(altitude, 90), DEFAULT_ATMOSPHERE_MODEL, 100);
+        const metered = (await sky.readLights()).sunIlluminance;
+        const [x, y, z] = apparentDirection(DEFAULT_ATMOSPHERE_MODEL, 100, at(altitude, 90));
         const seen = (Math.atan2(z, Math.hypot(x, y)) * 180) / Math.PI;
         const overhead = airTransmittance(DEFAULT_ATMOSPHERE_MODEL, 100, 90) ?? [1, 1, 1];
         const through = airTransmittance(DEFAULT_ATMOSPHERE_MODEL, 100, seen) ?? [0, 0, 0];
@@ -120,17 +120,19 @@ test("the sky pass compiles with night vision, and turns the moonlit sky bluer",
     const luts = await precomputeAtmosphere(device);
     const target = device.createTexture({
         size: [4, 4],
-        format: "rgba32float",
+        format: "rgba16float",
         usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC,
     });
+    // Display output, only cut off: sRGB-encoded light, decoded below.
+    const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
     const zenithColor = async (darkAdapted: boolean) => {
         device.pushErrorScope("validation");
         const sky = await createSkyPass(device, {
             luts,
-            format: "rgba32float",
-            toneMap: false,
+            format: "rgba16float",
+            display: { toneMap: "clip", darkAdapted, dither: false },
             moonlight: true,
-            darkAdapted,
+            veil: 0,
         });
         // Looking straight up, a narrow view.
         const up = new Float32Array([0.01, 0, 0, 0, 0, 0.01, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0]);
@@ -138,9 +140,7 @@ test("the sky pass compiles with night vision, and turns the moonlit sky bluer",
             sunDirection: at(-30, 330),
             moonDirection: at(40, 150),
             moonIlluminance: 0.3,
-            observerHeightM: 100,
-            inverseViewProjection: up,
-            ev100: -Math.log2(1.2),
+            camera: cameraAt(100, { inverseViewProjection: up, ev100: -5 }),
         });
         const encoder = device.createCommandEncoder();
         sky.encode(encoder, target);
@@ -148,7 +148,7 @@ test("the sky pass compiles with night vision, and turns the moonlit sky bluer",
         expect(await device.popErrorScope()).toBeNull();
         const { data } = await readTexture(device, target, 0);
         sky.destroy();
-        return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0];
+        return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0].map(linear);
     };
     const camera = await zenithColor(false);
     const eye = await zenithColor(true);
@@ -174,8 +174,8 @@ test("the Moon's veil grows with its strength, lit by the Moon at the observer, 
     const frame = async (veil: number, moonIlluminance: number) => {
         const sky = await createSkyPass(device, {
             luts,
+            output: "scene",
             format: "rgba32float",
-            toneMap: false,
             moonlight: true,
             veil,
         });
@@ -183,9 +183,7 @@ test("the Moon's veil grows with its strength, lit by the Moon at the observer, 
             sunDirection: at(-30, 330),
             moonDirection: at(89.8, 0),
             moonIlluminance,
-            observerHeightM: 100,
-            inverseViewProjection: up,
-            ev100: -Math.log2(1.2),
+            camera: cameraAt(100, { inverseViewProjection: up, ev100: -Math.log2(1.2) }),
         });
         const encoder = device.createCommandEncoder();
         sky.encode(encoder, target);

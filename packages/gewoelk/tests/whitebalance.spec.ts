@@ -20,12 +20,19 @@ async function frames(runs: readonly { toneMap: "neutral" | false; whiteBalance?
         observerHeightM: 1000,
         inverseViewProjection: new Float32Array([1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0]),
     };
-    const sky = await createSkyPass(device, { luts, format: "rgba16float", toneMap: false });
+    // The lens' veil with it, as this frame has always held it.
+    const sky = await createSkyPass(device, { luts, output: "scene", veil: 0.005 });
+    const camera = {
+        inverseViewProjection: frame.inverseViewProjection,
+        size: [SIZE, SIZE],
+        originKm: [0, 0, frame.observerHeightM / 1000],
+        ev100: -Math.log2(1.2),
+    } as const;
     const out: Float32Array[] = [];
     for (const { toneMap, whiteBalance } of runs) {
         const clouds = await createCloudPass(device, { format: "rgba16float", toneMap });
         const encoder = device.createCommandEncoder();
-        sky.update({ ...frame, ev100: -Math.log2(1.2) }, encoder);
+        sky.update({ sunDirection: frame.sunDirection, camera, sunDiscCeiling: 0 }, encoder);
         sky.encode(encoder, background);
         const balance = whiteBalance ? { whiteBalance: whiteBalance as never } : {};
         clouds.update({ ...DEFAULT_CLOUD_PARAMS, ...frame, ev100: 12, ...balance }, encoder);

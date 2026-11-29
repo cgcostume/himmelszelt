@@ -5,6 +5,7 @@ import {
     airRefractivity,
     airTransmittance,
     apparentDirection,
+    apparentHorizon,
     lightThroughAir,
     refractionAngle,
 } from "../src/refraction.js";
@@ -35,7 +36,7 @@ test("traced through the model's air, refraction lands near Bennett's fit", () =
 test("without refractivity, nothing bends", () => {
     const straight = { ...model, refractivity: 0 };
     expect(refractionAngle(straight, GROUND_M, 0)).toBeCloseTo(0, 9);
-    expect(apparentDirection([0.6, 0.8, 0], straight, GROUND_M)).toEqual([0.6, 0.8, 0]);
+    expect(apparentDirection(straight, GROUND_M, [0.6, 0.8, 0])).toEqual([0.6, 0.8, 0]);
 });
 
 test("the horizon rises above its geometric dip, and the ray there bends out and back in", () => {
@@ -66,7 +67,7 @@ test("apparentDirection is the inverse of the tracing, and steady looking down f
     for (const heightM of [GROUND_M, 1000, 20_000, 400_000]) {
         for (let altitude = -20; altitude < 60; altitude += 0.37) {
             const a = (altitude * Math.PI) / 180;
-            const apparent = apparentDirection([0.6 * Math.cos(a), 0.8 * Math.cos(a), Math.sin(a)], model, heightM);
+            const apparent = apparentDirection(model, heightM, [0.6 * Math.cos(a), 0.8 * Math.cos(a), Math.sin(a)]);
             const apparentAltitude = (Math.asin(apparent[2]) * 180) / Math.PI;
             const bend = refractionAngle(model, heightM, apparentAltitude);
             if (bend === null) continue;
@@ -84,7 +85,7 @@ test("apparentDirection is the inverse of the tracing, and steady looking down f
 test("a body hidden behind the planet is returned as it is", () => {
     const a = (-30 * Math.PI) / 180;
     const hidden: [number, number, number] = [0.6 * Math.cos(a), 0.8 * Math.cos(a), Math.sin(a)];
-    expect(apparentDirection(hidden, model, GROUND_M)).toEqual(hidden);
+    expect(apparentDirection(model, GROUND_M, hidden)).toEqual(hidden);
 });
 
 test("two passes double the optical depth before the color, which squaring the color does not", () => {
@@ -109,8 +110,39 @@ test("lightThroughAir gives the meter's sunlight on the CPU: 3° up from 10 m, a
         });
     const low: [number, number, number] = [Math.cos((3 * Math.PI) / 180), 0, Math.sin((3 * Math.PI) / 180)];
     // The golden values of tables.spec.ts, which the GPU meter reads from the transmittance table.
-    near(lightThroughAir(model, low, 10), [40391, 17550, 2147.6], 0.01);
-    near(lightThroughAir(model, low, 300_000), [139650, 125070, 122740], 0.001);
-    near(lightThroughAir(model, low, 10, model.solarIlluminance / 400), [101, 43.9, 5.37], 0.01);
-    expect(lightThroughAir(model, [Math.cos(0.05), 0, -Math.sin(0.05)], 10)).toEqual([0, 0, 0]);
+    near(lightThroughAir(model, 10, low), [40391, 17550, 2147.6], 0.01);
+    near(lightThroughAir(model, 300_000, low), [139650, 125070, 122740], 0.001);
+    near(lightThroughAir(model, 10, low, model.solarIlluminance / 400), [101, 43.9, 5.37], 0.01);
+    expect(lightThroughAir(model, 10, [Math.cos(0.05), 0, -Math.sin(0.05)])).toEqual([0, 0, 0]);
+});
+
+test("every function of the height holds from 0 m to 408 km, the ground taken as 1 m and anything higher as 408 km", () => {
+    const low: [number, number, number] = [Math.cos((3 * Math.PI) / 180), 0, Math.sin((3 * Math.PI) / 180)];
+    for (const [given, held] of [
+        [0, 1],
+        [-5, 1],
+        [1, 1],
+        [408_000, 408_000],
+        [1e7, 408_000],
+    ] as const) {
+        expect(refractionAngle(model, given, 3)).toBe(refractionAngle(model, held, 3));
+        expect(airTransmittance(model, given, 3)).toEqual(airTransmittance(model, held, 3));
+        expect(apparentDirection(model, given, low)).toEqual(apparentDirection(model, held, low));
+        expect(lightThroughAir(model, given, low)).toEqual(lightThroughAir(model, held, low));
+        expect(apparentHorizon(model, given)).toBe(apparentHorizon(model, held));
+    }
+    // On the ground the low Sun is dimmed and reddened; from the station's orbit 3° up there is no air in the way.
+    const [r, g, b] = lightThroughAir(model, 1, low);
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+    expect(b).toBeGreaterThan(1000);
+    const above = lightThroughAir(model, 408_000, low);
+    const bare = lightThroughAir(model, 408_000, [0, 0, 1]);
+    above.forEach((c, i) => {
+        expect(c / (bare[i] as number)).toBeCloseTo(1, 6);
+    });
+    expect(refractionAngle(model, 408_000, 3)).toBe(0);
+    expect(apparentHorizon(model, 408_000)).toBeCloseTo(-19.95, 1);
+    // Below the limb from orbit the ground hides the light.
+    expect(lightThroughAir(model, 408_000, [Math.cos(0.5), 0, -Math.sin(0.5)])).toEqual([0, 0, 0]);
 });

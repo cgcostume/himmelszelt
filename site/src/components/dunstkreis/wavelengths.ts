@@ -1,24 +1,26 @@
 import type { AtmosphereLUTs, AtmosphereModel, SkyPass, Spectral } from "@himmelszelt/dunstkreis";
 import {
-    clampObserverHeight,
     createSkyPass,
     DEFAULT_ATMOSPHERE_MODEL,
     DEFAULT_WAVELENGTHS,
+    precomputeAtmosphere,
+} from "@himmelszelt/dunstkreis";
+import { fromJulianDay, julianEphemerisDay, sun } from "@himmelszelt/sternzeit";
+import {
     fitSpectrumToRgb,
     luminanceOf,
     ozoneAbsorptionAt,
-    precomputeAtmosphere,
     rayleighAt,
     rgbOfSpectrum,
     skySpectrum,
     solarIrradianceAt,
-} from "@himmelszelt/dunstkreis";
-import { fromJulianDay, julianEphemerisDay, sun } from "@himmelszelt/sternzeit";
+} from "../../../../packages/dunstkreis/src/spectral.js";
 import { find } from "../dom";
 import { onDemand } from "../frame";
 import { drawSvg, LABEL_GAP as GAP, STRIP_MARGIN as MARGIN, svgText } from "../sternzeit/figure";
 import { onChange, state } from "../sternzeit/state";
 import { configureCanvas, display, gpu, gpuDevice, onDisplay, quality, SDR } from "./atmosphere";
+import { rampAt } from "./exposureramp";
 import { PHOTO_RAMP } from "./ramps";
 
 // Pick your wavelengths: the samples a sky is computed at, dragged along the spectrum, and what they make of eight
@@ -389,9 +391,7 @@ function createLive() {
         const luts = await precomputeAtmosphere(device, { model: withRefraction, config: quality.config });
         const pass = await createSkyPass(device, {
             luts,
-            format: SDR,
-            toneMap: display.toneCurve,
-            dither: true,
+            display: { toneMap: display.toneCurve },
             autoExposure: i === 0,
         });
         if (sky.key !== key) {
@@ -423,28 +423,19 @@ function createLive() {
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
             const size = Math.max(1, Math.round(canvas.clientWidth * dpr));
             if (canvas.width !== size || canvas.height !== size) Object.assign(canvas, { width: size, height: size });
+            const inverseViewProjection = [...right.map((c) => c * half), 0, ...up.map((c) => c * half), 0];
             pass.update(
                 {
                     sunDirection,
                     sunAngularDiameter,
-                    observerHeightM: clampObserverHeight(state.heightM),
-                    ev100: ev,
-                    autoExposureKeys: PHOTO_RAMP,
-                    inverseViewProjection: new Float32Array([
-                        ...right.map((c) => c * half),
-                        0,
-                        ...up.map((c) => c * half),
-                        0,
-                        0,
-                        0,
-                        0,
-                        1,
-                        0,
-                        0,
-                        1,
-                        0,
-                    ]),
-                    projectionDistance: 1,
+                    camera: {
+                        inverseViewProjection: [...inverseViewProjection, 0, 0, 0, 1, 0, 0, 1, 0],
+                        projectionDistance: 1,
+                        size: [size, size],
+                        originKm: [0, 0, state.heightM / 1000],
+                        ev100: ev,
+                    },
+                    exposureCompensation: rampAt(PHOTO_RAMP, sunDirection, state.heightM).compensation,
                 },
                 encoder,
             );
@@ -452,7 +443,8 @@ function createLive() {
         });
         device.queue.submit([encoder.finish()]);
         // The reference's metered exposure for the chosen sky too, drawn again once it moved.
-        skies[0]?.pass?.meteredEV100().then((metered) => {
+        skies[0]?.pass?.readLights().then(({ exposure }) => {
+            const metered = -Math.log2(1.2 * exposure);
             if (Math.abs(metered - ev) <= 0.05) return;
             ev = metered;
             draw();

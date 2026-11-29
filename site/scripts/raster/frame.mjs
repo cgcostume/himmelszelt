@@ -73,10 +73,11 @@ export async function createFrame(device) {
     };
     const skip = createSkip(device);
     const luts = await precomputeAtmosphere(tracked(device, account("dunstkreis tables")));
+    // The frame's layer; the lens' veil still in it, as in every run of this bench so far.
     const skyOptions = {
         luts,
-        format: "rgba16float",
-        toneMap: false,
+        output: "scene",
+        veil: 0.005,
         moonlight: true,
         moonVeil: false,
         aerialPerspective: { maxDistanceKm: 64 },
@@ -106,11 +107,7 @@ export async function createFrame(device) {
     const make = async (skipping) => {
         const d = (name) => tracked(device, skipping ? { live: 0 } : account(name), skipping ? skip : null);
         const sky = await createSkyPass(d("dunstkreis sky"), skyOptions);
-        const aerial = await sky.createAerialPerspectivePass({
-            format: "rgba16float",
-            clearDepth: 0,
-            metersPerUnit: 1,
-        });
+        const aerial = await sky.createAerialPerspectivePass();
         const starsPass = await createStarsPass(d("sternenheer stars"), {
             format: "rgba16float",
             toneMap: false,
@@ -144,7 +141,7 @@ export async function createFrame(device) {
     const plain = await make(false);
     const skipped = await make(true);
     const cube = createCubeTexture(tracked(device, account("rundbild environment")), 128);
-    const cubePass = await plain.sky.createCubePass({ format: "rgba16float" });
+    const cubePass = await plain.sky.createCubePass();
     let irradiance = null;
     try {
         irradiance = await createIrradiancePass(tracked(device, account("rundbild environment")));
@@ -232,12 +229,11 @@ export async function createFrame(device) {
         const key = `${name} ${heightM}`;
         if (lights.has(key)) return lights.get(key);
         const m = MOMENTS[name];
-        plain.sky.update({ sunDirection: m.sun, observerHeightM: heightM, ev100: m.ev100, moonIlluminance: 0 });
-        await device.queue.onSubmittedWorkDone();
-        const light = {
-            sun: await plain.sky.sunIlluminance(),
-            sky: await plain.sky.skyIrradiance(),
-        };
+        const north = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0];
+        const camera = { inverseViewProjection: north, size: [0, 0], originKm: [0, 0, heightM / 1000], ev100: m.ev100 };
+        plain.sky.update({ sunDirection: m.sun, camera, moonIlluminance: 0 });
+        const read = await plain.sky.readLights();
+        const light = { sun: read.sunIlluminance, sky: read.skyIrradiance };
         lights.set(key, light);
         return light;
     };
@@ -365,11 +361,16 @@ export async function createFrame(device) {
         timer.stage = "update";
         passes.sky.update(
             {
-                ...view,
+                // A reversed depth buffer over a scene in meters; the sun disc held at twice white by default.
+                camera: {
+                    ...view,
+                    size: [c.width, c.height],
+                    originKm: [0, 0, c.heightM / 1000],
+                    ev100: m.ev100,
+                    clearDepth: 0,
+                    metersPerUnit: 1,
+                },
                 sunDirection: sun,
-                observerHeightM: c.heightM,
-                ev100: m.ev100,
-                sunDiscCeiling: 2 * 1.2 * 2 ** m.ev100,
                 moonDirection: c.moonDirection,
                 moonIlluminance: m.moon ? c.moonLux : 0,
                 moonAngularDiameter: m.moon ? 0.52 : 0,

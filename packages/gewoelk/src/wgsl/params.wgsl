@@ -54,7 +54,7 @@ struct GwParams {
     // Observer height above the ground, in km.
     observerAltitude: f32,
     inverseViewProjection: mat4x4f,
-    // The sun's illuminance at the observer, per channel in lux, and the projection's d, see dkProjectRay.
+    // The sun's illuminance at the observer, per channel in lux, and the projection's d, see hzProjectRay.
     sunIlluminance: vec3f,
     projectionDistance: f32,
     // The sky's irradiance on a surface facing up and the ground's on one facing down, in lux.

@@ -26,7 +26,7 @@ fn gwLayeredCompose(@builtin(global_invocation_id) id: vec3u) {
         return;
     }
     let ndc = (vec2f(id.xy) + 0.5) / vec2f(size) * vec2f(2.0, -2.0) + vec2f(-1.0, 1.0);
-    let v = dkProjectRay(gwParams.inverseViewProjection, ndc, clamp(gwParams.projectionDistance, 0.0, 1.0));
+    let v = hzProjectRay(gwParams.inverseViewProjection, ndc, clamp(gwParams.projectionDistance, 0.0, 1.0));
     // The layers from four taps two thirds of a texel of theirs out: a box three texels wide where a pixel sits on a
     // texel, over which the march's jitter is even by design, so its grain goes. Between texels, as at any share of the
     // frame but all of it, that is no box: it weighs the texels to either side most, and the grain shows as a raster.

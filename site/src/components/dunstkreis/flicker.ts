@@ -1,14 +1,8 @@
 import type { AirTable, Seeing } from "@himmelszelt/dunstkreis";
-import {
-    AIR_DISPERSION,
-    airAt,
-    airTable,
-    DEFAULT_ATMOSPHERE_MODEL,
-    SEEING_WAVELENGTH_M,
-    scintillation,
-    scintillationIndex,
-} from "@himmelszelt/dunstkreis";
+import { airAt, airTable, DEFAULT_ATMOSPHERE_MODEL, scintillation, scintillationIndex } from "@himmelszelt/dunstkreis";
 import { colorFromColorIndex } from "@himmelszelt/sternenheer";
+import { AIR_DISPERSION } from "../../../../packages/dunstkreis/src/air.js";
+import { SEEING_WAVELENGTH_M } from "../../../../packages/dunstkreis/src/seeing.js";
 import { find } from "../dom";
 import { onDemand } from "../frame";
 import { paintRange } from "../range";

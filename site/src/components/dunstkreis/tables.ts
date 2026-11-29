@@ -1,12 +1,6 @@
 import type { AtmosphereModel } from "@himmelszelt/dunstkreis";
-import {
-    clampObserverHeight,
-    DEFAULT_TEXTURE_CONFIG,
-    MULTI_SCATTERING_LOG2_OFFSET,
-    readTexture,
-    refractionAngle,
-    spectrumToRgb,
-} from "@himmelszelt/dunstkreis";
+import { DEFAULT_TEXTURE_CONFIG, readTexture, refractionAngle, spectrumToRgb } from "@himmelszelt/dunstkreis";
+import { MULTI_SCATTERING_LOG2_OFFSET } from "../../../../packages/dunstkreis/src/luts.js";
 import { showCode } from "../code";
 import { find } from "../dom";
 import { onDemand } from "../frame";
@@ -26,6 +20,7 @@ import {
     tables,
 } from "./atmosphere";
 import { formatBytes, saveHdr, savePng } from "./download";
+import { clampObserverHeight } from "./height";
 import { geometry, multiScatteringAt, skyViewAt, type TableName, transmittanceAt } from "./lutmap";
 import { pick, type Ray, unpoint } from "./pick";
 import { createPreview, type PreviewOptions, renderPixels, TABLE_PREVIEW, texelOf } from "./preview";
@@ -109,10 +104,11 @@ const CALLS: Record<TableName, (size: { width: number; height: number }) => stri
         modelLine(),
         ...configLines("skyView", size),
         "const luts = await precomputeAtmosphere(device, { model, config });",
-        'const sky = await createSkyPass(device, { luts, format: "rgba8unorm" });',
-        "// Rebuilds the table only when the sun or the observer moved.",
-        `sky.update({ sunDirection: [${(lastSky?.sunDirection ?? [0, 0, 1]).map(fixed3).join(", ")}], observerHeightM: ${fixed3(clampObserverHeight(state.heightM))} });`,
-        "sky.skyViewTexture;",
+        "const sky = await createSkyPass(device, { luts });",
+        "// Rebuilds the table only when the sun or the observer moved; `camera` holds the eye's height.",
+        `const originKm = [0, 0, ${fixed3(clampObserverHeight(state.heightM) / 1000)}];`,
+        `sky.update({ sunDirection: [${(lastSky?.sunDirection ?? [0, 0, 1]).map(fixed3).join(", ")}], camera: { ...camera, originKm } });`,
+        "sky.debug.skyView; // for a look at it: not part of the frozen API",
     ],
 };
 
@@ -434,7 +430,7 @@ if (gpu.error) {
     });
     // The sky view changes with every moment: shown while its table is on screen.
     const requestSkyView = onDemand(() => {
-        if (lastSky) show("skyView", lastSky.pass.skyViewTexture, lastSky.pass.skyViewScale);
+        if (lastSky) show("skyView", lastSky.pass.debug.skyView, lastSky.pass.environmentScale);
     }, lut("skyView"));
     onSkyView((sky) => {
         lastSky = sky;

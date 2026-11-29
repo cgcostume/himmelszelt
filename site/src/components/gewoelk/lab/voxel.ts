@@ -139,7 +139,10 @@ export async function voxelFigure(root: HTMLElement) {
         }
         const [staged, layer] = [behind, composed as GPUTexture];
         const seen = skyAt(time.jd(lab.clock), { ...state, heightM }, table.luts.model);
-        const centerKm: [number, number] = [orbit.center.east - lab.flown.east, orbit.center.north - lab.flown.north];
+        const centerKm: [number, number] = [
+            orbit.center.east - lab.flown.eastKm,
+            orbit.center.north - lab.flown.northKm,
+        ];
 
         const step = (encoder: GPUCommandEncoder, pipeline: GPUComputePipeline, from: GPUTexture, to: GPUTexture) => {
             let output = outputs.get(to);
@@ -215,7 +218,7 @@ export async function voxelFigure(root: HTMLElement) {
                         evolution: lab.value("change"),
                         evolutionOffset: lab.value("phase"),
                         seed: lab.value("seed"),
-                        driftOffsetKm: [-lab.flown.east, -lab.flown.north],
+                        driftOffsetKm: [-lab.flown.eastKm, -lab.flown.northKm],
                         clearingKm: radiusKm,
                         clearingFromKm: PATCH_FROM * radiusKm,
                         clearingCenterKm: centerKm,

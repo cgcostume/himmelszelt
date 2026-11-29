@@ -63,7 +63,7 @@ export async function createComposite(device: GPUDevice) {
             compute: { module: device.createShaderModule({ code: code.join("\n") }), entryPoint },
         });
     const [sheet, layer] = await Promise.all([
-        pipeline([wgsl.params, wgsl.camera, output, wgsl.highsheet, ABOVE, SHEET], "sheetAbove"),
+        pipeline([wgsl.params, wgsl.hz, output, wgsl.highsheet, ABOVE, SHEET], "sheetAbove"),
         pipeline([wgsl.params, wgsl.layerread, output, ABOVE, LAYER], "layerAbove"),
     ]);
     const texture = device.createTexture({

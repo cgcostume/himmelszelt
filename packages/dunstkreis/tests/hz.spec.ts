@@ -15,7 +15,7 @@ import {
     skyCamera,
     type Vec3,
 } from "../../../reisszeug/hz.js";
-import { compileWgsl, evaluateWgsl, gpuDevice, wgslSource } from "./gpu.js";
+import { compileWgsl, evaluateWgsl, gpuDevice } from "./gpu.js";
 
 const hz = readFileSync(new URL("../../../reisszeug/hz.wgsl", import.meta.url), "utf8");
 const DEG = Math.PI / 180;
@@ -264,32 +264,20 @@ test("skyCamera builds the site's matrix, and projectDirection inverts cameraRay
 const near = (a: readonly number[], b: readonly number[], tolerance: number) =>
     Math.max(...a.slice(0, 3).map((x, i) => Math.abs(x - (b[i] ?? 0)))) <= tolerance;
 
-test("the hz snippet compiles alone, and hzCameraRay casts dunstkreis' rays", async () => {
+test("the hz snippet compiles alone, and hzCameraRay casts the CPU's rays", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
 
     expect(await compileWgsl(device, hz)).toEqual([]);
     // The harness binds one uniform as `atmosphere` of type DkAtmosphere: here the camera.
-    const source = `${hz}\n${wgslSource("camera")}\nalias DkAtmosphere = HzCamera;`;
-    const dk = `dkProjectRay(atmosphere.inverseViewProjection, vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0), clamp(atmosphere.projectionDistance, 0.0, 1.0))`;
+    const source = `${hz}\nalias DkAtmosphere = HzCamera;`;
     for (const [name, camera] of Object.entries(cameras)) {
         const uniform = cameraData(camera);
         const inputs = pixels.map(([x, y]) => [x, y, 0, 0] as const);
         const ours = await evaluateWgsl(device, source, "vec4f(hzCameraRay(atmosphere, input.xy), 0.0)", inputs, {
             atmosphere: uniform,
         });
-        // dunstkreis' dkPixelRayAt, with the jitter added as hzCameraRay adds it.
-        const theirs = await evaluateWgsl(
-            device,
-            source.replace(
-                "alias DkAtmosphere",
-                `fn dkRef(p: vec2f) -> vec3f { let uv = (p + atmosphere.jitter) / atmosphere.size; return ${dk}; }\nalias DkAtmosphere`,
-            ),
-            "vec4f(dkRef(input.xy), 0.0)",
-            inputs,
-            { atmosphere: uniform },
-        );
         const projected = await evaluateWgsl(
             device,
             source,
@@ -299,9 +287,8 @@ test("the hz snippet compiles alone, and hzCameraRay casts dunstkreis' rays", as
         );
         pixels.forEach((pixel, i) => {
             const ray = ours[i] ?? [];
-            expect(near(ray, theirs[i] ?? [], 1e-6), `${name} ${pixel} ${ray} ${theirs[i]}`).toBe(true);
             // f32 against double: 1e-7 but next to the axis of a bent view, where sqrt(1 - cos²) loses digits.
-            expect(near(ray, cameraRay(camera, pixel), 5e-5), `${name} ${pixel} against the CPU`).toBe(true);
+            expect(near(ray, cameraRay(camera, pixel), 5e-5), `${name} ${pixel} ${ray} against the CPU`).toBe(true);
             const at = projected[i] ?? [];
             // Back to the pixel within f32's reach of 1280 pixels across.
             expect(

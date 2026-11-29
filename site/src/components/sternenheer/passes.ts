@@ -4,6 +4,7 @@ import {
     createAirTexture,
     createSkyPass,
     DEFAULT_ATMOSPHERE_MODEL,
+    LENS_VEIL,
     liftedDirection,
 } from "@himmelszelt/dunstkreis";
 import type { MeterPass } from "@himmelszelt/helldunkel";
@@ -201,12 +202,11 @@ export function passesFigure(root: HTMLElement) {
         sky = null;
         const made = await createSkyPass(device as GPUDevice, {
             luts,
+            output: "scene",
             format: "rgba32float",
-            toneMap: false,
-            autoExposure: false,
+            veil: LENS_VEIL,
             moonlight: true,
             groundLight: quality.groundLight,
-            dither: false,
         });
         sky = { luts, pass: made };
         return made;
@@ -264,14 +264,9 @@ export function passesFigure(root: HTMLElement) {
             const ground = airOn ? horizonZ(s.heightM, model.planet.groundRadiusKm) : -1;
             const moonShown = theAir ? liftedDirection(theAir.table, s.moonDirection) : s.moonDirection;
             skyPass?.update({
-                ...view,
+                camera: { ...view, size: [WIDTH, HEIGHT], originKm: [0, 0, s.heightM / 1000], ev100: UNIT_EV100 },
                 sunDirection: s.sunDirection,
                 sunAngularDiameter: s.sunAngularDiameter,
-                observerHeightM: s.heightM,
-                pixelRatio: 1,
-                ev100: UNIT_EV100,
-                autoExposureKeys: [],
-                autoExposureRange: [-20, 20],
                 moonDirection: s.moonDirection,
                 moonIlluminance: moonOn ? s.moonIlluminance : 0,
                 moonAngularDiameter: moonOn ? s.moonAngularDiameter : 0,

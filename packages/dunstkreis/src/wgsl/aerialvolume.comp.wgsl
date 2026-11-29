@@ -1,5 +1,5 @@
 // Hillaire's aerial perspective volume, recomputed whenever the camera, the sun, the Moon or the observer moves.
-// Requires `atmosphere.wgsl`, `common.wgsl`, `lut.wgsl`, `sampling.wgsl`, `raymarch.wgsl`, `frame.wgsl` and
+// Requires `hz.wgsl`, `atmosphere.wgsl`, `common.wgsl`, `lut.wgsl`, `sampling.wgsl`, `raymarch.wgsl`, `frame.wgsl` and
 // `aerial.wgsl`. A pass, so it declares its bindings.
 //
 // One invocation per column of froxels, 32x32 by default: it marches its ray once from the camera out to the last
@@ -18,6 +18,7 @@
 // Linear sRGB times dkAerialScale, its exponent in alpha; the transmittance per channel, the reach in km in alpha.
 @group(0) @binding(5) var dkAerialLuminanceOut: texture_storage_3d<rgba16float, write>;
 @group(0) @binding(6) var dkAerialTransmittanceOut: texture_storage_3d<rgba16float, write>;
+@group(0) @binding(7) var<uniform> dkCamera: HzCamera;
 
 // How far the last slice reaches, in km: 32 by Hillaire's account, enough for mountains on the horizon.
 override DK_AERIAL_PERSPECTIVE_DISTANCE: f32 = 32.0;
@@ -30,13 +31,11 @@ override DK_AERIAL_MOONLIGHT: bool = false;
 // aerosols' scale height.
 const DK_AERIAL_PERSPECTIVE_STEPS: u32 = 4u;
 
-// The ray through the center of a froxel column, as the camera's own projection would put it, without dkProjectRay's
+// The ray through the center of a froxel column, as the camera's own projection would put it, without hzProjectRay's
 // fisheye: geometry is drawn with the matrix alone.
 fn dkFroxelRay(uv: vec2f) -> vec3f {
     let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
-    let eye = dkParams.inverseViewProjection[2];
-    let point = dkParams.inverseViewProjection * vec4f(ndc, 0.5, 1.0);
-    return normalize(point.xyz / point.w - eye.xyz / eye.w);
+    return hzUnproject(dkCamera.inverseViewProjection, ndc);
 }
 
 fn dkMoonlit() -> bool {

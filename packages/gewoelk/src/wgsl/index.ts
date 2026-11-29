@@ -5,12 +5,15 @@
  * `noise` holds reisszeug's hashes and noise, the repository's shared shader math, inlined at build time under the
  * prefix `gw`, with this package's cell patterns.
  *
- * `camera` and `aerial` are dunstkreis', bundled at build time: one source, nothing else to install. helldunkel's
+ * `hz` is the frame's camera and lights, the same snippet in every himmelszelt package. `aerial` is dunstkreis',
+ * bundled at build time: one source, nothing else to install. helldunkel's
  * `tonemap` and `whitebalance`, which the passes inline, are exported by helldunkel alone. `airLookup` is dunstkreis'
  * too, what `sunlight` reads its transmittance table with.
  */
+
 import { atmosphere, common, lut, sampling } from "@himmelszelt/dunstkreis/wgsl";
 import rzHash from "../../../../reisszeug/hash.wgsl";
+import hz from "../../../../reisszeug/hz.wgsl";
 import rzNoise from "../../../../reisszeug/noise.wgsl";
 import rzPhase from "../../../../reisszeug/phase.wgsl";
 import { prefixed } from "../../../../reisszeug/prefixed.js";
@@ -18,8 +21,8 @@ import cells from "./cells.wgsl";
 import corona from "./corona.wgsl";
 import rainbow from "./rainbow.wgsl";
 
-export { aerial, camera } from "@himmelszelt/dunstkreis/wgsl";
-export { corona, rainbow };
+export { aerial } from "@himmelszelt/dunstkreis/wgsl";
+export { corona, hz, rainbow };
 
 /** reisszeug's phase functions under the prefix `gw`, `gwHenyeyGreenstein`. */
 export const phase = prefixed(rzPhase, "gw");

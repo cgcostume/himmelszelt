@@ -43,7 +43,7 @@ export function viewData(view: {
     pixelAngle: number;
     clock?: number;
     frame?: number;
-    flown: { east: number; north: number };
+    flown: { eastKm: number; northKm: number };
     grid: boolean;
     /** What the stand-in sun's light is multiplied by, 1 by default: the Moon's share of it by night. */
     lightScale?: number;
@@ -57,7 +57,7 @@ export function viewData(view: {
     data.set([...r.map((c) => c * tx), 0, ...u.map((c) => c * ty), 0, 0, 0, 0, 1, ...f, 0], 0);
     data.set([...view.sun, d], 16);
     data.set([Math.max(view.heightM, 1) / 1000, view.radiusKm, 1 / (1.2 * 2 ** view.ev100), view.pixelAngle], 20);
-    data.set([view.clock ?? 0, view.frame ?? 0, view.flown.east, view.flown.north], 24);
+    data.set([view.clock ?? 0, view.frame ?? 0, view.flown.eastKm, view.flown.northKm], 24);
     data.set(groundGridOffsets(view.flown), 28);
     data.set(
         [view.grid ? GROUND_GRID_STRENGTH : 0, view.lightScale ?? 1, view.skyLuminance ?? 0, view.headroom ?? 1],
@@ -67,7 +67,7 @@ export function viewData(view: {
     return data;
 }
 /** What every research pass starts with: camera rays, tone curves, phase functions, the ground's grid, the view. */
-export const PRELUDE = [gewoelk.camera, tonemap, gewoelk.phase, dunstkreis.groundgrid, view].join("\n");
+export const PRELUDE = [gewoelk.hz, tonemap, gewoelk.phase, dunstkreis.groundgrid, view].join("\n");
 export const NOISE = gewoelk.noise;
 
 export type Presets = Record<string, Record<string, number>>;
@@ -324,15 +324,15 @@ export function createLab(
     // An orbit has neither: the camera stands where the orbit puts it, before every frame.
     const { orbit } = options;
     const flying = orbit ? null : flightIn(root, canvas, camera, () => lab.request());
-    const flown = flying?.flown ?? { east: 0, north: 0 };
+    const flown = flying?.flown ?? { eastKm: 0, northKm: 0 };
     let orbitHeightM = 1;
     const seenFrom = flying?.height ?? (() => orbitHeightM);
     function placeOrbit() {
         // In flight the camera stays where it has flown to: landed, it is back on its orbit.
         if (!orbit || canvas.hasAttribute("data-flying")) return;
         const { groundKm, heightKm, pitch } = orbitCamera(orbit);
-        flown.east = orbit.center.east + groundKm * Math.sin(orbit.azimuth);
-        flown.north = orbit.center.north + groundKm * Math.cos(orbit.azimuth);
+        flown.eastKm = orbit.center.east + groundKm * Math.sin(orbit.azimuth);
+        flown.northKm = orbit.center.north + groundKm * Math.cos(orbit.azimuth);
         orbitHeightM = heightKm * 1000;
         Object.assign(camera, { yaw: orbit.azimuth + Math.PI, pitch });
     }
@@ -532,8 +532,8 @@ export function createLab(
             button: maybe("fly"),
             height: () => orbitHeightM,
             move(eastKm, northKm, heightM) {
-                flown.east += eastKm;
-                flown.north += northKm;
+                flown.eastKm += eastKm;
+                flown.northKm += northKm;
                 orbitHeightM = heightM;
                 lab.request();
             },

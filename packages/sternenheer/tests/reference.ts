@@ -440,7 +440,7 @@ const luminance = (rgba: Float32Array) => {
 };
 
 /** The solid angle of each pixel, in steradians: the quad between the rays through its corners, each ray as
- *  dunstkreis' dkProjectRay bends it. */
+ *  dunstkreis' hzProjectRay bends it. */
 function solidAngles(picture: Picture): Float32Array {
     const { width, height } = FIXED;
     const { d, f, r, u, tx, ty } = aim(picture);

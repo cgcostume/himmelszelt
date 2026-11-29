@@ -1,5 +1,6 @@
-import { clampObserverHeight, MULTI_SCATTERING_LOG2_OFFSET, readTexture } from "@himmelszelt/dunstkreis";
+import { readTexture } from "@himmelszelt/dunstkreis";
 import { createPanoramaPass, type PanoramaPass } from "@himmelszelt/rundbild";
+import { MULTI_SCATTERING_LOG2_OFFSET } from "../../../../packages/dunstkreis/src/luts.js";
 import { showCode } from "../code";
 import { find } from "../dom";
 import { onDemand } from "../frame";
@@ -26,6 +27,7 @@ import {
     tables,
 } from "./atmosphere";
 import { save, saveHdr } from "./download";
+import { clampObserverHeight } from "./height";
 import { createPreview, type PreviewOptions, renderPixels, SCALE, TABLE_PREVIEW } from "./preview";
 
 const root = find("#generator");
@@ -49,7 +51,7 @@ function table(name: TableName) {
         return texture ? { texture, scale: 1 } : null;
     }
     const sky = currentSky();
-    return sky ? { texture: sky.pass.skyViewTexture, scale: sky.pass.skyViewScale } : null;
+    return sky ? { texture: sky.pass.debug.skyView, scale: sky.pass.environmentScale } : null;
 }
 
 /** A cube map of the environment built last, and whether it is cubified; the irradiance never is. */
@@ -327,28 +329,31 @@ function recipe() {
     const { config } = quality;
     const size = (name: TableName) => `{ width: ${config[name].width}, height: ${config[name].height} }`;
     const samples = TABLES.map((name) => `${name}: ${config.integralSamples[name]}`).join(", ");
-    const model = { fitted: "DEFAULT", rgb: "RGB", osghimmel: "OSGHIMMEL" }[quality.model];
+    // The package ships its default model; the page's other two are the site's own, any `AtmosphereModel` of yours.
+    const model = quality.model === "fitted" ? "DEFAULT_ATMOSPHERE_MODEL" : `${quality.model}Model`;
+    const refracted = quality.refraction ? `${model};` : `{ ...${model}, refractivity: 0 };`;
     const faces = environment.cube?.width ?? environment.size;
     const cubeFlags = `${environment.cubified ? ", cubify: true" : ""}${environment.scaledWith ? ", scaled: true" : ""}`;
     return [
         'import { createIrradiancePass } from "@himmelszelt/rundbild";',
         "import {",
         "    createSkyPass,",
-        `    ${model}_ATMOSPHERE_MODEL,`,
+        ...(quality.model === "fitted" ? ["    DEFAULT_ATMOSPHERE_MODEL,"] : []),
         "    precomputeAtmosphere,",
         '} from "@himmelszelt/dunstkreis";',
         "",
-        "const model = " +
-            (quality.refraction ? `${model}_ATMOSPHERE_MODEL;` : `{ ...${model}_ATMOSPHERE_MODEL, refractivity: 0 };`),
+        ...(quality.model === "fitted" ? [] : [`// ${model}: an AtmosphereModel of your own, as this page's.`]),
+        `const model = ${refracted}`,
         "const config = {",
         ...TABLES.map((name) => `    ${name}: ${size(name)},`),
         `    integralSamples: { ${samples} },`,
         "};",
         "const luts = await precomputeAtmosphere(device, { model, config });",
-        'const sky = await createSkyPass(device, { luts, format: "rgba8unorm" });',
+        "const sky = await createSkyPass(device, { luts });",
         "sky.update({",
         `    sunDirection: [${(sky?.sunDirection ?? [0, 0, 1]).map(fixed3).join(", ")}],`,
-        `    observerHeightM: ${fixed3(sky?.observerHeightM ?? clampObserverHeight(state.heightM))},`,
+        "    // The eye's height above the ground, in km: the camera's own, or with it its origin's.",
+        `    camera: { ...camera, originKm: [0, 0, ${fixed3((sky?.observerHeightM ?? clampObserverHeight(state.heightM)) / 1000)}] },`,
         "});",
         "const cube = device.createTexture({",
         `    size: [${faces}, ${faces}, 6],`,
@@ -357,9 +362,7 @@ function recipe() {
         "    usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,",
         '    textureBindingViewDimension: "cube",',
         "});",
-        "const cubePass = await sky.createCubePass({",
-        `    format: "rgba16float", samples: 8${cubeFlags},`,
-        "});",
+        `const cubePass = await sky.createCubePass({ samples: 8${cubeFlags} });`,
         "const ibl = await createIrradiancePass(device, {",
         `    size: ${environment.ibl?.irradiance.width ?? environment.irradianceSize}${environment.cubified ? ", cubified: true" : ""},`,
         "});",

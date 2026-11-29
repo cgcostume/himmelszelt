@@ -40,7 +40,7 @@ const LAB_SHADOW: f32 = 0.7;
 fn labRay(view: LabView, position: vec2f, size: vec2u) -> vec3f {
     let uv = position / vec2f(size);
     let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
-    return dkProjectRay(view.inverseViewProjection, ndc, clamp(view.projectionDistance, 0.0, 1.0));
+    return hzProjectRay(view.inverseViewProjection, ndc, clamp(view.projectionDistance, 0.0, 1.0));
 }
 
 // Where a ray from `o` meets the sphere of radius `r` about the planet's center, the nearer and the farther distance;

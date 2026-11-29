@@ -7,20 +7,24 @@
 
 const DK_PI: f32 = 3.141592653589793;
 
+// The three overrides below are public, set by `shaderConstants(model, { aureole })` on the CPU; the two after them are
+// the passes' own.
+
 // Whether rays bend in the air. Off, they run straight and the model's refractivity is taken as 0, whatever it holds:
 // the cheaper march, for a model without refraction. On by default, which is right for either.
 override DK_REFRACTION: bool = true;
+
+// The aureole's share of the aerosols' scattering, in a narrow forward lobe the march leaves out of the single
+// scattering and the sky pass adds per pixel around the sun (see sun.wgsl), and that lobe's asymmetry: `DEFAULT_AUREOLE`
+// by default. 0 for none: the one Cornette-Shanks lobe then carries all of it.
+override DK_AUREOLE_SHARE: f32 = 0.05;
+override DK_AUREOLE_G: f32 = 0.98;
 
 // Which orders of scattering the march adds up: the light scattered once, straight from the sun, and the light scattered
 // more than once, from the multiple scattering table. Both on by default; one off, to see what the other does alone.
 override DK_SINGLE_SCATTERING: bool = true;
 override DK_MULTIPLE_SCATTERING: bool = true;
 
-// The aureole's share of the aerosols' scattering, in a narrow forward lobe the march leaves out of the single
-// scattering and the sky pass adds per pixel around the sun (see sun.wgsl), and that lobe's asymmetry. 0 for none:
-// the one Cornette-Shanks lobe then carries all of it.
-override DK_AUREOLE_SHARE: f32 = 0.0;
-override DK_AUREOLE_G: f32 = 0.98;
 
 // The model's refractivity on the ground, or 0 with DK_REFRACTION off.
 fn dkGroundRefractivity(a: DkAtmosphere) -> f32 {

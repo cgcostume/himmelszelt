@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 // From the built package: the passes import their `.wgsl` files, which only the bundler inlines; `pnpm test` builds first.
 import { createSkyPass, precomputeAtmosphere, readTexture } from "../dist/index.js";
-import { gpuDevice } from "./gpu.js";
+import { cameraAt, gpuDevice } from "./gpu.js";
 
 // The sky cube map's first row below the horizon, where the sky by the visible horizon, lower than the geometric one
 // by 0.48° at 227 m, and the far ground meet within its texels: a test pattern for how a texel's rays are spread and
@@ -25,15 +25,8 @@ async function horizonRow(sunDirection: [number, number, number]) {
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return [];
     const luts = await precomputeAtmosphere(device);
-    const sky = await createSkyPass(device, { luts, format: "rgba16float", toneMap: false });
-    sky.update({
-        sunDirection,
-        sunAngularDiameter: 0.533,
-        observerHeightM: 227,
-        inverseViewProjection: new Float32Array(16),
-        projectionDistance: 0,
-        ev100: 0,
-    });
+    const sky = await createSkyPass(device, { luts, output: "scene" });
+    sky.update({ sunDirection, sunAngularDiameter: 0.533, camera: cameraAt(227, { ev100: 0 }) });
     const pass = await sky.createCubePass({ format: "rgba32float", samples: 8 });
     const cube = device.createTexture({
         size: [SIZE, SIZE, 6],

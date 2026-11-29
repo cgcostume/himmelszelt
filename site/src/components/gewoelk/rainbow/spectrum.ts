@@ -1,4 +1,4 @@
-import { luminanceOf, rgbOfSpectrum, solarIrradianceAt } from "@himmelszelt/dunstkreis";
+import { luminanceOf, rgbOfSpectrum, solarIrradianceAt } from "../../../../../packages/dunstkreis/src/spectral.js";
 
 /** The wavelengths the rainbow figures draw a ray or an arc in, in nm, red first. */
 export const WAVELENGTHS = [660, 605, 550, 500, 450] as const;

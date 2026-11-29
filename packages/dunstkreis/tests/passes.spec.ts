@@ -27,14 +27,14 @@ const PASSES: Record<string, readonly string[]> = {
         "lut",
         "sampling",
         "raymarch",
-        "camera",
+        "hz",
         "cube",
         "sun",
         "glare",
         "whitebalance",
         "tonemap",
         "vision",
-        "grid",
+        "skygrid",
         "frame",
         "quality",
         "features",
@@ -46,22 +46,22 @@ const PASSES: Record<string, readonly string[]> = {
         "lut",
         "sampling",
         "raymarch",
-        "camera",
+        "hz",
         "cube",
         "sun",
         "glare",
         "whitebalance",
         "tonemap",
         "vision",
-        "grid",
+        "skygrid",
         "frame",
         "quality",
         "features",
         "sky",
     ],
-    exposure: ["atmosphere", "common", "lut", "sampling", "raymarch", "spiral", "frame", "exposure"],
-    aerialvolume: ["atmosphere", "common", "lut", "sampling", "raymarch", "frame", "aerial", "aerialvolume"],
-    aerialapply: ["features", "frame", "whitebalance", "aerial", "aerialapply"],
+    meter: ["hz", "atmosphere", "common", "lut", "sampling", "raymarch", "spiral", "frame", "features", "meter"],
+    aerialvolume: ["hz", "atmosphere", "common", "lut", "sampling", "raymarch", "frame", "aerial", "aerialvolume"],
+    aerialapply: ["hz", "features", "aerial", "aerialapply"],
 };
 // What the passes leave to whoever builds their pipelines: the sky pass' output, and the sums over a workgroup, here
 // without subgroups, which the test device lacks.
@@ -71,7 +71,7 @@ const OUTPUTS: Record<string, string> = {
     aerialapply: skyOutput("rgba16float"),
     multiscattering: workgroupSum(64, false),
     skyview: workgroupSum(64, false),
-    exposure: workgroupSum(128, false),
+    meter: workgroupSum(128, false),
 };
 
 for (const [name, fragments] of Object.entries(PASSES)) {
@@ -93,7 +93,18 @@ test("the composable fragments compile without any pass, binding or override", a
 
     // The property that makes them droppable into someone else's shader: no bindings, no entry points, and
     // no dependency on the quality overrides.
-    const composable = ["atmosphere", "common", "lut", "sampling", "raymarch", "aerial", "cube", "grid"]
+    const composable = [
+        "hz",
+        "atmosphere",
+        "common",
+        "lut",
+        "sampling",
+        "raymarch",
+        "aerial",
+        "cube",
+        "skygrid",
+        "groundgrid",
+    ]
         .map(wgslSource)
         .join("\n");
     expect(await compileWgsl(device, composable)).toEqual([]);

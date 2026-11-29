@@ -1,7 +1,8 @@
-import { airTransmittance, clampObserverHeight, refractionAngle } from "@himmelszelt/dunstkreis";
+import { airTransmittance, refractionAngle } from "@himmelszelt/dunstkreis";
 import { liftedDirection, moonEV100, moonOrientation, type Vec3 } from "@himmelszelt/nachtgestirn";
 import { find } from "../dom";
 import { display, onDisplay, onTables, tables } from "../dunstkreis/atmosphere";
+import { clampObserverHeight } from "../dunstkreis/height";
 import { onDemand } from "../frame";
 import { paintRange } from "../range";
 import { drawSvg } from "../sternzeit/figure";

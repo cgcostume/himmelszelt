@@ -2,14 +2,16 @@ import { DEFAULT_TEXTURE_CONFIG, type PrecomputedTextureConfig } from "./model.j
 
 /** What a renderer is going to use, to tell what its device needs. */
 export interface RequirementOptions {
-    /** The sky pass' output format; none for the tables and a sky cube map alone. */
+    /** The sky pass' target format; none for the tables and a sky cube map alone. */
     format?: GPUTextureFormat;
     /** The largest output, in pixels along either edge. */
     outputSize?: number;
     /** The tables' sizes, `DEFAULT_TEXTURE_CONFIG` by default. */
     config?: PrecomputedTextureConfig;
     /** A sky cube map: its format and its edge in texels. */
-    cube?: { format: "rgba16float" | "rgba32float"; size?: number };
+    cube?: { format?: "rgba16float" | "rgba32float"; size?: number };
+    /** The aerial perspective volume, as the sky pass takes it: its froxels count towards the 3D texture's limit. */
+    aerialPerspective?: boolean | { width?: number; height?: number; depth?: number };
 }
 
 /** Features and limits to request a device with, as `adapter.requestDevice(skyRequirements(options))` takes them. */
@@ -28,20 +30,23 @@ const OPTIONAL_FEATURES: GPUFeatureName[] = ["subgroups", "float32-filterable"];
  * "subgroups" for the sums over a workgroup, "float32-filterable" for an rgba32float cube map in the irradiance pass.
  */
 export function skyRequirements(options: RequirementOptions = {}, adapter?: GPUAdapter): DeviceRequirements {
-    const { format, outputSize = 0, config = DEFAULT_TEXTURE_CONFIG, cube } = options;
+    const { format, outputSize = 0, config = DEFAULT_TEXTURE_CONFIG, cube, aerialPerspective } = options;
     const tables = [config.transmittance, config.multiScattering, config.skyView].flatMap(({ width, height }) => [
         width,
         height,
     ]);
     const requiredLimits: Record<string, number> = {
         maxBindGroups: 2,
-        // The sky-view pass' highest binding is 7.
-        maxBindingsPerBindGroup: 8,
-        maxUniformBuffersPerShaderStage: 2,
-        maxSampledTexturesPerShaderStage: 3,
+        // The sky pass binds eleven entries in its first group: the model, its parameters, the camera and the lights,
+        // four tables and the blue noise, a sampler and the meter's buffer.
+        maxBindingsPerBindGroup: 11,
+        maxUniformBuffersPerShaderStage: 4,
+        maxSampledTexturesPerShaderStage: 5,
         maxSamplersPerShaderStage: 1,
-        maxStorageBuffersPerShaderStage: 1,
-        maxStorageTexturesPerShaderStage: 1,
+        // The meter writes its samples and the lights.
+        maxStorageBuffersPerShaderStage: 2,
+        // The aerial perspective volume's two textures in one pass.
+        maxStorageTexturesPerShaderStage: 2,
         // The light meter's workgroup: 128 vec2f for the brightest of each cap, and without subgroups 128 vec4f for
         // its sums, 3072 bytes.
         maxComputeInvocationsPerWorkgroup: 128,
@@ -50,6 +55,10 @@ export function skyRequirements(options: RequirementOptions = {}, adapter?: GPUA
         maxTextureDimension2D: Math.max(outputSize, cube?.size ?? 0, ...tables),
     };
     if (cube) requiredLimits.maxTextureArrayLayers = 6;
+    if (aerialPerspective) {
+        const { width = 32, height = 32, depth = 32 } = aerialPerspective === true ? {} : aerialPerspective;
+        requiredLimits.maxTextureDimension3D = Math.max(width, height, depth);
+    }
     const requiredFeatures: GPUFeatureName[] = format === "bgra8unorm" ? ["bgra8unorm-storage"] : [];
     for (const feature of OPTIONAL_FEATURES) if (adapter?.features.has(feature)) requiredFeatures.push(feature);
     return { requiredFeatures, requiredLimits };

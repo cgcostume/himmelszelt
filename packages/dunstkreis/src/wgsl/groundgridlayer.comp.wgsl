@@ -1,5 +1,5 @@
 // The ground's grid over a sky: the sky pass draws the ground, this brightens it along the grid's lines, before anything
-// else is composed over it. Requires `camera.wgsl`, `groundgrid.wgsl` and the output binding `dkGroundGridOutput`,
+// else is composed over it. Requires `hz.wgsl`, `groundgrid.wgsl` and the output binding `dkGroundGridOutput`,
 // group 1, binding 0, a write-only storage texture of the target's format.
 
 struct DkGroundGridView {

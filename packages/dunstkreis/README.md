@@ -1,24 +1,50 @@
 # @himmelszelt/dunstkreis
 
-WebGPU atmospheric scattering for sky rendering, a TypeScript port of the
-atmosphere rendering of [osgHimmel](https://github.com/cgcostume/osghimmel),
-reimplemented as WebGPU compute shaders writing to storage textures rather
-than the original's OpenGL FBO-ping-pong-through-fragment-shaders approach.
+The sky as a WebGPU compute pass: Hillaire's atmosphere on Bruneton's model, with the air's refraction, four
+wavelengths, the Sun's disc and glows, moonlight, aerial perspective, and the lights a scene is lit by.
 
-Not a renderer: it is a render component. It never creates a device, a canvas or a context. You hand it a
-`GPUDevice`, and it records compute passes into your command encoder, the sky written straight into your target as the
-background, no rasterization involved. Or take the WGSL and inline it yourself.
+## Install
 
-Takes a sun/moon direction vector and time as plain inputs, no hard
-dependency on [`@himmelszelt/sternzeit`](https://github.com/cgcostume/himmelszelt/tree/main/packages/sternzeit)
-or any other `@himmelszelt/*` package, so it drops into any existing WebGPU
-renderer. The tone curves and EV100 math of `@himmelszelt/helldunkel`, exported from here as well, and the cube map
-layout and mip pass of `@himmelszelt/rundbild` are bundled into `dist` at build time: one source, nothing else to
-install. rundbild's `cube` snippet is exported by rundbild alone, `@himmelszelt/rundbild/wgsl`.
+```sh
+npm install @himmelszelt/dunstkreis
+```
 
-New to terms like inscatter, optical depth, or scale height? The [himmelszelt site](https://github.com/cgcostume/himmelszelt) explains every one of them, right where it is used.
+ESM only, with its types. Nothing else to install: what it takes of `@himmelszelt/helldunkel` and
+`@himmelszelt/rundbild` is bundled into `dist` at build time.
 
-## Hillaire at the core
+## Quick start
+
+```js
+import { createSkyPass, precomputeAtmosphere, skyCamera } from "@himmelszelt/dunstkreis";
+
+// A canvas a compute pass can write: rgba8unorm with STORAGE_BINDING. getPreferredCanvasFormat() is bgra8unorm on
+// Windows and macOS, which needs the "bgra8unorm-storage" feature.
+const context = canvas.getContext("webgpu");
+const usage = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT;
+context.configure({ device, format: "rgba8unorm", usage });
+
+const luts = await precomputeAtmosphere(device);          // once per atmosphere
+const sky = await createSkyPass(device, { luts });        // once
+
+// Each frame: where the Sun is, and the camera. Looking east, 20 degrees up, 70 degrees high.
+const size = [canvas.width, canvas.height];
+const view = skyCamera({ forward: [0.94, 0, 0.34], fovY: 70, aspect: size[0] / size[1] });
+const encoder = device.createCommandEncoder();
+sky.update({ sunDirection: [0.94, 0, 0.34], camera: { ...view, size } }, encoder);
+sky.encode(encoder, context.getCurrentTexture());
+device.queue.submit([encoder.finish()]);
+```
+
+Every option and parameter has a default. The exposure is the camera's, EV100 14, a sunny day: at dusk give the camera
+an `ev100`, some 4 at the end of civil twilight, or make the pass with `autoExposure: true`.
+
+## What it does
+
+Not a renderer: a render component. It never creates a device, a canvas or a context. You hand it a `GPUDevice`, and
+it records compute passes into your command encoder, the sky written straight into your target as the background, no
+rasterization involved. Or take the WGSL and inline it yourself. The Sun's and the Moon's directions come in as plain
+vectors, from [`@himmelszelt/sternzeit`](https://github.com/cgcostume/himmelszelt/tree/main/packages/sternzeit) or
+from your engine's own light: no himmelszelt package depends on another at runtime.
 
 The sky follows Hillaire 2020 on the model osgHimmel took from Bruneton & Neyret 2008:
 
@@ -30,13 +56,71 @@ The sky follows Hillaire 2020 on the model osgHimmel took from Bruneton & Neyret
 
 Hillaire's multiple-scattering term is infinite-order under an isotropic assumption, where Bruneton's is a fixed number
 of orders; for Earth's air the two look nearly alike. Bruneton's four-dimensional inscatter table (32x128x32x8,
-osgHimmel's) holds every sun position at once and gives aerial perspective between any two points. It may come later,
-as another way to fill the sky-view table, rather than as a second renderer.
+osgHimmel's) holds every sun position at once and gives aerial perspective between any two points; dunstkreis does
+without it.
 
-## Observer altitude and refraction
+It grew out of [osgHimmel](https://github.com/cgcostume/osghimmel)'s atmosphere, whose model it keeps. The
+[himmelszelt site](https://github.com/cgcostume/himmelszelt) explains every term, right where it is used.
+
+## Use
+
+### Output, camera and lifecycle
+
+`createSkyPass(device, options)` resolves once its pipelines are compiled, without blocking. Only `luts` is required.
+
+- `output: "display"`, the default, writes a finished image: white balanced, tone mapped, sRGB encoded and dithered
+  by the `display` group, helldunkel's display options (`toneMap`, "neutral" by default, after Khronos PBR Neutral,
+  "agx", "filmic" or "clip"; `headroom`; `dither`, on for an 8-bit target; `whiteBalance`; `darkAdapted`), with the
+  lens' veil, into "rgba8unorm", "bgra8unorm" or, for an HDR canvas, "rgba16float". Nothing composes over it.
+- `output: "scene"` writes the frame's layer: light in cd/m² times the camera's exposure, linear and nothing else, in
+  "rgba16float", with what of each pixel is sky in alpha, 0 where the ground hides what lies behind. Stars, a Moon
+  and clouds compose over it, and helldunkel's display pass finishes the frame once. A value above 65504 is scaled
+  down to it, color kept. "rgba32float" with the camera's `ev100` at -log2(1.2), an exposure of 1, holds cd/m².
+
+`update(params, encoder?)` takes any part of the parameters: the true `sunDirection` and `moonDirection`, unit ENU
+vectors, and the frame's `camera`, the same object every himmelszelt pass takes: `inverseViewProjection` (rotation
+and projection, no translation), the target's `size`, `projectionDistance` for a fisheye, the eye's height through
+`position`, `originKm` and `metersPerUnit`, and `ev100`. `skyCamera` builds the matrix from a direction and a field of
+view, `cameraRay` and `projectDirection` are its rays on the CPU. It returns whether it rebuilt a table another output
+depends on, and rebuilds only past `rebuildTolerance`, 0.01° of the Sun's or the Moon's way and a thousandth of the
+height by default, 0 for exact. A pass made with `camera: GPUBuffer` reads a camera shared by a frame's passes,
+`cameraData(camera)` in 128 bytes, and never writes it.
+
+`encode(encoder, target, { timestampWrites })` writes no buffer, so several encodes before one submit hold.
+`destroy()` is idempotent, any later call throws, and it takes the cube and aerial perspective passes made from the
+sky pass with it. Errors read `dunstkreis: <what was given>; <what is allowed>`.
+
+### Exposure and the lights
+
+A single sky pass exposes by the camera's `ev100`. `autoExposure: true` is the fallback for a sky drawn alone, in
+display output: the pass meters itself on the GPU and exposes by the view's reading, less `exposureCompensation`, held
+within `autoExposureRange`, [4, 20] by default, whose floor keeps the night dark. A ramp over the day, darker towards
+the night, is a function of the Sun's altitude an application sets as `exposureCompensation`.
+
+`sky.lights` is a GPU buffer of 80 bytes laid out as `HzLights` in `wgsl.hz`, written by `update()` on the GPU and
+valid in the same frame, for an engine to bind as a uniform or read-only storage; `readLights()` reads it back, a
+frame late, as `lightsFromData` unpacks it:
+
+| | |
+|---|---|
+| `sunIlluminance`, `moonIlluminance` | lux per channel at the observer, through the air; 0 once the planet hides the body |
+| `sunDirection`, `moonDirection` | where each shows, lifted by the air |
+| `skyIrradiance` | lux on a surface facing up, the sky alone, with `groundLight` |
+| `meteredLuminance` | cd/m², the geometric mean of the whole sky the Sun lights |
+| `meteredEV100` | the view's reading, raw: the sky under a center weight, the Moon's beside the Sun's, and the veil both lay in the eye |
+| `exposure` | the camera's, or with `autoExposure` what the pass resolved |
+| `environmentScale` | what a cube map made with `scaled` holds cd/m² multiplied by |
+
+The whole sky is read in 4096 directions spread evenly above the horizon and as many, apart, below it; no direction
+counts more than 10 stops below the brightest of its half. Above the atmosphere the meter raymarches its directions
+and so reads the lit planet. Compensation, limits, low light and adaptation over time are an exposure policy's,
+helldunkel's `createExposurePass`, which writes the camera's exposure on the GPU.
+
+### Observer altitude and refraction
 
 The observer can be anywhere from 1 m above the ground, eye level give or take, up to the International Space Station's
-408 km (`clampObserverHeight`). Inside the atmosphere the sky pass looks the sky up in the sky-view table; above it,
+408 km: every pass and function holds a height within that itself, `MIN_OBSERVER_HEIGHT_M` and
+`MAX_OBSERVER_HEIGHT_M`. Inside the atmosphere the sky pass looks the sky up in the sky-view table; above it,
 where that table does not reach, it raymarches every pixel from where its ray enters the atmosphere, and the planet
 shows, lit by the Sun.
 
@@ -53,90 +137,20 @@ at the horizon, where the model's single scale height makes the lowest air dense
 
 Set `refractivity: 0` to turn it off, which means recomputing the tables and making the passes anew; they then compile
 the straight march (`DK_REFRACTION` off), which skips the bending's two exponentials per step and aims each step once. `airRefractivity(temperatureC, pressureHPa)`
-gives the value for other air, and `apparentDirection` traces where a body shows on the CPU, `refractionAngle` how far
+gives the value for other air, and `apparentDirection(model, observerHeightM, direction)` traces where a body shows on the CPU, `refractionAngle` how far
 a ray seen at an apparent altitude bends, and `airTransmittance` what the air lets through along it, per channel, the
 CPU twin of the transmittance table, for the Moon's disc or a planet; with `passes` 2, sunlight grazing the ground in and
 out again, as into Earth's shadow, its spectrum dimmed twice before it becomes a color. Feed the true sun direction: an already
 refracted one would be lifted twice.
 
-## Units, exposure and tone mapping
-
-The sky comes out in cd/m². `solarSpectrum` is the Sun's spectrum, `solarIlluminance` its illuminance above the
-atmosphere, 128 000 lx by default: the solar constant of 1361 W/m² (Kopp & Lean 2011) times sunlight's luminous
-efficacy of about 94 lm/W. `atmosphereUniformData` packs the spectrum scaled to it (`luminanceScale(model)`), so the
-sky-view table holds cd/m² too: half floats keep full precision from 6·10⁻⁵ cd/m², deep into twilight, up to 65 504,
-above the brightest sky around the Sun.
-
-Exposure is in EV100, the convention of cameras, Frostbite and Unreal (Lagarde & de Rousiers 2014):
-`exposureFromEV100(ev100)` is 1 / (1.2 · 2^EV100). About 15 for a sunny day, 0 in twilight. A scene in cd/m² exposed at
-the same EV100 looks the same in any renderer that follows it.
-
-`whiteBalance` in the sky's parameters is a 3x3 matrix over linear sRGB, helldunkel's `whiteBalance(white)`, re-exported
-here: it shows that reference white as D65 at its own luminance, and is applied before the exposure wherever the pass
-exposes, to the sky, the sun disc and the air the aerial perspective pass adds, not to a cube map in cd/m².
-`NO_WHITE_BALANCE`, the identity, is the default and changes no bit of the frame.
-
-`autoExposure: true` on `createSkyPass` exposes by a light meter instead, for a renderer without an exposure of its own or to follow day
-into night. Whenever the sky-view table is rebuilt, a compute pass reads it in 4096 directions spread evenly over the sky
-above the horizon and as many, apart, below it, and a second sums them and writes the brighter of the two geometric mean
-luminances to a buffer the sky pass reads, so there is no round trip to the CPU. On the ground that is mostly the sky; the ground below is darker,
-except, as for a camera, over snow. High up it is the lit air below, while the sky above turns black. Above the
-atmosphere, beyond the table, the meter raymarches its directions instead and so reads the lit planet. The reading is
-EV100 = log2(L · 100 / 12.5) (`ev100FromLuminance`), held within `autoExposureRange`, [4, 20] by default, less
-`exposureCompensation`. The lower bound keeps night dark: exposed like day, a night sky looks like one. At 4 it is reached
-with the Sun 6° down, at the end of civil twilight, so the earth's shadow and the belt of Venus are still exposed as
-metered. Metering the
-table rather than the frame keeps the reading still as the camera turns and leaves the Sun's disc out of it. It follows at
-once, with no eye adaptation over time. `meteredEV100()` reads it back, e.g. for a UI. The rebuild and the meter are submitted by `update()` itself, or recorded
-into a command encoder passed to it, to go with the frame's own submission.
-
-`autoExposureKeys` shapes the ramp over the day: compensations at sun altitudes above the observer's horizon, which
-sinks with height (some 10° at 100 km, so a sun 5° below the horizontal still shines on the observer and is keyed so),
-joined by a monotone cubic (Fritsch & Carlson) that is smooth and never overshoots a key. A key's compensation is one
-value, or a pair `{ rising, setting }` for mornings and evenings apart, told by whether the Sun is east or west of the
-meridian and blended across it so noon does not jump. The model's air is the same morning and evening, so the pair is a
-matter of taste, e.g. for hazier evenings. The metering stays the base, so the ramp still follows a changed atmosphere.
-There are no keys by default, so the reading stands as metered. A ramp such as the website's skies use, a photographer's:
-
-| Sun altitude | Morning | Evening | |
-|---|---|---|---|
-| −18° | −2 | −2 | night, darker |
-| −8° | −1.5 | −1.5 | end of the blue hour |
-| −5° | −0.8 | −0.8 | blue hour, lifted so its blue shows |
-| −2° | −0.9 | −0.9 | before sunrise, after sunset |
-| −1° | −0.7 | −0.7 | just before sunrise, just after sunset |
-| 0° | 0 | +0.2 | sunrise, sunset |
-| 6° | +0.2 | +0.3 | golden hour |
-| 60° | 0 | 0 | noon, as metered |
-
-A key may also carry a `tint`, gains over linear sRGB, or a `{ rising, setting }` pair of them: a grade, such as a
-warmer golden hour or a purple dusk. Each is scaled to keep the luminance, so the compensation alone sets the
-brightness, and they are joined channel by channel on a log scale by the same curve; a key without one is neutral.
-The tint is multiplied into the white balance after it, so it goes wherever the white balance does, metered or not, and
-costs the shaders nothing. `autoExposureTint(keys, sunDirection, horizonDip)` gives it for a scene of your own, as
-`autoExposureCompensation` gives the compensation. Without a tint no bit of the frame changes.
-
-Night is yet to come. A camera exposes a landscape by full moon at about EV100 −3 and the Milky Way at about −6 to
-−7, some 7 to 11 stops below the floor of 4. The floor stays until the night sky has light of its own: the Moon's
-scattered light, airglow, zodiacal light and the stars. Exposed that far now, the sky would show only the Sun's last
-twilight, amplified to where the f16 table runs out of precision. Then the floor drops and the night key follows.
-
-No direction counts more than 10 stops below the brightest of its half, a camera's dynamic range: from space, the black
-sky and the planet's night side would otherwise pull the geometric mean towards night while the day side shines.
-
-With `toneMap`, the pass writes display colors for an 8-bit target: exposed, mapped by Khronos PBR Neutral (`"neutral"`, the
-default), which keeps colors as they are up to 0.76 and compresses only above, or AgX (`"agx"`), whose bright colors
-fade towards white as film does, flatter and grayer by day, or Filmic (`"filmic"`), Narkowicz's fit of ACES 1.0, the earlier default, sRGB encoded and, with `dither`, dithered by helldunkel's 64x64 blue noise (Ulichney 1993), remapped to a
-triangular distribution, from one texture per device or the one `blueNoise` passes in. Off, it writes the exposed luminance, linear and unclamped, for a float target and
-a renderer that tone maps the frame itself, with helldunkel's `wgsl.tonemap` if it likes.
-
-## The Sun in the picture
+### The Sun in the picture
 
 The Sun is drawn per pixel over the sky, never stored in a table, and in parts a renderer can take or leave:
 
 - The disc, `sunDisc`, dimmed and reddened by the air in front of it, supersampled where its rim or the horizon crosses
-  a pixel. `sunDiscCeiling` stops its luminance at a value in cd/m², for a linear output a later pass tone maps:
-  without it every pixel of the rim lies far above white there and the rim comes out hard. Off by default.
+  a pixel. `sunDiscCeiling` stops its brightest channel at a multiple of display white, the stored value 1, for
+  scene output a later pass tone maps: without it every pixel of the rim lies far above white there and the rim comes
+  out hard. 2 by default in an rgba16float scene layer, 0, none, in display output, which curves sky and disc apart.
   `moonAngularDiameter` hides it behind the Moon's disc at `moonDirection`, a solar eclipse; 0 by default, no Moon.
   `limbDarkening`, on by default, darkens and reddens it towards its limb by Hestroffer and Magnan's power law (1998),
   mu^alpha with alpha = -0.023 + 0.292 / wavelength in micrometers, at 610, 550 and 465 nm, over its mean across the
@@ -150,7 +164,7 @@ The Sun is drawn per pixel over the sky, never stored in a table, and in parts a
   the air, the ground and the Moon as the disc is, and in a total eclipse it shows, from above the air and under it:
   the veil, the sky and the aureole all dim with the covered Sun. In the image only, not in a cube map.
 - A solar eclipse, with `moonDirection` and `moonAngularDiameter`, wherever the Moon stands within 1.6° of the Sun. The
-  Sun's light at the observer, `sunIlluminance()`, falls by the share of the disc the Moon covers, `discUncovered` on
+  Sun's light at the observer, the lights' `sunIlluminance`, falls by the share of the disc the Moon covers, `discUncovered` on
   the CPU, and the sky's by what each point of the air sees of the Sun, the Moon's distance taken from its diameter:
   the sky-view table, the aureole, the aerial perspective and the lit ground are all marched through the Moon's
   shadow. Under it the Sun's own light is gone, and what lights the sky is light scattered more than once, in from the
@@ -181,12 +195,13 @@ The Sun is drawn per pixel over the sky, never stored in a table, and in parts a
 
 God rays need something that casts a shadow, which the sky alone has not. The rest add up without counting each other
 twice: the aureole is light in the air, the corona the Sun's own, the veil what the eye or the lens spreads of all that
-reaches it. The veil knows of nothing in front of the Sun but the planet and the Moon: a renderer with clouds or terrain turns
-it off and adds `hdVeil` with the light that gets through. `wgsl.sun` holds
+reaches it. The veil knows of nothing in front of the Sun but the planet and the Moon, so it belongs to the frame's
+finish: display output draws it, scene output leaves it to whoever composes clouds or terrain over the sky and adds
+helldunkel's `hdVeil` with the light that gets through, unless `veil` is given there outright. `wgsl.sun` holds
 the disc, `dkSunLimbDarkening`, `dkSunCorona` and `dkSunChromosphere` binding-free, `wgsl.raymarch` the aureole's
 march, `dkRaymarchAerosol`, and `wgsl.common` its lobe, for a renderer's own sky.
 
-## Moonlight
+### Moonlight
 
 `createSkyPass(device, { ..., moonlight: true })` lights the sky by the Moon too: `update({ moonDirection,
 moonIlluminance })` takes the Moon's true direction and its illuminance above the air in lux, some 0.3 at full Moon, as
@@ -194,12 +209,13 @@ moonIlluminance })` takes the Moon's true direction and its illuminance above th
 direction at its share of the Sun's light, is rebuilt when the Moon moves and read beside the Sun's, and the aureole
 glows around the Moon as well, centered on where it shows, and so does the eye's `veil`. The sky by full moon comes
 out blue at around EV100 −3, as a camera sees it. The disc itself is not drawn: that is nachtgestirn's. The light
-meter writes the Moon's light at the observer, `moonIlluminance()`, for lighting a scene by it; the meter's reading
-and the ground's light from the sky stay the Sun's, and the aerial perspective volume takes the Moon's light too. A
+meter writes the Moon's light at the observer, the lights' `moonIlluminance`, for lighting a scene by it, and reads
+the moonlit sky into the view's `meteredEV100`; the whole sky's `meteredLuminance` and the ground's light from the sky
+stay the Sun's, and the aerial perspective volume takes the Moon's light too. A
 camera sees the moonlit sky as the day's, only dimmer; the eye does not, its rods take over and see it blue.
-`darkAdapted: true` draws it so, by helldunkel's `hdDarkAdaptedEye`, bundled.
+`display: { darkAdapted: true }` draws it so, by helldunkel's `hdDarkAdaptedEye`, bundled.
 
-## The ground
+### The ground, its grid and the sky grid
 
 Below the horizon the sky-view table shows the ground, in its albedo `groundAlbedo` (linear RGB, 0.15 by default, land
 without snow, where Bruneton and Hillaire used 0.1), lit by the Sun and by the sky: after the table's upper half is
@@ -208,41 +224,45 @@ cosine-weighted solid angle it covers, and the lower half is built with it. `gro
 leaves the Sun alone, a dispatch cheaper per rebuild. The sky is read from the observer's altitude, which is close
 enough near the ground and too dark high up.
 
-For a view one flies through, `createGroundGridPass` draws a grid on that ground, for orientation, speed and height:
-thin lines every 10 km, 1 km, 100 m and on down to 1 mm, each level there once its cells are a few pixels across. It
-brightens the sky pass' picture along the lines, into a target of any storage format, or into a texture of its own that
-it returns. How far the observer has flown is worked out per level in doubles (`groundGridOffsets`), so a millimeter
-still shows 100 km out.
+For a view one flies through, `await createGroundGridPass(device, { format })` draws a grid on that ground, for
+orientation, speed and height: thin lines every 10 km, 1 km, 100 m and on down to 1 mm, each level there once its cells
+are a few pixels across. `update({ camera, planetRadiusKm, flown })` takes the sky pass' camera and how far the
+observer has flown, `encode(encoder, source, target)` brightens the sky pass' picture along the lines, and
+`textureLike(target)` lends a texture for the sky to be drawn into first. How far the observer has flown is worked out
+per level in doubles (`groundGridOffsets`), so a millimeter still shows 100 km out. A renderer with terrain of its own
+calls `dkGroundGrid` from `wgsl.groundgrid` in its shader instead.
 
-## Lighting a scene
+Its twin over the sky is the sky grid, `skyGrid: true` on `createSkyPass`: altitude lines every 10°, the eight compass
+directions, finer lines of both every 5°, 1° and 0.1° as the view zooms in, and a symbol where the Sun truly is,
+unbent by the air, in `skyGridInk`. `wgsl.skygrid` holds it binding-free, `dkSkyGrid`, for a view of your own.
+
+### Lighting a scene
 
 The Sun and the sky light a scene apart, the usual split for image-based lighting:
 
-- The Sun as a directional light, from its apparent direction (`apparentDirection`), with `sunIlluminance()`: the
+- The Sun as a directional light, from where it shows, with the lights' `sunDirection` and `sunIlluminance`: the
   sunlight that reaches the observer through the air, per channel in lux, measured by the light meter on the GPU.
-  `lightThroughAir(model, sunDirection, observerHeightM)` gives the same on the CPU, for the same frame without a
-  round trip, and `lightBuffer` the meter's buffer for a pass of your own that reads it on the GPU.
-- The sky's irradiance on the ground with `skyIrradiance()`, without the Sun, from the table with `groundLight`.
-- The Moon the same way with `moonlight`, from its apparent direction, with `moonIlluminance()`: its light through
-  the air, in sunlight's color, some 0.3 lux at full Moon high up. The cube map holds the moonlit sky too.
-- The sky as a cube map, from a cube pass made once, `await sky.createCubePass({ format: "rgba16float" })`, then
-  `encode(encoder, cube)` per update: the six faces of a square texture with six layers, in cd/m², linear, indexed by
+  `lightThroughAir(model, observerHeightM, sunDirection)` gives the same on the CPU, and `apparentDirection` the
+  direction, for the same frame without a round trip.
+- The sky's irradiance on the ground with `skyIrradiance`, without the Sun, from the table with `groundLight`.
+- The Moon the same way with `moonlight`: its light through the air, in sunlight's color, some 0.3 lux at full Moon
+  high up. The cube map holds the moonlit sky too.
+- The sky as a cube map, from a cube pass made once, `await sky.createCubePass()`, then `encode(encoder, cube)`
+  whenever `update()` returned true: the six faces of a square texture with six layers, in cd/m², linear, indexed by
   ENU directions, so a y-up engine samples it with (x, -z, y). Without the Sun's disc by default: some 10^9 cd/m² in a
   few texels would outshine the whole sky in every filtered lookup. With `sunDisc: true`, for a background, it needs
   rgba32float, being far beyond what rgba16float holds. `samples` per texel, spread by the R2 sequence, smooth the
   edges a texel straddles, the horizon's and the Sun's disc's. Mip levels, each the mean of four texels above by
-  rundbild's mip pass, need `TEXTURE_BINDING` usage too. In deep
-  twilight cd/m² fall below what rgba16float holds finely; with `scaled: true` the cube map holds them times
-  `sky.skyViewScale`, a power of two that follows the Sun, as the sky-view table does: divide by it, as read when
-  encoding, for cd/m², and the irradiance from it too.
+  rundbild's mip pass, need `TEXTURE_BINDING` usage too. In deep twilight cd/m² fall below what rgba16float holds
+  finely; with `scaled: true` the cube map holds them times `sky.environmentScale`, a power of two that follows the
+  Sun: divide by it, as read when encoding, for cd/m², and the irradiance from it too.
 
 What to do with that cube map is [`@himmelszelt/rundbild`](https://github.com/cgcostume/himmelszelt/tree/main/packages/rundbild)'s:
 it takes any cube map as a plain texture, for the sky's diffuse light as nine spherical harmonics coefficients and an
 irradiance cube map (`createIrradiancePass`), its specular light as a cube map prefiltered for GGX
-(`createSpecularPass`), and to lay it out as a panorama (`createPanoramaPass`). The two packages do not depend on each
-other at runtime.
+(`createSpecularPass`), and to lay it out as a panorama (`createPanoramaPass`).
 
-## Aerial perspective
+### Aerial perspective
 
 Distant mountains fade into the sky and take its color: the air between the camera and a point adds its own light and
 lets only part of the point's through. `createSkyPass(device, { ..., aerialPerspective: true })` builds Hillaire's
@@ -268,20 +288,22 @@ let seen = color * air.transmittance + air.luminance;
 A renderer that would rather not touch its shaders lays the air over its finished frame, by the depth buffer:
 
 ```ts
-const air = await sky.createAerialPerspectivePass({ format: "rgba16float" });
+const air = await sky.createAerialPerspectivePass();
 // Each frame, after the scene is drawn over the sky: color and depth in, the frame seen through the air out.
 air.encode(encoder, target, { color, depth });
 ```
 
-It finds each pixel's distance by the `inverseViewProjection` the sky pass has, any perspective, and exposes the air's
-light as the sky pass exposes the sky. `clearDepth` is the depth where nothing was drawn, 1 by default and 0 for a
-reversed depth buffer: those pixels keep the sky as it is. `metersPerUnit` is 1 by default, a scene in meters. Color
-and depth are not multisampled. Some 0.04 ms for a full HD frame.
+It finds each pixel's distance by the camera the sky pass has, any perspective, and adds the air's light times the
+camera's exposure: `color * transmittance + light * exposure`, on pre-exposed scene-linear color as the sky pass'
+scene output holds it, with no white balance, which is the finish's. The camera's `clearDepth` is the depth where
+nothing was drawn, 1 by default and 0 for a reversed depth buffer: those pixels keep the sky as it is. Its
+`metersPerUnit` is 1 by default, a scene in meters. Color and depth are not multisampled. Some 0.04 ms for a full HD
+frame.
 
 What to know when shading by it:
 
-- The camera. The froxels follow the `inverseViewProjection` given to `update()`, the matrix alone, not the fisheye of
-  `projectionDistance`, and `uv` is that view's. The lookup takes no direction, so a y-up scene in meters is as good
+- The camera. The froxels follow the camera's `inverseViewProjection` given to `update()`, the matrix alone, not the
+  fisheye of `projectionDistance`, and `uv` is that view's. Screen froxels and this lookup are frozen for 1.x. The lookup takes no direction, so a y-up scene in meters is as good
   as any: only that matrix has to end in ENU. A second view, a reflection or a shadow map, needs a sky pass of its
   own, or `dkRaymarchAerialPerspective` from `wgsl.raymarch`, which marches one segment from any altitude and takes
   the tables and the `DkAtmosphere` uniform.
@@ -301,7 +323,7 @@ What to know when shading by it:
 - The Moon. With `moonlight` the volume holds the Moon's light in the air as well, the same march from its direction
   at its share of the Sun's light, so a night scene fades into the moonlit sky.
 
-## Light from beyond the air
+### Light from beyond the air
 
 A star, the Moon, a planet, a satellite, the Sun's disc: whatever lies outside the atmosphere reaches the eye through
 it, and the air does the same to all of them. It bends the light, dims and reddens it, bends blue more than red, and
@@ -322,7 +344,7 @@ horizon by the fourth power, and holds for each what `airAt(table, altitude)` re
 | `seeing` | the turbulence along the ray for an image's motion: its amount, distance and wind |
 | `scintillation` | the same for a point's flicker, each part weighed by its distance to the power 5/6 |
 
-A fifth row holds the inverse of the bend, the lift over the true altitude: `liftedDirection(table, direction)` is
+Row 3 of the table's five holds the inverse of the bend, the lift over the true altitude: `liftedDirection(table, direction)` is
 where a body shows, `unbentDirection(table, view)` where a ray came from, and the two agree to a hundredth of an
 arcsecond. No iteration: from orbit the bend falls nine degrees per degree at the limb, and iterating on it diverges.
 Below the true horizon a body sinks on behind the ground at the horizon's rate, and `airShows` or a `null` from
@@ -363,8 +385,7 @@ and `shimmer` alone, at build time, and take the texture as a plain input.
 profile of Cn² over the height, carried by Bufton's wind, summed along each of the table's bent rays and scaled by
 Fried's parameter. `Seeing` is `{ r0, wind, speed, aperture, exposure }`: `r0` in meters at 550 nm straight up from
 sea level, 0.1 by default; the wind up high in m/s, 21; the observer's own speed across the line of sight, 0, 7700
-in orbit; the lens' width, 0.007, the eye's pupil; the exposure in seconds, 0.1, the eye's. `shimmerScales(seeing,
-air.seeing)` gives an image's rms tilt, the finest patch that moves as one and its drift across the sky;
+in orbit; the lens' width, 0.007, the eye's pupil; the exposure in seconds, 0.1, the eye's.
 `scintillation(seeing, air.scintillation)` a star's variance and how long its flicker stays alike, with the aperture
 and the exposure averaged over; `scintillationIndex` the standard deviation of the logarithm of its light. On the GPU
 `dkScintillation(seeing, air, seed, time)` in `wgsl.seeing` is the star's factor for the moment, lognormal, per
@@ -372,8 +393,9 @@ channel: the air's dispersion parts the colors' paths, and low stars flicker in 
 summed along the traced ray, it holds looking down from a plane, where an airmass of 1 / sin has no answer, and from
 orbit, where the turbulence lies 2,300 km away on the limb.
 
-**The shimmer pass.** `createShimmerPass(device, { format })` makes a compute pass over any linear layer with
-coverage in alpha: the Moon, a planet's disc, a satellite, the Sun. It writes the layer as a camera takes it in one
+**The shimmer pass.** `createShimmerPass(device, { format })` makes a compute pass over any layer of the frame, light
+linear and premultiplied, and in alpha what it lets through of what lies behind, 1 where it holds nothing: the Moon,
+a planet's disc, a satellite, the Sun. It writes the layer as a camera takes it in one
 short exposure, moved about by eight octaves of Kolmogorov's waves, blurred by those the pixels cannot follow, its
 colors spread by the dispersion, and nothing of it below the horizon. The turbulence's amount and the bend are read
 from the table per pixel, so a disc half inside the limb from orbit trembles only there.
@@ -384,8 +406,8 @@ const airTexture = createAirTexture(device, table);
 const shimmer = await createShimmerPass(device);          // once
 
 const shown = liftedDirection(table, moonDirection);
-shimmer.update({ direction: shown, seeing: { r0: 0.1, aperture: 0.1 }, time, inverseViewProjection });
-shimmer.encode(encoder, moonLayer, airTexture, shimmered);
+shimmer.update({ direction: shown, seeing: { r0: 0.1, aperture: 0.1 }, timeS, camera });
+shimmer.encode(encoder, moonLayer, shimmered, { air: airTexture });
 ```
 
 `shimmerShows(seeing, air, pixel)` tells whether any of it would move the image by a tenth of a pixel, to leave the
@@ -393,72 +415,19 @@ pass out otherwise, and `shimmerReach` how far around the body it has to work, f
 would rather shimmer its layer and finish the pixel in one go calls `dkShimmerLayer` from `wgsl.shimmer` instead, with
 its own layer, sampler and camera.
 
-## Quality and cost
-
-Every sample count and table size is a parameter (`PrecomputedTextureConfig` and the cube pass' `samples`), and the
-defaults hold the luminance within a fraction of a percent of references with far more of either, for well under a
-millisecond per sky-view rebuild on a desktop GPU. What each costs and gains, how the defaults were chosen, and the
-experiments behind the four wavelengths, the table shapes and the rest are in [research/](research/README.md).
-
-## Device requirements
-
-Everything stays within WebGPU's default limits; only bgra8unorm output needs a feature, "bgra8unorm-storage", for
-`getPreferredCanvasFormat()` on Windows and macOS (or configure the canvas as rgba8unorm). `skyRequirements(options)`
-gives the features and limits to request a device with, `unmetRequirements(adapterOrDevice, options)` what one lacks,
-in words:
-
-```js
-const options = { format: "rgba8unorm", outputSize: 4096, cube: { format: "rgba16float" } };
-const unmet = unmetRequirements(adapter, options);
-if (unmet.length) throw new Error(unmet.join("; "));
-// With the adapter, also "subgroups" and "float32-filterable" where it has them.
-const device = await adapter.requestDevice(skyRequirements(options, adapter));
-```
-
-The limits fit WebGPU's compatibility mode too. The passes that sum over a workgroup, the multiple-scattering table
-(one workgroup of 64 per texel), and the light meter, use subgroup operations where the device
-has "subgroups", and a tree in workgroup memory where it has not. Pass creation is asynchronous throughout (`createComputePipelineAsync`), so compiling never blocks a frame.
-
-## Status
-
-Implemented so far:
-
-- `src/model.ts`: the physical model and LUT configuration, with `OSGHIMMEL_ATMOSPHERE_MODEL` reproducing
-  the original's `t_modelCfg` exactly and the defaults moved to modern values (thinner aerosol layer,
-  stronger forward scattering, ozone).
-- `src/refraction.ts`: the refraction the shaders trace, on the CPU, for where the Sun shows.
-- `src/wgsl/atmosphere.wgsl` and `src/uniforms.ts`: the `DkAtmosphere` uniform block and its packer.
-- `src/wgsl/quality.wgsl`, `src/wgsl/features.wgsl` and `src/quality.ts`: the pipeline-overridable sample counts and
-  the passes' switches.
-- `src/wgsl/frame.wgsl`: the per-frame uniform and the light meter's buffer, which the per-frame passes share.
-- `src/requirements.ts`: the device features and limits, `skyRequirements()` and `unmetRequirements()`.
-- `src/wgsl/common.wgsl`: ray-sphere geometry, rays bent by the air, density profiles and phase functions.
-- `src/pass.ts`: the `SkyPass`/`AtmosphereLUTs` interfaces.
-- `src/luts.ts`: the transmittance and multiple-scattering tables, `precomputeAtmosphere()`.
-- `src/sky.ts`: the sky-view table, the light meter, the sky pass and its cube pass, `createSkyPass()`.
-- `src/exposure.ts`: the automatic exposure's ramp.
-- `src/air.ts` and `src/wgsl/air.wgsl`: the air table for light from beyond the atmosphere, `airTable()`, and its
-  lookups on both sides.
-- `src/seeing.ts`, `src/wgsl/seeing.wgsl`: the turbulence, an image's motion and a point's scintillation.
-- `src/shimmer.ts`, `src/wgsl/shimmer.wgsl` and `src/wgsl/shimmerlayer.comp.wgsl`: the shimmer over a linear layer,
-  `createShimmerPass()`.
-- `src/wgsl/aerial.wgsl`, `src/wgsl/aerialvolume.comp.wgsl` and `src/wgsl/aerialapply.comp.wgsl`: the aerial
-  perspective volume's lookup, the pass that fills it and the pass that lays it over a rendered scene.
-
-Bruneton's table as another filler follows.
-
 ### Composing the shaders
 
 The shaders are authored as real `.wgsl` files under `src/wgsl/`, and the binding-free ones are exported as strings from
 `@himmelszelt/dunstkreis/wgsl`, so they can be pasted into a shader of yours instead of going through this package's
 passes: `atmosphere`, `common`, `lut`, `sampling`, `raymarch` and all five joined as `scattering`, `aerial`, `air`,
-`seeing`, `shimmer`, `sun` and `camera`. helldunkel's `glare`, `tonemap`, `vision`, `whitebalance` and rundbild's `cube`,
+`seeing`, `shimmer`, `sun`, `skygrid`, `groundgrid` and `hz`, the frame's camera and lights, the same snippet in every
+himmelszelt package. Only the functions, structs and overrides a snippet's own header names as public are API; the
+rest may change with any release. helldunkel's `glare`, `tonemap`, `vision`, `whitebalance` and rundbild's `cube`,
 which the passes inline, come from their owners' `./wgsl` alone. The passes' own shaders, bindings and overrides stay
 inside the package:
 
 ```js
-import { atmosphereUniformData, pipelineConstants, DEFAULT_ATMOSPHERE_MODEL, DEFAULT_TEXTURE_CONFIG }
-    from "@himmelszelt/dunstkreis";
+import { atmosphereUniformData, shaderConstants, DEFAULT_ATMOSPHERE_MODEL } from "@himmelszelt/dunstkreis";
 import * as wgsl from "@himmelszelt/dunstkreis/wgsl";
 
 const module = device.createShaderModule({ code: `
@@ -472,6 +441,8 @@ ${wgsl.scattering}                                        // DkAtmosphere + the 
 }` });
 
 device.queue.writeBuffer(buffer, 0, atmosphereUniformData(DEFAULT_ATMOSPHERE_MODEL)); // 192 bytes
+// A pipeline on that module: the overrides of `common`, as a sky pass with the same aureole sets them.
+const constants = shaderConstants(DEFAULT_ATMOSPHERE_MODEL);
 ```
 
 Three properties make this composable:
@@ -485,22 +456,61 @@ indices, and you decide where the data lives.
 rules, and checks the packer writes the right value at every offset, since nothing in the toolchain would
 otherwise catch the two drifting apart.
 
-**Quality is specialized with `override`s, not uniforms.** Sample counts live in `quality.wgsl` as
-pipeline-overridable constants, set through `constants` on the pipeline descriptor via `pipelineConstants(config)`,
-and the passes' switches (tone mapping, dithering, auto exposure, the Sun's disc, the cube map) in `features.wgsl`.
-Integration loop bounds stay compile-time constants so the compiler can unroll them, and a disabled feature leaves no
-code behind rather than branching per pixel. `common.wgsl` declares one of its own, `DK_REFRACTION`, on by default,
-which is right either way. The uniforms keep only what changes per frame: 176 bytes for the sky.
+**Quality is specialized with `override`s, not uniforms.** The passes' sample counts and switches are
+pipeline-overridable constants of their own shaders, so integration loop bounds stay compile-time constants and a
+disabled feature leaves no code behind rather than branching per pixel. `common.wgsl` declares three public ones,
+`DK_REFRACTION`, `DK_AUREOLE_SHARE` and `DK_AUREOLE_G`, whose defaults are the TypeScript ones and which
+`shaderConstants(model, { aureole })` sets. The uniforms keep only what changes per frame.
 
 Every identifier is prefixed `dk`/`DK_` so several `@himmelszelt/*` fragments can share one shader module.
 Rolldown inlines the `.wgsl` files at build time, so `dist` reads nothing from disk and stays browser-safe.
 
-### A note on testing shaders
+## Units and conventions
 
-The WGSL is tested by executing it, against the TypeScript twins, via Dawn in-process (`tests/gpu.ts`), not
-in a browser. Those tests are opt-in (`pnpm test:gpu`), since a CI runner has no GPU, so the pure-TypeScript
-tests carry the baseline there; run them when touching WGSL. The crashes and deadlocks they used to suffer were not
-the binding's: the GPU instance from `create()` went unreferenced and was collected, taking the device with it.
+- Directions are unit vectors in ENU at the eye, x east, y north, z up, and true, geometric: the pass bends them by
+  the air. A y-up engine converts with (x, z, -y).
+- Angles are degrees in TypeScript and radians in WGSL; lengths carry their unit, `Km` or `M`; the observer's height
+  is held within 1 m and 408 km by every function that takes one.
+- Light is linear sRGB against D65: luminance in cd/m², illuminance and irradiance in lux per channel. The one
+  exception is the parameter `moonIlluminance`, one number in lux above the air: the moonlit sky is marched at the
+  model's four wavelengths as a share of the Sun's light, which a color could not be put into.
+- `solarSpectrum` is the Sun's spectrum, `solarIlluminance` its illuminance above the atmosphere, 128 000 lx by
+  default: the solar constant of 1361 W/m² (Kopp & Lean 2011) times sunlight's luminous efficacy of about 94 lm/W.
+  `atmosphereUniformData` packs the spectrum scaled to it (`luminanceScale(model)`), so the tables hold cd/m².
+- Exposure is in EV100, the convention of cameras, Frostbite and Unreal (Lagarde & de Rousiers 2014): what a stored
+  value is multiplied by is 1 / (1.2 · 2^EV100). About 15 for a sunny day, 0 in twilight, -6 by moonlight.
+- The frozen layouts are `HzCamera` and `HzLights` of `wgsl.hz`, `DkAtmosphere` (`atmosphereUniformData`, 192 bytes,
+  four wavelengths fixed for 1.x), `DkSeeing` (`seeingUniformData`, 32 bytes), the air table's texture, 256 by 5 of
+  rgba32float as `src/air.ts` documents it, and the aerial perspective volume. `sky.debug` is outside them.
+
+## Quality and cost
+
+`quality` takes "low", "medium", the default, "high" or "ultra", on `precomputeAtmosphere`, where it sets the tables'
+sizes and sample counts (`TEXTURE_CONFIGS`), and on `createSkyPass`, which takes the tables' level over: "low" leaves
+out the supersampling of the disc's and the horizon's pixels and the sky's light on the ground, "ultra" is a reference.
+Each dial stays an option of its own, `supersample`, `groundLight`, a `config` of sizes, the cube pass' `samples`. The
+defaults hold the luminance within a fraction of a percent of references with far more of either, for well under a
+millisecond per sky-view rebuild on a desktop GPU. What each costs and gains, how the defaults were chosen, and the
+experiments behind the four wavelengths, the table shapes and the rest are in [research/](research/README.md).
+
+## Device requirements
+
+Everything stays within WebGPU's default limits; only bgra8unorm output needs a feature, "bgra8unorm-storage", for
+`getPreferredCanvasFormat()` on Windows and macOS (or configure the canvas as rgba8unorm). `skyRequirements(options)`
+gives the features and limits to request a device with, `unmetRequirements(adapterOrDevice, options)` what one lacks,
+in words:
+
+```js
+const options = { format: "rgba8unorm", outputSize: 4096, cube: {}, aerialPerspective: true };
+const unmet = unmetRequirements(adapter, options);
+if (unmet.length) throw new Error(unmet.join("; "));
+// With the adapter, also "subgroups" and "float32-filterable" where it has them.
+const device = await adapter.requestDevice(skyRequirements(options, adapter));
+```
+
+The limits fit WebGPU's compatibility mode too. The passes that sum over a workgroup, the multiple-scattering table
+(one workgroup of 64 per texel), and the light meter, use subgroup operations where the device
+has "subgroups", and a tree in workgroup memory where it has not. Pass creation is asynchronous throughout (`createComputePipelineAsync`), so compiling never blocks a frame.
 
 ## References
 
@@ -534,8 +544,20 @@ Echtzeit"](https://daniellimberger.de/resources/2012%20%E2%80%93%20Mueller%20%28
   1997 to 1998): a star's scintillation and how apertures and exposures average it.
 - L. C. Andrews, R. L. Phillips, "Laser Beam Propagation through Random Media" (SPIE Press, 2nd ed. 2005): the
   aperture averaging factor.
-- F. N. Fritsch, R. E. Carlson, "Monotone Piecewise Cubic Interpolation" (SIAM J. Numer. Anal., 1980): the curve
-  through the exposure keys.
+- S. Baumbach, "Strahlung, Ergiebigkeit und Elektronendichte der Sonnenkorona" (Astronomische Nachrichten, 1937): the
+  corona's brightness around the disc.
+- D. Hestroffer, C. Magnan, "Wavelength dependency of the Solar limb darkening" (Astronomy and Astrophysics, 1998):
+  the disc's limb darkening.
+- CIE 146:2002, "CIE equations for disability glare": the veil around the Sun and the Moon.
+- L. G. Henyey, J. L. Greenstein, "Diffuse radiation in the Galaxy" (Astrophysical Journal, 1941): the aureole's lobe.
+- W. M. Cornette, J. G. Shanks, "Physically reasonable analytic expression for the single-scattering phase function"
+  (Applied Optics, 1992): the aerosols' lobe.
+- C. Wyman, P.-P. Sloan, P. Shirley, "Simple Analytic Approximations to the CIE XYZ Color Matching Functions" (JCGT,
+  2013): the eye's response the four wavelengths are fitted to.
+- E. Bruneton, ["Precomputed Atmospheric Scattering: a New Implementation"](https://ebruneton.github.io/precomputed_atmospheric_scattering/)
+  (2017): the spectral data, and the luminance from a few wavelengths.
+- A. Serdyuchenko, V. Gorshelev, M. Weber, W. Chehade, J. P. Burrows, "High spectral resolution ozone absorption
+  cross-sections" (Atmospheric Measurement Techniques, 2014): the ozone's absorption.
 - G. Kopp, J. L. Lean, "A new, lower value of total solar irradiance" (Geophysical Research Letters, 2011): the
   solar constant.
 - S. Lagarde, C. de Rousiers, "Moving Frostbite to Physically Based Rendering" (SIGGRAPH course, 2014): EV100 and the
@@ -559,6 +581,10 @@ Echtzeit"](https://daniellimberger.de/resources/2012%20%E2%80%93%20Mueller%20%28
   ["Single-Pass Rendering of Day and Night Sky Phenomena"](https://diglib.eg.org/items/0b9332fd-d155-452a-b9e0-1c605d557730)
   (VMV 2012).
 
+## License
+
+MIT.
+
 ## Development
 
 Part of the [himmelszelt monorepo](https://github.com/cgcostume/himmelszelt); run these from the repository root.
@@ -569,7 +595,7 @@ pnpm build       # rolldown -> dist/*.js + dist/*.d.ts, for every package
 pnpm typecheck
 pnpm lint        # biome, repo-wide
 pnpm test        # playwright
-pnpm dev         # the site, where this library's chapter lives: http://localhost:4321/himmelszelt/dunstkreis/
+pnpm dev         # the site, where this library's chapter lives: http://localhost:4321/dunstkreis/
 ```
 
 Inside `packages/dunstkreis`:
@@ -579,3 +605,8 @@ pnpm test:gpu    # the tests plus the WGSL ones, which execute real shaders via 
 ```
 
 The `webgpu` package needs its install script to run, which is approved in the root `pnpm-workspace.yaml`.
+
+The WGSL is tested by executing it, against the TypeScript twins, via Dawn in-process (`tests/gpu.ts`), not
+in a browser. Those tests are opt-in (`pnpm test:gpu`), since a CI runner has no GPU, so the pure-TypeScript
+tests carry the baseline there; run them when touching WGSL. The crashes and deadlocks they used to suffer were not
+the binding's: the GPU instance from `create()` went unreferenced and was collected, taking the device with it.

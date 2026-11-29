@@ -93,10 +93,12 @@ const CALLS: Record<PanelName, (environment: Environment) => string[]> = {
         "    usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,",
         '    textureBindingViewDimension: "cube",',
         "});",
-        `const cubePass = await sky.createCubePass({ format: "rgba16float", samples: 8${cubified ? ", cubify: true" : ""}${scaledWith ? ", scaled: true" : ""} });`,
+        `const cubePass = await sky.createCubePass({ samples: 8${cubified ? ", cubify: true" : ""}${scaledWith ? ", scaled: true" : ""} });`,
         "cubePass.encode(encoder, cube);",
         ...(scaledWith
-            ? [`const scale = sky.skyViewScale; // 2^${Math.log2(scale)}, read when encoding: cd/m² = texel / scale`]
+            ? [
+                  `const scale = sky.environmentScale; // 2^${Math.log2(scale)}, read when encoding: cd/m² = texel / scale`,
+              ]
             : []),
     ],
     irradiance: ({ ibl, cubified }) => [

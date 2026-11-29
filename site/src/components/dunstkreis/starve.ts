@@ -1,14 +1,10 @@
 import type { AtmosphereLUTs, AtmosphereModel, PrecomputedTextureConfig, SkyPass } from "@himmelszelt/dunstkreis";
-import {
-    clampObserverHeight,
-    createSkyPass,
-    MULTI_SCATTERING_LOG2_OFFSET,
-    precomputeAtmosphere,
-    spectrumToRgb,
-} from "@himmelszelt/dunstkreis";
+import { createSkyPass, precomputeAtmosphere, spectrumToRgb } from "@himmelszelt/dunstkreis";
+import { MULTI_SCATTERING_LOG2_OFFSET } from "../../../../packages/dunstkreis/src/luts.js";
 import { find } from "../dom";
 import { onDemand } from "../frame";
 import { gpuDevice, onTables, quality, type Sky, tables } from "./atmosphere";
+import { cameraAt, clampObserverHeight } from "./height";
 import type { TableName } from "./lutmap";
 
 /**
@@ -281,12 +277,7 @@ async function passFor(role: string, luts: AtmosphereLUTs) {
     if (held?.key === key) return held.pass;
     held?.pass.destroy();
     passes.delete(role);
-    const pass = await createSkyPass(gpuDevice(), {
-        luts,
-        format: "rgba16float",
-        toneMap: false,
-        groundLight: quality.groundLight,
-    });
+    const pass = await createSkyPass(gpuDevice(), { luts, output: "scene", groundLight: quality.groundLight });
     passes.set(role, { key, pass });
     return pass;
 }
@@ -303,8 +294,8 @@ function mixed(ref: AtmosphereLUTs, cur: AtmosphereLUTs, take: "transmittance" |
 
 async function skyGrid(role: string, luts: AtmosphereLUTs, at: Sky) {
     const pass = await passFor(role, luts);
-    pass.update({ sunDirection: at.sunDirection, observerHeightM: at.observerHeightM });
-    return grid(pass.skyViewTexture, weights(luts.model, false, pass.skyViewScale), false, true);
+    pass.update({ sunDirection: at.sunDirection, camera: cameraAt(at.observerHeightM) });
+    return grid(pass.debug.skyView, weights(luts.model, false, pass.environmentScale), false, true);
 }
 
 let running = false;

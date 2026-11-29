@@ -1,15 +1,10 @@
-import type { Air } from "./air.js";
+import { CAMERA_OFFSETS, CAMERA_SIZE, type Camera, cameraData, type Vec3 } from "../../../reisszeug/hz.js";
+import { AIR_CHANNEL_DISPERSION, AIR_DISPERSION, type Air } from "./air.js";
 import { dispatch } from "./luts.js";
 import { type Seeing, seeingUniformData, shimmerScales } from "./seeing.js";
 import * as wgsl from "./wgsl/internal.js";
 
-type Vec3 = readonly [number, number, number];
 const DEG = Math.PI / 180;
-
-/** How much more the air bends blue than red, as a share of the bend: `DK_AIR_DISPERSION` in `wgsl.air`. */
-export const AIR_DISPERSION = 0.0114;
-/** How much the air bends red, green and blue, as shares of the bend in green: `DK_AIR_DISPERSION` in `wgsl.air`. */
-export const AIR_CHANNEL_DISPERSION = [0.9964, 1, 1.0078] as const;
 
 /** The two parts of the shimmer's motion and its colors, each 1 as the air does, 0 for none. */
 export interface ShimmerParts {
@@ -23,19 +18,19 @@ export interface ShimmerParts {
 
 /** Everything that can change per frame. */
 export interface ShimmerParams extends Required<ShimmerParts> {
+    /** The frame's camera, as the sky pass takes it. Looking north by default. */
+    camera: Camera;
     /** Towards the body where it shows, lifted by the air (`liftedDirection`), ENU, unit length: the turbulence's
-     *  scales are taken there, the same for the whole layer. */
+     *  scales are taken there, the same for the whole layer. Overhead by default. */
     direction: Vec3;
     /** How far from `direction` the layer holds anything, in degrees, `shimmerReach`: the pass leaves the rest as it
      *  is. 180 by default, the whole target. */
     reach: number;
-    /** The air's steadiness and the lens looking through it. The exposure is not used: the shimmer is one short one. */
+    /** The air's steadiness and the lens looking through it; `Seeing`'s defaults by default. The exposure is not used:
+     *  the shimmer is one short one. */
     seeing: Seeing;
-    /** The turbulence's clock, in seconds. */
-    time: number;
-    /** The camera, as the sky pass takes it. */
-    inverseViewProjection: Float32Array;
-    projectionDistance: number;
+    /** The turbulence's clock, in seconds; 0 by default. */
+    timeS: number;
 }
 
 /**
@@ -71,43 +66,68 @@ export function shimmerReach(
 export function shimmerShows(seeing: Seeing, air: Air, pixel: number, parts: ShimmerParts = {}): boolean {
     const { motion = 1, boiling = 1, dispersion = 1 } = parts;
     const tilt = shimmerScales(seeing, air.seeing).tilt / DEG;
-    return Math.max(3 * tilt * Math.max(motion, boiling), 0.0078 * air.bend * air.dilution * dispersion) >= 0.1 * pixel;
+    return (
+        Math.max(
+            3 * tilt * Math.max(motion, boiling),
+            (AIR_CHANNEL_DISPERSION[2] - 1) * air.bend * air.dilution * dispersion,
+        ) >=
+        0.1 * pixel
+    );
 }
 
-/** The size of the pass' `DkShimmerParams` uniform block, in bytes. */
-const PARAMS_SIZE = 144;
+/** The size of the pass' `DkShimmerParams` uniform block, in bytes: a `DkShimmer` and a `DkSeeing`. */
+const PARAMS_SIZE = 64;
 
 /** The pass' output binding, which has to spell out the target's format. */
 const output = (format: GPUTextureFormat) =>
     `@group(1) @binding(0) var dkShimmerOutput: texture_storage_2d<${format}, write>;`;
 
+/** What a shimmer pass is made for. */
 export interface ShimmerPassOptions {
-    /** The target's format, rgba16float by default; rgba32float for light brighter than half floats hold. */
-    format?: GPUTextureFormat;
+    /** The target's format: "rgba16float" by default, the frame's layer, or "rgba32float" for light brighter than half
+     *  floats hold. */
+    format?: "rgba16float" | "rgba32float";
+    /** The frame's camera on the GPU, 128 bytes of `HzCamera` with `UNIFORM` usage, read and never written; without
+     *  one the pass keeps a buffer of its own, which `update` writes. */
+    camera?: GPUBuffer;
+}
+
+/** What one `encode` of the shimmer pass takes besides its textures. */
+export interface ShimmerEncodeOptions {
+    /** The air table's texture, `createAirTexture`, for the observer's height. */
+    air: GPUTexture;
+    /** Timestamps of the pass. */
+    timestampWrites?: GPUComputePassTimestampWrites;
 }
 
 /**
- * The air's shimmer over a layer: a compute pass that reads an image drawn without it, the Moon, the Sun's disc, a
- * planet, a satellite, and writes it as a camera takes it through the air in one short exposure, moved about by the
- * turbulence and its colors spread by the dispersion. Linear in, linear out: draw the layer over the sky and expose
- * it afterwards.
+ * The air's shimmer over a layer of the frame: a compute pass that reads an image drawn without it, the Moon, the
+ * Sun's disc, a planet, a satellite, and writes it as a camera takes it through the air in one short exposure, moved
+ * about by the turbulence and its colors spread by the dispersion. A layer in and a layer out: light linear and
+ * premultiplied in rgb, and in alpha what the layer lets through of what lies behind it, 1 where it holds nothing.
  */
 export interface ShimmerPass {
-    update(params: Partial<ShimmerParams>): void;
+    /** Takes the parameters over and writes the uniforms; holds for every `encode` until the next. */
+    update(params?: Partial<ShimmerParams>): void;
     /**
-     * Records the pass into `encoder`. `layer` holds the image, its light linear and premultiplied in rgb and its
-     * coverage in alpha, a filterable float format such as rgba16float, with `TEXTURE_BINDING` usage, on the camera of
-     * `update` and the size of `target`. `air` is the air table's texture, `createAirTexture`. `target` needs
-     * `STORAGE_BINDING` usage and the format the pass was made for; it must not be the layer.
+     * Records the pass into `encoder`: `source`, the layer, as the air shows it into `target`. `source` is a filterable
+     * float format such as rgba16float, with `TEXTURE_BINDING` usage, on the camera of `update` and of `target`'s
+     * size; `target` needs `STORAGE_BINDING` usage and the pass' format, and must not be the source.
      */
-    encode(encoder: GPUCommandEncoder, layer: GPUTexture, air: GPUTexture, target: GPUTexture): void;
+    encode(encoder: GPUCommandEncoder, source: GPUTexture, target: GPUTexture, options: ShimmerEncodeOptions): void;
+    /** Frees the pass' buffers; idempotent, and any later call throws. */
     destroy(): void;
 }
 
 /** Makes a shimmer pass, its pipeline compiled without blocking. */
 export async function createShimmerPass(device: GPUDevice, options: ShimmerPassOptions = {}): Promise<ShimmerPass> {
     const format = options.format ?? "rgba16float";
-    const code = [wgsl.camera, wgsl.air, wgsl.seeing, wgsl.shimmer, output(format), wgsl.shimmerlayer].join("\n");
+    if (format !== "rgba16float" && format !== "rgba32float")
+        throw new Error(`dunstkreis: a shimmer pass of format "${format}"; "rgba16float" or "rgba32float"`);
+    const shared = options.camera ?? null;
+    if (shared && (shared.size < CAMERA_SIZE || !(shared.usage & GPUBufferUsage.UNIFORM)))
+        throw new Error(`dunstkreis: a camera buffer of ${shared.size} bytes; ${CAMERA_SIZE} with UNIFORM usage`);
+    const code = [wgsl.hz, wgsl.air, wgsl.seeing, wgsl.shimmer, output(format), wgsl.shimmerlayer].join("\n");
     const pipeline = await device.createComputePipelineAsync({
         label: "dunstkreis:shimmer",
         layout: "auto",
@@ -121,6 +141,13 @@ export async function createShimmerPass(device: GPUDevice, options: ShimmerPassO
         size: PARAMS_SIZE,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
+    const own = shared
+        ? null
+        : device.createBuffer({
+              label: "dunstkreis:shimmerCamera",
+              size: CAMERA_SIZE,
+              usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+          });
     const sampler = device.createSampler({
         label: "dunstkreis:shimmerLayer",
         magFilter: "linear",
@@ -128,48 +155,68 @@ export async function createShimmerPass(device: GPUDevice, options: ShimmerPassO
         addressModeU: "clamp-to-edge",
         addressModeV: "clamp-to-edge",
     });
-    const params: ShimmerParams = {
+    let params: ShimmerParams = {
+        // A camera looking north with a 90° field of view at the target's own size, until the caller gives one.
+        camera: { inverseViewProjection: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0], size: [0, 0] },
         direction: [0, 0, 1],
         reach: 180,
         seeing: {},
-        time: 0,
+        timeS: 0,
         motion: 1,
         boiling: 1,
         dispersion: 1,
-        inverseViewProjection: new Float32Array(16),
-        projectionDistance: 0,
     };
     const data = new Float32Array(PARAMS_SIZE / 4);
     const sources = new WeakMap<GPUTexture, WeakMap<GPUTexture, GPUBindGroup>>();
     const targets = new WeakMap<GPUTexture, GPUBindGroup>();
+    let destroyed = false;
+    const alive = () => {
+        if (destroyed) throw new Error("dunstkreis: the shimmer pass was destroyed");
+    };
 
-    return {
-        update(changed) {
-            Object.assign(params, changed);
-            data.set(params.inverseViewProjection, 0);
-            data.set(params.direction, 16);
-            data[19] = params.reach >= 180 ? 3 : 2 * Math.sin((Math.max(params.reach, 0) * DEG) / 2);
-            data.set([params.time, params.motion, params.boiling, params.dispersion], 20);
-            seeingUniformData(params.seeing, data.subarray(24, 32));
-            data[32] = params.projectionDistance;
+    const pass: ShimmerPass = {
+        update(changed = {}) {
+            alive();
+            params = { ...params, ...changed };
+            data.set(params.direction, 0);
+            data[3] = params.reach >= 180 ? 3 : 2 * Math.sin((Math.max(params.reach, 0) * DEG) / 2);
+            data.set([params.timeS, params.motion, params.boiling, params.dispersion], 4);
+            seeingUniformData(params.seeing, data.subarray(8, 16));
             device.queue.writeBuffer(buffer, 0, data);
+            if (own) {
+                const { camera } = params;
+                const sized = camera.size[0] > 0 && camera.size[1] > 0;
+                const packed = cameraData(sized ? camera : { ...camera, size: [1, 1] });
+                if (!sized) packed.fill(0, CAMERA_OFFSETS.size / 4, CAMERA_OFFSETS.size / 4 + 2);
+                device.queue.writeBuffer(own, 0, packed);
+            }
         },
-        encode(encoder, layer, air, target) {
-            const byAir = sources.get(layer) ?? new WeakMap<GPUTexture, GPUBindGroup>();
-            sources.set(layer, byAir);
-            let source = byAir.get(air);
-            if (!source) {
-                source = device.createBindGroup({
+        encode(encoder, source, target, { air, timestampWrites }) {
+            alive();
+            if (target.format !== format)
+                throw new Error(`dunstkreis: a target of format "${target.format}"; this pass writes "${format}"`);
+            if (source === target || source.width !== target.width || source.height !== target.height) {
+                throw new Error(
+                    `dunstkreis: a source of ${source.width}x${source.height} for a target of ` +
+                        `${target.width}x${target.height}; two textures of one size`,
+                );
+            }
+            const byAir = sources.get(source) ?? new WeakMap<GPUTexture, GPUBindGroup>();
+            sources.set(source, byAir);
+            let from = byAir.get(air);
+            if (!from) {
+                from = device.createBindGroup({
                     label: "dunstkreis:shimmerSource",
                     layout: pipeline.getBindGroupLayout(0),
                     entries: [
                         { binding: 0, resource: { buffer } },
-                        { binding: 1, resource: layer.createView() },
+                        { binding: 1, resource: source.createView() },
                         { binding: 2, resource: sampler },
                         { binding: 3, resource: air.createView() },
+                        { binding: 4, resource: { buffer: (shared ?? own) as GPUBuffer } },
                     ],
                 });
-                byAir.set(air, source);
+                byAir.set(air, from);
             }
             let into = targets.get(target);
             if (!into) {
@@ -180,15 +227,23 @@ export async function createShimmerPass(device: GPUDevice, options: ShimmerPassO
                 });
                 targets.set(target, into);
             }
-            const pass = encoder.beginComputePass({ label: "dunstkreis:shimmer" });
-            pass.setPipeline(pipeline);
-            pass.setBindGroup(0, source);
-            pass.setBindGroup(1, into);
-            pass.dispatchWorkgroups(dispatch(target.width), dispatch(target.height));
-            pass.end();
+            const compute = encoder.beginComputePass({
+                label: "dunstkreis:shimmer",
+                ...(timestampWrites && { timestampWrites }),
+            });
+            compute.setPipeline(pipeline);
+            compute.setBindGroup(0, from);
+            compute.setBindGroup(1, into);
+            compute.dispatchWorkgroups(dispatch(target.width), dispatch(target.height));
+            compute.end();
         },
         destroy() {
+            if (destroyed) return;
+            destroyed = true;
             buffer.destroy();
+            own?.destroy();
         },
     };
+    pass.update();
+    return pass;
 }

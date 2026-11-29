@@ -8,13 +8,10 @@
  */
 import aerialapply from "./aerialapply.comp.wgsl";
 import aerialvolume from "./aerialvolume.comp.wgsl";
-import exposure from "./exposure.comp.wgsl";
 import features from "./features.wgsl";
 import frame from "./frame.wgsl";
-import grid from "./grid.wgsl";
-import groundgrid from "./groundgrid.wgsl";
 import groundgridlayer from "./groundgridlayer.comp.wgsl";
-import { scattering } from "./index.js";
+import meter from "./meter.comp.wgsl";
 import multiscattering from "./multiscattering.comp.wgsl";
 import quality from "./quality.wgsl";
 import shimmerlayer from "./shimmerlayer.comp.wgsl";
@@ -34,12 +31,10 @@ export { workgroupSum } from "./reduce.js";
 export {
     aerialapply,
     aerialvolume,
-    exposure,
     features,
     frame,
-    grid,
-    groundgrid,
     groundgridlayer,
+    meter,
     multiscattering,
     quality,
     shimmerlayer,
@@ -48,6 +43,3 @@ export {
     spiral,
     transmittance,
 };
-
-/** `scattering` plus the sample counts, which the passes additionally need. */
-export const scatteringWithQuality = [quality, scattering].join("\n");

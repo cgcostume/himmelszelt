@@ -3,11 +3,11 @@ import { expect, test } from "@playwright/test";
 import {
     createGroundGridPass,
     GROUND_GRID_STRENGTH,
-    type GroundGridView,
+    type GroundGridParams,
     groundGridOffsets,
     readTexture,
 } from "../dist/index.js";
-import { gpuDevice } from "./gpu.js";
+import { cameraAt, gpuDevice } from "./gpu.js";
 
 const DEG = Math.PI / 180;
 const SIZE = 96;
@@ -37,7 +37,7 @@ function camera(altitude: number) {
 }
 
 /** A sky of 1 everywhere through the pass, seen from 2 m looking 10 degrees down, row major. */
-async function gridded(device: GPUDevice, view: Partial<GroundGridView> = {}) {
+async function gridded(device: GPUDevice, params: Partial<GroundGridParams> = {}) {
     const sky = device.createTexture({
         size: [SIZE, SIZE],
         format: "rgba32float",
@@ -52,41 +52,32 @@ async function gridded(device: GPUDevice, view: Partial<GroundGridView> = {}) {
         format: "rgba32float",
         usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC,
     });
-    const pass = createGroundGridPass(device);
+    const pass = await createGroundGridPass(device, { format: "rgba32float" });
+    pass.update({ camera: cameraAt(2, { inverseViewProjection: camera(-10) }), ...params });
     const encoder = device.createCommandEncoder();
-    const drawn = pass.encode(
-        encoder,
-        sky,
-        {
-            inverseViewProjection: camera(-10),
-            projectionDistance: 0,
-            heightM: 2,
-            radiusKm: 6360,
-            flown: { east: 0, north: 0 },
-            ...view,
-        },
-        into,
-    );
+    pass.encode(encoder, sky, into);
     device.queue.submit([encoder.finish()]);
-    const { data } = await readTexture(device, drawn);
+    const { data } = await readTexture(device, into);
     sky.destroy();
     into.destroy();
     pass.destroy();
+    pass.destroy();
+    expect(() => pass.update()).toThrow(/destroyed/);
     return data;
 }
 
 const row = (data: Float32Array, y: number) => data.subarray(y * SIZE * 4, (y + 1) * SIZE * 4);
 
 test("the offsets are each level's share of its cell, the coarsest first", () => {
-    const offsets = groundGridOffsets({ east: 12.3456, north: -0.25 });
+    const offsets = groundGridOffsets({ eastKm: 12.3456, northKm: -0.25 });
     expect(offsets).toHaveLength(16);
     expect(offsets[0]).toBeCloseTo(0.23456, 9);
     expect(offsets[1]).toBeCloseTo(0.975, 9);
     expect(offsets[2]).toBeCloseTo(0.3456, 9);
     expect(offsets[3]).toBeCloseTo(0.75, 9);
-    expect(groundGridOffsets({ east: 10, north: 0 }).every((v) => Math.abs(v) < 1e-9 || Math.abs(v - 1) < 1e-9)).toBe(
-        true,
-    );
+    expect(
+        groundGridOffsets({ eastKm: 10, northKm: 0 }).every((v) => Math.abs(v) < 1e-9 || Math.abs(v - 1) < 1e-9),
+    ).toBe(true);
 });
 
 test("the grid brightens the ground along its lines and leaves the sky alone", async () => {
@@ -110,8 +101,8 @@ test("flying half a cell moves the lines, and a whole 10 km brings them back", a
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
     const still = await gridded(device);
-    const half = await gridded(device, { flown: { east: 0.0005, north: 0.0005 } });
-    const whole = await gridded(device, { flown: { east: 10, north: -20 } });
+    const half = await gridded(device, { flown: { eastKm: 0.0005, northKm: 0.0005 } });
+    const whole = await gridded(device, { flown: { eastKm: 10, northKm: -20 } });
     const differ = (a: Float32Array, b: Float32Array) => a.reduce((s, v, i) => s + Math.abs(v - (b[i] as number)), 0);
     expect(differ(still, half)).toBeGreaterThan(1);
     expect(differ(still, whole)).toBeLessThan(1e-3);

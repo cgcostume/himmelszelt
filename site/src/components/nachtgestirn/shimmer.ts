@@ -1,5 +1,5 @@
-import { AIR_DISPERSION } from "@himmelszelt/dunstkreis";
 import { liftedDirection, shimmerScales, type Vec3 } from "@himmelszelt/nachtgestirn";
+import { AIR_DISPERSION } from "../../../../packages/dunstkreis/src/air.js";
 import { find } from "../dom";
 import { display, onDisplay, onTables, tables } from "../dunstkreis/atmosphere";
 import { figureInfo } from "../figure-info";

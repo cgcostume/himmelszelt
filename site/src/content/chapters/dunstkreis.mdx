@@ -101,12 +101,9 @@ import { fromDate, julianEphemerisDay, sun } from "@himmelszelt/sternzeit";
 
 // Once per atmosphere: the transmittance and multiple scattering tables.
 const luts = await precomputeAtmosphere(device);
-// Into a canvas configured with rgba8unorm and STORAGE_BINDING usage.
-const sky = await createSkyPass(device, {
-    luts,
-    format: "rgba8unorm",
-    autoExposure: true,
-});
+// Into a canvas configured with rgba8unorm and STORAGE_BINDING usage,
+// exposed by the pass' own meter.
+const sky = await createSkyPass(device, { luts, autoExposure: true });
 
 // Whenever the moment, the place or the camera changes.
 const time = fromDate(new Date());
@@ -115,9 +112,14 @@ sky.update({
     // Unit vectors in ENU: x east, y north, z up. True, not refracted.
     sunDirection: sun.direction(time, observer),
     sunAngularDiameter: sun.angularDiameter(julianEphemerisDay(time)),
-    observerHeightM: observer.heightM,
-    // Your camera's, without translation, column-major; reversed-z works too.
-    inverseViewProjection,
+    camera: {
+        // Your camera's, without translation, column-major; reversed-z
+        // works too. skyCamera() makes one from a direction.
+        inverseViewProjection,
+        size: [canvas.width, canvas.height],
+        // The eye's height above the ground, in km.
+        originKm: [0, 0, observer.heightM / 1000],
+    },
 });
 const encoder = device.createCommandEncoder();
 sky.encode(encoder, context.getCurrentTexture());
@@ -345,19 +347,22 @@ negative, which keeps what it can of the hue. Left to a tone curve, that negativ
 channel, and the setting Sun's disc split into a white upper and a yellow lower half at a hard line.
 
 From there on the sky is light like any other, and what becomes of it is [helldunkel](../helldunkel/)'s, whose code
-dunstkreis bundles, so the sky pass needs no other package. `autoExposure` meters the sky-view table on the GPU, and
-`autoExposureKeys` shapes that reading over the day, none by default, darker at night or the blue hour lifted, as
-[helldunkel explains](../helldunkel/#a-sky-that-moves); `toneMap` picks its curve, `whiteBalance` its
-white, `veil` adds a lens's or the eye's glare and `darkAdapted` its blue shift at night. A renderer with its own HDR pipeline turns
-the tone map off and gets the exposed luminance itself, linear and unclamped, for a float target. How one patch of this
-sky becomes a pixel, step by step, is [helldunkel's last section](../helldunkel/#one-sky-end-to-end).
+dunstkreis bundles, so the sky pass needs no other package. By default it writes a finished image, exposed by the
+camera's EV100. `autoExposure` meters the view on the GPU instead, the sky around where the camera looks and the veil
+of the Sun and the Moon, and `exposureCompensation` shifts that reading, as
+[helldunkel explains](../helldunkel/#a-sky-that-moves). The `display` group holds the rest: `toneMap` picks its curve,
+`whiteBalance` its white and `darkAdapted` the eye's blue shift at night, and `veil` adds a lens's or the eye's glare.
+A renderer with more to draw asks for `output: "scene"` and gets the frame's layer: the light times the camera's
+exposure, linear, with the sky's share of each pixel in alpha, for stars, a Moon and clouds over it and one finish
+at the end. How one patch of this sky becomes a pixel, step by step, is
+[helldunkel's last section](../helldunkel/#one-sky-end-to-end).
 
-The ramp is also where a sky gets its look. Left to itself, the meter brings every sky to about the same brightness, so
-the end of nautical twilight, with the Sun 12° down, comes out as bright as day, only bluer. The keys say how
-much darker each altitude should be, and a key's `tint` grades its color, a warmer golden hour or a purple dusk, scaled
-to keep the luminance so the compensation alone sets the brightness. dunstkreis multiplies the tint into the white
-balance, so it costs the shaders nothing and reaches the sun disc and the aerial perspective as well
-(<Fig id="grading" />).
+A ramp over the day is where a sky gets its look. Left to itself, the meter brings every sky to about the same
+brightness, so the end of nautical twilight, with the Sun 12° down, comes out as bright as day, only bluer. Keys say
+how much darker each altitude of the Sun should be, and a key's tint grades its color, a warmer golden hour or a
+purple dusk, scaled to keep the luminance so the compensation alone sets the brightness. The ramp is the
+application's: its stops go into `exposureCompensation`, its tint over the white balance, which costs the shaders
+nothing and reaches the sun disc as well (<Fig id="grading" />).
 
 <Grading />
 
@@ -404,8 +409,8 @@ import * as wgsl from "@himmelszelt/dunstkreis/wgsl";
 const luts = await precomputeAtmosphere(device);
 const sky = await createSkyPass(device, {
     luts,
-    format: "rgba16float",
-    toneMap: false,
+    // The frame's layer, for your scene to be drawn over.
+    output: "scene",
     // As far as the terrain is drawn.
     aerialPerspective: { maxDistanceKm: 120 },
 });
@@ -430,7 +435,7 @@ const air = device.createBindGroup({
 
 @fragment
 fn terrain(in: TerrainFragment) -> @location(0) vec4f {
-    // Your shading, in cd/m² like the sky behind it.
+    // Your shading, in cd/m² times the camera's exposure, like the sky.
     let color = shade(in);
     // Where the pixel is on the screen, and how far from the camera, in km.
     let uv = in.position.xy / frame.viewport;
@@ -438,15 +443,16 @@ fn terrain(in: TerrainFragment) -> @location(0) vec4f {
     let air = dkAerialPerspective(
         airLuminance, airTransmittance, airSampler, uv, distanceKm,
     );
-    return vec4f(color * air.transmittance + air.luminance, 1.0);
+    let light = air.luminance * frame.exposure;
+    return vec4f(color * air.transmittance + light, 1.0);
 }
 ```
 
 The lookup takes a place on the screen and a distance, and no direction, so a world that is y-up or counts in meters
 is as good as any. The axes matter in one place only, the camera matrix handed to `update`, which has to end in ENU, x
 east, y north and z up: a y-up engine holds an ENU vector as `(x, z, -y)` and turns its matrix by that before handing
-it over. The air's light is in cd/m², like the sky, so a renderer that shades in other units multiplies it by its
-exposure.
+it over. The air's light is in cd/m², so it takes the frame's exposure, the camera's 1 / (1.2 · 2^EV100), as the
+sky's layer holds its own.
 
 Pixels where nothing was drawn keep the sky as the sky pass wrote it: the sky view holds all of the air along such a
 ray, and a ridge far enough away arrives at that very color, so distant terrain melts into the horizon and never
@@ -456,19 +462,18 @@ stays the same, and at 120 km the first slice is still only 30 m in.
 
 A renderer that draws with shaders it would rather not touch lays the same volume over the finished frame.
 `createAerialPerspectivePass` makes a compute pass that reads the frame and its depth buffer, finds each pixel's
-distance by the camera matrix the sky pass already has, whatever its projection, and writes the frame as seen through
+distance by the camera the sky pass already has, whatever its projection, and writes the frame as seen through
 the air, in 0.04 ms for a full HD frame. With `drawScene` your own, and a depth buffer that is reversed:
 
 ```ts
-// Once. A reversed depth buffer is cleared to 0; the scene counts in meters.
-const air = await sky.createAerialPerspectivePass({
-    format: "rgba16float",
-    clearDepth: 0,
-});
+// Once.
+const air = await sky.createAerialPerspectivePass();
 
 // Every frame: the sky, your scene over it, then the air in front of it.
+// A reversed depth buffer is cleared to 0; the scene counts in meters.
+const camera = { inverseViewProjection, size, clearDepth: 0, metersPerUnit: 1 };
 const encoder = device.createCommandEncoder();
-sky.update({ sunDirection, observerHeightM, inverseViewProjection }, encoder);
+sky.update({ sunDirection, camera }, encoder);
 sky.encode(encoder, skyTexture);
 drawScene(encoder, { background: skyTexture, color, depth });
 air.encode(encoder, target, { color, depth });
@@ -579,7 +584,7 @@ of the Moon's width. That is the red rim under a low Moon (<Fig id="air-table" /
 red and blue light through different parcels of air, so low stars flicker in colors.
 
 For an image there is a pass. `createShimmerPass` takes any layer drawn without the air's unrest, its light linear and
-its coverage in alpha: the Moon, a planet's disc, the station, the Sun. It writes the layer as a camera catches it in
+what it lets through of the sky behind in alpha: the Moon, a planet's disc, the station, the Sun. It writes the layer as a camera catches it in
 one short exposure, moved about by the turbulence in patches, boiling in between, its colors spread, and it reads the
 table per pixel, so a Moon half sunk into the limb from orbit trembles at its lower edge and holds still above the
 air (<Fig id="shimmer" />). With `moonLayer` and `shimmered` two textures of your own:
@@ -593,10 +598,10 @@ const shimmer = await createShimmerPass(device);
 shimmer.update({
     direction: shown,
     seeing: { r0: 0.1, aperture: 0.1 },
-    time,
-    inverseViewProjection,
+    timeS,
+    camera,
 });
-shimmer.encode(encoder, moonLayer, airTexture, shimmered);
+shimmer.encode(encoder, moonLayer, shimmered, { air: airTexture });
 ```
 
 <Shimmer />

@@ -7,7 +7,7 @@
 fn gwPixelRay(position: vec2f, size: vec2u) -> vec3f {
     let uv = position / vec2f(size);
     let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
-    return dkProjectRay(gwParams.inverseViewProjection, ndc, clamp(gwParams.projectionDistance, 0.0, 1.0));
+    return hzProjectRay(gwParams.inverseViewProjection, ndc, clamp(gwParams.projectionDistance, 0.0, 1.0));
 }
 
 // The sun's elevation above the local horizon where `up` points up, in radians.

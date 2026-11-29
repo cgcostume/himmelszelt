@@ -1,12 +1,12 @@
 import { TONE_CURVE_IDS, type ToneCurve } from "@himmelszelt/helldunkel";
-import type { AtmosphereModel, PrecomputedTextureConfig } from "./model.js";
+import type { AtmosphereModel, PrecomputedTextureConfig, QualityLevel } from "./model.js";
 
 /**
  * The sample counts declared by `wgsl/quality.wgsl`, as a typed record for a pipeline descriptor's `constants`. They
  * specialize a shader at pipeline creation rather than being read at runtime, which lets the compiler unroll the
  * integration loops, and is why they are not part of the uniform block.
  */
-export interface QualityConstants {
+interface QualityConstants {
     /** Indexable, since this is handed straight to a pipeline descriptor's `constants` record. */
     [name: string]: number;
 
@@ -15,14 +15,6 @@ export interface QualityConstants {
     DK_SAMPLES_SKY_VIEW: number;
     DK_SAMPLES_CUBE: number;
 }
-
-/** The defaults `quality.wgsl` declares, `DEFAULT_TEXTURE_CONFIG`'s. */
-export const DEFAULT_QUALITY: QualityConstants = {
-    DK_SAMPLES_TRANSMITTANCE: 100,
-    DK_SAMPLES_MULTI_SCATTERING: 40,
-    DK_SAMPLES_SKY_VIEW: 30,
-    DK_SAMPLES_CUBE: 1,
-};
 
 /**
  * Builds the `constants` record for a pipeline descriptor from a texture configuration, i.e.
@@ -36,18 +28,21 @@ export function pipelineConstants(config: PrecomputedTextureConfig, samples: { c
         DK_SAMPLES_TRANSMITTANCE: integralSamples.transmittance,
         DK_SAMPLES_MULTI_SCATTERING: integralSamples.multiScattering,
         DK_SAMPLES_SKY_VIEW: integralSamples.skyView,
-        DK_SAMPLES_CUBE: samples.cube ?? DEFAULT_QUALITY.DK_SAMPLES_CUBE,
+        DK_SAMPLES_CUBE: samples.cube ?? 1,
     };
 }
 
 /** The passes' switches, `wgsl/features.wgsl`, as their defaults there. */
 export interface Features {
-    toneMap: ToneCurve | false;
+    /** Scene output, the frame's layer, and whether it is held to what half floats store. */
+    scene: boolean;
+    sceneHalf: boolean;
+    toneMap: ToneCurve;
     /** The display's headroom in multiples of SDR white, for a float target on an HDR display; 1 for SDR. */
     headroom: number;
     dither: boolean;
     autoExposure: boolean;
-    debugGrid: boolean;
+    skyGrid: boolean;
     sunDisc: boolean;
     /** The veil around the sun, its strength: 1 the eye's own, `LENS_VEIL` a camera's lens, 0 none. */
     veil: number;
@@ -55,7 +50,6 @@ export interface Features {
     solarCorona: boolean;
     /** The disc darker and redder towards its limb. */
     limbDarkening: boolean;
-    discAlpha: boolean;
     supersample: boolean;
     cube: boolean;
     cubeScaled: boolean;
@@ -74,16 +68,17 @@ export interface Features {
 export const LENS_VEIL = 0.005;
 
 export const DEFAULT_FEATURES: Features = {
+    scene: false,
+    sceneHalf: false,
     toneMap: "neutral",
     headroom: 1,
-    dither: true,
+    dither: false,
     autoExposure: false,
-    debugGrid: false,
+    skyGrid: false,
     sunDisc: true,
     veil: LENS_VEIL,
     solarCorona: true,
     limbDarkening: true,
-    discAlpha: false,
     supersample: true,
     cube: false,
     cubeScaled: false,
@@ -98,16 +93,17 @@ export const DEFAULT_FEATURES: Features = {
 export function featureConstants(features: Partial<Features> = {}): Record<string, number> {
     const f = { ...DEFAULT_FEATURES, ...features };
     return {
-        DK_TONE_MAP: f.toneMap === false ? 0 : TONE_CURVE_IDS[f.toneMap],
+        DK_SCENE: Number(f.scene),
+        DK_SCENE_HALF: Number(f.sceneHalf),
+        DK_TONE_MAP: TONE_CURVE_IDS[f.toneMap],
         DK_HEADROOM: f.headroom,
         DK_DITHER: Number(f.dither),
         DK_AUTO_EXPOSURE: Number(f.autoExposure),
-        DK_DEBUG_GRID: Number(f.debugGrid),
+        DK_SKY_GRID: Number(f.skyGrid),
         DK_SUN_DISC: Number(f.sunDisc),
         DK_VEIL: f.veil,
         DK_SOLAR_CORONA: Number(f.solarCorona),
         DK_LIMB_DARKENING: Number(f.limbDarkening),
-        DK_DISC_ALPHA: Number(f.discAlpha),
         DK_SUPERSAMPLE: Number(f.supersample),
         DK_CUBE: Number(f.cube),
         DK_CUBE_SCALED: Number(f.cubeScaled),
@@ -146,6 +142,7 @@ export interface Aureole {
     g: number;
 }
 
+/** The aureole by default: 5 % of the aerosols' scattering at g 0.98, as `wgsl.common` declares it. */
 export const DEFAULT_AUREOLE: Aureole = { share: 0.05, g: 0.98 };
 
 /** `common.wgsl`'s aureole overrides, for every pass that marches the air and the sky pass that adds it. */
@@ -153,3 +150,22 @@ export const aureoleConstants = (aureole: Aureole | false = DEFAULT_AUREOLE) => 
     DK_AUREOLE_SHARE: aureole === false ? 0 : aureole.share,
     DK_AUREOLE_G: aureole === false ? DEFAULT_AUREOLE.g : aureole.g,
 });
+
+/**
+ * The `constants` of a pipeline whose shader composes `wgsl.common`, alone or with `wgsl.raymarch`, for a model: its
+ * three frozen overrides, `DK_REFRACTION`, off for a model whose air does not bend, and the aureole's `DK_AUREOLE_SHARE`
+ * and `DK_AUREOLE_G`, as a sky pass made with the same `aureole` sets them, so one's own march leaves the same lobe out
+ * of the sky. Without it the overrides' defaults hold: refraction on, `DEFAULT_AUREOLE`.
+ */
+export const shaderConstants = (
+    model: AtmosphereModel,
+    { aureole }: { aureole?: Aureole | false } = {},
+): Record<string, number> => ({ ...refractionConstants(model), ...aureoleConstants(aureole) });
+
+/** What a quality level sets in a sky pass beside its tables' sizes, `TEXTURE_CONFIGS`: each an option of its own too. */
+export const SKY_QUALITY: Record<QualityLevel, { supersample: boolean; groundLight: boolean }> = {
+    low: { supersample: false, groundLight: false },
+    medium: { supersample: true, groundLight: true },
+    high: { supersample: true, groundLight: true },
+    ultra: { supersample: true, groundLight: true },
+};

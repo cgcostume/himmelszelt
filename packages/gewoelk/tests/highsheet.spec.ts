@@ -12,7 +12,7 @@ const source = (path: string) => composedSource(path) ?? readFileSync(new URL(pa
 // Each shader with exactly the fragments its header names, so none grows a dependency it does not declare.
 const PASSES: Record<string, readonly string[]> = {
     highmap: ["noise", "../src/wgsl/highmap.comp.wgsl"],
-    highsheet: ["params", "../../dunstkreis/src/wgsl/camera.wgsl", "../src/wgsl/highsheet.comp.wgsl"],
+    highsheet: ["params", "../../../reisszeug/hz.wgsl", "../src/wgsl/highsheet.comp.wgsl"],
 };
 const OUTPUTS: Record<string, string> = { highsheet: cloudOutput("rgba16float") };
 

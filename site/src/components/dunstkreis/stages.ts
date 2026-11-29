@@ -7,6 +7,7 @@ import { paintRange } from "../range";
 import { offsetSliders } from "../sternzeit/offset";
 import { gpuMissing } from "../webgpu";
 import { currentSky, gpu, gpuDevice, onSkyView, onTables, type Sky, tables } from "./atmosphere";
+import { wholeSkyEV100 } from "./exposureramp";
 import { plot, type Readout, type Stage } from "./stagesplots";
 
 // From light to pixels, stage by stage: one patch of the sky around the Sun after each of the five stages, drawn by one
@@ -357,7 +358,7 @@ if (gpu.device) {
         const f = new Float32Array(data);
         const u = new Uint32Array(data);
         f.set([...sky.apparentSun, sky.observerHeightM / 1000], 0);
-        f.set([...forward, sky.pass.skyViewScale], 4);
+        f.set([...forward, sky.pass.environmentScale], 4);
         f.set([...right, 1 / (1.2 * 2 ** ev)], 8);
         f.set([...up, Math.tan((PATCH_DEG / 2) * DEG)], 12);
         f.set([(sky.sunAngularDiameter / 2) * DEG, panel, gap], 16);
@@ -372,7 +373,7 @@ if (gpu.device) {
             { binding: 0, resource: { buffer: table.luts.atmosphereBuffer } },
             { binding: 1, resource: { buffer: paramsBuffer } },
             { binding: 2, resource: table.luts.transmittance.createView() },
-            { binding: 3, resource: sky.pass.skyViewTexture.createView() },
+            { binding: 3, resource: sky.pass.debug.skyView.createView() },
             { binding: 4, resource: table.luts.sampler },
         ];
         const texture = context.getCurrentTexture();
@@ -421,7 +422,8 @@ if (gpu.device) {
         sky = next;
         // The exposure follows what the page's sky metered, moment by moment, until the reader sets one.
         if (!exposedByHand) {
-            next.pass.meteredEV100().then((ev) => {
+            next.pass.readLights().then((lights) => {
+                const ev = wholeSkyEV100(lights, next.compensation);
                 if (exposedByHand || sky !== next) return;
                 evInput.value = String(Math.round(ev * 10) / 10);
                 paintRange(evInput);

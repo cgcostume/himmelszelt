@@ -1,12 +1,6 @@
-import type { AirTable, AtmosphereLUTs, AutoExposureKey, SkyPass, Tint } from "@himmelszelt/dunstkreis";
-import {
-    airTable,
-    autoExposureCompensation,
-    autoExposureTint,
-    createAirTexture,
-    createSkyPass,
-} from "@himmelszelt/dunstkreis";
-import { NO_WHITE_BALANCE, type WhiteBalance } from "@himmelszelt/helldunkel";
+import type { AirTable, AtmosphereLUTs, SkyPass } from "@himmelszelt/dunstkreis";
+import { airTable, createAirTexture, createSkyPass, LENS_VEIL } from "@himmelszelt/dunstkreis";
+import { ev100FromLuminance } from "@himmelszelt/helldunkel";
 import { horizonZ } from "@himmelszelt/nachtgestirn";
 import type { MilkyWay, StarCatalog, StarsPass } from "@himmelszelt/sternenheer";
 import { createStarsPass, loadCatalog } from "@himmelszelt/sternenheer";
@@ -31,6 +25,8 @@ import {
     SDR,
     tables,
 } from "./atmosphere";
+import { type AutoExposureKey, autoExposureCompensation, autoExposureTint, type Tint, tinted } from "./exposureramp";
+import { cameraAt } from "./height";
 import { PHOTO_RAMP } from "./ramps";
 import { cameraBasis } from "./skycamera";
 
@@ -140,16 +136,20 @@ function snippet(ramp: AutoExposureKey[]): string {
         return one.length <= 80 ? one : ["    {", ...fields(key).map((f) => `        ${f},`), "    },"].join("\n");
     });
     return [
-        'import { type AutoExposureKey, createSkyPass } from "@himmelszelt/dunstkreis";',
+        'import { createSkyPass } from "@himmelszelt/dunstkreis";',
         "",
+        "// The ramp is the application's: stops, and a tint, by the Sun's altitude.",
         ...(ramp.length
-            ? ["const keys: AutoExposureKey[] = [", ...lines, "];"]
-            : ["// None: the meter's reading as it is.", "const keys: AutoExposureKey[] = [];"]),
+            ? ["const keys = [", ...lines, "];"]
+            : ["// None: the meter's reading as it is.", "const keys = [];"]),
         "",
-        "const sky = await createSkyPass(device, { luts, format, autoExposure: true });",
+        "const sky = await createSkyPass(device, { luts, autoExposure: true });",
         "sky.update({",
         "    sunDirection,",
-        "    autoExposureKeys: keys,",
+        "    camera,",
+        "    // A smooth curve through the keys at the Sun's altitude, as this figure draws it.",
+        "    exposureCompensation: stopsAt(keys, sunDirection),",
+        "    // Its tint goes over the white balance: whiteBalance: tinted(white, tintAt(keys, sunDirection)).",
         "    // The figure's range, whose floor holds the night.",
         `    autoExposureRange: [${RANGE.join(", ")}],`,
         "});",
@@ -286,24 +286,12 @@ function inverseViewProjection(aspect: number) {
 async function meter(sky: SkyPass) {
     const ev100: number[] = [];
     for (const altitude of ALTITUDES) {
-        sky.update({
-            sunDirection: sunAt(altitude),
-            observerHeightM: OBSERVER_HEIGHT_M,
-            autoExposureKeys: [],
-            exposureCompensation: 0,
-            autoExposureRange: [-60, 60],
-        });
-        ev100.push(await sky.meteredEV100());
+        sky.update({ sunDirection: sunAt(altitude), camera: cameraAt(OBSERVER_HEIGHT_M) });
+        ev100.push(ev100FromLuminance((await sky.readLights()).meteredLuminance));
         if (pass !== sky) return;
     }
     metered = { pass: sky, ev100 };
     requestRender();
-}
-
-// The keys' tint after the white balance, its rows scaled, as dunstkreis' sky pass applies it.
-function tinted(white: WhiteBalance, [r, g, b]: readonly number[]): WhiteBalance {
-    const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = white;
-    return [m0 * r, m1 * g, m2 * b, m3 * r, m4 * g, m5 * b, m6 * r, m7 * g, m8 * b];
 }
 
 function drawTiles() {
@@ -319,9 +307,9 @@ function drawTiles() {
         buildingLuts = luts;
         createSkyPass(device, {
             luts,
+            output: "scene",
             format: "rgba32float",
-            toneMap: false,
-            dither: false,
+            veil: LENS_VEIL,
             groundLight: quality.groundLight,
         }).then((next) => {
             if (building !== key || tables()?.luts !== luts) return next.destroy();
@@ -420,15 +408,14 @@ function drawTiles() {
             sky.update({
                 sunDirection,
                 sunAngularDiameter: SUN_DIAMETER,
-                observerHeightM: OBSERVER_HEIGHT_M,
-                inverseViewProjection: view,
-                projectionDistance: 0,
+                camera: cameraAt(OBSERVER_HEIGHT_M, {
+                    inverseViewProjection: view,
+                    size: [tile, tile],
+                    ev100: UNIT_EV100,
+                }),
                 pixelRatio: dpr,
-                ev100: UNIT_EV100,
                 // The disc's edge stays smooth through the stars pass' tone curve: twice what it shows as white.
                 sunDiscCeiling: 2 * headroom * 1.2 * 2 ** ev100,
-                autoExposureKeys: [],
-                whiteBalance: NO_WHITE_BALANCE,
             });
             starry.update({
                 skyRotation: SKY_ROTATION,

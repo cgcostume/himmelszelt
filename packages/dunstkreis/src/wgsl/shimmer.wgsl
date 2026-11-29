@@ -91,9 +91,10 @@ fn dkShimmerLanding(moved: vec3f, ray: vec3f, pixel: vec2f, across: vec3f, down:
     return pixel + vec2f(dot(offset, across) / dot(across, across), dot(offset, down) / dot(down, down));
 }
 
-// The layer at a pixel as the air shows it: its light, linear and premultiplied, and its coverage. `pixel` is the
-// pixel's center in pixels, `ray` the ray through it, `across` and `down` what the ray gains a pixel to the right and
-// a pixel down. Nothing below the horizon, wherever the air moved the image from; the layer as it is beyond `reach`.
+// The layer at a pixel as the air shows it, the frame's layer in and out: its light, linear and premultiplied, and in
+// alpha what it lets through of what lies behind, 1 where it holds nothing. `pixel` is the pixel's center in pixels,
+// `ray` the ray through it, `across` and `down` what the ray gains a pixel to the right and a pixel down. Nothing below
+// the horizon, wherever the air moved the image from; the layer as it is beyond `reach`.
 fn dkShimmerLayer(
     layer: texture_2d<f32>,
     layerSampler: sampler,
@@ -106,7 +107,7 @@ fn dkShimmerLayer(
     down: vec3f,
 ) -> vec4f {
     if (dkAirAbove(ray, dkAirRange(air).x) < 0.0) {
-        return vec4f(0.0);
+        return vec4f(0.0, 0.0, 0.0, 1.0);
     }
     if (distance(ray, shimmer.direction) > shimmer.reach) {
         return dkShimmerLayerAt(layer, layerSampler, pixel);

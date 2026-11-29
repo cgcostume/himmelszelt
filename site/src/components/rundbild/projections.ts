@@ -252,7 +252,7 @@ fn directionAt(position: vec2f) -> vec4f {
     let size = vec2f(textureDimensions(output));
     let uv = position / size;
     if (params.inside != 0u) {
-        // The ray through the image plane, bent by the general perspective as the sky pass' dkProjectRay bends it.
+        // The ray through the image plane, bent by the general perspective as the sky pass' hzProjectRay bends it.
         let forward = params.rotation[2];
         let offset = params.rotation * vec3f((uv.x * 2.0 - 1.0) * params.tx, (1.0 - uv.y * 2.0) * params.ty, 0.0);
         let rho = length(offset);

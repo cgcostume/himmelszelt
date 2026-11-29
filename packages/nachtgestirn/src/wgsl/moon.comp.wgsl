@@ -696,7 +696,7 @@ const NG_TERMINATOR_BAND: f32 = 0.35;
 fn ngPixelRay(position: vec2f, size: vec2u) -> vec3f {
     let uv = position / vec2f(size);
     let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
-    return dkProjectRay(ngParams.inverseViewProjection, ndc, clamp(ngParams.projectionDistance, 0.0, 1.0));
+    return hzProjectRay(ngParams.inverseViewProjection, ndc, clamp(ngParams.projectionDistance, 0.0, 1.0));
 }
 
 // Roberts' R2 sequence, centered on the pixel: its first point the pixel's center.

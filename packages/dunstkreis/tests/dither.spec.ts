@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 // From the built package: the passes import their `.wgsl` files, which only the bundler inlines; `pnpm test` builds first.
 import { createSkyPass, precomputeAtmosphere, readTexture } from "../dist/index.js";
-import { gpuDevice } from "./gpu.js";
+import { cameraAt, gpuDevice } from "./gpu.js";
 
 const SIZE = 64;
 const DEG = Math.PI / 180;
@@ -11,16 +11,16 @@ async function frame(device: GPUDevice, dither: boolean, blueNoise?: GPUTexture)
     const luts = await precomputeAtmosphere(device);
     const target = device.createTexture({
         size: [SIZE, SIZE],
-        format: "rgba32float",
+        format: "rgba16float",
         usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC,
     });
     const sky = await createSkyPass(device, {
         luts,
-        format: "rgba32float",
-        dither,
+        format: "rgba16float",
+        display: { dither },
         ...(blueNoise ? { blueNoise } : {}),
     });
-    sky.update({ sunDirection: [0, Math.cos(-4 * DEG), Math.sin(-4 * DEG)], observerHeightM: 100, ev100: 2 });
+    sky.update({ sunDirection: [0, Math.cos(-4 * DEG), Math.sin(-4 * DEG)], camera: cameraAt(100, { ev100: 2 }) });
     const encoder = device.createCommandEncoder();
     sky.encode(encoder, target);
     device.queue.submit([encoder.finish()]);

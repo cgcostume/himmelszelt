@@ -116,7 +116,7 @@ const GW_HIGH_BRIGHTEST: f32 = 65504.0;
 fn gwHighRay(position: vec2f, size: vec2u) -> vec3f {
     let uv = position / vec2f(size);
     let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
-    return dkProjectRay(gwParams.inverseViewProjection, ndc, clamp(gwParams.projectionDistance, 0.0, 1.0));
+    return hzProjectRay(gwParams.inverseViewProjection, ndc, clamp(gwParams.projectionDistance, 0.0, 1.0));
 }
 
 // Where on a unit sphere about the planet's center `up` lies from the observer's zenith, as an arc east and north: by

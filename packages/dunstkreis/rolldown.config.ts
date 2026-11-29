@@ -35,7 +35,7 @@ export default defineConfig({
         index: "src/index.ts",
         wgsl: "src/wgsl/index.ts",
     },
-    plugins: [wgsl(), dts()],
+    plugins: [wgsl(), dts({ tsconfig: "../../tsconfig.dts.json" })],
     output: {
         dir: "dist",
         format: "es",

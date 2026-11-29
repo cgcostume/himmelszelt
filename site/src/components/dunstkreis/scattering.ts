@@ -1,4 +1,5 @@
-import { DEFAULT_ATMOSPHERE_MODEL, rayleighAt, rgbOfSpectrum, solarIrradianceAt } from "@himmelszelt/dunstkreis";
+import { DEFAULT_ATMOSPHERE_MODEL } from "@himmelszelt/dunstkreis";
+import { rayleighAt, rgbOfSpectrum, solarIrradianceAt } from "../../../../packages/dunstkreis/src/spectral.js";
 import { find } from "../dom";
 import { onDemand } from "../frame";
 import { drawSvg, LABEL_GAP as GAP, STRIP_MARGIN as MARGIN, stripMoment, svgText } from "../sternzeit/figure";

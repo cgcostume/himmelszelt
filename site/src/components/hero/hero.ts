@@ -361,7 +361,7 @@ export async function heroFigure(root: HTMLElement) {
         const windTo = (WIND.from + 180) * DEG;
         const wind = [Math.sin(windTo) * WIND.speed, Math.cos(windTo) * WIND.speed] as const;
         const contrails = lab.pressed("contrails.on") ? routeTrails(timeS, { ...TRAILS, wind }) : [];
-        const observerKm = [lab.flown.east, lab.flown.north] as const;
+        const observerKm = [lab.flown.eastKm, lab.flown.northKm] as const;
         // Where each aircraft shows: up at the sheet's altitude, lower by the planet's curve, and heading as its trail runs.
         const radiusKm = model.planet.groundRadiusKm;
         const seenAt = (east: number, north: number) => {
@@ -485,7 +485,7 @@ export async function heroFigure(root: HTMLElement) {
                             ...cloudscape,
                             wind: [wind[0], wind[1]],
                             evolution: quality.evolves && quality.evolutionEveryS === 0 ? EVOLUTION : 0,
-                            driftOffsetKm: [-lab.flown.east, -lab.flown.north],
+                            driftOffsetKm: [-lab.flown.eastKm, -lab.flown.northKm],
                             ...quality.clearing,
                         },
                         high: sky.high,
