@@ -42,6 +42,7 @@ diffuse.encode(encoder, cube);
 specular.encode(encoder, cube);
 device.queue.submit([encoder.finish()]);
 // Bind diffuse.sh, specular.prefiltered and specular.splitSum, and shade with wgsl.lighting.
+// For an HDRI with the Sun in it, createIrradiancePass(device, { convolve: true }) and bind diffuse.irradiance.
 ```
 
 ## What it does
@@ -54,8 +55,9 @@ and so can anything else.
 - **Cube maps.** Made with the right usage and their mip levels, filled from a panorama, given their mip levels, and
   two environments faded into each other by their light.
 - **Lighting from an environment.** Diffuse as nine spherical harmonics coefficients (Ramamoorthi & Hanrahan 2001) and
-  an irradiance cube map; specular as Karis' split sum (2013): a cube map prefiltered by GGX, one roughness per mip
-  level, and a table of GGX's reflectance. `wgsl.lighting` shades with both in one family of functions.
+  an irradiance cube map, from them or convolved from the environment; specular as Karis' split sum (2013): a cube map
+  prefiltered by GGX, one roughness per mip level, and a table of GGX's reflectance, with or without the light scattered
+  more than once (Fdez-Agüera 2019). `wgsl.lighting` shades with both in one family of functions.
 - **Compression.** HDR images to BC6H on the GPU, after Narkowicz's real-time encoder.
 - **Files.** Radiance HDR read, to floats or half floats ready to upload, and written.
 - **Ground.** An image's ground on a plane, so objects stand on it and a camera moves over it, and its horizon lifted.
@@ -110,15 +112,18 @@ largest texel spans 4/3 of the smallest one's solid angle, not some 5.2 times.
 
 ### Lighting from an environment
 
-`await createIrradiancePass(device, { size, cubified, sourceFormat })`: `encode(encoder, cube)` projects any cube map
-onto the nine real spherical harmonics up to order 2 into `sh`, 144 bytes to bind as a uniform or storage buffer, and
-writes `irradiance`, a cube map in lux of `size`, 32 by default, computed from them. `readSH()` reads the coefficients
-back, and `shIrradiance(sh, normal)` gives the irradiance from them on the CPU.
+`await createIrradiancePass(device, { size, convolve, cubified, sourceFormat })`: `encode(encoder, cube)` projects any
+cube map onto the nine real spherical harmonics up to order 2 into `sh`, 144 bytes to bind as a uniform or storage
+buffer, and writes `irradiance`, a cube map in lux of `size`, 32 by default: computed from the coefficients, or with
+`convolve: true` convolved from the cube map itself, summed into 32 by 32 cells a face, each weighted by its cosine to
+the normal from the direction its light comes from on average. `readSH()` reads the coefficients back, and
+`shIrradiance(sh, normal)` gives the irradiance from them on the CPU.
 
 `await createSpecularPass(device, { size, levels, samples, cubified, sourceFormat, splitSumSize })` makes
-`prefiltered`, an rgba16float cube map of `size`, 128 by default, whose mip levels hold roughness evenly from 0, the
-mirror, to 1, as many as halve it down to 8 texels; and `splitSum`, a table of GGX's scale and bias to F0 over the
-cosine to the eye and the roughness, filled once when the pass is made. `encode(encoder, cube, { level, face })`
+`prefiltered`, an rgba16float cube map of `size`, 128 by default, as many mip levels as halve it down to 8 texels, the
+first the mirror, the last roughness 1, and each in between half the roughness of the next: 0.125, 0.25, 0.5 and 1 for
+128. Sharp lobes change fastest, so they lie closest together. And `splitSum`, a table of GGX's scale and bias to F0
+over the cosine to the eye and the roughness, filled once when the pass is made. `encode(encoder, cube, { level, face })`
 filters a cube map into `prefiltered`: all of it, or one mip level or one face, for a sky that moves and is filtered
 again over several frames. Its levels read the source alone, so any order works. Give the source its mip levels: each
 sample reads it where its texels are as large as the sample's share of the lobe.
@@ -126,13 +131,26 @@ sample reads it where its texels are as large as the sample's share of the lobe.
 `wgsl.lighting` shades with both, binding-free, the textures and the coefficients passed in, roughness perceptual
 (alpha its square), directions ENU:
 
-- `rbSHIrradiance(sh, normal)`, lux, and `rbDiffuseLight(sh, normal, albedo)`, what a Lambertian surface sends back.
+- `rbSHIrradiance(sh, normal)`, lux, and `rbDiffuseLight(sh, normal, albedo)`, what a Lambertian surface sends back;
+  from the irradiance cube map `rbCubeIrradiance(irradiance, sampler, normal)` and
+  `rbCubeDiffuseLight(irradiance, sampler, normal, albedo)`.
 - `rbSpecularLight(prefiltered, splitSum, sampler, normal, toEye, roughness, f0)`, what a GGX surface sends back, and
-  its parts `rbPrefilteredLight`, `rbSplitSum` and `rbSpecularLevel`.
+  its parts `rbPrefilteredLight`, `rbSplitSum` and `rbSpecularLevel`. Single scattering, so a rough metal loses light:
+  in a white furnace, two thirds of it at roughness 1.
+- `rbSpecularLightMultiscattered(prefiltered, splitSum, sampler, normal, toEye, roughness, f0, irradiance)` gives that
+  light back, from the same two maps, after Fdez-Agüera 2019: the rest of the split sum's energy lit by `irradiance`,
+  in lux, from either diffuse function. A white furnace comes back whole; the single-scattering part is
+  `rbSpecularLight`'s.
 
-An irradiance cube map is not needed beside the coefficients: it holds what `rbSHIrradiance` gives, as a texture for a
-renderer that would rather sample one. Its roughest specular level is no stand-in either, since GGX at roughness 1
-is not a cosine lobe.
+#### Which diffuse light to pick
+
+The nine coefficients for a sky and any environment whose light is spread wide: nine floats, 0.05 ms, off a brute-force
+reference by 0.3 to 0.8 % on average on a clear sky, 5 to 6 % at worst. The convolved cube map for an environment with a
+small strong light, the Sun in an HDRI: order 2 cannot hold it and rings, off by 7 to 27 % on average and by half to
+twice the light at worst, where the Sun is behind the surface; the cube map stays within 0.1 to 0.6 % on average and
+4 to 6 % at worst, at the line where the Sun sets on the surface, for 0.13 ms. The coefficients' cube map holds what
+`rbSHIrradiance` gives, for a renderer that would rather sample a texture. The roughest specular level is no stand-in
+for either, since GGX at roughness 1 is not a cosine lobe.
 
 ### Compression
 
@@ -179,21 +197,44 @@ docs name are API. Include each snippet once per module.
 
 ## Quality and cost
 
-Measured under Dawn (Vulkan) on an RX 7900 XT, timestamps unquantized, medians of 41 runs, from a 512 sky cube with
-its mips:
+Measured under Dawn (Vulkan) on an RX 7900 XT, timestamps unquantized, medians of 41 runs, interleaved, from a 512 sky
+cube with its mips:
 
 | Specular refresh | 128 | 256 | 512 |
 |---|---|---|---|
-| all levels and faces, `samples: 16` | 0.058 ms | 0.12 ms | 0.35 ms |
-| all levels and faces, 32, the default | 0.070 ms | 0.18 ms | 0.50 ms |
-| one face, 32 | 0.040 ms | 0.069 ms | 0.15 ms |
-| all levels and faces, 64 | 0.11 ms | 0.30 ms | 0.82 ms |
+| all levels and faces, `samples: 16` | 0.050 ms | 0.097 ms | 0.24 ms |
+| all levels and faces, 32, the default | 0.072 ms | 0.20 ms | 0.46 ms |
+| one face, 32 | 0.043 ms | 0.058 ms | 0.088 ms |
+| all levels and faces, 64 | 0.11 ms | 0.44 ms | 0.93 ms |
 | memory, cube map and table | 1.0 MiB | 4.0 MiB | 16 MiB |
 
 A cube map's mip levels from a 512 one cost 0.04 ms. Against a brute-force reference, every source texel weighted by
-the lobe, a 128 cube from dunstkreis' clear sky with the aureole is off by 0.007 to 0.03 stops on average per level, at
-most 0.15; an HDRI with the Sun in it by 0.04 to 0.24 stops on average, its sharpest level glinting with the samples'
-pattern where the Sun is: more `samples` take that out, at the cost above.
+the lobe, read where the lighting snippet reads it, at roughness 0.06 to 0.9, between levels too: a cube of 128 from
+dunstkreis' clear sky with the aureole is off by 0.006 to 0.037 stops on average, an HDRI with the Sun in it by 0.044
+to 0.14, its sharp levels glinting with the samples' pattern where the Sun is: more `samples` take that out, at the
+cost above. Levels spread evenly in roughness were off by about twice that below roughness 0.4, 0.26 stops at 0.1;
+above 0.6, where the lobes are wide and the light smooth, by up to half as much.
+
+| Irradiance refresh, from a sky of 128, 256 or 512 | 16 | 32, the default |
+|---|---|---|
+| from the coefficients | | 0.052 ms |
+| convolved | 0.11 ms | 0.13 ms |
+| convolved, from 512 without its mip levels | | 0.28 ms |
+| memory, `sh` and cube map | 16 KiB | 64 KiB |
+
+`convolve` holds 192 KiB more, its cells. The source's size makes no difference while it has its mip levels. Against
+brute force over every texel of the source, mean and worst over 1024 to 4096 normals, at 32:
+
+| Environment | coefficients | convolved |
+|---|---|---|
+| a clear sky, 64 | 0.29 %, 5.1 % | 0.04 %, 0.35 % |
+| dunstkreis' clear sky with the aureole, 512 | 0.82 %, 5.9 % | 0.07 %, 0.2 % |
+| a sky with a Sun 2° across 8000 times as bright, 64 | 27 %, 210 % | 0.10 %, 5.9 % |
+| a sky with a Sun 0.53° across 30000 times as bright, 512 | 7.0 %, 51 % | 0.19 %, 4.3 % |
+| an HDRI with the Sun in it, Golden Gate Hills, 512 | 13 %, 59 % | 0.60 %, 4.2 % |
+
+The convolved cube map's worst lies where the Sun sets on the surface and its texels blend across that line; one of 16
+doubles it.
 
 ## Device requirements
 
@@ -203,6 +244,7 @@ sampler; "subgroups" makes the sums over a workgroup cheaper; "texture-compressi
 ## References
 
 - Ramamoorthi, R., and Hanrahan, P. 2001. An Efficient Representation for Irradiance Environment Maps. SIGGRAPH.
+- Fdez-Agüera, C. J. 2019. A Multiple-Scattering Microfacet Model for Real-Time Image-based Lighting. JCGT 8(1).
 - Karis, B. 2013. Real Shading in Unreal Engine 4. SIGGRAPH course notes, Physically Based Shading in Theory and
   Practice.
 - Colbert, M., and Křivánek, J. 2007. GPU-Based Importance Sampling. GPU Gems 3, chapter 20.

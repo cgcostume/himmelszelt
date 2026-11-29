@@ -6,14 +6,18 @@ export interface SpecularPassOptions {
     /** Edge of each face of the prefiltered cube map's first level, the mirror's, in texels, 128 by default. */
     size?: number;
     /**
-     * Mip levels of the prefiltered cube map, each a roughness, evenly from 0 at the first to 1 at the last: by default
-     * as many as halve the size down to 8 texels, 5 for 128. At least 2, at most down to 1 texel.
+     * Mip levels of the prefiltered cube map, each a roughness, the mirror's at the first, 1 at the last and half the
+     * next one's in between: by default as many as halve the size down to 8 texels, 5 for 128. At least 2, at most down
+     * to 1 texel.
      */
     levels?: number;
     /**
-     * GGX samples per texel of the second level, 32 by default, four times as many on each level after it up to 1024:
-     * a level a quarter the texels costs as much. Each reads the source's mips, so few do for a sky; an HDRI with the
-     * Sun in it takes more on its sharp levels before its glints stop showing the samples' pattern.
+     * GGX samples per texel for a lobe whose alpha, roughness squared, spans one texel of its level's faces, 1 over
+     * their edge in texels, 32 by default: each level takes as many times that as the square of how many texels its
+     * lobe spans, at least as many and at most 1024. The second level of a 128 cube map spans one, the next ones 2, 4
+     * and 8, so 32, 128, 512 and 1024; a larger one spends no more on lobes narrower than its texels. Each sample reads
+     * the source's mips, so few do for a sky; an HDRI with the Sun in it takes more on its sharp levels before its
+     * glints stop showing the samples' pattern.
      */
     samples?: number;
     /** Whether the source cube maps are cubified, see `wgsl.cube`. The prefiltered cube map is a plain one either way. */
@@ -44,9 +48,9 @@ export interface SpecularEncodeOptions {
  */
 export interface SpecularPass {
     /**
-     * The prefiltered light, a cube map, rgba16float, in the source's units: level i holds roughness i / (levels - 1),
-     * the first the mirror's. Sample it with a sampler filtering linearly between levels, at the level
-     * `rbSpecularLevel` gives.
+     * The prefiltered light, a cube map, rgba16float, in the source's units: level 0 holds the mirror and level i from 1
+     * on roughness 2^(i - levels + 1), 0.125, 0.25, 0.5 and 1 for 5 levels. Sample it with a sampler filtering linearly
+     * between levels, at the level `rbSpecularLevel` gives.
      */
     readonly prefiltered: GPUTexture;
     /**
@@ -197,9 +201,13 @@ export async function createSpecularPass(device: GPUDevice, options: SpecularPas
     });
 
     // Every level's samples one after the other, and per level a uniform slot for all faces and one for each face.
-    const sets = Array.from({ length: levels }, (_, level) =>
-        level === 0 ? [] : specularSamples(level / (levels - 1), Math.min(MOST_SAMPLES, samples * 4 ** (level - 1))),
-    );
+    const sets = Array.from({ length: levels }, (_, level) => {
+        if (level === 0) return [];
+        const roughness = 2 ** (level - levels + 1);
+        const spans = roughness * roughness * Math.max(1, size >> level);
+        const count = Math.round(samples * spans * spans);
+        return specularSamples(roughness, Math.min(MOST_SAMPLES, Math.max(samples, count)));
+    });
     const sampleData = new Float32Array(Math.max(1, sets.flat().length) * 4);
     sets.flat().forEach((sample, i) => {
         sampleData.set(sample, i * 4);

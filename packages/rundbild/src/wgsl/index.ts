@@ -9,9 +9,10 @@
  * - `ground`: an image's ground on a plane, its horizon lifted and the mip levels where either stretches it,
  *   `rbGroundedDirection`, `rbGroundedMeets`, `rbGroundedReach`, `rbLiftedHorizonDirection` and `rbStretchedLods`, angles
  *   in radians.
- * - `lighting`: shading from an environment, diffuse by `IrradiancePass.sh` and specular by `SpecularPass`:
- *   `rbSHBasis`, `rbSHIrradiance`, `rbDiffuseLight`, `rbSpecularLevel`, `rbPrefilteredLight`, `rbSplitSum` and
- *   `rbSpecularLight`.
+ * - `lighting`: shading from an environment, diffuse by `IrradiancePass.sh` or `IrradiancePass.irradiance` and
+ *   specular by `SpecularPass`: `rbSHBasis`, `rbSHIrradiance`, `rbDiffuseLight`, `rbCubeIrradiance`,
+ *   `rbCubeDiffuseLight`, `rbSpecularLevel`, `rbPrefilteredLight`, `rbSplitSum`, `rbSpecularLight` and
+ *   `rbSpecularLightMultiscattered`.
  *
  * Every identifier is prefixed `rb` (or `RB_` for constants) so several `@himmelszelt/*` fragments can share one shader
  * module. Include each snippet once per module.

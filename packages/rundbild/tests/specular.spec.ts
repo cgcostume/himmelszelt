@@ -167,23 +167,12 @@ test("rbSplitSum interpolates the table to within 0.01 of the integral between i
     specular.destroy();
 });
 
-test("a bright spot spreads over GGX's lobe at roughness 0.25 to 1, as the lobe integrated over it has it", async () => {
-    const device = await gpuDevice();
-    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
-    if (!device) return;
-    // A spot 5° wide at 40° up, north-east, against black: wider than the samples' footprints, narrower than the lobes.
-    const toward = [0.5417, 0.5417, 0.6428] as const;
-    const spot = (cos: number) => Math.exp((cos - 1) / 0.00762);
-    const source = await sourceCube(
-        device,
-        128,
-        `vec4f(vec3f(exp((dot(d, vec3f(${toward.join(", ")})) - 1.0) / 0.00762)), 1.0)`,
-    );
-    const specular = await createSpecularPass(device, { size: 64, levels: 5 });
-    const encoder = device.createCommandEncoder();
-    specular.encode(encoder, source);
-    device.queue.submit([encoder.finish()]);
-    // The source on the CPU at 48 texels a face, each with its direction, solid angle and light.
+// A spot 5° wide at 40° up, north-east, against black: wider than the samples' footprints, narrower than most lobes.
+const TOWARD = [0.5417, 0.5417, 0.6428] as const;
+const SPOT = `vec4f(vec3f(exp((dot(d, vec3f(${TOWARD.join(", ")})) - 1.0) / 0.00762)), 1.0)`;
+
+/** The spot on the CPU at 48 texels a face, each texel's direction, solid angle and light. */
+const spotTexels = (() => {
     const texels: [number, number, number, number, number][] = [];
     for (let face = 0; face < 6; ++face) {
         for (let y = 0; y < 48; ++y) {
@@ -191,13 +180,95 @@ test("a bright spot spreads over GGX's lobe at roughness 0.25 to 1, as the lobe 
                 const l = cubeDirection(face, x, y, 48);
                 const s = ((x + 0.5) / 48) * 2 - 1;
                 const t = ((y + 0.5) / 48) * 2 - 1;
-                const light = spot(l[0] * toward[0] + l[1] * toward[1] + l[2] * toward[2]);
+                const light = Math.exp((l[0] * TOWARD[0] + l[1] * TOWARD[1] + l[2] * TOWARD[2] - 1) / 0.00762);
                 texels.push([...l, (1 + s * s + t * t) ** -1.5, light]);
             }
         }
     }
+    return texels;
+})();
+
+/** The spot weighted by GGX's lobe about r, its normal and eye: D(h) (r . l) over every texel, h halfway to l. */
+function spotThroughLobe(r: readonly [number, number, number], roughness: number) {
+    let sum = 0;
+    let weights = 0;
+    for (const [lx, ly, lz, solidAngle, light] of spotTexels) {
+        const cos = r[0] * lx + r[1] * ly + r[2] * lz;
+        if (cos <= 0) continue;
+        const w =
+            (roughness === 0 ? (cos > 0.9998 ? 1 : 0) : ggx(Math.sqrt((1 + cos) / 2), roughness)) * cos * solidAngle;
+        sum += w * light;
+        weights += w;
+    }
+    return sum / weights;
+}
+
+/** `rbPrefilteredLight` along every direction for `roughness`, red only. */
+async function prefilteredLookups(
+    device: GPUDevice,
+    prefiltered: GPUTexture,
+    directions: number[][],
+    roughness: number,
+) {
+    const module = device.createShaderModule({
+        code: `${wgsl.lighting}
+@group(0) @binding(0) var prefiltered: texture_cube<f32>;
+@group(0) @binding(1) var filtered: sampler;
+@group(0) @binding(2) var<storage, read> inputs: array<vec4f>;
+@group(0) @binding(3) var<storage, read_write> outputs: array<f32>;
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) id: vec3u) {
+    if (id.x >= arrayLength(&inputs)) { return; }
+    outputs[id.x] = rbPrefilteredLight(prefiltered, filtered, inputs[id.x].xyz, ${roughness.toFixed(6)}).r;
+}`,
+    });
+    const input = device.createBuffer({
+        size: directions.length * 16,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    });
+    device.queue.writeBuffer(input, 0, new Float32Array(directions.flatMap((d) => [...d, 0])));
+    const bytes = directions.length * 4;
+    const output = device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const read = device.createBuffer({ size: bytes, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    const pipeline = device.createComputePipeline({ layout: "auto", compute: { module, entryPoint: "main" } });
+    const sampler = device.createSampler({ magFilter: "linear", minFilter: "linear", mipmapFilter: "linear" });
+    const encoder = device.createCommandEncoder();
+    const pass = encoder.beginComputePass();
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(
+        0,
+        device.createBindGroup({
+            layout: pipeline.getBindGroupLayout(0),
+            entries: [
+                { binding: 0, resource: prefiltered.createView({ dimension: "cube" }) },
+                { binding: 1, resource: sampler },
+                { binding: 2, resource: { buffer: input } },
+                { binding: 3, resource: { buffer: output } },
+            ],
+        }),
+    );
+    pass.dispatchWorkgroups(Math.ceil(directions.length / 64));
+    pass.end();
+    encoder.copyBufferToBuffer(output, 0, read, 0, bytes);
+    device.queue.submit([encoder.finish()]);
+    await read.mapAsync(GPUMapMode.READ);
+    const values = Array.from(new Float32Array(read.getMappedRange().slice(0)));
+    for (const buffer of [input, output, read]) buffer.destroy();
+    return values;
+}
+
+test("a bright spot spreads over GGX's lobe at each level's roughness, as the lobe integrated over it has it", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const source = await sourceCube(device, 128, SPOT);
+    const specular = await createSpecularPass(device, { size: 64, levels: 5 });
+    const encoder = device.createCommandEncoder();
+    specular.encode(encoder, source);
+    device.queue.submit([encoder.finish()]);
     for (const level of [1, 2, 3, 4]) {
-        const roughness = level / 4;
+        // Roughness halves from 1 at the last level up to the second, 0.125 for 5 levels.
+        const roughness = 2 ** (level - 4);
         const size = 64 >> level;
         const prefiltered = await readLevel(device, specular.prefiltered, level);
         let worst = 0;
@@ -205,29 +276,61 @@ test("a bright spot spreads over GGX's lobe at roughness 0.25 to 1, as the lobe 
         for (let face = 0; face < 6; ++face) {
             for (let y = 0; y < size; ++y) {
                 for (let x = 0; x < size; ++x) {
-                    // The lobe about r, its normal and eye: D(h) (r . l) over every source texel, h halfway to l.
-                    const r = cubeDirection(face, x, y, size);
-                    let sum = 0;
-                    let weights = 0;
-                    for (const [lx, ly, lz, solidAngle, light] of texels) {
-                        const cos = r[0] * lx + r[1] * ly + r[2] * lz;
-                        if (cos <= 0) continue;
-                        const w = ggx(Math.sqrt((1 + cos) / 2), roughness) * cos * solidAngle;
-                        sum += w * light;
-                        weights += w;
-                    }
-                    const expected = sum / weights;
+                    const expected = spotThroughLobe(cubeDirection(face, x, y, size), roughness);
                     peak = Math.max(peak, expected);
-                    worst = Math.max(
-                        worst,
-                        Math.abs((prefiltered[((face * size + y) * size + x) * 4] as number) - expected),
-                    );
+                    const got = prefiltered[((face * size + y) * size + x) * 4] as number;
+                    worst = Math.max(worst, Math.abs(got - expected));
                 }
             }
         }
-        // Within 5% of the peak, 8% on the sharpest level, whose 32 samples the spot still shows.
-        expect(worst / peak, `roughness ${roughness}`).toBeLessThan(level === 1 ? 0.08 : 0.05);
+        // Within 5% of the peak, 8% on the two sharpest, whose lobes span a texel or less, and whose 32 samples the spot
+        // still shows.
+        expect(worst / peak, `roughness ${roughness}`).toBeLessThan(level <= 2 ? 0.08 : 0.05);
     }
+    source.destroy();
+    specular.destroy();
+});
+
+test("between levels, rbPrefilteredLight stays near the lobe of the roughness asked for, below the second level too", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const source = await sourceCube(device, 128, SPOT);
+    const specular = await createSpecularPass(device, { size: 64, levels: 5 });
+    const encoder = device.createCommandEncoder();
+    specular.encode(encoder, source);
+    device.queue.submit([encoder.finish()]);
+    // Every direction within 30° of the spot, where its light is, 16 texels a face.
+    const directions: [number, number, number][] = [];
+    for (let face = 0; face < 6; ++face) {
+        for (let y = 0; y < 16; ++y) {
+            for (let x = 0; x < 16; ++x) {
+                const d = cubeDirection(face, x, y, 16);
+                if (d[0] * TOWARD[0] + d[1] * TOWARD[1] + d[2] * TOWARD[2] > Math.cos(Math.PI / 6)) directions.push(d);
+            }
+        }
+    }
+    // Measured: below the second level a third to a half less off than with levels spread evenly in roughness, above
+    // 0.5 three times more, where the lobes are wide and the light smooth; mean and worst of the peak, at most.
+    const bounds: [number, number, number][] = [
+        [0.04, 0.01, 0.1],
+        [0.08, 0.012, 0.14],
+        [0.18, 0.02, 0.13],
+        [0.35, 0.06, 0.3],
+        [0.7, 0.17, 0.5],
+    ];
+    const worsts: string[] = [];
+    for (const [roughness, meanBound, worstBound] of bounds) {
+        const got = await prefilteredLookups(device, specular.prefiltered, directions, roughness);
+        const expected = directions.map((d) => spotThroughLobe(d, roughness));
+        const peak = Math.max(...expected);
+        const off = expected.map((e, i) => Math.abs((got[i] as number) - e) / peak);
+        const mean = off.reduce((a, b) => a + b, 0) / off.length;
+        worsts.push(`${roughness}: ${(mean * 100).toFixed(1)}%/${(Math.max(...off) * 100).toFixed(1)}%`);
+        expect(mean, `roughness ${roughness}`).toBeLessThan(meanBound);
+        expect(Math.max(...off), `roughness ${roughness}`).toBeLessThan(worstBound);
+    }
+    console.log(`prefiltered light between levels, mean/worst off the lobe, of the peak: ${worsts.join(", ")}`);
     source.destroy();
     specular.destroy();
 });
@@ -349,6 +452,101 @@ fn main() {
     // A white Lambertian surface under a constant 2 sends back 2, an albedo of 0.5 half of it.
     expect(d as number).toBeCloseTo(1, 4);
     for (const buffer of [output, read]) buffer.destroy();
+    specular.destroy();
+    source.destroy();
+});
+
+test("a white furnace comes back whole with rbSpecularLightMultiscattered, and short without", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const specular = await createSpecularPass(device, { size: 32 });
+    const source = await sourceCube(device, 32, "vec4f(1.0, 1.0, 1.0, 1.0)");
+    let encoder = device.createCommandEncoder();
+    specular.encode(encoder, source);
+    device.queue.submit([encoder.finish()]);
+    const points: [number, number][] = [];
+    for (let i = 0; i < 20; ++i) for (let j = 0; j <= 20; ++j) points.push([0.05 + (0.95 * i) / 19, j / 20]);
+    const module = device.createShaderModule({
+        code: `${wgsl.lighting}
+@group(0) @binding(0) var prefiltered: texture_cube<f32>;
+@group(0) @binding(1) var table: texture_2d<f32>;
+@group(0) @binding(2) var filtered: sampler;
+@group(0) @binding(3) var<storage, read> inputs: array<vec2f>;
+@group(0) @binding(4) var<storage, read_write> outputs: array<vec4f>;
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) id: vec3u) {
+    if (id.x >= arrayLength(&inputs)) { return; }
+    let c = inputs[id.x].x;
+    let roughness = inputs[id.x].y;
+    let n = vec3f(0.0, 0.0, 1.0);
+    let v = vec3f(sqrt(1.0 - c * c), 0.0, c);
+    // A white environment of 1 cd/m² gives pi lux; copper's F0 in green.
+    let e = vec3f(3.14159265);
+    let f0 = vec3f(1.0, 0.638, 1.0);
+    let single = rbSpecularLight(prefiltered, table, filtered, n, v, roughness, f0);
+    let multiple = rbSpecularLightMultiscattered(prefiltered, table, filtered, n, v, roughness, f0, e);
+    outputs[id.x] = vec4f(single.r, multiple.r, single.g, multiple.g);
+}`,
+    });
+    const bytes = points.length * 16;
+    const input = device.createBuffer({
+        size: points.length * 8,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    });
+    device.queue.writeBuffer(input, 0, new Float32Array(points.flat()));
+    const output = device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const read = device.createBuffer({ size: bytes, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    const pipeline = device.createComputePipeline({ layout: "auto", compute: { module, entryPoint: "main" } });
+    encoder = device.createCommandEncoder();
+    const pass = encoder.beginComputePass();
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(
+        0,
+        device.createBindGroup({
+            layout: pipeline.getBindGroupLayout(0),
+            entries: [
+                { binding: 0, resource: specular.prefiltered.createView({ dimension: "cube" }) },
+                { binding: 1, resource: specular.splitSum.createView() },
+                {
+                    binding: 2,
+                    resource: device.createSampler({
+                        magFilter: "linear",
+                        minFilter: "linear",
+                        mipmapFilter: "linear",
+                    }),
+                },
+                { binding: 3, resource: { buffer: input } },
+                { binding: 4, resource: { buffer: output } },
+            ],
+        }),
+    );
+    pass.dispatchWorkgroups(Math.ceil(points.length / 64));
+    pass.end();
+    encoder.copyBufferToBuffer(output, 0, read, 0, bytes);
+    device.queue.submit([encoder.finish()]);
+    await read.mapAsync(GPUMapMode.READ);
+    const values = new Float32Array(read.getMappedRange().slice(0));
+    const column = (k: number) => Array.from({ length: points.length }, (_, i) => values[i * 4 + k] as number);
+    const [single, multiple, copperSingle, copperMultiple] = [0, 1, 2, 3].map(column) as number[][];
+    const range = (v: number[]) => [Math.min(...v), Math.max(...v)];
+    const [singleLow] = range(single as number[]);
+    const [low, high] = range(multiple as number[]);
+    const atOne = points.findIndex(([c, r]) => c === 1 && r === 1);
+    console.log(
+        `white furnace over cosines 0.05 to 1 and roughness 0 to 1: single scattering ${singleLow?.toFixed(3)} to 1,`,
+        `at roughness 1 head-on ${single?.[atOne]?.toFixed(3)}; multiple off 1 by at most`,
+        Math.max(Math.abs((low as number) - 1), Math.abs((high as number) - 1)).toExponential(1),
+    );
+    expect(Math.abs((low as number) - 1)).toBeLessThan(2e-3);
+    expect(Math.abs((high as number) - 1)).toBeLessThan(2e-3);
+    expect(singleLow as number).toBeLessThan(0.7);
+    // Copper gains light, never more than a white furnace's.
+    (copperMultiple as number[]).forEach((m, i) => {
+        expect(m).toBeGreaterThanOrEqual((copperSingle?.[i] as number) - 1e-4);
+        expect(m).toBeLessThan(1.002);
+    });
+    for (const buffer of [input, output, read]) buffer.destroy();
     specular.destroy();
     source.destroy();
 });

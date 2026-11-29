@@ -2,10 +2,11 @@
 // the textures, the sampler and the coefficients come in as arguments. Directions are ENU, like the cube maps'; light
 // is in the units the environment holds, cd/m² for the sky.
 //
-// Diffuse: the nine spherical harmonics coefficients of `IrradiancePass.sh`, as `array<vec4f, 9>`. Specular: the
-// prefiltered cube map and the split-sum table of `SpecularPass`, after Karis 2013, "Real Shading in Unreal Engine 4":
-// the GGX lobe's light taken apart from its reflectance, each precomputed. Roughness is perceptual, alpha its square
-// (Burley 2012), from 0, a mirror, to 1. The sampler filters linearly, mip levels too.
+// Diffuse: the nine spherical harmonics coefficients of `IrradiancePass.sh`, as `array<vec4f, 9>`, or its irradiance
+// cube map, `IrradiancePass.irradiance`. Specular: the prefiltered cube map and the split-sum table of `SpecularPass`,
+// after Karis 2013, "Real Shading in Unreal Engine 4": the GGX lobe's light taken apart from its reflectance, each
+// precomputed. Roughness is perceptual, alpha its square (Burley 2012), from 0, a mirror, to 1. The sampler filters
+// linearly, mip levels too.
 
 // The real spherical harmonics up to order 2 at the unit direction d, in the order (l, m) = (0, 0), (1, -1), (1, 0),
 // (1, 1), (2, -2), (2, -1), (2, 0), (2, 1), (2, 2).
@@ -40,9 +41,25 @@ fn rbDiffuseLight(sh: array<vec4f, 9>, normal: vec3f, albedo: vec3f) -> vec3f {
     return rbSHIrradiance(sh, normal) * albedo * 0.3183099;
 }
 
-// The mip level of a prefiltered cube map for `roughness`: its levels hold roughness evenly from 0 to 1.
+// The irradiance on a surface facing the unit `normal`, in lux from cd/m², from the irradiance cube map of
+// `IrradiancePass.irradiance`, read at its first level: the twin of `rbSHIrradiance`.
+fn rbCubeIrradiance(irradiance: texture_cube<f32>, filtered: sampler, normal: vec3f) -> vec3f {
+    return textureSampleLevel(irradiance, filtered, normal, 0.0).rgb;
+}
+
+// The light a Lambertian surface of `albedo` facing `normal` sends back, in the environment's units, from the
+// irradiance cube map: the twin of `rbDiffuseLight`.
+fn rbCubeDiffuseLight(irradiance: texture_cube<f32>, filtered: sampler, normal: vec3f, albedo: vec3f) -> vec3f {
+    return rbCubeIrradiance(irradiance, filtered, normal) * albedo * 0.3183099;
+}
+
+// The mip level of a prefiltered cube map for `roughness`. The first level is the mirror, the last holds roughness 1
+// and each in between half the roughness of the next, so the sharp lobes, which change fastest, lie closest together;
+// below the second level the mirror blends into it linearly.
 fn rbSpecularLevel(prefiltered: texture_cube<f32>, roughness: f32) -> f32 {
-    return clamp(roughness, 0.0, 1.0) * f32(textureNumLevels(prefiltered) - 1u);
+    let last = f32(textureNumLevels(prefiltered) - 1u);
+    let r = clamp(roughness, 0.0, 1.0);
+    return select(r * exp2(last - 1.0), last + log2(max(r, 1e-6)), r >= exp2(1.0 - last));
 }
 
 // The environment's light along the unit `direction`, filtered by the GGX lobe of `roughness` as seen head-on: the
@@ -62,7 +79,8 @@ fn rbSplitSum(table: texture_2d<f32>, filtered: sampler, nDotV: f32, roughness: 
 
 // The light a GGX surface of `roughness` and reflectance `f0` at normal incidence sends towards the eye, the unit
 // `toEye` from it, in the environment's units: the prefiltered light along the mirrored direction times the split-sum
-// scale and bias. Single scattering only, so a rough surface loses some of its light, as in Karis 2013.
+// scale and bias. Single scattering only, so a rough surface loses some of its light, as in Karis 2013;
+// `rbSpecularLightMultiscattered` gives it back.
 fn rbSpecularLight(
     prefiltered: texture_cube<f32>,
     table: texture_2d<f32>,
@@ -75,4 +93,31 @@ fn rbSpecularLight(
     let nDotV = max(dot(normal, toEye), 0.0);
     let ab = rbSplitSum(table, filtered, nDotV, roughness);
     return rbPrefilteredLight(prefiltered, filtered, reflect(-toEye, normal), roughness) * (f0 * ab.x + ab.y);
+}
+
+// `rbSpecularLight` with the light scattered more than once between the microfacets, which single scattering loses, as
+// Fdez-Aguera 2019, "A Multiple-Scattering Microfacet Model for Real-Time Image-based Lighting", JCGT 8(1), eq. 18:
+// from the same split-sum table, its scale and bias summing to the energy a perfect reflector sends back after one
+// bounce, Ess, and the rest, 1 - Ess, lit by the cosine-weighted light, `irradiance` in lux over pi, with Fresnel's
+// mean over the hemisphere, F0 + (1 - F0) / 21. The paper's listing also makes F0 depend on roughness, left out here so
+// the single-scattering part stays `rbSpecularLight`. A white furnace comes back whole. Give it the irradiance at
+// `normal`, `rbSHIrradiance` or `rbCubeIrradiance`.
+fn rbSpecularLightMultiscattered(
+    prefiltered: texture_cube<f32>,
+    table: texture_2d<f32>,
+    filtered: sampler,
+    normal: vec3f,
+    toEye: vec3f,
+    roughness: f32,
+    f0: vec3f,
+    irradiance: vec3f,
+) -> vec3f {
+    let nDotV = max(dot(normal, toEye), 0.0);
+    let ab = rbSplitSum(table, filtered, nDotV, roughness);
+    let single = f0 * ab.x + ab.y;
+    let ems = 1.0 - (ab.x + ab.y);
+    let fAvg = f0 + (1.0 - f0) / 21.0;
+    let multiple = single * fAvg * ems / (1.0 - fAvg * ems);
+    let radiance = rbPrefilteredLight(prefiltered, filtered, reflect(-toEye, normal), roughness);
+    return single * radiance + multiple * irradiance * 0.3183099;
 }

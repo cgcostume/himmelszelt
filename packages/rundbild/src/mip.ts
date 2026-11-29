@@ -41,12 +41,8 @@ export function checkMipTarget(cube: GPUTexture, format: GPUTextureFormat, pass:
     }
 }
 
-/** Creates the pass, its pipeline compiled without blocking. */
-export async function createCubeMipPass(device: GPUDevice, options: CubeMipPassOptions = {}): Promise<CubeMipPass> {
-    const { format = "rgba16float" } = options;
-    if (format !== "rgba16float" && format !== "rgba32float") {
-        throw new Error(`rundbild: the mip pass writes rgba16float or rgba32float, not ${format}`);
-    }
+/** The mip pipeline for cube maps of `format`, its two bind group layouts spelled out. */
+export async function mipPipeline(device: GPUDevice, format: GPUTextureFormat) {
     // Spelled out, since "auto" would take the source as filterable, which rgba32float is not without a feature.
     const source = device.createBindGroupLayout({
         entries: [
@@ -71,9 +67,50 @@ export async function createCubeMipPass(device: GPUDevice, options: CubeMipPassO
             entryPoint: "rbCubeMip",
         },
     });
-    const nearest = device.createSampler({ label: "rundbild:cubeMip" });
-    const level = (cube: GPUTexture, mip: number, dimension: GPUTextureViewDimension) =>
+    return { pipeline, source, output, nearest: device.createSampler({ label: "rundbild:cubeMip" }) };
+}
+
+type MipPipeline = Awaited<ReturnType<typeof mipPipeline>>;
+
+/** Per level from 1 on, the bind groups that read the level above `cube` and write it. */
+export function mipBindGroups(device: GPUDevice, mips: MipPipeline, cube: GPUTexture): [GPUBindGroup, GPUBindGroup][] {
+    const level = (mip: number, dimension: GPUTextureViewDimension) =>
         cube.createView({ dimension, baseMipLevel: mip, mipLevelCount: 1 });
+    return Array.from({ length: cube.mipLevelCount - 1 }, (_, i) => [
+        device.createBindGroup({
+            layout: mips.source,
+            entries: [
+                { binding: 0, resource: level(i, "cube") },
+                { binding: 1, resource: mips.nearest },
+            ],
+        }),
+        device.createBindGroup({ layout: mips.output, entries: [{ binding: 0, resource: level(i + 1, "2d-array") }] }),
+    ]);
+}
+
+/** Records levels 1 and down of a cube map of `size` into `pass` from the groups `mipBindGroups` made. */
+export function encodeMips(
+    pass: GPUComputePassEncoder,
+    mips: MipPipeline,
+    groups: [GPUBindGroup, GPUBindGroup][],
+    size: number,
+) {
+    pass.setPipeline(mips.pipeline);
+    groups.forEach(([above, next], i) => {
+        pass.setBindGroup(0, above);
+        pass.setBindGroup(1, next);
+        const texels = Math.max(1, size >> (i + 1));
+        pass.dispatchWorkgroups(dispatch(texels), dispatch(texels), 6);
+    });
+}
+
+/** Creates the pass, its pipeline compiled without blocking. */
+export async function createCubeMipPass(device: GPUDevice, options: CubeMipPassOptions = {}): Promise<CubeMipPass> {
+    const { format = "rgba16float" } = options;
+    if (format !== "rgba16float" && format !== "rgba32float") {
+        throw new Error(`rundbild: the mip pass writes rgba16float or rgba32float, not ${format}`);
+    }
+    const mips = await mipPipeline(device, format);
 
     return {
         encode(encoder, cube, { timestampWrites } = {}) {
@@ -83,18 +120,7 @@ export async function createCubeMipPass(device: GPUDevice, options: CubeMipPassO
                 label: "rundbild:cubeMip",
                 ...(timestampWrites && { timestampWrites }),
             });
-            pass.setPipeline(pipeline);
-            for (let mip = 1; mip < cube.mipLevelCount; ++mip) {
-                const above = [
-                    { binding: 0, resource: level(cube, mip - 1, "cube") },
-                    { binding: 1, resource: nearest },
-                ];
-                pass.setBindGroup(0, device.createBindGroup({ layout: source, entries: above }));
-                const next = [{ binding: 0, resource: level(cube, mip, "2d-array") }];
-                pass.setBindGroup(1, device.createBindGroup({ layout: output, entries: next }));
-                const size = Math.max(1, cube.width >> mip);
-                pass.dispatchWorkgroups(dispatch(size), dispatch(size), 6);
-            }
+            encodeMips(pass, mips, mipBindGroups(device, mips, cube), cube.width);
             pass.end();
         },
         memoryBytes: 0,
