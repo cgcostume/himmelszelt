@@ -44,7 +44,7 @@ elongation, earthshine as a share of sunlight, eclipses, atmospheric refraction
 in both directions and the horizon's dip at any height), each with a precise
 and a cheaper approximate (Jensen et al.) variant. The precise Sun is VSOP87,
 truncated, by Meeus' higher accuracy method: within 0.6" of JPL from 1900 to
-2100; the precise Moon is Meeus' series, within 17".
+2100; the precise Moon is Meeus' series, within 18".
 Moments too: rising, setting, transit and twilight (`sun.rising`, `moon.setting`,
 `sun.altitudeCrossing`), the Moon's phases (`moon.nextPhase`, `moon.lunation`), and
 eclipses of the Moon and, for one place, of the Sun (`eclipse.nextLunar`,
@@ -73,8 +73,8 @@ shader adds per star. The catalog itself, its colors and its light in lux are
   against the astronomical horizontal; `earth.altitudeAboveVisibleHorizon` counts from the horizon line, which sinks
   by `earth.refractedHorizonDip` with height. Rising and setting are where it crosses 0 for the upper limb.
 - Directions are unit vectors in the observer's ENU frame: x east, y north, z up. A y-up engine takes them as
-  `(x, z, -y)`. They are true directions, without refraction: near the horizon the Sun and the Moon appear up to
-  about half a degree higher.
+  `(x, z, -y)`. They are true directions, without refraction: on the horizon the Sun and the Moon appear 0.57° higher
+  at sea level and up to 1.15° from high up.
 - Geocentric or the observer's: a quantity of the body itself or in a frame fixed to the sky (position, distance,
   size, orientation, phase) is geocentric under Meeus' name and takes a `jde`, and its docstring opens with
   "Geocentric" and names its twin; the observer's twin is prefixed `topocentric` and takes `(time, observer)`
@@ -87,9 +87,9 @@ shader adds per star. The catalog itself, its colors and its light in lux are
   ephemeris time (TT, a `JulianEphemerisDay`, named `jde`), except in the time conversions (`deltaT`,
   `julianEphemerisDay`, `fromJulianDay`, `dateFromJulianDay`), which take one in UT. `julianEphemerisDay` converts
   either to TT. Events return a `Date`.
-- The approximate entry holds the Sun within 37" and the Moon within 6.5' of JPL from 1900 to 2100, within 41" and
-  4' from 1400 to 1900; further out it drifts, by 2.3° for the Moon at -1000. The precise one holds to an arc minute
-  or two for three millennia either way.
+- The approximate entry holds the Sun within 37" and the Moon within 7.2' of JPL from 1900 to 2100, within 75" and
+  9.1' from 1400 to 2200; further out it drifts, by 0.3° for the Sun and 2.5° for the Moon at -1000. The precise one
+  holds the Sun within 2.1" and the Moon within 2.6' from -1000 to 3000 (`tests/horizons.spec.ts`).
 
 ## References
 

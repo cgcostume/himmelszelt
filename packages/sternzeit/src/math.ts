@@ -1,15 +1,5 @@
 import type { EclipticalCoords, EquatorialCoords, HorizontalCoords } from "./coords.js";
 
-/** The integer part, truncated towards zero, as Meeus' INT. */
-export function toInt(value: number): number {
-    return Math.trunc(value);
-}
-
-/** The fractional part, with the sign of `value`. */
-export function frac(value: number): number {
-    return value - Math.trunc(value);
-}
-
 /** c0 + c1·t + c2·t² + ..., evaluated by Horner's scheme: the coefficients in the order the sources print them. */
 export function polynomial(t: number, ...coefficients: number[]): number {
     return coefficients.reduceRight((sum, c) => sum * t + c, 0);
@@ -59,12 +49,16 @@ function spherical(f: (l1: number, b1: number, l2: number, b2: number) => number
     };
 }
 
+// Meeus 17.1's cosine loses all precision near 0 and 180 and rounds past 1 to NaN for equal points; the same angle by
+// atan2 of its sine and cosine (Vincenty's form) holds at every separation.
 const separation = /* @__PURE__ */ spherical((longitude1, latitude1, longitude2, latitude2) => {
     const lat1 = latitude1 * DEG_TO_RAD;
     const lat2 = latitude2 * DEG_TO_RAD;
     const dLon = (longitude2 - longitude1) * DEG_TO_RAD;
+    const [sin1, cos1, sin2, cos2] = [Math.sin(lat1), Math.cos(lat1), Math.sin(lat2), Math.cos(lat2)];
 
-    return Math.acos(Math.sin(lat1) * Math.sin(lat2) + Math.cos(lat1) * Math.cos(lat2) * Math.cos(dLon)) * RAD_TO_DEG;
+    const y = Math.hypot(cos2 * Math.sin(dLon), cos1 * sin2 - sin1 * cos2 * Math.cos(dLon));
+    return Math.atan2(y, sin1 * sin2 + cos1 * cos2 * Math.cos(dLon)) * RAD_TO_DEG;
 });
 
 const bearing = /* @__PURE__ */ spherical((longitude1, latitude1, longitude2, latitude2) => {

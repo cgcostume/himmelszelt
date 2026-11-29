@@ -1,0 +1,8 @@
+{
+    "id": "Q-66",
+    "title": "sternzeit throws on impossible input",
+    "kind": "claude",
+    "state": "ready",
+    "ask": "Observer functions would throw on a latitude beyond 90° and on an infinite search window, as the family's rule for invalid input has it. Today a latitude of 95° silently behaves as 85° on the far side of the pole. Signatures do not change; NaN in still gives NaN out.",
+    "report": "leitstand/reviews/2026-11-29-sternzeit-hardening.md"
+}

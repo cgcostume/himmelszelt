@@ -152,7 +152,7 @@ test("every lunar eclipse of 2001 to 2100 is NASA's: kind, magnitudes, greatest 
         expect(Math.abs(got.penumbralMagnitude - Number(pen)), label).toBeLessThan(0.003);
         // In TT, as the catalog gives it, so that the two ΔT after today do not enter.
         const greatest = (precise.julianEphemerisDay(got.greatest) - precise.julianDayFromDate(tt)) * 86400;
-        expect(Math.abs(greatest), label).toBeLessThan(25);
+        expect(Math.abs(greatest), label).toBeLessThan(20);
         const minutes = (a: Date | null, b: Date | null) => ((b as Date).getTime() - (a as Date).getTime()) / 60e3;
         const c = got.contacts;
         expect(Math.abs(minutes(c.p1, c.p4) - Number(penumbral)), label).toBeLessThan(3);

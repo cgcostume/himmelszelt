@@ -55,7 +55,7 @@ function nutation(jde: JulianEphemerisDay): { longitude: number; obliquity: numb
     return nutationCached;
 }
 
-/** Nutation in longitude (Δψ), in degrees, per Meeus table 22.A: within ±0.0053 (18.9") from 1900 to 2100, its
+/** Nutation in longitude (Δψ), in degrees, per Meeus table 22.A: within ±0.0053 (19.0") from 1900 to 2100, its
  *  largest term 17.2". */
 export function longitudeNutation(jde: JulianEphemerisDay): number {
     return nutation(jde).longitude;
@@ -73,7 +73,7 @@ export function longitudeNutationApprox(jde: JulianEphemerisDay): number {
     );
 }
 
-/** Nutation in obliquity (Δε), in degrees, per Meeus table 22.A: within ±0.0028 (9.95") from 1900 to 2100, its
+/** Nutation in obliquity (Δε), in degrees, per Meeus table 22.A: within ±0.0028 (9.96") from 1900 to 2100, its
  *  largest term 9.2". */
 export function obliquityNutation(jde: JulianEphemerisDay): number {
     return nutation(jde).obliquity;
@@ -130,7 +130,7 @@ const GEOPOTENTIAL_RADIUS_M = 6_356_766;
 
 /**
  * Air density at a given height above sea level, relative to sea level's, in the U.S. Standard Atmosphere 1976: 0.338
- * at 10 km, 0.015 at 30 km, 5e-6 at 86 km. The scale refraction takes with height, as the refractive index less one
+ * at 10 km, 0.015 at 30 km, 5.7e-6 at 86 km. The scale refraction takes with height, as the refractive index less one
  * goes with the density.
  */
 export function airDensityRatio(heightM: number): number {
@@ -216,10 +216,11 @@ export function refractedHorizonDip(conditions: RefractionConditions = {}): numb
  * fit is scaled by the density there ({@link airDensityRatio}). A ray below the horizontal dips to a lowest point and
  * climbs out again, symmetric about it, so it is bent twice the horizontal refraction there, found by Bouguer's
  * invariant, less the part above the observer: 2 R(h_p, 0) - R(h, |a|). On the visible horizon of 10 km that is 64',
- * from 30 km up 69', within 2' of a ray traced through the same air. Below the visible horizon a ray meets the ground,
+ * from 30 km up 69', within 1.5' of a ray traced through the same air at 10 °C and 1010 hPa and 2.2' at 15 °C and
+ * 1013.25 hPa. Below the visible horizon a ray meets the ground,
  * and the value on the horizon is kept; at sea level that is any ray below the horizontal.
  *
- * Meeus scales both fits by the pressure and temperature (ch. 16); here they are the sea level's.
+ * Meeus scales both fits by the pressure and temperature (ch. 16): `temperatureC` and `pressureHPa`, the sea level's.
  * `@himmelszelt/dunstkreis` traces its own rays and pins its sea level to this by a test.
  */
 export function atmosphericRefractionFromApparent(
@@ -272,8 +273,8 @@ export function atmosphericRefraction(trueAltitude: number, conditions: Refracti
 
 /**
  * The apparent altitude of a body at `trueAltitude`, in degrees: the true altitude lifted by
- * {@link atmosphericRefraction}, against the astronomical horizontal as the true one is. {@link altitudeAboveVisibleHorizon} counts from the horizon
- * line instead.
+ * {@link atmosphericRefraction}, against the astronomical horizontal as the true one is.
+ * {@link altitudeAboveVisibleHorizon} counts from the horizon line instead.
  */
 export function apparentAltitude(trueAltitude: number, conditions: RefractionConditions = {}): number {
     return trueAltitude + atmosphericRefraction(trueAltitude, conditions);
@@ -302,12 +303,11 @@ export function visibleHorizonTrueAltitude(conditions: RefractionConditions = {}
  * refraction that {@link refractedHorizonDip} adds.
  */
 export function horizonDip(heightM: number): number {
-    const R = MEAN_RADIUS_KM * 1000;
-    return Math.acos(R / (R + Math.max(heightM, 0))) * RAD_TO_DEG;
+    return Math.acos(EARTH_RADIUS_M / (EARTH_RADIUS_M + Math.max(heightM, 0))) * RAD_TO_DEG;
 }
 
 /** The small-angle form of `horizonDip`, `sqrt(2h / R)`: within 0.01 % of it up to 1 km, 0.07 % at 10 km, 0.7 % at
  *  100 km and 2.6 % (0.53°) at 408 km. */
 export function horizonDipApprox(heightM: number): number {
-    return Math.sqrt((2 * Math.max(heightM, 0)) / (MEAN_RADIUS_KM * 1000)) * RAD_TO_DEG;
+    return Math.sqrt((2 * Math.max(heightM, 0)) / EARTH_RADIUS_M) * RAD_TO_DEG;
 }

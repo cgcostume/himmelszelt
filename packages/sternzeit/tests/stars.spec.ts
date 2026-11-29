@@ -32,13 +32,64 @@ test("stars.precessionAngles match Meeus' worked example 21.b", () => {
     expect(theta).toBeCloseTo(0.160708, 6);
 });
 
-test("the approximate precession stays within an arcsecond of Meeus' over this century", () => {
-    for (const jde of [2451545, 2460000, 2470000, 2488070]) {
-        const a = precise.stars.meanPosition(THETA_PERSEI, jde);
-        const b = approx.stars.meanPosition(THETA_PERSEI, jde);
-        expect(
-            precise.angularSeparation(a.rightAscension, a.declination, b.rightAscension, b.declination),
-        ).toBeLessThan(1 / 3600);
+const SKY: precise.CatalogStar[] = [];
+for (let ra = 0; ra < 360; ra += 15) {
+    for (let de = -88; de <= 88; de += 8) {
+        SKY.push({ rightAscension: ra, declination: de, properMotionRightAscension: 0, properMotionDeclination: 0 });
+    }
+}
+
+test('the approximate precession stays within 1.1" of Meeus\' at 1900 and 2.1" at 2100, over the whole sky', () => {
+    for (const [jde, bound] of [
+        [2415020.5, 1.1],
+        [2451545, 0.001],
+        [2488069.5, 2.1],
+    ] as const) {
+        let worst = 0;
+        for (const star of SKY) {
+            const separation = precise.angularSeparation(
+                precise.stars.meanPosition(star, jde),
+                approx.stars.meanPosition(star, jde),
+            );
+            worst = Math.max(worst, separation * 3600);
+        }
+        expect(worst).toBeLessThan(bound);
+    }
+});
+
+// Meeus 21.4, rigorous, as astronomia computes it from the angles: the matrix holds it to double precision, which a
+// chain of single precision rotations would not (0.2").
+test("stars.meanPosition is astronomia's rigorous precession from -1000 to 3000, over the whole sky", () => {
+    for (const jde of [1355807.5, 2415020.5, 2462088.69, 2816787.5]) {
+        for (const star of SKY) {
+            const from = new A.coord.Equatorial(
+                star.rightAscension * (Math.PI / 180),
+                star.declination * (Math.PI / 180),
+            );
+            const theirs = A.precess.position(from, 2000, 2000 + (jde - precise.J2000) / 365.25, 0, 0);
+            const ours = precise.stars.meanPosition(star, jde);
+            const at = { rightAscension: (theirs.ra * 180) / Math.PI, declination: (theirs.dec * 180) / Math.PI };
+            expect(precise.angularSeparation(ours, at) * 3600).toBeLessThan(1e-4);
+        }
+    }
+});
+
+test("stars.precessionMatrix and horizontalMatrix are rotations, to single precision", () => {
+    const time = precise.fromJulianDay(2461305.25);
+    for (const m of [
+        precise.stars.precessionMatrix(2816787.5),
+        precise.stars.horizontalMatrix(time, { latitude: -45, longitude: 170 }),
+    ]) {
+        expect(m).toBeInstanceOf(Float32Array);
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                const dot =
+                    (m[i * 3] ?? 0) * (m[j * 3] ?? 0) +
+                    (m[i * 3 + 1] ?? 0) * (m[j * 3 + 1] ?? 0) +
+                    (m[i * 3 + 2] ?? 0) * (m[j * 3 + 2] ?? 0);
+                expect(Math.abs(dot - (i === j ? 1 : 0))).toBeLessThan(2e-7);
+            }
+        }
     }
 });
 

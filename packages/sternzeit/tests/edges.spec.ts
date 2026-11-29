@@ -116,3 +116,124 @@ test("angularSeparation and positionAngle take two coordinate objects as they ta
         precise.positionAngle(1, 2, 3, 4),
     );
 });
+
+// Meeus, example 17.a: Arcturus and Spica 32.7930° apart.
+test("angularSeparation is Meeus' 17.a, exact for equal, close and opposite points, never NaN", () => {
+    expect(precise.angularSeparation(213.9154, 19.1825, 201.2983, -11.1614)).toBeCloseTo(32.793, 4);
+    for (let i = 0; i < 2000; i++) {
+        const [l, b] = [(i * 137.508) % 360, ((i * 61.8) % 180) - 90];
+        expect(precise.angularSeparation(l, b, l, b)).toBe(0);
+        // A thousandth of an arc second off along the meridian, and the point opposite.
+        const near = Math.min(b + 1e-3 / 3600, 90);
+        expect(Math.abs(precise.angularSeparation(l, b, l, near) - (near - b)) * 3600).toBeLessThan(1e-9);
+        expect(precise.angularSeparation(l, b, l + 180, -b)).toBeCloseTo(180, 9);
+    }
+});
+
+// Meeus, example 13.a: Pollux, λ 113.215630°, β 6.684170° at ε 23.4392911°: α 116.328942°, δ 28.026183°.
+test("eclipticalToEquatorial matches Meeus' worked example 13.a", () => {
+    const { rightAscension, declination } = precise.eclipticalToEquatorial(
+        { longitude: 113.21563, latitude: 6.68417 },
+        23.4392911,
+    );
+    expect(rightAscension).toBeCloseTo(116.328942, 5);
+    expect(declination).toBeCloseTo(28.026183, 5);
+});
+
+test("normalizeDegrees maps every angle into [0, 360)", () => {
+    expect(precise.normalizeDegrees(0)).toBe(0);
+    expect(precise.normalizeDegrees(360)).toBe(0);
+    expect(precise.normalizeDegrees(-90)).toBe(270);
+    expect(precise.normalizeDegrees(725)).toBe(5);
+    expect(precise.normalizeDegrees(-1e-12)).toBeLessThan(360);
+    expect(precise.normalizeDegrees(Number.NaN)).toBeNaN();
+});
+
+// Each function of a moment and a place, in both entries.
+const observerFunctions = (ns: typeof precise) =>
+    (["sun", "moon", "eclipse", "stars"] as const).flatMap((name) =>
+        Object.entries(ns[name])
+            .filter(
+                ([member, f]) =>
+                    typeof f === "function" &&
+                    f.length === 2 &&
+                    !/^(next|previous)|Of$|^(properMotion|meanPosition|apparentPosition|applyMatrix3)$|^nextPhase$/.test(
+                        member,
+                    ),
+            )
+            .map(([member, f]) => [`${name}.${member}`, f as (t: Date, o: precise.Observer) => unknown] as const),
+    );
+const numbers = (v: unknown): number[] =>
+    typeof v === "number"
+        ? [v]
+        : Array.isArray(v) || ArrayBuffer.isView(v)
+          ? Array.from(v as ArrayLike<unknown>).flatMap(numbers)
+          : v && typeof v === "object"
+            ? Object.values(v).flatMap(numbers)
+            : [];
+
+test("east and west of the date line are one place, and a place that is not a number gives NaN, not a number", () => {
+    const time = new Date("2026-03-03T11:00:00Z");
+    for (const ns of [precise, approx]) {
+        const calls = observerFunctions(ns as typeof precise);
+        expect(calls.length).toBeGreaterThan(20);
+        for (const [name, f] of calls) {
+            const east = numbers(f(time, { latitude: -33.9, longitude: 180, heightM: 0 }));
+            const west = numbers(f(time, { latitude: -33.9, longitude: -180, heightM: 0 }));
+            const wrap = (d: number) => Math.abs(((d + 540) % 360) - 180);
+            for (let i = 0; i < east.length; i++) {
+                const d = Math.abs((east[i] ?? 0) - (west[i] ?? 0));
+                expect(Math.min(d, wrap(d)), name).toBeLessThan(1e-9);
+            }
+            const lost = numbers(f(time, { latitude: Number.NaN, longitude: 0 }));
+            if (name !== "stars.horizontalMatrix") expect(lost.some(Number.isFinite), name).toBe(false);
+            const high = numbers(f(time, { latitude: 90, longitude: 0, heightM: 408_000 }));
+            expect(high.every(Number.isFinite), name).toBe(true);
+        }
+    }
+});
+
+// The parallax rebuilt from vectors alone: the Moon's geocentric position less the observer's, on an ellipsoid of
+// flattening 1/298.257 and at the height along its normal.
+test("moon.topocentricPosition and its size are the vector difference to the observer, from the ground to 408 km", () => {
+    const D = Math.PI / 180;
+    const a = precise.earth.EQUATORIAL_RADIUS_KM;
+    const e2 = 1 - (1 - 1 / 298.257) ** 2;
+    for (const [latitude, longitude] of [
+        [0, 0],
+        [45, -120],
+        [-89.9, 30],
+        [64, 179.9],
+    ] as const) {
+        for (const heightM of [0, 1, 408_000]) {
+            for (let jd = 2461000; jd < 2461030; jd += 1.37) {
+                const time = precise.dateFromJulianDay(jd);
+                const jde = precise.julianEphemerisDay(time);
+                const geo = precise.moon.apparentPosition(jde);
+                const r = precise.moon.distance(jde);
+                const moon = precise.equatorialToVector(geo).map((c) => c * r);
+                const N = a / Math.sqrt(1 - e2 * Math.sin(latitude * D) ** 2);
+                const h = heightM / 1000;
+                const theta = (precise.apparentSiderealTime(time) + longitude) * D;
+                const rxy = (N + h) * Math.cos(latitude * D);
+                const place = [
+                    rxy * Math.cos(theta),
+                    rxy * Math.sin(theta),
+                    (N * (1 - e2) + h) * Math.sin(latitude * D),
+                ];
+                const seen = moon.map((c, i) => c - (place[i] ?? 0));
+                const range = Math.hypot(...seen);
+                const expected = precise.vectorToEquatorial(
+                    [seen[0] ?? 0, seen[1] ?? 0, seen[2] ?? 0].map((c) => c / range) as [number, number, number],
+                );
+                const observer = { latitude, longitude, heightM };
+                const ours = precise.moon.topocentricPosition(time, observer);
+                expect(precise.angularSeparation(ours, expected) * 3600).toBeLessThan(0.01);
+                const diameter = 2 * Math.asin(precise.moon.MEAN_RADIUS_KM / range) * precise.RAD_TO_DEG;
+                expect(
+                    Math.abs(precise.moon.topocentricAngularDiameter(time, observer) - diameter) * 3600,
+                ).toBeLessThan(0.01);
+            }
+        }
+    }
+});

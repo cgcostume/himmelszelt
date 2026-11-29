@@ -98,9 +98,10 @@ export function observerGeocentric(latitude: number, heightM = 0): { rhoSinPhi: 
 
 /**
  * Geocentric to topocentric equatorial coordinates: a position corrected for the parallax `parallax` (the body's
- * equatorial horizontal parallax, in degrees) as seen from the observer's place on the ellipsoid and at their height, per
- * Meeus 40.2, 40.3. `siderealTime` is Greenwich's, in degrees, the hour angle as in equatorialToHorizontal. The Moon's
- * parallax, up to about a degree, always matters; the Sun's, about 8.8", is applied too, so eclipses compare like with like.
+ * equatorial horizontal parallax, in degrees) as seen from the observer's place on the ellipsoid and at their height,
+ * per Meeus 40.2, 40.3, rigorous at any height. `siderealTime` is Greenwich's, in degrees, the hour angle as in
+ * equatorialToHorizontal. The Moon's parallax, up to about a degree, always matters; the Sun's, about 8.8", is applied
+ * too, so eclipses compare like with like.
  */
 export function equatorialToTopocentric(
     position: EquatorialCoords,
@@ -171,12 +172,17 @@ export function vectorToEquatorial([x, y, z]: Vector3): EquatorialCoords {
  * Greenwich sidereal time in degrees and the place: the matrix form of `equatorialToHorizontal`, for turning a whole
  * catalog at once. The celestial pole lands in the north at the latitude's altitude.
  */
-export function equatorialToHorizontalMatrix(siderealTime: number, { latitude, longitude }: Observer): Matrix3 {
+export function equatorialToHorizontalMatrix(siderealTime: number, observer: Observer): Matrix3 {
+    return new Float32Array(horizonRotation(siderealTime, observer));
+}
+
+/** {@link equatorialToHorizontalMatrix} in double precision, for composing before the one rounding to a `Matrix3`. */
+export function horizonRotation(siderealTime: number, { latitude, longitude }: Observer): number[] {
     const theta = (siderealTime + longitude) * DEG_TO_RAD;
     const phi = latitude * DEG_TO_RAD;
     const [sinTheta, cosTheta, sinPhi, cosPhi] = [Math.sin(theta), Math.cos(theta), Math.sin(phi), Math.cos(phi)];
     // Rows east, north, up; stored column major.
-    return new Float32Array([
+    return [
         -sinTheta,
         -sinPhi * cosTheta,
         cosPhi * cosTheta,
@@ -186,5 +192,5 @@ export function equatorialToHorizontalMatrix(siderealTime: number, { latitude, l
         0,
         cosPhi,
         sinPhi,
-    ]);
+    ];
 }

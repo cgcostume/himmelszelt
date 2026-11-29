@@ -208,3 +208,9 @@ State of the art check: `reviews/2026-11-29-sternzeit-sota.md`. Hardening report
 - [ ] **sz-058** [P2] ΔT before 1600 after Stephenson, Morrison and Hohenkerk 2016: 404 s at -500, 104 s at 1000
 - [ ] **sz-059** [P2] Stars: parallax and radial velocity in the proper motion, 0.8" a century for α Centauri (additive)
 - [ ] **sz-060** [P1] Planets: positions for the brightest five, in sternzeit or a package of their own (Q-58); additive
+- [x] **sz-061** [P0] Hardening pass: `angularSeparation` without NaN (Vincenty's form), the star and precession matrices chained in double precision (0.19" gained), `fromJulianDay` for negative days, 15 stated accuracies measured against JPL Horizons and corrected, the README's examples run as tests; 177 tests
+      Done 2026-11-29. sternenheer's reference pictures remade: two pixels of picture 01 moved with the more precise matrix.
+- [ ] **sz-062** [P1] Observer functions throw on a latitude beyond 90° and on an infinite search window, as `API.md` D5 has it (Q-66); today latitude 95 behaves as 85 on the far side
+- [ ] **sz-063** [P2] A golden test for the topocentric librations at 408 km
+- [ ] **sz-064** [P2] `nextLunar` walks its whole window on an invalid moment; `solarEclipseState` computes one chain three times a call
+- [ ] **sz-065** [P2] Decide whether the cache-measurement switches stay

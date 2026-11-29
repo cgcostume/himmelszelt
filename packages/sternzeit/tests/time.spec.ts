@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import * as approx from "../src/approx.js";
+import * as precise from "../src/index.js";
 import { apparentSiderealTime, meanSiderealTime } from "../src/siderealTime.js";
 import {
     type AstronomicalTime,
@@ -153,4 +155,76 @@ test("julianDay applies the time zone offset", () => {
     const berlin = { ...utc(2026, 9, 21, 20), utcOffsetSeconds: 7200 };
     expect(julianDay(berlin)).toBeCloseTo(2461305.25, 8);
     expect(julianDay(berlin)).toBe(julianDay(toUT(berlin)));
+});
+
+test("the approximate sidereal times stay within 0.12 s of the precise ones from 1900 to 2100", () => {
+    const seconds = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180) * 240;
+    let [mean, apparent, equinoxes] = [0, 0, 0];
+    for (let jd = 2415020.5; jd < 2488069.5; jd += 7.3) {
+        const time = fromJulianDay(jd);
+        mean = Math.max(mean, seconds(approx.siderealTime(time), meanSiderealTime(time)));
+        apparent = Math.max(apparent, seconds(approx.apparentSiderealTime(time), apparentSiderealTime(time)));
+        equinoxes = Math.max(equinoxes, seconds(apparentSiderealTime(time), meanSiderealTime(time)));
+    }
+    expect(mean).toBeLessThan(0.12);
+    expect(apparent).toBeLessThan(0.12);
+    // "At most about a second of time" apart: the equation of the equinoxes, Δψ cos ε.
+    expect(equinoxes).toBeLessThan(1.2);
+});
+
+// Meeus' INT read as the floor: the proleptic Julian calendar runs on before -4712 January 1, 12:00, JD 0.
+test("julianDay and fromJulianDay hold for negative Julian Days", () => {
+    expect(julianDay(utc(-4712, 1, 1, 12))).toBe(0);
+    // -4713 is a common year of the Julian calendar, -4716 a leap year.
+    expect(julianDay(utc(-4713, 1, 1, 12))).toBe(-365);
+    expect(julianDay(utc(-4716, 1, 1, 12))).toBe(-4 * 365 - 1);
+    expect(fromJulianDay(-10)).toEqual(utc(-4713, 12, 22, 12));
+    for (let jd = -800_000.25; jd < 10; jd += 997.37) {
+        const time = fromJulianDay(jd);
+        expect(time.hour).toBeGreaterThanOrEqual(0);
+        expect(Math.abs(julianDay(time) - jd) * 86_400_000).toBeLessThan(0.5);
+    }
+});
+
+test("consecutive Julian Days are consecutive calendar days across leap and century years", () => {
+    const leap = (y: number) => (y < 1583 ? y % 4 === 0 : (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0);
+    const length = (y: number, m: number) => (m === 2 ? (leap(y) ? 29 : 28) : [4, 6, 9, 11].includes(m) ? 30 : 31);
+    for (const start of [julianDay(utc(1899, 12, 1)), julianDay(utc(1999, 12, 1)), julianDay(utc(2099, 12, 1))]) {
+        let previous = fromJulianDay(start);
+        for (let jd = start + 1; jd < start + 120; jd++) {
+            const next = fromJulianDay(jd);
+            const expected =
+                previous.day < length(previous.year, previous.month)
+                    ? { ...previous, day: previous.day + 1 }
+                    : previous.month < 12
+                      ? { ...previous, month: previous.month + 1, day: 1 }
+                      : { ...previous, year: previous.year + 1, month: 1, day: 1 };
+            expect(next).toEqual(expected);
+            previous = next;
+        }
+    }
+    // The last millisecond of a year and the first of the next are a millisecond apart.
+    const last = julianDay(utc(2099, 12, 31, 23, 59, 59.999));
+    expect((julianDay(utc(2100, 1, 1)) - last) * 86_400_000).toBeCloseTo(1, 1);
+});
+
+test("the Sun and the Moon move on smoothly across midnight, a year's and a century's end", () => {
+    const observer = { latitude: 52.5, longitude: 13.4, heightM: 1 };
+    for (const iso of [
+        "2026-03-21T00:00:00Z",
+        "2026-12-31T23:59:59Z",
+        "2099-12-31T23:59:59Z",
+        "1899-12-31T23:59:59Z",
+    ]) {
+        const at = new Date(iso).getTime();
+        const angle = (body: typeof precise.sun | typeof precise.moon, a: number, b: number) => {
+            const [u, v] = [body.direction(new Date(a), observer), body.direction(new Date(b), observer)];
+            return Math.acos(Math.min(1, u[0] * v[0] + u[1] * v[1] + u[2] * v[2])) * precise.RAD_TO_DEG;
+        };
+        // Two seconds apart, Earth turns the sky by 0.0084°; nowhere more.
+        for (const body of [precise.sun, precise.moon]) {
+            expect(angle(body, at - 1000, at + 1000)).toBeLessThan(0.0085);
+            expect(angle(body, at - 1000, at + 1000)).toBeGreaterThan(0.002);
+        }
+    }
 });

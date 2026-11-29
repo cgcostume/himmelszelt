@@ -188,3 +188,36 @@ test("deltaT agrees with observed values", () => {
         expect(Math.abs(S.deltaT(S.J2000 + (year - 2000) * 365.25) - A.deltat.deltaT(year))).toBeLessThan(0.1);
     }
 });
+
+test("the Moon's mean node agrees (47.7)", () => {
+    for (const jd of samples) {
+        expect(Math.abs(angle(S.moon.meanAscendingNodeLongitude(jd), A.moonposition.node(jd) * R))).toBeLessThan(1e-9);
+    }
+});
+
+// Meeus ch. 49's series in TT, found here on the library's own elongation instead: 40 s apart at most, and the
+// approximate entry within 10 minutes.
+test("the principal phases agree with Meeus ch. 49 from 1900 to 2100", async () => {
+    const approx = await import("../src/approx.js");
+    const series = {
+        new: A.moonphase.newMoon,
+        firstQuarter: A.moonphase.first,
+        full: A.moonphase.full,
+        lastQuarter: A.moonphase.last,
+    };
+    let [precise, approximate] = [0, 0];
+    for (let year = 1900; year < 2100; year += 0.173) {
+        for (const [phase, at] of Object.entries(series) as [S.MoonPhase, (year: number) => number][]) {
+            const jde = at(year);
+            const ut = S.dateFromJulianDay(jde - S.deltaT(jde) / 86_400);
+            const from = new Date(ut.getTime() - 3 * 86_400_000);
+            precise = Math.max(precise, Math.abs(S.moon.nextPhase(from, phase).time.getTime() - ut.getTime()) / 1000);
+            approximate = Math.max(
+                approximate,
+                Math.abs(approx.moon.nextPhase(from, phase).time.getTime() - ut.getTime()) / 1000,
+            );
+        }
+    }
+    expect(precise).toBeLessThan(40);
+    expect(approximate).toBeLessThan(600);
+});

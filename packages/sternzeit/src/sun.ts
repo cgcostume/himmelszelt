@@ -257,10 +257,9 @@ export function horizontalAtApprox(
     return equatorialToHorizontal(topocentricAtApprox(jde, siderealTime, observer), siderealTime, observer);
 }
 
-/** The Sun's topocentric equatorial position: apparentPosition corrected for an observer's parallax. See
- *  moon.ts's topocentricPosition for the same shape; the Sun's shift is only ~8.8" but nonzero. Feeds
- *  horizontalPosition below, so that comparing sun/moon horizontal positions (e.g. for eclipses) compares
- *  positions from the same observer-centered frame instead of mixing a geocentric Sun with a topocentric Moon. */
+/** The Sun's topocentric apparent equatorial position, in degrees: {@link apparentPosition} moved by the observer's
+ *  parallax, at most 8.9" (9.5" from 408 km), per Meeus 40.2, 40.3, so that the Sun and the Moon are compared from the
+ *  same place. The geocentric twin is {@link apparentPosition}. */
 export function topocentricPosition(time: AstronomicalTime | Date, observer: Observer): EquatorialCoords {
     return topocentricAt(julianEphemerisDay(time), apparentSiderealTime(time), observer);
 }
@@ -282,7 +281,8 @@ export function horizontalPositionApprox(time: AstronomicalTime | Date, observer
 }
 
 /** Unit direction to the Sun in the observer's ENU frame (x east, y north, z up): a renderer's light direction. The
- *  true direction, unrefracted: near the horizon the Sun appears up to about 0.5° higher. */
+ *  true direction, unrefracted: on the horizon the Sun appears 0.57° higher at sea level and up to 1.15° from high up
+ *  (`earth.apparentAltitude`). */
 export function direction(time: AstronomicalTime | Date, observer: Observer): Direction {
     return horizontalToDirection(horizontalPosition(time, observer));
 }
@@ -293,7 +293,7 @@ export function directionApprox(time: AstronomicalTime | Date, observer: Observe
 }
 
 /** Distance from the center of the Sun to the center of the Earth, in kilometers, from VSOP87D per Meeus ch. 25's
- *  higher accuracy method: within 300 km of JPL's from 1900 to 2100. */
+ *  higher accuracy method: within 310 km of JPL's from 1900 to 2100. */
 export function distance(jde: JulianEphemerisDay): number {
     return geometric(jde).distance * ASTRONOMICAL_UNIT_KM;
 }
@@ -309,7 +309,7 @@ export function distanceApprox(jde: JulianEphemerisDay): number {
 }
 
 /** Geocentric angular diameter of the Sun, in degrees, 0.524 to 0.542: the angle a sphere of `MEAN_RADIUS_KM` at
- *  `distance` spans, 2 asin(r / Δ). From the observer it is larger by at most a 23,000th. */
+ *  `distance` spans, 2 asin(r / Δ). From the observer it is larger by at most a 23,000th, a 21,600th from 408 km. */
 export function angularDiameter(jde: JulianEphemerisDay): number {
     return 2 * Math.asin(MEAN_RADIUS_KM / distance(jde)) * RAD_TO_DEG;
 }

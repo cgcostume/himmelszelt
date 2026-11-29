@@ -129,7 +129,7 @@
             "id": "sternzeit",
             "prefix": "sz",
             "freeze": "ok",
-            "harden": "todo"
+            "harden": "wip"
         },
         {
             "id": "dunstkreis",

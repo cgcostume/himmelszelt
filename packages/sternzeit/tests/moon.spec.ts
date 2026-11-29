@@ -308,3 +308,91 @@ test("moon.geocentricDirection is the apparent geocentric Moon, a parallax off t
         expect(shift).toBeLessThan(ns.moon.equatorialHorizontalParallax(jde));
     }
 });
+
+// Every 1.37 days from 1900 to 2100: what the docstrings state as ranges and bounds.
+const century: number[] = [];
+for (let t = 2415020.5; t < 2488069.5; t += 1.37) century.push(t);
+
+test("approx.moon.phaseAngle keeps the bounds its docstring states, band by band", () => {
+    const bands = [
+        [30, 0.71],
+        [15, 1.1],
+        [6, 2.9],
+        [0, 5.1],
+    ] as const;
+    const worst = bands.map(() => 0);
+    for (const t of century) {
+        const p = precise.moon.phaseAngle(t);
+        const band = bands.findIndex(([edge]) => Math.min(p, 180 - p) >= edge);
+        worst[band] = Math.max(worst[band] ?? 0, Math.abs(approx.moon.phaseAngle(t) - p));
+    }
+    for (const [i, [edge, bound]] of bands.entries()) expect(worst[i], `from ${edge}°`).toBeLessThan(bound);
+});
+
+test("the Moon's and the Sun's sizes, librations and axis stay in their stated ranges from 1900 to 2100", () => {
+    const range = (f: (t: number) => number) => {
+        let [low, high] = [Infinity, -Infinity];
+        for (const t of century) [low, high] = [Math.min(low, f(t)), Math.max(high, f(t))];
+        return [low, high];
+    };
+    const within = ([low, high]: number[], from: number, to: number) => {
+        expect(low).toBeGreaterThan(from);
+        expect(high).toBeLessThan(to);
+    };
+    within(range(precise.moon.angularDiameter), 0.489, 0.56);
+    within(range(precise.sun.angularDiameter), 0.524, 0.5421);
+    within(
+        range((t) => precise.moon.librations(t).longitude),
+        -8.2,
+        8.2,
+    );
+    within(
+        range((t) => precise.moon.librations(t).latitude),
+        -6.9,
+        6.9,
+    );
+    within(range(precise.moon.positionAngleOfAxis), -25.01, 25.01);
+    // The physical libration, which the approximate entry leaves out.
+    const physical = (t: number) => {
+        const [total, optical] = [precise.moon.librations(t), precise.moon.opticalLibrations(t)];
+        return Math.max(Math.abs(total.longitude - optical.longitude), Math.abs(total.latitude - optical.latitude));
+    };
+    within(range(physical), -1, 0.062);
+    expect(approx.moon.librations(precise.J2000)).toEqual(approx.moon.opticalLibrations(precise.J2000));
+});
+
+test("the Moon seen from the observer is up to 1.8 % larger at sea level and 1.9 % from 408 km", () => {
+    for (const [heightM, bound] of [
+        [0, 1.018],
+        [408_000, 1.019],
+    ] as const) {
+        let largest = 0;
+        for (let jd = 2461000; jd < 2461400; jd += 1 / 24) {
+            const time = precise.dateFromJulianDay(jd);
+            const ratio =
+                precise.moon.topocentricAngularDiameter(time, { latitude: 0, longitude: 0, heightM }) /
+                precise.moon.angularDiameter(precise.julianEphemerisDay(time));
+            largest = Math.max(largest, ratio);
+        }
+        // 2026 has no perigee as close as the closest, 356,400 km: the bound is the geometry's.
+        const closest = 1 / (1 - (precise.earth.EQUATORIAL_RADIUS_KM + heightM / 1000) / 356_400);
+        expect(largest).toBeLessThan(closest);
+        expect(closest).toBeLessThan(bound + 0.0005);
+        expect(largest).toBeGreaterThan(bound - 0.002);
+    }
+});
+
+test("moon.sunDirection turns from the Sun's own direction by up to 0.16°", () => {
+    const observer = { latitude: 45, longitude: 0 };
+    let largest = 0;
+    for (let jd = 2461000; jd < 2461060; jd += 0.11) {
+        const time = precise.dateFromJulianDay(jd);
+        const [d, s] = [precise.moon.sunDirection(time, observer), precise.sun.direction(time, observer)];
+        largest = Math.max(
+            largest,
+            Math.acos(Math.min(1, d[0] * s[0] + d[1] * s[1] + d[2] * s[2])) * precise.RAD_TO_DEG,
+        );
+    }
+    expect(largest).toBeLessThan(0.16);
+    expect(largest).toBeGreaterThan(0.15);
+});

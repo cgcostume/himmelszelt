@@ -126,9 +126,9 @@ function bisect(f: (jd: JulianDay) => number, a: JulianDay, b: JulianDay): Julia
 }
 
 /**
- * The first moment from `start`, forward or back by `days`, at which `f` (degrees) crosses 0 upwards (`rising`) or
- * downwards, in UT. `rate` bounds how fast `f` changes, in degrees per hour: each step is as long as `f` cannot reach 0
- * in, so no crossing, however brief, is stepped over.
+ * The first moment within `days` after `start` at which `f` (degrees) crosses 0 upwards (`rising`) or downwards, in
+ * UT. `rate` bounds how fast `f` changes, in degrees per hour: each step is as long as `f` cannot reach 0 in, so no
+ * crossing, however brief, is stepped over.
  */
 function crossing(
     f: (jd: JulianDay) => number,
@@ -136,17 +136,15 @@ function crossing(
     days: number,
     direction: CrossingDirection,
     rate: number,
-    backwards = false,
 ): JulianDay | null {
     const sign = direction === "rising" ? 1 : -1;
     const g = (jd: JulianDay) => sign * f(jd);
     const step = (value: number) => Math.min(Math.max(Math.abs(value) / rate / 24, 30 / 86_400), 2);
     let [t, value] = [start, g(start)];
-    while (Math.abs(t - start) < days) {
-        const next = backwards ? t - step(value) : t + step(value);
+    while (t - start < days) {
+        const next = t + step(value);
         const nextValue = g(next);
-        if (!backwards && value < 0 && nextValue >= 0) return bisect(g, t, next);
-        if (backwards && nextValue < 0 && value >= 0) return bisect(g, next, t);
+        if (value < 0 && nextValue >= 0) return bisect(g, t, next);
         [t, value] = [next, nextValue];
     }
     return null;
@@ -156,7 +154,7 @@ function crossing(
 const altitudeRate = (body: Body, observer: Observer) =>
     15.05 * Math.cos((observer.latitude * Math.PI) / 180) + body.drift;
 
-/** The first `Date` after `after` (in its own millisecond) of a moment found from `from`. */
+/** `jd` as a `Date`, or null when there is none or it rounds to a millisecond not after `after`. */
 function dateAfter(jd: JulianDay | null, after: Date): Date | null {
     if (jd === null) return null;
     const date = dateFromJulianDay(jd);
@@ -217,7 +215,7 @@ function transitOf(body: Body, after: AstronomicalTime | Date, observer: Observe
 /**
  * The next sunrise after `after`, as a `Date`: when the Sun's upper limb comes up over the observer's visible horizon,
  * that is, when its true topocentric altitude reaches -(refracted dip + refraction on the horizon + semidiameter),
- * which at sea level is the almanacs' -50'. At any height, by `earth.visibleHorizonTrueAltitude`. Null with none within
+ * which at sea level is -50.2' to -50.7' with the day's semidiameter, the almanacs' -50'. At any height, by `earth.visibleHorizonTrueAltitude`. Null with none within
  * `options.withinDays`. Found to a second; real refraction on the horizon strays by several arc minutes, so no rising is
  * meaningful to better than about a minute, more near the poles.
  */
@@ -419,13 +417,14 @@ function nextPhaseOf(
  * The Moon's next principal phase after `after`, or the next of `phase`, as a `Date` with its name: the moments the
  * Moon's geocentric apparent longitude runs 0°, 90°, 180° and 270° ahead of the Sun's (`moon.elongation`), as Meeus
  * ch. 49 and the almanacs define new moon, first quarter, full moon and last quarter. Found on the library's own
- * elongation, to a second: within 25 s of Meeus ch. 49's series and 50 s of NASA's tables, which give the minute.
+ * elongation, to a second: within 40 s of Meeus ch. 49's series from 1900 to 2100, and within 50 s of NASA's tables of
+ * 2001 to 2030, which give the minute.
  */
 export function nextPhase(after: AstronomicalTime | Date, phase?: MoonPhase): { phase: MoonPhase; time: Date } {
     return nextPhaseOf(moon.elongation, after, phase);
 }
 
-/** Approximation of {@link nextPhase}, from the approximate chain: within some 13 minutes. */
+/** Approximation of {@link nextPhase}, from the approximate chain: within 10 minutes from 1900 to 2100. */
 export function nextPhaseApprox(after: AstronomicalTime | Date, phase?: MoonPhase): { phase: MoonPhase; time: Date } {
     return nextPhaseOf(moon.elongationApprox, after, phase);
 }

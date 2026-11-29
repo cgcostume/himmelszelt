@@ -261,3 +261,61 @@ test("equatorialToTopocentric matches Meeus' worked example 40.a", () => {
     expect(topocentric.rightAscension).toBeCloseTo(15 * (22 + 38 / 60 + 8.54 / 3600), 4);
     expect(topocentric.declination).toBeCloseTo(-(15 + 46 / 60 + 30.0 / 3600), 4);
 });
+
+test('the nutation stays within its stated 19.0" in longitude and 9.96" in obliquity from 1900 to 2100', () => {
+    let [psi, eps] = [0, 0];
+    for (let t = 2415020.5; t < 2488069.5; t += 0.9) {
+        psi = Math.max(psi, Math.abs(precise.earth.longitudeNutation(t)) * 3600);
+        eps = Math.max(eps, Math.abs(precise.earth.obliquityNutation(t)) * 3600);
+    }
+    expect(psi).toBeLessThan(19.0);
+    expect(psi).toBeGreaterThan(18.9);
+    expect(eps).toBeLessThan(9.96);
+    expect(eps).toBeGreaterThan(9.9);
+});
+
+test("the small-angle dip keeps its stated bounds, and the refracted dip its share of the geometric one", () => {
+    for (const [heightM, bound] of [
+        [1000, 0.0001],
+        [10_000, 0.0007],
+        [100_000, 0.007],
+        [408_000, 0.027],
+    ] as const) {
+        expect(approx.earth.horizonDip(heightM) / precise.earth.horizonDip(heightM) - 1).toBeLessThan(bound);
+    }
+    // About a tenth near the ground, 0.2 % from orbit.
+    const share = (heightM: number) =>
+        1 - precise.earth.refractedHorizonDip({ heightM }) / precise.earth.horizonDip(heightM);
+    expect(share(100)).toBeCloseTo(0.09, 2);
+    expect(share(408_000)).toBeCloseTo(0.002, 3);
+    expect(precise.earth.airDensityRatio(86_000)).toBeCloseTo(5.7e-6, 7);
+});
+
+// What the directions' docstrings promise a renderer: on the visible horizon a body appears this much higher.
+test("refraction on the visible horizon is 0.57° at sea level, 1.07° from 10 km and 1.15° from 408 km", () => {
+    for (const [heightM, degrees] of [
+        [0, 0.574],
+        [10_000, 1.069],
+        [408_000, 1.149],
+    ] as const) {
+        const horizon = precise.earth.visibleHorizonTrueAltitude({ heightM });
+        expect(precise.earth.atmosphericRefraction(horizon, { heightM })).toBeCloseTo(degrees, 3);
+    }
+});
+
+test("the constants are their sources' values", () => {
+    expect(precise.ASTRONOMICAL_UNIT_KM).toBe(149_597_870.7);
+    expect(precise.earth.MEAN_RADIUS_KM).toBe(6371);
+    expect(precise.earth.EQUATORIAL_RADIUS_KM).toBe(6378.14);
+    expect(precise.sun.MEAN_RADIUS_KM).toBe(695_700);
+    expect(precise.moon.MEAN_RADIUS_KM).toBe(1737.4);
+    // biome-ignore lint/suspicious/noApproximativeNumericConstant: the fact sheet's albedo, not log10(e)
+    expect(precise.earth.GEOMETRIC_ALBEDO).toBe(0.434);
+    expect(precise.moon.MEAN_SYNODIC_MONTH).toBe(29.530588861);
+    expect(precise.moon.MEAN_NEW_MOON).toBe(2451550.09766);
+    expect(precise.J2000).toBe(2451545);
+    expect([precise.sun.CIVIL_TWILIGHT, precise.sun.NAUTICAL_TWILIGHT, precise.sun.ASTRONOMICAL_TWILIGHT]).toEqual([
+        -6, -12, -18,
+    ]);
+    expect(precise.DEG_TO_RAD * precise.RAD_TO_DEG).toBeCloseTo(1, 15);
+});

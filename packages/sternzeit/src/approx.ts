@@ -1,7 +1,7 @@
 // biome-ignore-all assist/source/organizeImports: exports are hand-grouped by domain, not alphabetical
 // The approximate entry, after Jensen et al. 2001: the same names and signatures as `index.ts`, cheaper and coarser.
-// From 1900 to 2100 the Sun is within 37" and the Moon within 6.5' of JPL's; from 1400 to 1900 within 41" and 4';
-// further out it drifts, by 2.3° for the Moon at -1000 (Jensen et al. state five centuries).
+// From 1900 to 2100 the Sun is within 37" and the Moon within 7.2' of JPL's, from 1400 to 2200 within 75" and 9.1';
+// further out it drifts, by 0.3° for the Sun and 2.5° for the Moon at -1000 (Jensen et al. state five centuries).
 
 // Math auxiliaries, generic enough to be useful to any consumer, not just internally.
 export {

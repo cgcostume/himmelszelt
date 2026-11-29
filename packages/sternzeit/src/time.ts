@@ -1,6 +1,6 @@
 // Terms used here are explained in the himmelszelt site's glossary (site/src/data/glossary.json).
 import observedDeltaT from "./data/deltat.json" with { type: "json" };
-import { dayFraction, frac, polynomial, toInt } from "./math.js";
+import { dayFraction, polynomial } from "./math.js";
 
 /** A calendar date and time with its offset from UTC. Its moment is taken as UT1, which UTC keeps within 0.9 s of. */
 export interface AstronomicalTime {
@@ -26,7 +26,8 @@ export type JulianCenturies = number;
 /** The J2000.0 epoch, 2000 January 1, 12:00 TT, as a Julian Ephemeris Day. */
 export const J2000: JulianEphemerisDay = 2451545.0;
 
-/** The Julian Day of the calendar fields as they stand, `utcOffsetSeconds` not applied, per Meeus ch. 7. */
+/** The Julian Day of the calendar fields as they stand, `utcOffsetSeconds` not applied, per Meeus 7.1. Meeus' INT is
+ *  taken as the floor, which is the same for his positive arguments and keeps the formula valid before -4712. */
 export function calendarJulianDay(time: AstronomicalTime): JulianDay {
     let { year, month } = time;
     const { day, hour, minute, second } = time;
@@ -42,19 +43,20 @@ export function calendarJulianDay(time: AstronomicalTime): JulianDay {
     let b = 0;
     const cutover = year * 10000 + month * 100 + day;
     if (cutover >= 15821015) {
-        const a = toInt(year * 0.01);
-        b = 2 - a + toInt(a * 0.25);
+        const a = Math.floor(year * 0.01);
+        b = 2 - a + Math.floor(a * 0.25);
     } else if (cutover > 15821004) {
         return Number.NaN;
     }
 
-    return toInt(365.25 * (year + 4716)) + toInt(30.600001 * (month + 1)) + day + h + b - 1524.5;
+    return Math.floor(365.25 * (year + 4716)) + Math.floor(30.600001 * (month + 1)) + day + h + b - 1524.5;
 }
 
 /**
  * The Julian Day (UT) of a date and time, its `utcOffsetSeconds` applied, per Meeus ch. 7. Dates from 1582-10-15 on
  * are Gregorian, earlier ones Julian, as in Meeus; the ten days the reform skipped, 1582 October 5 to 14, never
- * happened and give NaN. Valid for years from -4712 on. A JavaScript `Date` gives the Julian Day of its instant.
+ * happened and give NaN. Any year, astronomically numbered (0 is 1 BC). A JavaScript `Date` gives the Julian Day of its
+ * instant.
  */
 export function julianDay(time: AstronomicalTime | Date): JulianDay {
     if (time instanceof Date) return julianDayFromDate(time);
@@ -130,12 +132,12 @@ export function modifiedJulianDay(time: AstronomicalTime): JulianDay {
 }
 
 /** Inverse of {@link julianDay}: the instant `jd` (UT) as a calendar date/time in the zone `utcOffsetSeconds`, to the
- *  millisecond. */
+ *  millisecond, per Meeus ch. 7 with INT as the floor, so that negative Julian Days work too. */
 export function fromJulianDay(jd: JulianDay, utcOffsetSeconds = 0): AstronomicalTime {
     const shifted = jd + 0.5 + utcOffsetSeconds / 86_400;
-    let z = toInt(shifted);
+    let z = Math.floor(shifted);
     // Rounded to whole milliseconds, so a round trip does not come back a hair short, e.g. at 11:59:59.999999.
-    let ms = Math.round(frac(shifted) * 86_400_000);
+    let ms = Math.round((shifted - z) * 86_400_000);
     if (ms === 86_400_000) {
         z += 1;
         ms = 0;
@@ -144,16 +146,16 @@ export function fromJulianDay(jd: JulianDay, utcOffsetSeconds = 0): Astronomical
     let a = z;
     if (z >= 2299161) {
         // Gregorian calendar.
-        const g = toInt((z - 1867216.25) / 36524.25);
-        a = z + 1 + g - toInt(g / 4);
+        const g = Math.floor((z - 1867216.25) / 36524.25);
+        a = z + 1 + g - Math.floor(g / 4);
     }
 
-    const b = toInt(a + 1524);
-    const c = toInt((b - 122.1) / 365.25);
-    const d = toInt(365.25 * c);
-    const e = toInt((b - d) / 30.600001);
+    const b = a + 1524;
+    const c = Math.floor((b - 122.1) / 365.25);
+    const d = Math.floor(365.25 * c);
+    const e = Math.floor((b - d) / 30.600001);
 
-    const day = b - d - toInt(30.600001 * e);
+    const day = b - d - Math.floor(30.600001 * e);
     const month = e < 14 ? e - 1 : e - 13;
     const year = month > 2 ? c - 4716 : c - 4715;
 
