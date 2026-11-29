@@ -14,8 +14,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 
 <!-- questions -->
 - [ ] **Q-37** Publish the star tiers: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-37)
-- [ ] **Q-55** The deep stars summed by tile: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-55)
-- [ ] **Q-58** Planets and constellation names in 1.0: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-58)
+- [ ] **Q-58** Constellation names in 1.0: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-58)
 - [ ] **Q-59** sternenheer's freeze: eleven API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-59)
 - [ ] **Q-60** gewoelk: the default cloud model: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-60)
 - [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-61)
@@ -42,6 +41,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-51** The Milky Way under the deeper tiers. Swap: "sounds most correct and also looks great". Daniel, 2026-11-29. (He wrote "a"; read as the swap rule, to be confirmed.)
 - [x] **Q-53** Night vision: one blue, or the rods. All three models as options, and off: Wanat and Mantiuk (rods, measured), Kirk and O'Brien (as Filament), Jensen (one blue). The default is the one most correct for human vision, Wanat and Mantiuk. Daniel, 2026-11-29.
 - [x] **Q-54** The tone curve "aces" becomes "filmic". Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
+- [x] **Q-55** The deep stars summed by tile. As recommended: no sum by tile for now. It stays archived. Daniel, 2026-11-29.
 - [x] **Q-56** rundbild's additions as built. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
 - [x] **Q-57** The night sky lights the ground. No. The libraries stay with what is physically reasonable to light by; a ground lit at the scale of a millilux is not needed, and an application adds its own light where it wants one. Daniel, 2026-11-29.
 - [x] **Q-66** sternzeit throws on impossible input. Decided by Claude on 2026-11-29 as stated and built (sz-062). Object and it reopens.

@@ -1,10 +1,23 @@
 {
     "id": "Q-58",
-    "title": "Planets and constellation names in 1.0",
+    "title": "Constellation names in 1.0",
     "kind": "choice",
     "state": "ready",
-    "ask": "CLAUDE.md lists planets and constellations as pending for sternenheer. Are the planets and the constellations' names part of 1.0, or do they come after? Adding either later breaks nothing, so nothing has to be reserved now. The constellation lines exist already and stay. The state of the art check of sternzeit names the missing planets as the one gap a sky renderer shows (Venus and Jupiter outshine every star). If they come: their positions would be a namespace in sternzeit or a package of their own.",
-    "recommend": "After 1.0. The freeze, the tiers and the Milky Way rule are the larger risks; both additions are additive.",
-    "options": ["After 1.0 (recommended)", "Planets in 1.0", "Names in 1.0", "Both in 1.0"],
-    "report": "leitstand/reviews/2026-11-29-sternenheer-freeze-plan.md"
+    "ask": "Planets are in 1.0 (your answer of 2026-11-29). Left to answer: the constellations' names. The lines exist already; \"names\" means a label at each constellation, such as \"Orion\" or \"Ursa Major\", switched on with the lines. They need a place for each label and a way to draw text over the sky.",
+    "recommend": "After 1.0: a label layer is site and UI work more than library work, and adding it later breaks nothing.",
+    "options": ["Names after 1.0 (recommended)", "Names in 1.0"],
+    "report": "leitstand/reviews/2026-11-29-sternenheer-freeze-plan.md",
+    "asked": [
+        {
+            "question": "What do you mean by names, option (c)?",
+            "answer": "The constellations' names as labels beside their lines, for example \"Orion\" written at Orion. Not star names, not planets."
+        }
+    ],
+    "numbers": [
+        ["Decided", "What"],
+        [
+            "Planets",
+            "In 1.0. Positions as a namespace in sternzeit, in a precise and a fast variant (decided by Claude, object and it reopens); sternenheer draws them."
+        ]
+    ]
 }

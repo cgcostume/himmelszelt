@@ -38,7 +38,7 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       stars.ts:248 vs 40; the site sets `knee: headroom` by hand (renderer.ts:566).
 - [ ] **sh-011** [P1] Derive the default `capacity` from the star count: 64 for the BSC, 256 with Hipparcos (10.P1.10)
       64 overflows with `faintStars` (stars.ts:543); the site raises it to 256 (renderer.ts:383).
-- [ ] **sh-012** [P1] Reserve a per-frame `points: { direction, illuminance, color }[]` param for planets in the 1.0 design (10.P1.11)
+- [ ] **sh-012** [P0] Reserve a per-frame `points: { direction, illuminance, color }[]` param for planets in the 1.0 design (10.P1.11)
       Leave room in the binning's index bits (stars.ts:352-356) and the splat layout now. Needs decision D5.
 - [ ] **sh-013** [P1] Add a CPU helper for label anchors, a J2000 direction per constellation, no text in the library (Constellations)
       The report's recommendation with option 2. Needs decision D1.
