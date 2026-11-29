@@ -19,6 +19,8 @@ const PLACES: Record<string, precise.Observer> = {
 const HOURS = 3600e3;
 const DAYS = 86400e3;
 const seconds = (a: Date | null, b: Date) => ((a?.getTime() ?? Number.NaN) - b.getTime()) / 1000;
+/** The day count of a catalog's moment in its own time, TT or UT1, whichever side of 20 May 2027 it falls on. */
+const dayCount = (at: Date) => 2440587.5 + at.getTime() / DAYS;
 
 // Miriade times the disc's center on a horizon with 36.6' of refraction, Bennett's 34.48' scaled up by the pressure.
 const MIRIADE = { limb: "center", pressureHPa: (1010 * 36.6) / 34.48 } as const;
@@ -151,7 +153,7 @@ test("every lunar eclipse of 2001 to 2100 is NASA's: kind, magnitudes, greatest 
         expect(Math.abs(got.umbralMagnitude - Number(um)), label).toBeLessThan(0.003);
         expect(Math.abs(got.penumbralMagnitude - Number(pen)), label).toBeLessThan(0.003);
         // In TT, as the catalog gives it, so that the two ΔT after today do not enter.
-        const greatest = (precise.julianEphemerisDay(got.greatest) - precise.julianDayFromDate(tt)) * 86400;
+        const greatest = (precise.julianEphemerisDay(got.greatest) - dayCount(tt)) * 86400;
         expect(Math.abs(greatest), label).toBeLessThan(20);
         const minutes = (a: Date | null, b: Date | null) => ((b as Date).getTime() - (a as Date).getTime()) / 60e3;
         const c = got.contacts;
@@ -190,7 +192,8 @@ test("from the catalog's point of greatest eclipse, every solar eclipse of 2001 
         const got = precise.eclipse.nextSolar(new Date(ut.getTime() - 2 * DAYS), observer, { withinYears: 0.1 });
         const label = `${at} at ${lat}, ${lon}`;
         if (!got) throw new Error(`none for ${label}`);
-        expect(Math.abs(seconds(got.maximum, ut)), label).toBeLessThan(180);
+        // In UT1, as the catalog's TD less its ΔT is: from 20 May 2027 the `Date` found is UTC.
+        expect(Math.abs(precise.julianDayFromDate(got.maximum) - dayCount(ut)) * 86400, label).toBeLessThan(180);
         expect(Math.abs(got.sunAltitudeAtMaximum - Number(alt)), label).toBeLessThan(1.1);
         expect(got.contacts.c1 < got.maximum && got.maximum < got.contacts.c4, label).toBe(true);
         // Central where the path is wide enough for the degree's offset: the kind and the central duration.

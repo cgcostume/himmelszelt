@@ -23,6 +23,8 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-74** The Milky Way's swap as built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-74)
 - [ ] **Q-75** The swap's table: in the npm package or beside the tiers: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-75)
 - [ ] **Q-76** What "elongation" means, for the Moon and the planets: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-76)
+- [ ] **Q-78** `toUT` after leap seconds end: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-78)
+- [ ] **Q-79** A `Date` as UTC: three follow-ups: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-79)
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
 - [x] **Q-42** No name reserved for Bruneton's table. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.

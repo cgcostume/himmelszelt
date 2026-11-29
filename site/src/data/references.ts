@@ -141,6 +141,14 @@ export const references: Record<string, Reference> = {
         url: "https://hpiers.obspm.fr/iers/eop/eopc04/",
         note: "ΔT as measured since 1962, from the observed UT1 and the leap seconds.",
     },
+    cgpm2026: {
+        authors: "General Conference on Weights and Measures (CGPM)",
+        title: "Resolution 5 of the 28th CGPM: On the technical actions needed to ensure the continuity of UTC",
+        venue: "bipm.org",
+        year: 2026,
+        url: "https://doi.org/10.59161/CGPM2026RES5E",
+        note: "Continuous UTC from May 20, 2027, and an hour as the most UT1 and UTC may differ.",
+    },
     dickey1994: {
         authors: "Jean O. Dickey, Peter L. Bender, James E. Faller et al.",
         title: "Lunar Laser Ranging: A Continuing Legacy of the Apollo Program",

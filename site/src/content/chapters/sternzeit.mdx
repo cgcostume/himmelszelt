@@ -14,6 +14,7 @@ references:
     - yapo2009
     - vandehulst1980
     - iers
+    - cgpm2026
     - dickey1994
     - rasc2003
     - rasc2213
@@ -110,6 +111,13 @@ two is <Term of="Delta T">ΔT</Term>: about a minute today, and hours in antiqui
 `fromDate` returns it, reads it as UT and adds ΔT itself. One that takes a bare Julian Day expects it in ephemeris time
 already, and `julianEphemerisDay` gives you that. Mixed up, they misplace the Moon by a fiftieth of its width today, by
 half in the year 1000.
+
+The clock you read counts neither of the two. It runs on UTC: atomic seconds, which a leap second now and then has kept
+within 0.9 seconds of the turning Earth. In that time the sky turns by less than a hundredth of the Moon's width, so
+sternzeit reads your moment as UT. The leap second ends on May 20, 2027, and UTC may then drift up to an hour from
+Earth's turn <Cite id="cgpm2026" />. From that day on a moment is read as UTC instead: ephemeris time runs exactly
+69.184 seconds ahead of it, and UT is ephemeris time less ΔT, as far as ΔT can be forecast. That forecast has the two
+half a second apart in 2035 and five seconds in 2050. Moments before that day are read as they always were.
 
 <DeltaT />
 

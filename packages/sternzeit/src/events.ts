@@ -18,6 +18,7 @@ import {
     type JulianEphemerisDay,
     julianDay,
     julianEphemerisDay,
+    toDate,
 } from "./time.js";
 
 /** The Sun's center at -6°: civil twilight begins or ends, as the almanacs define it, without refraction. */
@@ -162,7 +163,7 @@ function dateAfter(jd: JulianDay | null, after: Date): Date | null {
     return date.getTime() > after.getTime() ? date : null;
 }
 
-const asDate = (time: AstronomicalTime | Date) => (time instanceof Date ? time : dateFromJulianDay(julianDay(time)));
+const asDate = (time: AstronomicalTime | Date) => (time instanceof Date ? time : toDate(time));
 
 export function riseOrSet(
     fn: string,
