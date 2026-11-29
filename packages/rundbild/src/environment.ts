@@ -1,27 +1,13 @@
-import type { PanoramaProjection } from "./panorama.js";
+import { checkMipTarget, createCubeMipPass } from "./mip.js";
+import { PANORAMA_IDS, type PanoramaProjection } from "./panorama.js";
 import * as wgsl from "./wgsl/internal.js";
 
-const PROJECTIONS = { equirectangular: 1, octahedral: 2, fisheye: 3, sphere: 4 } as const;
 const FORMAT = "rgba16float";
 const dispatch = (n: number) => Math.ceil(n / 8);
 
-/** Throws unless `target` is a cube map the environment passes can write, with its mip levels. */
-function checkTarget(target: GPUTexture, pass: string) {
-    if (target.format !== FORMAT) throw new Error(`rundbild: ${pass} writes ${FORMAT}, not ${target.format}`);
-    if (target.dimension !== "2d" || target.depthOrArrayLayers !== 6 || target.width !== target.height) {
-        throw new Error(`rundbild: ${pass} writes a cube map, a square 2D texture of six layers`);
-    }
-    if (!(target.usage & GPUTextureUsage.STORAGE_BINDING)) {
-        throw new Error(`rundbild: ${pass} needs STORAGE_BINDING usage on its target`);
-    }
-    if (target.mipLevelCount > 1 && !(target.usage & GPUTextureUsage.TEXTURE_BINDING)) {
-        throw new Error(`rundbild: ${pass} reads each mip level for the next: TEXTURE_BINDING usage on its target too`);
-    }
-}
-
-/** Throws unless `source` is an rgba16float texture with `layers` layers, square for a cube map, to sample. */
-function checkSource(source: GPUTexture, layers: 1 | 6, pass: string) {
-    if (source.format !== FORMAT) throw new Error(`rundbild: ${pass} reads ${FORMAT}, not ${source.format}`);
+/** Throws unless `source` is a texture of `format` with `layers` layers, square for a cube map, to sample. */
+function checkSource(source: GPUTexture, format: GPUTextureFormat, layers: 1 | 6, pass: string) {
+    if (source.format !== format) throw new Error(`rundbild: ${pass} reads ${format}, not ${source.format}`);
     if (source.dimension !== "2d" || source.depthOrArrayLayers !== layers) {
         const what = layers === 6 ? "a cube map, a 2D texture of six layers" : "a 2D texture of one layer";
         throw new Error(`rundbild: ${pass} reads ${what}`);
@@ -32,14 +18,55 @@ function checkSource(source: GPUTexture, layers: 1 | 6, pass: string) {
     }
 }
 
+/** Throws unless `format` is one the passes read, and tells whether it can be filtered on `device`. */
+function filterableSource(device: GPUDevice, format: GPUTextureFormat) {
+    if (format !== "rgba16float" && format !== "rgba32float") {
+        throw new Error(`rundbild: the environment passes read rgba16float or rgba32float, not ${format}`);
+    }
+    return format !== "rgba32float" || device.features.has("float32-filterable");
+}
+
 const face = (texture: GPUTexture, mip: number) =>
     texture.createView({ dimension: "2d-array", baseMipLevel: mip, mipLevelCount: 1 });
 
-/** The pipeline for one entry point: only what it reads is bound, so "auto" fits each. */
-function pipelineFor(device: GPUDevice, entryPoint: string, constants: Record<string, number>) {
+/** The layout of an entry point's bindings, spelled out, since "auto" would take any float texture as filterable. */
+function layoutFor(
+    device: GPUDevice,
+    filterable: boolean,
+    sources: { binding: number; cube: boolean }[],
+    fade = false,
+) {
+    const entries: GPUBindGroupLayoutEntry[] = sources.map(({ binding, cube }) => ({
+        binding,
+        visibility: GPUShaderStage.COMPUTE,
+        texture: { sampleType: filterable ? "float" : "unfilterable-float", viewDimension: cube ? "cube" : "2d" },
+    }));
+    entries.push(
+        {
+            binding: 1,
+            visibility: GPUShaderStage.COMPUTE,
+            sampler: { type: filterable ? "filtering" : "non-filtering" },
+        },
+        {
+            binding: 4,
+            visibility: GPUShaderStage.COMPUTE,
+            storageTexture: { format: FORMAT, viewDimension: "2d-array" },
+        },
+    );
+    if (fade) entries.push({ binding: 5, visibility: GPUShaderStage.COMPUTE, buffer: { type: "uniform" } });
+    return device.createBindGroupLayout({ entries });
+}
+
+/** The pipeline for one entry point. */
+function pipelineFor(
+    device: GPUDevice,
+    layout: GPUBindGroupLayout,
+    entryPoint: string,
+    constants: Record<string, number>,
+) {
     return device.createComputePipelineAsync({
         label: `rundbild:${entryPoint}`,
-        layout: "auto",
+        layout: device.createPipelineLayout({ bindGroupLayouts: [layout] }),
         compute: {
             module: device.createShaderModule({
                 code: [wgsl.cube, wgsl.panorama, wgsl.cubeOutput(FORMAT), wgsl.environment].join("\n"),
@@ -50,37 +77,25 @@ function pipelineFor(device: GPUDevice, entryPoint: string, constants: Record<st
     });
 }
 
-/** Records the levels below the first of a cube map with more than one, each texel the mean of four in the level above. */
-function encodeMips(
-    device: GPUDevice,
-    pass: GPUComputePassEncoder,
-    pipeline: GPUComputePipeline,
-    sampler: GPUSampler,
-    target: GPUTexture,
-) {
-    pass.setPipeline(pipeline);
-    for (let mip = 1; mip < target.mipLevelCount; ++mip) {
-        pass.setBindGroup(
-            0,
-            device.createBindGroup({
-                layout: pipeline.getBindGroupLayout(0),
-                entries: [
-                    {
-                        binding: 2,
-                        resource: target.createView({ dimension: "cube", baseMipLevel: mip - 1, mipLevelCount: 1 }),
-                    },
-                    { binding: 1, resource: sampler },
-                    { binding: 4, resource: face(target, mip) },
-                ],
-            }),
-        );
-        const size = Math.max(1, target.width >> mip);
-        pass.dispatchWorkgroups(dispatch(size), dispatch(size), 6);
-    }
+/** How one encode of an environment pass is timed. */
+export interface EnvironmentEncodeOptions {
+    /** Timestamps at the beginning of the pass' first compute pass and the end of its last. */
+    timestampWrites?: GPUComputePassTimestampWrites;
+}
+
+/** The first of two passes' timestamps, the beginning, and the second's, the end. */
+function split(timestampWrites: GPUComputePassTimestampWrites | undefined, mips: boolean) {
+    if (!timestampWrites) return [undefined, undefined] as const;
+    if (!mips) return [timestampWrites, undefined] as const;
+    const { querySet, beginningOfPassWriteIndex, endOfPassWriteIndex } = timestampWrites;
+    return [
+        beginningOfPassWriteIndex === undefined ? undefined : { querySet, beginningOfPassWriteIndex },
+        endOfPassWriteIndex === undefined ? undefined : { querySet, endOfPassWriteIndex },
+    ] as const;
 }
 
 /** A cube-from-panorama pass' settings, fixed when it is made. */
-export interface CubeFromPanoramaOptions {
+export interface CubeFromPanoramaPassOptions {
     /** How the panorama lays out the sphere, equirectangular by default, as HDRIs are shared. */
     projection?: PanoramaProjection;
     /** Turns it about the zenith, in degrees: the azimuth at the equirectangular's left edge, 0 by default, north. */
@@ -89,52 +104,76 @@ export interface CubeFromPanoramaOptions {
     samples?: number;
     /** Spread the cube map's texels evenly over the sphere, see `wgsl.cube`. */
     cubify?: boolean;
+    /**
+     * The panoramas' format, rgba16float by default, or rgba32float, as `decodeRgbe` gives it, read through a nearest
+     * sampler unless the device has the "float32-filterable" feature.
+     */
+    sourceFormat?: "rgba16float" | "rgba32float";
 }
 
-/** A pass that writes a panorama, rgba16float, into a cube map, as `createPanoramaPass` does the other way. */
+/** A pass that writes a panorama into a cube map, rgba16float, as `createPanoramaPass` does the other way. */
 export interface CubeFromPanoramaPass {
     /**
-     * Records `source`, a 2D texture with `TEXTURE_BINDING` usage, into `target`, rgba16float, a square 2D texture with
-     * six layers and `STORAGE_BINDING` usage. One with more than one mip level gets them all, which reads the level
-     * above: `TEXTURE_BINDING` too. Throws on any other.
+     * Records `source`, a 2D texture of the pass' source format with `TEXTURE_BINDING` usage, into `target`,
+     * rgba16float, a square 2D texture with six layers and `STORAGE_BINDING` usage, `createCubeTexture`'s. One with more
+     * than one mip level gets them all, which reads the level above: `TEXTURE_BINDING` too. Throws on any other.
      */
-    encode(encoder: GPUCommandEncoder, source: GPUTexture, target: GPUTexture): void;
-    /** Frees what the pass holds on the GPU: nothing today, there for the lifecycle every pass shares. */
+    encode(
+        encoder: GPUCommandEncoder,
+        source: GPUTexture,
+        target: GPUTexture,
+        options?: EnvironmentEncodeOptions,
+    ): void;
+    /** Bytes the pass holds on the GPU, 0: it owns no buffer or texture. */
+    readonly memoryBytes: number;
+    /** Frees what the pass holds on the GPU: nothing, there for the lifecycle every pass shares. */
     destroy(): void;
 }
 
 /** Creates the pass, its pipelines compiled without blocking. */
 export async function createCubeFromPanoramaPass(
     device: GPUDevice,
-    options: CubeFromPanoramaOptions = {},
+    options: CubeFromPanoramaPassOptions = {},
 ): Promise<CubeFromPanoramaPass> {
     const { projection = "equirectangular", azimuthOffset = 0, samples = 1, cubify = false } = options;
+    const { sourceFormat = "rgba16float" } = options;
+    const id = PANORAMA_IDS[projection];
+    if (!id) throw new Error(`rundbild: no panorama projection ${projection}`);
+    if (!Number.isInteger(samples) || samples < 1) throw new Error("rundbild: at least 1 lookup per texel");
+    if (!Number.isFinite(azimuthOffset)) throw new Error("rundbild: the azimuth offset is a finite number of degrees");
+    const filterable = filterableSource(device, sourceFormat);
+    const layout = layoutFor(device, filterable, [{ binding: 0, cube: false }]);
     const [pipeline, mips] = await Promise.all([
-        pipelineFor(device, "rbCubeFromPanorama", {
-            RB_PROJECTION: PROJECTIONS[projection],
+        pipelineFor(device, layout, "rbCubeFromPanorama", {
+            RB_PROJECTION: id,
             RB_AZIMUTH_OFFSET: (azimuthOffset * Math.PI) / 180,
             RB_SAMPLES: samples,
             RB_CUBIFY: cubify ? 1 : 0,
         }),
-        pipelineFor(device, "rbCubeMip", {}),
+        createCubeMipPass(device),
     ]);
     // Around the panorama's seam, and at its top and bottom held.
+    const linear = filterable ? "linear" : "nearest";
     const sampler = device.createSampler({
-        magFilter: "linear",
-        minFilter: "linear",
+        magFilter: linear,
+        minFilter: linear,
         addressModeU: "repeat",
         addressModeV: "clamp-to-edge",
     });
     return {
-        encode(encoder, source, target) {
-            checkSource(source, 1, "the cube-from-panorama pass");
-            checkTarget(target, "the cube-from-panorama pass");
-            const pass = encoder.beginComputePass({ label: "rundbild:cubeFromPanorama" });
+        encode(encoder, source, target, { timestampWrites } = {}) {
+            checkSource(source, sourceFormat, 1, "the cube-from-panorama pass");
+            checkMipTarget(target, FORMAT, "the cube-from-panorama pass");
+            const [first, last] = split(timestampWrites, target.mipLevelCount > 1);
+            const pass = encoder.beginComputePass({
+                label: "rundbild:cubeFromPanorama",
+                ...(first && { timestampWrites: first }),
+            });
             pass.setPipeline(pipeline);
             pass.setBindGroup(
                 0,
                 device.createBindGroup({
-                    layout: pipeline.getBindGroupLayout(0),
+                    layout,
                     entries: [
                         { binding: 0, resource: source.createView() },
                         { binding: 1, resource: sampler },
@@ -143,19 +182,24 @@ export async function createCubeFromPanoramaPass(
                 }),
             );
             pass.dispatchWorkgroups(dispatch(target.width), dispatch(target.width), 6);
-            encodeMips(device, pass, mips, sampler, target);
             pass.end();
+            mips.encode(encoder, target, last && { timestampWrites: last });
         },
+        memoryBytes: 0,
         destroy() {},
     };
 }
 
 /** A blend pass' settings, fixed when it is made. */
-export interface EnvironmentBlendOptions {
-    /** Whether the first and the second cube map read are cubified, and the one written. */
+export interface EnvironmentBlendPassOptions {
+    /** Whether the first cube map read is cubified, see `wgsl.cube`. */
     aCubified?: boolean;
+    /** Whether the second cube map read is cubified. */
     bCubified?: boolean;
+    /** Whether the cube map written is cubified. */
     cubify?: boolean;
+    /** The cube maps' format, rgba16float by default, or rgba32float as `sourceFormat` of the cube-from-panorama pass. */
+    sourceFormat?: "rgba16float" | "rgba32float";
 }
 
 /**
@@ -164,9 +208,10 @@ export interface EnvironmentBlendOptions {
  */
 export interface EnvironmentBlendPass {
     /**
-     * Records `a` and `b`, rgba16float cube maps of any size with `TEXTURE_BINDING` usage, into `target`, as
-     * `CubeFromPanoramaPass` takes it, at `t` from 0, all a, to 1, all b. `scaleA` and `scaleB`, 1 by default, multiply
-     * their light first. Throws on any other textures. Each call keeps its own settings, up to 64 calls per submit.
+     * Records `a` and `b`, cube maps of any size in the pass' source format with `TEXTURE_BINDING` usage, into `target`,
+     * as `CubeFromPanoramaPass` takes it, at `t` from 0, all a, to 1, all b. `scaleA` and `scaleB`, 1 by default,
+     * multiply their light first. Throws on any other textures. Each call keeps its own settings, up to 64 calls per
+     * submit.
      */
     encode(
         encoder: GPUCommandEncoder,
@@ -175,15 +220,19 @@ export interface EnvironmentBlendPass {
         target: GPUTexture,
         options: EnvironmentBlendEncodeOptions,
     ): void;
+    /** Bytes the pass holds on the GPU: its ring of uniform slots. */
+    readonly memoryBytes: number;
     /** Frees the pass' uniform buffer. */
     destroy(): void;
 }
 
-/** How far one blend fades from `a` to `b`, and what scales each first. */
-export interface EnvironmentBlendEncodeOptions {
+/** How far one blend fades from `a` to `b`, what scales each first, and how it is timed. */
+export interface EnvironmentBlendEncodeOptions extends EnvironmentEncodeOptions {
     /** From 0, all a, to 1, all b. */
     t: number;
+    /** What multiplies the light of `a`, 1 by default. */
     scaleA?: number;
+    /** What multiplies the light of `b`, 1 by default. */
     scaleB?: number;
 }
 
@@ -193,17 +242,25 @@ const FADES = 64;
 /** Creates the pass, its pipelines compiled without blocking. */
 export async function createEnvironmentBlendPass(
     device: GPUDevice,
-    options: EnvironmentBlendOptions = {},
+    options: EnvironmentBlendPassOptions = {},
 ): Promise<EnvironmentBlendPass> {
+    const { sourceFormat = "rgba16float" } = options;
+    const filterable = filterableSource(device, sourceFormat);
+    const cubes = [
+        { binding: 2, cube: true },
+        { binding: 3, cube: true },
+    ];
+    const layout = layoutFor(device, filterable, cubes, true);
     const [pipeline, mips] = await Promise.all([
-        pipelineFor(device, "rbBlend", {
+        pipelineFor(device, layout, "rbBlend", {
             RB_CUBIFY: options.cubify ? 1 : 0,
             RB_A_CUBIFIED: options.aCubified ? 1 : 0,
             RB_B_CUBIFIED: options.bCubified ? 1 : 0,
         }),
-        pipelineFor(device, "rbCubeMip", {}),
+        createCubeMipPass(device),
     ]);
-    const sampler = device.createSampler({ magFilter: "linear", minFilter: "linear" });
+    const linear = filterable ? "linear" : "nearest";
+    const sampler = device.createSampler({ magFilter: linear, minFilter: linear });
     // A ring of slots, so that a second blend before the submit does not overwrite the first one's fade.
     const stride = Math.max(16, device.limits.minUniformBufferOffsetAlignment);
     const uniform = device.createBuffer({
@@ -214,21 +271,25 @@ export async function createEnvironmentBlendPass(
     let next = 0;
     const cube = (texture: GPUTexture) => texture.createView({ dimension: "cube" });
     return {
-        encode(encoder, a, b, target, { t, scaleA = 1, scaleB = 1 }) {
-            checkSource(a, 6, "the blend");
-            checkSource(b, 6, "the blend");
-            checkTarget(target, "the blend");
+        encode(encoder, a, b, target, { t, scaleA = 1, scaleB = 1, timestampWrites }) {
+            checkSource(a, sourceFormat, 6, "the blend");
+            checkSource(b, sourceFormat, 6, "the blend");
+            checkMipTarget(target, FORMAT, "the blend");
             if (target === a || target === b) throw new Error("rundbild: the blend cannot write a cube map it reads");
             if (![t, scaleA, scaleB].every(Number.isFinite)) throw new Error("rundbild: t and the scales are finite");
             const offset = next * stride;
             next = (next + 1) % FADES;
             device.queue.writeBuffer(uniform, offset, new Float32Array([t, scaleA, scaleB, 0]));
-            const pass = encoder.beginComputePass({ label: "rundbild:blend" });
+            const [first, last] = split(timestampWrites, target.mipLevelCount > 1);
+            const pass = encoder.beginComputePass({
+                label: "rundbild:blend",
+                ...(first && { timestampWrites: first }),
+            });
             pass.setPipeline(pipeline);
             pass.setBindGroup(
                 0,
                 device.createBindGroup({
-                    layout: pipeline.getBindGroupLayout(0),
+                    layout,
                     entries: [
                         { binding: 1, resource: sampler },
                         { binding: 2, resource: cube(a) },
@@ -239,9 +300,10 @@ export async function createEnvironmentBlendPass(
                 }),
             );
             pass.dispatchWorkgroups(dispatch(target.width), dispatch(target.width), 6);
-            encodeMips(device, pass, mips, sampler, target);
             pass.end();
+            mips.encode(encoder, target, last && { timestampWrites: last });
         },
+        memoryBytes: FADES * stride,
         destroy() {
             uniform.destroy();
         },

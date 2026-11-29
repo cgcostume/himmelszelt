@@ -23,18 +23,67 @@ export function encodeRgbe(pixels: Float32Array, width: number, height: number):
     return bytes;
 }
 
-/** Decoded pixels: rgba floats, row after row from the top, alpha 1. */
-export interface RgbeImage {
+/** Decoded pixels: rgba, row after row from the top, alpha 1, as floats or, with `half`, as half float bits. */
+export interface RgbeImage<
+    Pixels extends Float32Array<ArrayBuffer> | Uint16Array<ArrayBuffer> = Float32Array<ArrayBuffer>,
+> {
     width: number;
     height: number;
-    pixels: Float32Array<ArrayBuffer>;
+    pixels: Pixels;
+}
+
+/** How `decodeRgbe` returns the pixels. */
+export interface RgbeDecodeOptions {
+    /**
+     * Half floats, IEEE 754 binary16 bits in a `Uint16Array`, to upload as rgba16float with `writeTexture` as they are,
+     * rounded to the nearest and held at 65504, the largest: what the passes here read, with no `Float16Array` needed.
+     * Off by default, floats in a `Float32Array`.
+     */
+    half?: boolean;
+}
+
+const f32 = new Float32Array(1);
+const u32 = new Uint32Array(f32.buffer);
+
+/** The binary16 bits of a non-negative number, rounded to the nearest, ties to even, at most 65504. */
+function toHalf(value: number): number {
+    f32[0] = Math.min(value, 65504);
+    const bits = u32[0] as number;
+    const exponent = ((bits >>> 23) & 255) - 127 + 15;
+    const mantissa = bits & 0x7fffff;
+    if (exponent >= 1) {
+        const half = (exponent << 10) | (mantissa >>> 13);
+        const rest = mantissa & 0x1fff;
+        return half + (rest > 0x1000 || (rest === 0x1000 && half & 1) ? 1 : 0);
+    }
+    if (exponent < -10) return 0;
+    // Subnormal: the implicit one shifted in.
+    const full = mantissa | 0x800000;
+    const shift = 14 - exponent;
+    const half = full >>> shift;
+    const rest = full & ((1 << shift) - 1);
+    const middle = 1 << (shift - 1);
+    return half + (rest > middle || (rest === middle && half & 1) ? 1 : 0);
 }
 
 /**
  * The pixels of a Radiance HDR file, flat or run-length encoded by scanline, as HDRIs are shared. Only the usual layout,
- * rows from the top and columns from the left. The file's `EXPOSURE` lines are left out of it, as most tools do.
+ * rows from the top and columns from the left. The file's `EXPOSURE` lines are left out of it, as most tools do. Throws
+ * on a file that ends before its last pixel.
  */
-export function decodeRgbe(file: ArrayBuffer | Uint8Array): RgbeImage {
+export function decodeRgbe(file: ArrayBuffer | Uint8Array, options?: { half?: false }): RgbeImage;
+export function decodeRgbe(
+    file: ArrayBuffer | Uint8Array,
+    options: { half: true },
+): RgbeImage<Uint16Array<ArrayBuffer>>;
+export function decodeRgbe(
+    file: ArrayBuffer | Uint8Array,
+    options?: RgbeDecodeOptions,
+): RgbeImage | RgbeImage<Uint16Array<ArrayBuffer>>;
+export function decodeRgbe(
+    file: ArrayBuffer | Uint8Array,
+    { half = false }: RgbeDecodeOptions = {},
+): RgbeImage | RgbeImage<Uint16Array<ArrayBuffer>> {
     const bytes = file instanceof Uint8Array ? file : new Uint8Array(file);
     let at = 0;
     const line = () => {
@@ -55,7 +104,10 @@ export function decodeRgbe(file: ArrayBuffer | Uint8Array): RgbeImage {
     if (!size) throw new Error("rundbild: only Radiance HDR rows from the top and columns from the left");
     const height = Number(size[1]);
     const width = Number(size[2]);
-    const pixels = new Float32Array(width * height * 4);
+    const floats = half ? undefined : new Float32Array(width * height * 4);
+    const halves = half ? new Uint16Array(width * height * 4) : undefined;
+    const one = toHalf(1);
+    const truncated = () => new Error(`rundbild: a Radiance HDR file of ${width}x${height} that ends early`);
     const scanline = new Uint8Array(width * 4);
     for (let y = 0; y < height; ++y) {
         const rle =
@@ -69,29 +121,38 @@ export function decodeRgbe(file: ArrayBuffer | Uint8Array): RgbeImage {
             // Four runs, one channel after the other.
             for (let channel = 0; channel < 4; ++channel) {
                 for (let x = 0; x < width; ) {
+                    if (at >= bytes.length) throw truncated();
                     const count = bytes[at++] as number;
+                    const run = count > 128 ? count - 128 : count;
+                    if (run === 0 || x + run > width) throw new Error("rundbild: a Radiance HDR run past its scanline");
                     if (count > 128) {
-                        scanline.fill(bytes[at++] as number, channel * width + x, channel * width + x + count - 128);
-                        x += count - 128;
+                        if (at >= bytes.length) throw truncated();
+                        scanline.fill(bytes[at++] as number, channel * width + x, channel * width + x + run);
                     } else {
-                        scanline.set(bytes.subarray(at, at + count), channel * width + x);
-                        at += count;
-                        x += count;
+                        if (at + run > bytes.length) throw truncated();
+                        scanline.set(bytes.subarray(at, at + run), channel * width + x);
+                        at += run;
                     }
+                    x += run;
                 }
             }
+        } else if (at + width * 4 > bytes.length) {
+            throw truncated();
         }
         for (let x = 0; x < width; ++x) {
             const channel = (c: number) => (rle ? scanline[c * width + x] : bytes[at + x * 4 + c]) as number;
             const e = channel(3);
             const scale = e === 0 ? 0 : 2 ** (e - 136);
             const o = (y * width + x) * 4;
-            pixels[o] = (channel(0) + (e ? 0.5 : 0)) * scale;
-            pixels[o + 1] = (channel(1) + (e ? 0.5 : 0)) * scale;
-            pixels[o + 2] = (channel(2) + (e ? 0.5 : 0)) * scale;
-            pixels[o + 3] = 1;
+            for (let c = 0; c < 3; ++c) {
+                const value = (channel(c) + (e ? 0.5 : 0)) * scale;
+                if (halves) halves[o + c] = toHalf(value);
+                else (floats as Float32Array)[o + c] = value;
+            }
+            if (halves) halves[o + 3] = one;
+            else (floats as Float32Array)[o + 3] = 1;
         }
         if (!rle) at += width * 4;
     }
-    return { width, height, pixels };
+    return halves ? { width, height, pixels: halves } : { width, height, pixels: floats as Float32Array<ArrayBuffer> };
 }

@@ -12,9 +12,9 @@ background, no rasterization involved. Or take the WGSL and inline it yourself.
 Takes a sun/moon direction vector and time as plain inputs, no hard
 dependency on [`@himmelszelt/sternzeit`](https://github.com/cgcostume/himmelszelt/tree/main/packages/sternzeit)
 or any other `@himmelszelt/*` package, so it drops into any existing WebGPU
-renderer. The tone curves and EV100 math of `@himmelszelt/helldunkel` and the cube map layout of
-`@himmelszelt/rundbild` are bundled into `dist` at build time and exported from here as well: one source, nothing else
-to install.
+renderer. The tone curves and EV100 math of `@himmelszelt/helldunkel`, exported from here as well, and the cube map
+layout and mip pass of `@himmelszelt/rundbild` are bundled into `dist` at build time: one source, nothing else to
+install. rundbild's `cube` snippet is exported by rundbild alone, `@himmelszelt/rundbild/wgsl`.
 
 New to terms like inscatter, optical depth, or scale height? The [himmelszelt site](https://github.com/cgcostume/himmelszelt) explains every one of them, right where it is used.
 
@@ -230,15 +230,17 @@ The Sun and the sky light a scene apart, the usual split for image-based lightin
   ENU directions, so a y-up engine samples it with (x, -z, y). Without the Sun's disc by default: some 10^9 cd/m² in a
   few texels would outshine the whole sky in every filtered lookup. With `sunDisc: true`, for a background, it needs
   rgba32float, being far beyond what rgba16float holds. `samples` per texel, spread by the R2 sequence, smooth the
-  edges a texel straddles, the horizon's and the Sun's disc's. Mip levels need `TEXTURE_BINDING` usage too. In deep
+  edges a texel straddles, the horizon's and the Sun's disc's. Mip levels, each the mean of four texels above by
+  rundbild's mip pass, need `TEXTURE_BINDING` usage too. In deep
   twilight cd/m² fall below what rgba16float holds finely; with `scaled: true` the cube map holds them times
   `sky.skyViewScale`, a power of two that follows the Sun, as the sky-view table does: divide by it, as read when
   encoding, for cd/m², and the irradiance from it too.
 
 What to do with that cube map is [`@himmelszelt/rundbild`](https://github.com/cgcostume/himmelszelt/tree/main/packages/rundbild)'s:
 it takes any cube map as a plain texture, for the sky's diffuse light as nine spherical harmonics coefficients and an
-irradiance cube map (`createIrradiancePass`), and to lay it out as a panorama (`createPanoramaPass`). The two packages
-do not depend on each other at runtime.
+irradiance cube map (`createIrradiancePass`), its specular light as a cube map prefiltered for GGX
+(`createSpecularPass`), and to lay it out as a panorama (`createPanoramaPass`). The two packages do not depend on each
+other at runtime.
 
 ## Aerial perspective
 

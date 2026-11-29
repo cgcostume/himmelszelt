@@ -1,4 +1,5 @@
 import { blueNoiseTexture, exposureFromEV100, NO_WHITE_BALANCE, type ToneCurve } from "@himmelszelt/helldunkel";
+import { createCubeMipPass } from "@himmelszelt/rundbild";
 import { solarEclipse } from "./eclipse.js";
 import { autoExposureCompensation, autoExposureTint } from "./exposure.js";
 import { createLut, dispatch } from "./luts.js";
@@ -754,28 +755,6 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
         async createCubePass(cubeOptions: SkyCubeOptions) {
             const { format: cubeFormat, samples = 1, cubify = false, sunDisc = false, scaled = false } = cubeOptions;
             checkEnvironment(cubeFormat, sunDisc, samples);
-            const output = (viewDimension: GPUTextureViewDimension) =>
-                device.createBindGroupLayout({
-                    entries: [
-                        {
-                            binding: 0,
-                            visibility: GPUShaderStage.COMPUTE,
-                            storageTexture: { format: cubeFormat, viewDimension },
-                        },
-                    ],
-                });
-            // Averaging down the mip levels, the layout spelled out: rgba32float is not filterable, and "auto" would
-            // expect it to be. Read at the texels' centers, so a nearest sampler does.
-            const mipSource = device.createBindGroupLayout({
-                entries: [
-                    {
-                        binding: 0,
-                        visibility: GPUShaderStage.COMPUTE,
-                        texture: { sampleType: "unfilterable-float", viewDimension: "cube" },
-                    },
-                    { binding: 1, visibility: GPUShaderStage.COMPUTE, sampler: { type: "non-filtering" } },
-                ],
-            });
             const [pipeline, mips] = await Promise.all([
                 device.createComputePipelineAsync({
                     label: "dunstkreis:skyCube",
@@ -799,19 +778,9 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
                         ),
                     },
                 }),
-                device.createComputePipelineAsync({
-                    label: "dunstkreis:cubeMipmap",
-                    layout: device.createPipelineLayout({ bindGroupLayouts: [mipSource, output("2d-array")] }),
-                    compute: {
-                        module: device.createShaderModule({
-                            code: [wgsl.cube, wgsl.skyCubeOutput(cubeFormat), wgsl.mipmap].join("\n"),
-                        }),
-                        entryPoint: "dkDownsample",
-                    },
-                }),
+                createCubeMipPass(device, { format: cubeFormat }),
             ]);
             const cubeBindGroup = skyBindGroupFor(pipeline);
-            const nearest = device.createSampler();
             const level = (target: GPUTexture, mip: number, dimension: GPUTextureViewDimension) =>
                 target.createView({ dimension, baseMipLevel: mip, mipLevelCount: 1 });
 
@@ -841,25 +810,8 @@ export async function createSkyPass(device: GPUDevice, options: SkyPassOptions):
                         }),
                     );
                     pass.dispatchWorkgroups(dispatch(width), dispatch(width), 6);
-                    pass.setPipeline(mips);
-                    for (let mip = 1; mip < mipLevelCount; ++mip) {
-                        const source = [
-                            { binding: 0, resource: level(target, mip - 1, "cube") },
-                            { binding: 1, resource: nearest },
-                        ];
-                        const next = [{ binding: 0, resource: level(target, mip, "2d-array") }];
-                        pass.setBindGroup(
-                            0,
-                            device.createBindGroup({ layout: mips.getBindGroupLayout(0), entries: source }),
-                        );
-                        pass.setBindGroup(
-                            1,
-                            device.createBindGroup({ layout: mips.getBindGroupLayout(1), entries: next }),
-                        );
-                        const size = Math.max(1, width >> mip);
-                        pass.dispatchWorkgroups(dispatch(size), dispatch(size), 6);
-                    }
                     pass.end();
+                    mips.encode(encoder, target);
                 },
             };
             return cubePass;

@@ -11,11 +11,11 @@ export interface PanoramaPassOptions {
      * middle. Fisheye: the upper hemisphere in the square's inscribed circle, as an all-sky camera sees it, the zenith
      * in the middle. Sphere, the sphere map: the whole sphere in the inscribed circle, as a mirror ball shows it, the
      * zenith in the middle and the nadir all round the rim, equal in area. Octahedral, fisheye and sphere map are laid
-     * out as a sky chart held overhead: north up, east left.
+     * out as a sky chart held overhead: north up, east left. Equirectangular by default.
      */
-    projection: PanoramaProjection;
-    /** The panorama's format. */
-    format: "rgba16float" | "rgba32float";
+    projection?: PanoramaProjection;
+    /** The panorama's format, rgba16float by default, or rgba32float. */
+    format?: "rgba16float" | "rgba32float";
     /** Lookups per texel, spread over it by the R2 sequence, 1 by default. */
     samples?: number;
     /**
@@ -23,13 +23,19 @@ export interface PanoramaPassOptions {
      * the others, 0 by default, north. 180 puts north in the equirectangular's middle and at the bottom of the others.
      */
     azimuthOffset?: number;
-    /** Whether the source cube maps are cubified. */
+    /** Whether the source cube maps are cubified, see `wgsl.cube`. */
     cubified?: boolean;
     /**
      * The source cube maps' format, rgba16float by default. rgba32float is read through a nearest sampler unless the
      * device has the "float32-filterable" feature.
      */
-    sourceFormat?: GPUTextureFormat;
+    sourceFormat?: "rgba16float" | "rgba32float";
+}
+
+/** How one encode of the panorama pass is timed. */
+export interface PanoramaEncodeOptions {
+    /** Timestamps at the beginning and the end of the pass' one compute pass. */
+    timestampWrites?: GPUComputePassTimestampWrites;
 }
 
 /**
@@ -44,24 +50,32 @@ export interface PanoramaPass {
      * Records `source`, a cube map of the pass' source format with `TEXTURE_BINDING` usage, into mip level 0 of `target`,
      * a 2D texture of any size, of the pass' format, with `STORAGE_BINDING` usage.
      */
-    encode(encoder: GPUCommandEncoder, source: GPUTexture, target: GPUTexture): void;
-    /** Frees what the pass holds on the GPU: nothing today, there for the lifecycle every pass shares. */
+    encode(encoder: GPUCommandEncoder, source: GPUTexture, target: GPUTexture, options?: PanoramaEncodeOptions): void;
+    /** Bytes the pass holds on the GPU, 0: it owns no buffer or texture. */
+    readonly memoryBytes: number;
+    /** Frees what the pass holds on the GPU: nothing, there for the lifecycle every pass shares. */
     destroy(): void;
 }
 
 const WORKGROUP = 8;
-const PROJECTIONS = { equirectangular: 1, octahedral: 2, fisheye: 3, sphere: 4 } as const;
+/** Each projection's number in `wgsl.panorama`, `RB_EQUIRECTANGULAR` to `RB_SPHERE_MAP`. */
+export const PANORAMA_IDS = { equirectangular: 1, octahedral: 2, fisheye: 3, sphere: 4 } as const;
 
 /** Creates the pass, its pipeline compiled without blocking. Source cube maps are sampled linearly, so any size works. */
-export async function createPanoramaPass(device: GPUDevice, options: PanoramaPassOptions): Promise<PanoramaPass> {
-    const { projection, format, samples = 1, azimuthOffset = 0, cubified = false } = options;
+export async function createPanoramaPass(device: GPUDevice, options: PanoramaPassOptions = {}): Promise<PanoramaPass> {
+    const { projection = "equirectangular", format = "rgba16float", samples = 1, azimuthOffset = 0 } = options;
+    const { cubified = false } = options;
     const { sourceFormat = "rgba16float" } = options;
     if (format !== "rgba16float" && format !== "rgba32float") {
         throw new Error(`rundbild: a panorama is rgba16float or rgba32float, not ${format}`);
     }
-    const number = PROJECTIONS[projection];
+    const number = PANORAMA_IDS[projection];
     if (!number) throw new Error(`rundbild: no panorama projection ${projection}`);
     if (!Number.isInteger(samples) || samples < 1) throw new Error("rundbild: at least 1 lookup per texel");
+    if (!Number.isFinite(azimuthOffset)) throw new Error("rundbild: the azimuth offset is a finite number of degrees");
+    if (sourceFormat !== "rgba16float" && sourceFormat !== "rgba32float") {
+        throw new Error(`rundbild: the panorama pass reads rgba16float or rgba32float, not ${sourceFormat}`);
+    }
     const filterable = sourceFormat !== "rgba32float" || device.features.has("float32-filterable");
     // The source's layout spelled out, since "auto" would take any float texture as filterable.
     const sourceLayout = device.createBindGroupLayout({
@@ -101,7 +115,7 @@ export async function createPanoramaPass(device: GPUDevice, options: PanoramaPas
     const sampler = device.createSampler({ magFilter: linear, minFilter: linear });
 
     return {
-        encode(encoder, source, target) {
+        encode(encoder, source, target, { timestampWrites } = {}) {
             if (source.format !== sourceFormat) {
                 throw new Error(`rundbild: this panorama pass reads ${sourceFormat}, not ${source.format}`);
             }
@@ -114,7 +128,10 @@ export async function createPanoramaPass(device: GPUDevice, options: PanoramaPas
             if (!(target.usage & GPUTextureUsage.STORAGE_BINDING)) {
                 throw new Error("rundbild: the panorama needs STORAGE_BINDING usage");
             }
-            const pass = encoder.beginComputePass({ label: "rundbild:panorama" });
+            const pass = encoder.beginComputePass({
+                label: "rundbild:panorama",
+                ...(timestampWrites && { timestampWrites }),
+            });
             pass.setPipeline(pipeline);
             pass.setBindGroup(
                 0,
@@ -136,6 +153,7 @@ export async function createPanoramaPass(device: GPUDevice, options: PanoramaPas
             pass.dispatchWorkgroups(Math.ceil(target.width / WORKGROUP), Math.ceil(target.height / WORKGROUP));
             pass.end();
         },
+        memoryBytes: 0,
         destroy() {},
     };
 }

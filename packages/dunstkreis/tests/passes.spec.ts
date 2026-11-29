@@ -62,7 +62,6 @@ const PASSES: Record<string, readonly string[]> = {
     exposure: ["atmosphere", "common", "lut", "sampling", "raymarch", "spiral", "frame", "exposure"],
     aerialvolume: ["atmosphere", "common", "lut", "sampling", "raymarch", "frame", "aerial", "aerialvolume"],
     aerialapply: ["features", "frame", "whitebalance", "aerial", "aerialapply"],
-    mipmap: ["cube", "mipmap"],
 };
 // What the passes leave to whoever builds their pipelines: the sky pass' output, and the sums over a workgroup, here
 // without subgroups, which the test device lacks.
@@ -70,7 +69,6 @@ const OUTPUTS: Record<string, string> = {
     sky: skyOutput("rgba8unorm"),
     skyCube: skyCubeOutput("rgba16float"),
     aerialapply: skyOutput("rgba16float"),
-    mipmap: skyCubeOutput("rgba16float"),
     multiscattering: workgroupSum(64, false),
     skyview: workgroupSum(64, false),
     exposure: workgroupSum(128, false),

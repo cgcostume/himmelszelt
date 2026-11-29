@@ -201,11 +201,12 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
 
 /**
  * A plain rgba16float cube map of `size` texels a face, every texel what `expression` gives for `d`, the ENU direction
- * through it, as a `vec4f`.
+ * through it, as a `vec4f`. With `mips`, the levels below are there, unwritten.
  */
-export function filledCube(device: GPUDevice, size: number, expression: string, usage = 0): GPUTexture {
+export function filledCube(device: GPUDevice, size: number, expression: string, usage = 0, mips = false): GPUTexture {
     const cube = device.createTexture({
         size: [size, size, 6],
+        mipLevelCount: mips ? Math.log2(size) + 1 : 1,
         format: "rgba16float",
         usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | usage,
         textureBindingViewDimension: "cube",
@@ -270,4 +271,53 @@ export async function readCube(device: GPUDevice, cube: GPUTexture): Promise<Flo
     const halves = new Uint16Array(read.getMappedRange().slice(0));
     read.destroy();
     return Float32Array.from(halves, fromHalf);
+}
+
+/** One mip level of an rgba16float or rgba32float 2D texture, every layer, read back: rgba after rgba, row after row. */
+export async function readLevel(device: GPUDevice, texture: GPUTexture, level = 0): Promise<Float32Array> {
+    const width = Math.max(1, texture.width >> level);
+    const height = Math.max(1, texture.height >> level);
+    const layers = texture.depthOrArrayLayers;
+    const texel = texture.format === "rgba32float" ? 16 : 8;
+    const row = Math.ceil((width * texel) / 256) * 256;
+    const read = device.createBuffer({
+        size: row * height * layers,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    });
+    const encoder = device.createCommandEncoder();
+    encoder.copyTextureToBuffer(
+        { texture, mipLevel: level },
+        { buffer: read, bytesPerRow: row, rowsPerImage: height },
+        [width, height, layers],
+    );
+    device.queue.submit([encoder.finish()]);
+    await read.mapAsync(GPUMapMode.READ);
+    const bytes = read.getMappedRange().slice(0);
+    read.destroy();
+    const out = new Float32Array(width * height * layers * 4);
+    for (let y = 0; y < height * layers; ++y) {
+        const values =
+            texel === 16
+                ? new Float32Array(bytes, y * row, width * 4)
+                : Float32Array.from(new Uint16Array(bytes, y * row, width * 4), fromHalf);
+        out.set(values, y * width * 4);
+    }
+    return out;
+}
+
+/** The twin of `rbCubeDirection`: the ENU direction through the center of texel (x, y) of a face of `size`. */
+export function cubeDirection(face: number, x: number, y: number, size: number): [number, number, number] {
+    const s = ((x + 0.5) / size) * 2 - 1;
+    const t = ((y + 0.5) / size) * 2 - 1;
+    const points: [number, number, number][] = [
+        [1, -t, -s],
+        [-1, -t, s],
+        [s, 1, t],
+        [s, -1, -t],
+        [s, -t, 1],
+        [-s, -t, -1],
+    ];
+    const [px, py, pz] = points[face] as [number, number, number];
+    const length = Math.hypot(px, py, pz);
+    return [px / length, py / length, pz / length];
 }

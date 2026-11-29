@@ -15,7 +15,6 @@ import grid from "./grid.wgsl";
 import groundgrid from "./groundgrid.wgsl";
 import groundgridlayer from "./groundgridlayer.comp.wgsl";
 import { scattering } from "./index.js";
-import mipmap from "./mipmap.comp.wgsl";
 import multiscattering from "./multiscattering.comp.wgsl";
 import quality from "./quality.wgsl";
 import shimmerlayer from "./shimmerlayer.comp.wgsl";
@@ -24,6 +23,8 @@ import skyview from "./skyview.comp.wgsl";
 import spiral from "./spiral.wgsl";
 import transmittance from "./transmittance.comp.wgsl";
 
+// How rundbild's cube maps lay out directions, for the sky pass' cube; its owner exports it, not this package.
+export { cube } from "@himmelszelt/rundbild/wgsl";
 export * from "./index.js";
 export { skyCubeOutput, skyOutput } from "./output.js";
 export { workgroupSum } from "./reduce.js";
@@ -37,7 +38,6 @@ export {
     grid,
     groundgrid,
     groundgridlayer,
-    mipmap,
     multiscattering,
     quality,
     shimmerlayer,

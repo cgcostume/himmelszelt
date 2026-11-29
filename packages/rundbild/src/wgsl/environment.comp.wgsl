@@ -1,4 +1,4 @@
-// Environments as cube maps: a panorama turned into one, two of them faded into each other, and mip levels. Requires
+// Environments as cube maps: a panorama turned into one, and two of them faded into each other. Requires
 // `cube.wgsl`, `panorama.wgsl` and the output, `rbOutput`, first. A pass, so it declares its sources.
 
 @group(0) @binding(0) var rbFrom: texture_2d<f32>;
@@ -55,20 +55,4 @@ fn rbBlend(@builtin(global_invocation_id) id: vec3u) {
     let a = textureSampleLevel(rbCubeA, rbSampler, select(d, rbCubeFromSphere(d), RB_A_CUBIFIED), 0.0).rgb * rbFade.scaleA;
     let b = textureSampleLevel(rbCubeB, rbSampler, select(d, rbCubeFromSphere(d), RB_B_CUBIFIED), 0.0).rgb * rbFade.scaleB;
     textureStore(rbOutput, vec2i(id.xy), i32(id.z), vec4f(mix(a, b, rbFade.t), 1.0));
-}
-
-// One level from the one above: each texel the mean of four, read through the same cube's nearest texels.
-@compute @workgroup_size(8, 8, 1)
-fn rbCubeMip(@builtin(global_invocation_id) id: vec3u) {
-    let size = textureDimensions(rbOutput);
-    if (any(id.xy >= size)) {
-        return;
-    }
-    let above = textureDimensions(rbCubeA).x;
-    var sum = vec4f(0.0);
-    for (var k = 0u; k < 4u; k = k + 1u) {
-        let texel = min(id.xy * 2u + vec2u(k & 1u, k >> 1u), vec2u(above - 1u));
-        sum = sum + textureSampleLevel(rbCubeA, rbSampler, rbCubeDirection(id.z, texel, above), 0.0);
-    }
-    textureStore(rbOutput, vec2i(id.xy), i32(id.z), sum / 4.0);
 }

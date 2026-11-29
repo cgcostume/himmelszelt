@@ -1,5 +1,6 @@
 import * as wgsl from "@himmelszelt/dunstkreis/wgsl";
 import { NO_WHITE_BALANCE, TONE_CURVE_IDS, type WhiteBalance } from "@himmelszelt/helldunkel";
+import { cube } from "@himmelszelt/rundbild/wgsl";
 import blueNoiseUrl from "./bluenoise.bin?url";
 import { GOLDEN_SET_8, GOLDEN_SET_64 } from "./goldenset";
 import scene from "./scene.comp.wgsl";
@@ -15,7 +16,7 @@ const goldenSet = (name: string, set: number[][]) =>
 const source = [
     goldenSet("goldenSet8", GOLDEN_SET_8),
     goldenSet("goldenSet64", GOLDEN_SET_64),
-    wgsl.cube,
+    cube,
     wgsl.sun,
     wgsl.glare,
     wgsl.tonemap,

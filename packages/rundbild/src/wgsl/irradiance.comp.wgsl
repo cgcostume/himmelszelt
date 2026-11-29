@@ -1,5 +1,6 @@
-// Diffuse image-based lighting from any cube map in cd/m², the sky's or an HDR environment's. Requires `cube.wgsl`,
-// `spiral.wgsl` and `workgroupSum(64, ...)` from `reduce.ts`, first. A pass, so it declares its bindings.
+// Diffuse image-based lighting from any cube map in cd/m², the sky's or an HDR environment's. Requires
+// `workgroupSum(64, ...)` from `reduce.ts`, `cube.wgsl`, `spiral.wgsl` and `lighting.wgsl` first. A pass, so it
+// declares its bindings.
 //
 // Two entry points, run one after the other. `rbProjectSH` projects the cube map onto the nine real spherical
 // harmonics up to order 2, from directions spread evenly over the sphere. `rbIrradianceCube` then writes, for every
@@ -17,21 +18,6 @@ override RB_SOURCE_CUBIFIED: bool = false;
 
 const RB_SH_THREADS: u32 = 64u;
 const RB_SH_SAMPLES: u32 = 64u;
-
-// The real spherical harmonics up to order 2, in the order (l, m) = (0, 0), (1, -1), (1, 0), (1, 1), (2, -2) to (2, 2).
-fn rbSHBasis(d: vec3f) -> array<f32, 9> {
-    return array<f32, 9>(
-        0.282095,
-        0.488603 * d.y,
-        0.488603 * d.z,
-        0.488603 * d.x,
-        1.092548 * d.x * d.y,
-        1.092548 * d.y * d.z,
-        0.315392 * (3.0 * d.z * d.z - 1.0),
-        1.092548 * d.x * d.z,
-        0.546274 * (d.x * d.x - d.y * d.y),
-    );
-}
 
 @compute @workgroup_size(64)
 fn rbProjectSH(@builtin(local_invocation_index) index: u32) {
@@ -64,18 +50,6 @@ fn rbProjectSH(@builtin(local_invocation_index) index: u32) {
     }
 }
 
-// Irradiance in lux for a surface facing `normal`: the coefficients weighted by the cosine lobe's own, pi for order 0,
-// 2 pi / 3 for order 1 and pi / 4 for order 2. A white Lambertian surface then shows it divided by pi, in cd/m².
-fn rbIrradianceFromSH(normal: vec3f) -> vec3f {
-    var basis = rbSHBasis(normal);
-    var lobe = array<f32, 9>(3.141593, 2.094395, 2.094395, 2.094395, 0.785398, 0.785398, 0.785398, 0.785398, 0.785398);
-    var irradiance = vec3f(0.0);
-    for (var c = 0u; c < 9u; c = c + 1u) {
-        irradiance = irradiance + lobe[c] * rbSH[c].rgb * basis[c];
-    }
-    return max(irradiance, vec3f(0.0));
-}
-
 @compute @workgroup_size(8, 8, 1)
 fn rbIrradianceCube(@builtin(global_invocation_id) id: vec3u) {
     let size = textureDimensions(rbIrradiance);
@@ -83,5 +57,5 @@ fn rbIrradianceCube(@builtin(global_invocation_id) id: vec3u) {
         return;
     }
     let normal = rbCubeDirection(id.z, id.xy, size.x);
-    textureStore(rbIrradiance, vec2i(id.xy), i32(id.z), vec4f(rbIrradianceFromSH(normal), 1.0));
+    textureStore(rbIrradiance, vec2i(id.xy), i32(id.z), vec4f(rbSHIrradiance(rbSH, normal), 1.0));
 }

@@ -15,6 +15,8 @@ export interface Bc6hEncodeOptions {
     layer?: number;
     /** The mip level read from the source and written in the target, 0 by default. */
     level?: number;
+    /** Timestamps at the beginning and the end of the pass' one compute pass. */
+    timestampWrites?: GPUComputePassTimestampWrites;
 }
 
 /**
@@ -28,6 +30,8 @@ export interface Bc6hPass {
      * texels past the source's edge repeat its last row and column. The device needs "texture-compression-bc".
      */
     encode(encoder: GPUCommandEncoder, source: GPUTexture, target: GPUTexture, options?: Bc6hEncodeOptions): void;
+    /** Bytes the pass holds on the GPU: its block buffer, grown to the largest level encoded, never shrunk. */
+    readonly memoryBytes: number;
     /** Frees the pass' block buffer, once the work recorded with it is done. */
     destroy(): void;
 }
@@ -57,7 +61,11 @@ export async function createBc6hPass(device: GPUDevice, options: Bc6hPassOptions
     let blocks: GPUBuffer | undefined;
 
     return {
-        encode(encoder, source, target, { layer = 0, level = 0 } = {}) {
+        get memoryBytes() {
+            return blocks?.size ?? 0;
+        },
+
+        encode(encoder, source, target, { layer = 0, level = 0, timestampWrites } = {}) {
             if (source.format !== "rgba16float" && source.format !== "rgba32float") {
                 throw new Error(`rundbild: BC6H is encoded from rgba16float or rgba32float, not ${source.format}`);
             }
@@ -89,7 +97,10 @@ export async function createBc6hPass(device: GPUDevice, options: Bc6hPassOptions
                 baseMipLevel: level,
                 mipLevelCount: 1,
             });
-            const pass = encoder.beginComputePass({ label: "rundbild:bc6h" });
+            const pass = encoder.beginComputePass({
+                label: "rundbild:bc6h",
+                ...(timestampWrites && { timestampWrites }),
+            });
             pass.setPipeline(pipeline);
             pass.setBindGroup(
                 0,

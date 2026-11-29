@@ -219,8 +219,9 @@ fn rbGroundedDirection(
     return normalize(direction + u * offset);
 }
 
-// Where to look up in the image what shows along the unit `direction` with its horizon lifted, |lift| below pi / 2. The
-// two stretches, below and above, are faded into one another over `blend` radians either side of the new horizon.
+// Where to look up in the image what shows along the unit `direction` with its horizon lifted `lift` radians, |lift|
+// below pi / 2. The two stretches, below and above, are faded into one another over `blend` radians either side of the
+// new horizon.
 fn rbLiftedHorizonDirection(direction: vec3f, lift: f32, blend: f32) -> vec3f {
     let quarter = 1.5707963267948966;
     let h = length(direction.xy);

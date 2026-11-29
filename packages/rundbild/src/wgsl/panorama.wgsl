@@ -107,7 +107,8 @@ fn rbSphereMapDirection(uv: vec2f, azimuthOffset: f32) -> vec3f {
     return rbPanoramaWorld(vec3f(q * 2.0 * sqrt(1.0 - rr), 1.0 - 2.0 * rr), azimuthOffset);
 }
 
-// The texture coordinates of the unit direction d in a panorama of `projection`, one of the constants above.
+// The texture coordinates of the unit direction d in a panorama of `projection`, one of the constants above, turned
+// about the zenith by `azimuthOffset` in radians.
 fn rbPanoramaUv(projection: u32, d: vec3f, azimuthOffset: f32) -> vec2f {
     switch projection {
         case 2u: { return rbOctahedralUv(d, azimuthOffset); }
@@ -117,7 +118,7 @@ fn rbPanoramaUv(projection: u32, d: vec3f, azimuthOffset: f32) -> vec2f {
     }
 }
 
-// The unit direction at texture coordinates uv of a panorama of `projection`.
+// The unit direction at texture coordinates uv of a panorama of `projection`, turned by `azimuthOffset` in radians.
 fn rbPanoramaDirection(projection: u32, uv: vec2f, azimuthOffset: f32) -> vec3f {
     switch projection {
         case 2u: { return rbOctahedralDirection(uv, azimuthOffset); }
