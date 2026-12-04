@@ -2,7 +2,7 @@
     "id": "Q-92",
     "title": "nachtgestirn is frozen: the Moon's shimmer now by dunstkreis",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "nachtgestirn's API is frozen and on main. One thing changed that you can see: the Moon's shimmer in the air is no longer nachtgestirn's own pass but dunstkreis', as you decided for the air kit (one source for the shimmer). In the pair, the old pass is on the left, dunstkreis' on the right. The right one is a little softer. Is that fine?",
     "recommend": "Fine as it is. The motion is of the same kind, and one pass now serves the Sun, the Moon and the stars. The softness is dunstkreis' seeing blur; if you want the Moon crisper, it is one dial there, not a second pass here.",
     "options": ["Fine: one shimmer for all", "Too soft: tune dunstkreis' seeing for the Moon"],
@@ -30,5 +30,6 @@
             "caption": "The eclipse row, before and after"
         }
     ],
-    "report": "leitstand/reviews/2026-11-29-nachtgestirn-freeze.md"
+    "report": "leitstand/reviews/2026-11-29-nachtgestirn-freeze.md",
+    "answer": "Fine: one shimmer for all (Daniel, 2026-12-04). dunstkreis' pass serves the Sun, the Moon and the stars; no tuning for the Moon."
 }
