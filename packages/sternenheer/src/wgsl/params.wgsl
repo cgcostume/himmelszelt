@@ -50,11 +50,12 @@ struct ShParams {
     displayExposure: f32,
     knee: f32,
     // The share of the light beyond the knee the spread light shows, 0 for none; how many levels the spread grid has;
-    // how many stars the catalog holds.
+    // how many stars the catalog holds; the exposed luminance, in units of display white, the spread light rises towards
+    // logarithmically, a display's look, 0 for none: linear, every star's light kept.
     spread: f32,
     spreadLevels: u32,
     catalogCount: u32,
-    pad0: f32,
+    spreadKnee: f32,
     // How the air's turbulence makes a star flicker, dunstkreis' `DkSeeing`, its variance scaled by the square of the
     // twinkling's strength.
     seeing: DkSeeing,
@@ -114,14 +115,19 @@ const SH_STAR_FIELDS: u32 = 8u;
 // Words per star in the compact catalog, and per block of 64 compact faint or deep stars.
 const SH_COMPACT_STAR_WORDS: u32 = 3u;
 const SH_BLOCK_WORDS: u32 = 97u;
-// The exposed luminance, in units of display white, the spread's light rises towards logarithmically.
-const SH_SPREAD_KNEE: f32 = 0.25;
 // The spread grid: a texel of its finest level spans so many pixels of the target, and it reaches so many pixels past
 // the target's edges, so a bright star just outside still throws its spread light in. Each level halves the one before.
 const SH_SPREAD_SCALE: u32 = 2u;
 const SH_SPREAD_MARGIN: u32 = 64u;
-// What half floats hold, in units of display white.
+// What half floats hold. The grid's levels store exposed luminance in units of display white times
+// `shSpreadStore(level)`: a point of light keeps one value from level to level as it is halved, so a bright star at a
+// long exposure in a narrow view keeps its light, up to 6.7e7 times display white, and a faint one its precision.
 const SH_SPREAD_MOST: f32 = 6e4;
+const SH_SPREAD_STORE: f32 = 1.0 / 1024.0;
+
+fn shSpreadStore(level: u32) -> f32 {
+    return ldexp(SH_SPREAD_STORE, i32(2u * level));
+}
 
 // What the deep stars' pass takes per frame besides: the view's axis and the cosine of the angle from it past which no
 // star reaches the target.

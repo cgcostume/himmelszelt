@@ -2,7 +2,8 @@
 // mean of the four below it, then added back up from the coarsest level, each level its share of the light,
 // `spreadWeights`, and the sum of those above it blurred by a tent. A level holds the light about twice as wide as the
 // one below, and the shares make the sum fall as spread light does, with the cube of the distance: light is moved, none is
-// added, whatever the number of stars. The grid holds exposed luminance in units of display white, as half floats.
+// added, whatever the number of stars. The grid holds exposed luminance in units of display white, as half floats
+// scaled by `shSpreadStore`.
 // Requires `params.wgsl`, `hz.wgsl`, and `air.wgsl` and `seeing.wgsl` (dunstkreis').
 
 @group(0) @binding(0) var<uniform> shParams: ShParams;
@@ -47,7 +48,7 @@ fn shSpreadBelow(texel: vec2u) -> vec3f {
     if (any(texel >= textureDimensions(shSpreadFiner))) {
         return vec3f(0.0);
     }
-    return textureLoad(shSpreadFiner, texel, 0).rgb;
+    return textureLoad(shSpreadFiner, texel, 0).rgb / shSpreadStore(shSpreadStep.level - 1u);
 }
 
 @compute @workgroup_size(8, 8)
@@ -57,7 +58,8 @@ fn shSpreadDown(@builtin(global_invocation_id) id: vec3u) {
     }
     let base = id.xy * 2u;
     let sum = shSpreadBelow(base) + shSpreadBelow(base + vec2u(1u, 0u)) + shSpreadBelow(base + vec2u(0u, 1u)) + shSpreadBelow(base + 1u);
-    textureStore(shSpreadLevel, vec2i(id.xy), vec4f(min(0.25 * sum, vec3f(SH_SPREAD_MOST)), 1.0));
+    let stored = 0.25 * sum * shSpreadStore(shSpreadStep.level);
+    textureStore(shSpreadLevel, vec2i(id.xy), vec4f(min(stored, vec3f(SH_SPREAD_MOST)), 1.0));
 }
 
 @compute @workgroup_size(8, 8)
@@ -71,20 +73,21 @@ fn shSpreadUp(@builtin(global_invocation_id) id: vec3u) {
     if (level == 0u) {
         light = shSpreadSum(id.xy);
     } else {
-        light = textureLoad(shSpreadFiner, id.xy, 0).rgb;
+        light = textureLoad(shSpreadFiner, id.xy, 0).rgb / shSpreadStore(level);
     }
     light = light * shParams.spreadWeights[level / 4u][level % 4u];
     if (level + 1u < shParams.spreadLevels) {
         // The coarser level spans twice this one's texels, and as many more where this one's count is odd.
         let coarser = vec2f(textureDimensions(shSpreadCoarser));
         let center = (vec2f(id.xy) + 0.5) * 0.5;
+        let unstore = 1.0 / shSpreadStore(level + 1u);
         for (var y = -1; y <= 1; y = y + 1) {
             for (var x = -1; x <= 1; x = x + 1) {
                 let weight = f32((2 - abs(x)) * (2 - abs(y))) / 16.0;
                 let uv = (center + vec2f(f32(x), f32(y)) * 0.5) / coarser;
-                light = light + textureSampleLevel(shSpreadCoarser, shSpreadSampler, uv, 0.0).rgb * weight;
+                light = light + textureSampleLevel(shSpreadCoarser, shSpreadSampler, uv, 0.0).rgb * (weight * unstore);
             }
         }
     }
-    textureStore(shSpreadLevel, vec2i(id.xy), vec4f(min(light, vec3f(SH_SPREAD_MOST)), 1.0));
+    textureStore(shSpreadLevel, vec2i(id.xy), vec4f(min(light * shSpreadStore(level), vec3f(SH_SPREAD_MOST)), 1.0));
 }

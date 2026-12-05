@@ -70,10 +70,12 @@ test("a star's light in the frame is its catalog light, wherever it stands in th
     const set = { catalog, faint: null, deep: null, depth: null };
     // The knee and the threshold out of reach: the geometry alone, at three exposures. And as shipped, at the
     // exposures that put the star's peak at these shares of the knee: all its light but what the threshold cuts, the
-    // Gaussian's skirt under it, the threshold over the peak.
+    // Gaussian's skirt under it, the threshold over the peak. And past the knee, where the core keeps the knee's share
+    // and the spread light the rest, linear: the same, the core's skirt alone cut.
     const cases = [
         { options: { threshold: 1e-12 }, params: { knee: 1e12 }, exposures: [-9, -6.5, -2], peaks: null },
         { options: {}, params: {}, exposures: null, peaks: [1 / 2, 1 / 8, 1 / 32] },
+        { options: {}, params: {}, exposures: null, peaks: [8, 64, 512] },
     ];
     for (const { options, params, exposures, peaks } of cases) {
         const pass = await createStarsPassWith(
@@ -117,7 +119,9 @@ test("a star's light in the frame is its catalog light, wherever it stands in th
                     read.unmap();
                     const where = `${view.name}, jitter ${jitter}, EV100 ${displayEV100.toFixed(2)}`;
                     const [star] = await pass.readStars(0, 1);
-                    expect(star?.core, `${where}: under the knee`).toBeCloseTo(1, 6);
+                    if (exposed <= 1) expect(star?.core, `${where}: under the knee`).toBeCloseTo(1, 6);
+                    else
+                        expect(Math.abs((star?.core ?? 0) * exposed - 1), `${where}: past the knee`).toBeLessThan(0.01);
                     const kept = peaks ? 1 - THRESHOLD / exposed : 1;
                     expect(Math.abs(frameLux(camera, pixels) / light - kept), where).toBeLessThan(0.01);
                 }

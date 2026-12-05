@@ -96,6 +96,7 @@ test("the params pack to the uniform's size with the flags, the tiles' index bit
         psfPixels: 0.8,
         knee: 1,
         spread: 1,
+        spreadKnee: 0.25,
         seeing: { speed: 7700 },
         scintillation: 0.5,
         timeS: 0,
@@ -156,6 +157,9 @@ test("the params pack to the uniform's size with the flags, the tiles' index bit
     expect([f[19], f[20]]).toEqual([2, 0.25]);
     expect([f[21], f[22], f[23]]).toEqual([6.5, Math.fround(1e30), 0]);
     expect([u[30], u[31], u[38]]).toEqual([7, 0, 9110]);
+    // The spread's curve, a display's look; none, linear, as 0.
+    expect(f[39]).toBe(0.25);
+    expect(new Float32Array(paramsData({ ...params, spreadKnee: Number.POSITIVE_INFINITY }, frame))[39]).toBe(0);
     // The spread's shares, finest level first, all of its light.
     const shares = Array.from(f.subarray(60, 68));
     expect(shares.reduce((sum, w) => sum + w, 0)).toBeCloseTo(1, 5);

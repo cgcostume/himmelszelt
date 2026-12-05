@@ -257,6 +257,7 @@ interface StarsParams {
   psfPixels: number;
   knee: number;
   spread: number;
+  spreadKnee: number;
   seeing: Seeing | null;
   scintillation: number;
   timeS: number;

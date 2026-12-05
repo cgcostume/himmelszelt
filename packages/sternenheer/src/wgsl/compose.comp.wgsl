@@ -82,16 +82,18 @@ fn shDeepTake(pixel: vec2u) -> vec3f {
     return vec3f(steps) * (SH_DEEP_STEP / shDisplayExposure());
 }
 
-// The spread light at a pixel, in cd/m²: every star's light beyond its knee spread into its spread light, shown rising only
-// logarithmically towards the spread's knee, its hue kept, so a brighter star's spread grows wider rather than whiter.
+// The spread light at a pixel, in cd/m²: every star's light beyond its knee spread into its spread light, all of it. With
+// a `spreadKnee` it rises only logarithmically towards it, its hue kept, so a brighter star's spread grows wider rather
+// than whiter: a display's look, which takes light out of the frame.
 fn shSpreadAt(pixel: vec2f) -> vec3f {
     let uv = (pixel + f32(SH_SPREAD_MARGIN)) / vec2f(shSpreadSize() * SH_SPREAD_SCALE);
-    let light = textureSampleLevel(shSpread, shMilkyWaySampler, uv, 0.0).rgb;
+    let light = textureSampleLevel(shSpread, shMilkyWaySampler, uv, 0.0).rgb / SH_SPREAD_STORE;
+    let knee = shParams.spreadKnee;
     let brightest = max(light.r, max(light.g, light.b));
-    if (brightest <= 0.0) {
-        return vec3f(0.0);
+    if (knee <= 0.0 || brightest <= 0.0) {
+        return light / shDisplayExposure();
     }
-    return light * (SH_SPREAD_KNEE * log(1.0 + brightest / SH_SPREAD_KNEE) / (brightest * shDisplayExposure()));
+    return light * (knee * log(1.0 + brightest / knee) / (brightest * shDisplayExposure()));
 }
 
 // Where a J2000 equatorial unit vector lies in pbrt's octahedral equal-area square, 0 to 1: EqualAreaSphereToSquare.

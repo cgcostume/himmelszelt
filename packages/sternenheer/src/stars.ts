@@ -149,6 +149,11 @@ export interface StarsParams {
      *  star is brighter than the display shows, as a glow in the eye or a lens around a bright light, and grows wider
      *  with the star's light. Quality "low" has none. */
     spread: number;
+    /** A display's look for the spread light: the exposed luminance, in units of display white, it rises towards
+     *  logarithmically, so a bright star's spread grows wider rather than whiter, and light leaves the frame, the more
+     *  the longer the exposure. Infinity by default: linear, every star's light kept at any exposure, as `FRAME.md`'s
+     *  layer holds light. 0.25 is the look of before 2026-12. Either output. */
+    spreadKnee: number;
     /** How the air's turbulence makes the stars twinkle: `@himmelszelt/dunstkreis`' `Seeing`, with the observer's
      *  `speed` from above the atmosphere. Null by default, no twinkling; the stars twinkle through the `air` only. */
     seeing: Seeing | null;
@@ -258,7 +263,7 @@ export interface StarImage {
 
 /** A level of the spread grid, `inspect`: its size in texels, a texel spanning `scale` × 2^level pixels of the target,
  *  the light the bin pass put into it and what it holds added up with the levels above, exposed luminance in units of
- *  display white, four floats a texel, before the spread's logarithmic curve. */
+ *  display white, four floats a texel, before `spreadKnee`'s curve. */
 export interface SpreadLevel {
     width: number;
     height: number;
@@ -369,6 +374,7 @@ const defaults = (knee: number, whiteBalance: WhiteBalance): StarsParams => ({
     psfPixels: 0.7,
     knee,
     spread: 1,
+    spreadKnee: Number.POSITIVE_INFINITY,
     seeing: null,
     scintillation: 1,
     timeS: 0,
@@ -393,6 +399,8 @@ const SPREAD_WIDTH = 0.1;
 const SPREAD_SCALE = 2;
 const SPREAD_MARGIN = 64;
 const SPREAD_LEVELS = 12;
+/** What the grid's finest level stores display white as, each coarser one four times that: SH_SPREAD_STORE. */
+const SPREAD_STORE = 1 / 1024;
 
 /** The spread grid for a target, as params.wgsl has it: its finest level half the target's size and a margin, and how
  *  many levels it has, each half the one before, rounded up. */
@@ -607,6 +615,7 @@ export function paramsData(
     const levels = spreadLevels(width, spreadGrid(frame.width, frame.height).levels);
     u[37] = levels;
     u[38] = frame.catalogCount;
+    f[39] = Number.isFinite(params.spreadKnee) ? params.spreadKnee : 0;
     if (twinkle) {
         f.set(seeingUniformData(seeing), 40);
         f[41] = (f[41] ?? 0) * params.scintillation ** 2;
@@ -1375,6 +1384,8 @@ export async function createStarsPassWith(
                 throw new Error("sternenheer: points in a pass without stars; they are drawn as the stars are");
             if (rest.camera && rest.camera.inverseViewProjection.length < 16)
                 throw new Error("sternenheer: a camera without its 16 numbers of `inverseViewProjection`");
+            if (rest.spreadKnee !== undefined && !(rest.spreadKnee > 0))
+                throw new Error(`sternenheer: a spread knee of ${rest.spreadKnee}; above 0, Infinity for none`);
             if (rest.skyRotation && rest.skyRotation.length < 9)
                 throw new Error(`sternenheer: a sky rotation of ${rest.skyRotation.length} numbers; 9, column major`);
             for (const [name, value] of Object.entries(rest))
@@ -1481,12 +1492,15 @@ export async function createStarsPassWith(
                 drawn++;
                 if ((splat[i * 12 + 11] ?? 0) > 0) spreading++;
             }
-            const rgba = (texture: GPUTexture, at: number) => {
+            // A level's texels as stored, `shSpreadStore`, back in display white.
+            const rgba = (texture: GPUTexture, at: number, level: number) => {
                 const halves = new Uint16Array(bytes, at, (rowBytes(texture) * texture.height) / 2);
                 const out = new Float32Array(texture.width * texture.height * 4);
+                const unstore = 1 / (SPREAD_STORE * 4 ** level);
                 for (let y = 0; y < texture.height; y++)
                     for (let x = 0; x < texture.width * 4; x++)
-                        out[y * texture.width * 4 + x] = fromHalf(halves[(y * rowBytes(texture)) / 2 + x] ?? 0);
+                        out[y * texture.width * 4 + x] =
+                            fromHalf(halves[(y * rowBytes(texture)) / 2 + x] ?? 0) * (x % 4 === 3 ? 1 : unstore);
                 return out;
             };
             let spread: StarsInspection["spread"] = null;
@@ -1506,8 +1520,11 @@ export async function createStarsPassWith(
                     levels: h.up.slice(0, used).map((texture, level) => ({
                         width: texture.width,
                         height: texture.height,
-                        own: level === 0 ? own : rgba(h.down[level] as GPUTexture, textureOffsets[level - 1] ?? 0),
-                        sum: rgba(texture, textureOffsets[downs + level] ?? 0),
+                        own:
+                            level === 0
+                                ? own
+                                : rgba(h.down[level] as GPUTexture, textureOffsets[level - 1] ?? 0, level),
+                        sum: rgba(texture, textureOffsets[downs + level] ?? 0, level),
                     })),
                 };
             }

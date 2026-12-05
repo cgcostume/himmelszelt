@@ -36,6 +36,8 @@ The API frozen for 1.0: one stars pass under the family's frame contract. Breaki
 - `points`: up to 64 points of the frame's own (planets, satellites), drawn as stars are.
 - `sternenheerRequirements`, `STARS_QUALITY`, `MILKY_WAY_CELLS`, the `hz` camera helpers on `.`.
 - `StarsPass.memoryBytes`: the GPU bytes the pass holds.
+- `spreadKnee`: the spread light's logarithmic curve as a named look, the exposed luminance in display white it rises
+  towards, in either output. Infinity by default, linear; 0.25 brings back the look of before.
 - `encode` throws, naming the limit, where a target's deep sums pass the device's `maxStorageBufferBindingSize`.
 
 ### Removed
@@ -51,6 +53,12 @@ The API frozen for 1.0: one stars pass under the family's frame contract. Breaki
   sky's starlight is now 100 S10 with any tiers, was 75; no cell goes black, were half with tiers 1 to 3;
   `milkyway-cells.bin` is version 2, and an older file is refused. `MILKY_WAY_LUMINANCE` keeps its value; its doc no
   longer names Masana's zenith starlight, which is under the air, as what the map was matched to.
+- The spread light keeps a bright star's light. A logarithmic curve held it towards a quarter of display white in
+  every frame, scene output too, so a frame's star light depended on the exposure: 39 % of the sky's star light past
+  the threshold left the frame at EV100 -9, 19 % at -6.5, 2 % at -2, 94 % in Orion's belt at 10° and -9. It is linear
+  now, within 0.13 % at any exposure; `spreadKnee` keeps the curve as a look. The spread grid's half floats held 6e4
+  times display white, which clipped Sirius in narrow views at long exposures: each level stores its own scale now, a
+  point of light up to 6.7e7 times display white.
 - A star's light off the axis of a wide view. Its luminance was set from the pixels a radian spans across the line
   to the view's center, squared, where a rectilinear view stretches along that line by one over the cosine more: a
   star 40° off the axis showed 77 % of its light, one in the corner of an 85° view 47 %, a whole sky drawn as a
