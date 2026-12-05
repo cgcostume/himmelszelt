@@ -68,7 +68,10 @@ export interface SpecularPass {
     encode(encoder: GPUCommandEncoder, source: GPUTexture, options?: SpecularEncodeOptions): void;
     /** Bytes the pass holds on the GPU: the prefiltered cube map, the table, the samples and their uniforms. */
     readonly memoryBytes: number;
-    /** Frees what the pass holds on the GPU, `prefiltered` and `splitSum` with it. */
+    /**
+     * Frees what the pass holds on the GPU, `prefiltered` and `splitSum` with it; idempotent, and every later call but
+     * this throws.
+     */
     destroy(): void;
 }
 
@@ -82,7 +85,7 @@ const MOST_SAMPLES = 1024;
 const SPREAD = 64;
 const SPREAD_TEXELS = 6 * 32 * 32;
 
-/** The radical inverse of i in base 2, Hammersley's second coordinate. */
+/** The radical inverse of i in base 2, the second coordinate of Hammersley's point set (Hammersley 1960). */
 const radicalInverse = (i: number) => {
     let bits = i >>> 0;
     bits = ((bits << 16) | (bits >>> 16)) >>> 0;
@@ -279,12 +282,16 @@ export async function createSpecularPass(device: GPUDevice, options: SpecularPas
     let sourceGroup: GPUBindGroup | undefined;
     const memoryBytes = textureBytes(prefiltered, 8) + textureBytes(splitSum, 8) + sampleBuffer.size + uniform.size;
 
+    let destroyed = false;
     return {
         prefiltered,
         splitSum,
-        memoryBytes,
+        get memoryBytes() {
+            return destroyed ? 0 : memoryBytes;
+        },
 
         encode(encoder, source, { level, face, timestampWrites } = {}) {
+            if (destroyed) throw new Error("rundbild: the specular pass was destroyed");
             if (source.format !== sourceFormat) {
                 throw new Error(`rundbild: this specular pass reads ${sourceFormat}, not ${source.format}`);
             }
@@ -331,6 +338,7 @@ export async function createSpecularPass(device: GPUDevice, options: SpecularPas
         },
 
         destroy() {
+            destroyed = true;
             prefiltered.destroy();
             splitSum.destroy();
             sampleBuffer.destroy();

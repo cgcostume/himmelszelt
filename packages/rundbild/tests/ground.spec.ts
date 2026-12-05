@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { groundedMeets, groundedReach } from "../src/ground.js";
 import { evaluateWgsl, gpuDevice, wgslSource } from "./gpu.js";
 
 const source = wgslSource("ground");
@@ -317,4 +318,76 @@ test("the lookup goes over from the ground to the horizon without a jump", async
             expect(step, `reach ${reach}, radius ${radius}, step ${i}`).toBeLessThan(1.5);
         }
     }
+});
+
+test("rbGroundedHit looks up what rbGroundedDirection does, at the distance where the ray meets the surface", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const [reach, radius, meets] = [10, 20, 10];
+    const rays: Vec4[] = [];
+    for (const [east, up] of [
+        [0, 2],
+        [3, 1],
+        [-6, 4],
+        [8, 0.5],
+    ] as const) {
+        for (let azimuth = 0; azimuth < 360; azimuth += 30) {
+            for (const altitude of [-80, -30, -10, -3, -1, 0, 1, 5, 20, 60, 89])
+                rays.push(ray(east, up, azimuth, altitude));
+        }
+    }
+    const args = `vec3f(input.x, 0.0, input.y), ${DIRECTION}, ${HEIGHT}.0, ${reach}, ${radius}, radians(${meets}.0)`;
+    const hits = await evaluateWgsl(device, source, `rbGroundedHit(${args})`, rays);
+    const lookups = await evaluateWgsl(device, source, `vec4f(rbGroundedDirection(${args}), 0.0)`, rays);
+    rays.forEach((r, i) => {
+        const [x, y, z, distance] = hits[i] as Vec4;
+        expect([x, y, z], `ray ${i}`).toEqual((lookups[i] as Vec4).slice(0, 3));
+        // The point met, seen from where the image was taken, lies along the lookup.
+        const d = directionOf(r);
+        const point = [r[0] + distance * d[0], distance * d[1], r[1] + distance * d[2]] as Vec3;
+        const seen = [point[0], point[1], point[2] - HEIGHT] as Vec3;
+        const length = Math.hypot(...seen);
+        expect(distance, `ray ${i}`).toBeGreaterThan(0);
+        expect(Math.hypot(seen[0] / length - x, seen[1] / length - y, seen[2] / length - z), `ray ${i}`).toBeLessThan(
+            2e-3,
+        );
+        // Never under the plane, never beyond the dome.
+        expect(point[2], `ray ${i}`).toBeGreaterThan(-2e-3 * distance);
+        expect(length, `ray ${i}`).toBeLessThan(radius * (1 + 1e-3));
+    });
+    const outside = await evaluateWgsl(
+        device,
+        source,
+        `rbGroundedHit(vec3f(0.0, 0.0, -1.0), vec3f(0.0, 0.0, 1.0), 2.0, ${reach}, ${radius}, 0.0)`,
+        [ray(0, 0, 0, 0)],
+    );
+    expect((outside[0] as Vec4)[3]).toBe(-1);
+});
+
+test("groundedMeets and groundedReach give what their WGSL twins give, in degrees, and their closed forms", async () => {
+    // A level horizon and the widest bend meet the dome at the horizon; the circle that meets it there reaches R - h.
+    expect(groundedMeets(2, 20, 1, 0)).toBeCloseTo(0, 12);
+    expect(groundedReach(2, 20, 0)).toBeCloseTo(18, 12);
+    // A hard corner meets the dome where the plane does, h / (R - 0) below the horizon by its sine.
+    expect(Math.sin(groundedMeets(2, 20, 0, 0) * DEG)).toBeCloseTo(-2 / 20, 12);
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const inputs: Vec4[] = [];
+    for (const radius of [5, 20, 1000]) {
+        for (const soft of [0, 0.3, 1]) for (const horizon of [-10, 0, 7, 30]) inputs.push([radius, soft, horizon, 0]);
+    }
+    const gpu = await evaluateWgsl(
+        device,
+        source,
+        "vec4f(degrees(rbGroundedMeets(2.0, input.x, input.y, radians(input.z))), rbGroundedReach(2.0, input.x, radians(input.z)), 0.0, 0.0)",
+        inputs,
+    );
+    inputs.forEach(([radius, soft, horizon], i) => {
+        const [meets, reach] = gpu[i] as Vec4;
+        // The GPU's asin is off by some 4e-5 radians.
+        expect(Math.abs(groundedMeets(2, radius, soft, horizon) - meets), `meets ${i}`).toBeLessThan(5e-3);
+        expect(Math.abs(groundedReach(2, radius, horizon) - reach), `reach ${i}`).toBeLessThan(1e-4 * radius);
+    });
 });

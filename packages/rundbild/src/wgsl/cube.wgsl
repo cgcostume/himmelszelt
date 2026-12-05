@@ -9,7 +9,8 @@
 // across the edges, and the mip levels work as before.
 
 // The point on the cube through any point of a face, in texels from its corner, faces in WebGPU's order +x, -x, +y, -y,
-// +z, -z. One coordinate is ±1, the others within [-1, 1].
+// +z, -z, each oriented as the WebGPU specification's "cube" texture view dimension lays it out. One coordinate is ±1,
+// the others within [-1, 1].
 fn rbCubePointAt(face: u32, position: vec2f, size: u32) -> vec3f {
     let st = position / f32(size) * 2.0 - 1.0;
     let s = st.x;

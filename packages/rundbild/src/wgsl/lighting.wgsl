@@ -5,11 +5,11 @@
 // Diffuse: the nine spherical harmonics coefficients of `IrradiancePass.sh`, as `array<vec4f, 9>`, or its irradiance
 // cube map, `IrradiancePass.irradiance`. Specular: the prefiltered cube map and the split-sum table of `SpecularPass`,
 // after Karis 2013, "Real Shading in Unreal Engine 4": the GGX lobe's light taken apart from its reflectance, each
-// precomputed. Roughness is perceptual, alpha its square (Burley 2012), from 0, a mirror, to 1. The sampler filters
-// linearly, mip levels too.
+// precomputed. GGX is Walter et al. 2007, "Microfacet Models for Refraction through Rough Surfaces". Roughness is
+// perceptual, alpha its square (Burley 2012), from 0, a mirror, to 1. The sampler filters linearly, mip levels too.
 
 // The real spherical harmonics up to order 2 at the unit direction d, in the order (l, m) = (0, 0), (1, -1), (1, 0),
-// (1, 1), (2, -2), (2, -1), (2, 0), (2, 1), (2, 2).
+// (1, 1), (2, -2), (2, -1), (2, 0), (2, 1), (2, 2), their constants Ramamoorthi & Hanrahan 2001's eq. 3.
 fn rbSHBasis(d: vec3f) -> array<f32, 9> {
     return array<f32, 9>(
         0.282095,
@@ -25,8 +25,8 @@ fn rbSHBasis(d: vec3f) -> array<f32, 9> {
 }
 
 // The irradiance on a surface facing the unit `normal`, in lux from cd/m²: the coefficients weighted by the cosine
-// lobe's own, pi for order 0, 2 pi / 3 for order 1 and pi / 4 for order 2 (Ramamoorthi & Hanrahan 2001), never below 0.
-// Indexed by constants only, so the coefficients stay in registers.
+// lobe's own, pi for order 0, 2 pi / 3 for order 1 and pi / 4 for order 2 (Ramamoorthi & Hanrahan 2001, eq. 9), never
+// below 0. Indexed by constants only, so the coefficients stay in registers.
 fn rbSHIrradiance(sh: array<vec4f, 9>, normal: vec3f) -> vec3f {
     let b = rbSHBasis(normal);
     let band0 = 3.141593 * sh[0].rgb * b[0];
@@ -102,7 +102,8 @@ fn rbSpecularLight(
 // bounce, Ess, and the rest, 1 - Ess, lit by the cosine-weighted light, `irradiance` in lux over pi, with Fresnel's
 // mean over the hemisphere, F0 + (1 - F0) / 21. The paper's listing also makes F0 depend on roughness, left out here so
 // the single-scattering part stays `rbSpecularLight`. A white furnace comes back whole. Give it the irradiance at
-// `normal`, `rbSHIrradiance` or `rbCubeIrradiance`.
+// `normal`, `rbSHIrradiance` or `rbCubeIrradiance`. Metals only, as eq. 18: for a dielectric the paper's section 4 also
+// weights its diffuse light by 1 - (Fss Ess + Fms Ems), what the specular leaves, which is the caller's.
 fn rbSpecularLightMultiscattered(
     prefiltered: texture_cube<f32>,
     table: texture_2d<f32>,

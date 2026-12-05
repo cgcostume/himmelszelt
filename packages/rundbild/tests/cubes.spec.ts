@@ -10,7 +10,7 @@ import {
     mixCoefficients,
     shIrradiance,
 } from "../dist/index.js";
-import { cubeDirection, filledCube, gpuDevice, readLevel } from "./gpu.js";
+import { cubeDirection, filledCube, gpuDevice, gpuDeviceWith, readLevel } from "./gpu.js";
 
 test("a cube map's face for an equirectangular panorama is its width over pi, rounded up", () => {
     expect(cubeFaceSizeFor(1024)).toBe(326);
@@ -112,6 +112,52 @@ test("an rgba32float panorama, as decodeRgbe gives it, becomes a cube map", asyn
     const half = await createCubeFromPanoramaPass(device);
     expect(() => half.encode(device.createCommandEncoder(), panorama, cube)).toThrow(/reads rgba16float/);
     for (const t of [panorama, cube]) t.destroy();
+});
+
+test("an rgba32float panorama is filtered with float32-filterable and read nearest without it", async () => {
+    const plain = await gpuDevice();
+    const filtering = await gpuDeviceWith(["float32-filterable"]);
+    test.skip(plain === null || filtering === null, "GPU tests disabled, or no float32-filterable");
+    if (!plain || !filtering) return;
+    // Columns of 0 and 8 by turns: a 64 cube reads the 16 wide panorama between its texels.
+    const values = (i: number) => (i % 4 === 3 ? 1 : ((i >> 2) % 16) % 2 === 0 ? 0 : 8);
+    const cubeFrom = async (device: GPUDevice, format: "rgba16float" | "rgba32float") => {
+        const panorama = device.createTexture({
+            size: [16, 8],
+            format,
+            usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+        });
+        const floats = new Float32Array(16 * 8 * 4).map((_, i) => values(i));
+        const data =
+            format === "rgba32float"
+                ? floats
+                : Uint16Array.from(floats, (v) => (v === 0 ? 0 : v === 1 ? 0x3c00 : 0x4800));
+        device.queue.writeTexture(
+            { texture: panorama },
+            data,
+            { bytesPerRow: 16 * (format === "rgba32float" ? 16 : 8) },
+            [16, 8],
+        );
+        const pass = await createCubeFromPanoramaPass(device, { sourceFormat: format });
+        const cube = createCubeTexture(device, 64, { usage: GPUTextureUsage.COPY_SRC, mips: false });
+        const encoder = device.createCommandEncoder();
+        pass.encode(encoder, panorama, cube);
+        device.queue.submit([encoder.finish()]);
+        const texels = await readLevel(device, cube);
+        for (const t of [panorama, cube]) t.destroy();
+        return texels;
+    };
+    const filtered = await cubeFrom(filtering, "rgba16float");
+    const wide = await cubeFrom(filtering, "rgba32float");
+    const nearest = await cubeFrom(plain, "rgba32float");
+    let between = 0;
+    for (let i = 0; i < filtered.length; i += 4) {
+        expect(Math.abs((wide[i] as number) - (filtered[i] as number)), `texel ${i / 4}`).toBeLessThan(1e-2);
+        expect([0, 8], `texel ${i / 4}`).toContain(nearest[i]);
+        if ((filtered[i] as number) > 0.5 && (filtered[i] as number) < 7.5) between += 1;
+    }
+    expect(between).toBeGreaterThan(filtered.length / 16);
+    filtering.destroy();
 });
 
 test("shIrradiance on the CPU gives what the irradiance cube map holds", async () => {

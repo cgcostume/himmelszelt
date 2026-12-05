@@ -32,7 +32,10 @@ export interface Bc6hPass {
     encode(encoder: GPUCommandEncoder, source: GPUTexture, target: GPUTexture, options?: Bc6hEncodeOptions): void;
     /** Bytes the pass holds on the GPU: its block buffer, grown to the largest level encoded, never shrunk. */
     readonly memoryBytes: number;
-    /** Frees the pass' block buffer, once the work recorded with it is done. */
+    /**
+     * Frees the pass' block buffer, once the work recorded with it is done; idempotent, and every later call but this
+     * throws.
+     */
     destroy(): void;
 }
 
@@ -59,6 +62,7 @@ export async function createBc6hPass(device: GPUDevice, options: Bc6hPassOptions
     });
     // Grown, never shrunk; one outgrown stays alive as long as an encoder still refers to it.
     let blocks: GPUBuffer | undefined;
+    let destroyed = false;
 
     return {
         get memoryBytes() {
@@ -66,6 +70,7 @@ export async function createBc6hPass(device: GPUDevice, options: Bc6hPassOptions
         },
 
         encode(encoder, source, target, { layer = 0, level = 0, timestampWrites } = {}) {
+            if (destroyed) throw new Error("rundbild: the BC6H pass was destroyed");
             if (source.format !== "rgba16float" && source.format !== "rgba32float") {
                 throw new Error(`rundbild: BC6H is encoded from rgba16float or rgba32float, not ${source.format}`);
             }
@@ -132,6 +137,7 @@ export async function createBc6hPass(device: GPUDevice, options: Bc6hPassOptions
             );
         },
         destroy() {
+            destroyed = true;
             blocks?.destroy();
             blocks = undefined;
         },

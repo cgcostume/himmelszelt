@@ -36,8 +36,11 @@ export function encodeRgbe(pixels: Float32Array, width: number, height: number):
 export interface RgbeImage<
     Pixels extends Float32Array<ArrayBuffer> | Uint16Array<ArrayBuffer> = Float32Array<ArrayBuffer>,
 > {
+    /** Columns, in texels. */
     width: number;
+    /** Rows, in texels. */
     height: number;
+    /** Four values a texel, rgba, row after row from the top. */
     pixels: Pixels;
 }
 
@@ -78,7 +81,9 @@ function toHalf(value: number): number {
 
 /**
  * The pixels of a Radiance HDR file, flat or run-length encoded by scanline, as HDRIs are shared, each channel its
- * mantissa plus a half times 2 to its exponent, as Radiance's `colr_color` reads it. Only the usual layout, rows from
+ * mantissa plus a half times 2 to its exponent, as Radiance's `colr_color` reads it; scanlines run-length encoded
+ * channel by channel, or by the older repeat of the last pixel, as Radiance's `color.c` writes them and its note "The
+ * RADIANCE Picture File Format" describes them. Only the usual layout, rows from
  * the top and columns from the left. The file's `EXPOSURE` lines are left out of it, as most tools do. Throws on a file
  * that ends before its last pixel.
  */
@@ -147,11 +152,31 @@ export function decodeRgbe(
                     x += run;
                 }
             }
-        } else if (at + width * 4 > bytes.length) {
-            throw truncated();
+        } else {
+            // Flat pixels, among them Radiance's older runs: a pixel 1, 1, 1 repeats the one before it its exponent
+            // byte times, each further such pixel in a row 256 times more, as Radiance's `oldreadcolrs` reads them.
+            for (let x = 0, shift = 0; x < width; ) {
+                if (at + 4 > bytes.length) throw truncated();
+                if (bytes[at] === 1 && bytes[at + 1] === 1 && bytes[at + 2] === 1) {
+                    const run = (bytes[at + 3] as number) * 2 ** shift;
+                    const last = x > 0 ? x - 1 : width - 1;
+                    if (x === 0 && y === 0) throw new Error("rundbild: a Radiance HDR run before the first pixel");
+                    if (x + run > width) throw new Error("rundbild: a Radiance HDR run past its scanline");
+                    for (let c = 0; c < 4; ++c) {
+                        scanline.fill(scanline[c * width + last] as number, c * width + x, c * width + x + run);
+                    }
+                    x += run;
+                    shift += 8;
+                } else {
+                    for (let c = 0; c < 4; ++c) scanline[c * width + x] = bytes[at + c] as number;
+                    x += 1;
+                    shift = 0;
+                }
+                at += 4;
+            }
         }
         for (let x = 0; x < width; ++x) {
-            const channel = (c: number) => (rle ? scanline[c * width + x] : bytes[at + x * 4 + c]) as number;
+            const channel = (c: number) => scanline[c * width + x] as number;
             const e = channel(3);
             const scale = e === 0 ? 0 : 2 ** (e - 136);
             const o = (y * width + x) * 4;
@@ -163,7 +188,6 @@ export function decodeRgbe(
             if (halves) halves[o + 3] = one;
             else (floats as Float32Array)[o + 3] = 1;
         }
-        if (!rle) at += width * 4;
     }
     return halves ? { width, height, pixels: halves } : { width, height, pixels: floats as Float32Array<ArrayBuffer> };
 }

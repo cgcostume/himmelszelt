@@ -24,7 +24,7 @@ export interface CubeMipPass {
     encode(encoder: GPUCommandEncoder, cube: GPUTexture, options?: CubeMipEncodeOptions): void;
     /** Bytes the pass holds on the GPU, 0: it owns no buffer or texture. */
     readonly memoryBytes: number;
-    /** Frees what the pass holds on the GPU: nothing, there for the lifecycle every pass shares. */
+    /** Frees what the pass holds on the GPU, nothing today; idempotent, and every later call but this throws. */
     destroy(): void;
 }
 
@@ -115,8 +115,10 @@ export async function createCubeMipPass(device: GPUDevice, options: CubeMipPassO
     }
     const mips = await mipPipeline(device, format);
 
+    let destroyed = false;
     return {
         encode(encoder, cube, { timestampWrites } = {}) {
+            if (destroyed) throw new Error("rundbild: the mip pass was destroyed");
             checkMipTarget(cube, format, "the mip pass");
             if (cube.mipLevelCount < 2) return;
             const pass = encoder.beginComputePass({
@@ -127,6 +129,8 @@ export async function createCubeMipPass(device: GPUDevice, options: CubeMipPassO
             pass.end();
         },
         memoryBytes: 0,
-        destroy() {},
+        destroy() {
+            destroyed = true;
+        },
     };
 }

@@ -10,7 +10,7 @@
 
 // Where either stretches the image, `rbStretchedLods` picks mip levels that hide the streaks under an even blur.
 
-// Internal to rbGroundedDirection, unlike the five functions after it, which are the API. How far outside the surface
+// Internal to rbGroundedDirection, unlike the six functions after it, which are the API. How far outside the surface
 // the point `u` capture heights^-1 along a ray lies, below zero inside it. The surface is given by its distance along
 // every lookup from where the image was taken, in capture heights: the plane's, from the lookup `edge` down, `edge` and
 // `foot` as the sines of how far below the horizon; the dome's down to `foot`; and between them, in the meridian
@@ -93,11 +93,24 @@ fn rbGroundedDirection(
     radius: f32,
     meets: f32,
 ) -> vec3f {
+    return rbGroundedHit(eye, direction, captureHeight, reach, radius, meets).xyz;
+}
+
+// What rbGroundedDirection looks up, in xyz, and in w how far along `direction` the ray meets the surface, in the
+// units of `eye` and `captureHeight`, for depth and fog over the ground; -1 where the eye lies outside the surface.
+fn rbGroundedHit(
+    eye: vec3f,
+    direction: vec3f,
+    captureHeight: f32,
+    reach: f32,
+    radius: f32,
+    meets: f32,
+) -> vec4f {
     let offset = (eye - vec3f(0.0, 0.0, captureHeight)) / captureHeight;
     let dome = captureHeight / radius;
     let within = 1.0 / (dome * dome) - dot(offset, offset);
     if (eye.z <= 0.0 || within <= 0.0) {
-        return direction;
+        return vec4f(direction, -1.0);
     }
     // The lookups to the plane's edge and to the bend's foot on the dome, as the sines of how far below the horizon,
     // the bend's points and weight in capture heights, and how high it reaches.
@@ -134,7 +147,7 @@ fn rbGroundedDirection(
     let onDome = normalize(direction + sphere * offset);
     // Down to the foot the surface is the dome, and a ray from above the bend meets nothing before it.
     if (-onDome.z <= foot && (eye.z >= top || max(length(eye.xy), length(rise.xy)) <= flat)) {
-        return onDome;
+        return vec4f(onDome, captureHeight / sphere);
     }
     var near = sphere;
     var far = max(direction.z, 0.0) / max(-offset.z, 1e-9);
@@ -143,7 +156,7 @@ fn rbGroundedDirection(
         plane = -direction.z * captureHeight / eye.z;
         let onPlane = normalize(direction + plane * offset);
         if (-onPlane.z >= edge && (top <= 0.0 || length(entry.xy) <= flat)) {
-            return onPlane;
+            return vec4f(onPlane, captureHeight / plane);
         }
         near = max(sphere, plane);
         far = min(sphere, plane);
@@ -178,7 +191,8 @@ fn rbGroundedDirection(
         }
         // Out of that height inside the dome there is nothing to meet but the dome, and the plane is the surface.
         if (!found) {
-            return select(onDome, normalize(direction + plane * offset), direction.z < 0.0 && plane > sphere);
+            let onPlane = vec4f(normalize(direction + plane * offset), captureHeight / plane);
+            return select(vec4f(onDome, captureHeight / sphere), onPlane, direction.z < 0.0 && plane > sphere);
         }
     }
     if (!found) {
@@ -216,7 +230,7 @@ fn rbGroundedDirection(
             side = 1;
         }
     }
-    return normalize(direction + u * offset);
+    return vec4f(normalize(direction + u * offset), captureHeight / u);
 }
 
 // Where to look up in the image what shows along the unit `direction` with its horizon lifted `lift` radians, |lift|

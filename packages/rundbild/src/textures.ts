@@ -6,6 +6,7 @@ export interface CubeTextureOptions {
     mips?: boolean;
     /** Usages besides `STORAGE_BINDING` and `TEXTURE_BINDING`, which it always has: `COPY_SRC` to read it back. */
     usage?: GPUTextureUsageFlags;
+    /** The texture's label, "rundbild:cube" by default. */
     label?: string;
 }
 

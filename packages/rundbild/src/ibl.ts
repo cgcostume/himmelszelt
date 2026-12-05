@@ -56,7 +56,10 @@ export interface IrradiancePass {
     readSH(): Promise<Float32Array>;
     /** Bytes the pass holds on the GPU: `sh`, `irradiance` and with `convolve` the cells, 192 KiB. */
     readonly memoryBytes: number;
-    /** Frees what the pass holds on the GPU, `sh` and `irradiance` with it. */
+    /**
+     * Frees what the pass holds on the GPU, `sh` and `irradiance` with it; idempotent, and every later call but this
+     * throws.
+     */
     destroy(): void;
 }
 
@@ -212,14 +215,19 @@ export async function createIrradiancePass(
     let lastSource: GPUTexture | undefined;
     let projectGroup: GPUBindGroup | undefined;
     let fillGroups = fromCoefficients;
+    let destroyed = false;
+    const memoryBytes = sh.size + (cells?.size ?? 0) + textureBytes(irradiance, 8);
 
     return {
         sh,
         irradiance,
 
-        memoryBytes: sh.size + (cells?.size ?? 0) + textureBytes(irradiance, 8),
+        get memoryBytes() {
+            return destroyed ? 0 : memoryBytes;
+        },
 
         encode(encoder, source, { timestampWrites } = {}) {
+            if (destroyed) throw new Error("rundbild: the irradiance pass was destroyed");
             if (source.format !== sourceFormat) {
                 throw new Error(`rundbild: this irradiance pass reads ${sourceFormat}, not ${source.format}`);
             }
@@ -274,6 +282,7 @@ export async function createIrradiancePass(
         },
 
         async readSH() {
+            if (destroyed) throw new Error("rundbild: the irradiance pass was destroyed");
             const staging = device.createBuffer({
                 size: 9 * 16,
                 usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
@@ -288,6 +297,7 @@ export async function createIrradiancePass(
         },
 
         destroy() {
+            destroyed = true;
             sh.destroy();
             cells?.destroy();
             irradiance.destroy();

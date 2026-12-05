@@ -2,7 +2,8 @@
 // 256 bytes for the copy into the texture. Ported from Krzysztof Narkowicz's GPURealTimeBC6H (bin/compress.hlsl):
 // mode 11, one line of 10-bit endpoints with 4-bit indices, and with RB_BC6H_QUALITY also the best of the 32 two-line
 // partitions, by how far the texels lie off each subset's line, in modes 2 (7.6) and 6 (9.5) with 3-bit indices,
-// whichever has the smaller error in log2 space weighted by luminance.
+// whichever has the smaller error in log2 space weighted by luminance. The block layout, modes, partitions and
+// unquantization are BC6H's as Microsoft's Direct3D 11 documentation specifies it ("BC6H Format").
 //
 // MIT License
 //

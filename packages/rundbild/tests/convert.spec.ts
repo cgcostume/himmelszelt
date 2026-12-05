@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { createCubeFromPanoramaPass, createEnvironmentBlendPass, createPanoramaPass } from "../dist/index.js";
+import {
+    createCubeFromPanoramaPass,
+    createCubeMipPass,
+    createEnvironmentBlendPass,
+    createPanoramaPass,
+} from "../dist/index.js";
 import * as wgsl from "../dist/wgsl.js";
 import { filledCube, gpuDevice, readCube } from "./gpu.js";
 
@@ -191,6 +196,34 @@ test("two blends before one submit each keep their own fade and scales", async (
         }
     }
     for (const texture of [a, b, first, second]) texture.destroy();
+    blend.destroy();
+});
+
+test("a blend reads a source larger than its target at the target's texel size, so stripes do not alias", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    // Stripes 2 texels wide, 2 or 0, over a 128 cube with its mips: read at level 0, every texel of a 32 cube lands
+    // between two texels of 0; their mean over its footprint is 1.
+    const stripes = filledCube(
+        device,
+        128,
+        "vec4f(select(0.0, 2.0, ((id.x + 1u) & 2u) == 0u), 0.0, 0.0, 1.0)",
+        0,
+        true,
+    );
+    const mips = await createCubeMipPass(device);
+    const target = filledCube(device, 32, "vec4f(0.0)", GPUTextureUsage.COPY_SRC);
+    const blend = await createEnvironmentBlendPass(device);
+    const encoder = device.createCommandEncoder();
+    mips.encode(encoder, stripes);
+    blend.encode(encoder, stripes, stripes, target, { t: 0.5 });
+    device.queue.submit([encoder.finish()]);
+    const texels = await readCube(device, target);
+    for (let i = 0; i < texels.length; i += 4) {
+        if (Math.abs((texels[i] as number) - 1) > 2e-3) throw new Error(`texel ${i / 4}: ${texels[i]}`);
+    }
+    for (const texture of [stripes, target]) texture.destroy();
     blend.destroy();
 });
 

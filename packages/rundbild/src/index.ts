@@ -28,9 +28,16 @@ export { createIrradiancePass, shIrradiance } from "./ibl.js";
 export type { SpecularEncodeOptions, SpecularPass, SpecularPassOptions } from "./specular.js";
 export { createSpecularPass } from "./specular.js";
 
+// An image's ground: the per-frame constants of `wgsl.ground` on the CPU.
+export { groundedMeets, groundedReach } from "./ground.js";
+
 // HDR images compressed to BC6H on the GPU.
 export type { Bc6hEncodeOptions, Bc6hPass, Bc6hPassOptions } from "./bc6h.js";
 export { createBc6hPass } from "./bc6h.js";
+
+// What a device needs for the passes here.
+export type { DeviceRequirements, RundbildRequirementOptions } from "./requirements.js";
+export { rundbildRequirements } from "./requirements.js";
 
 // Radiance HDR files.
 export type { RgbeDecodeOptions, RgbeImage } from "./rgbe.js";

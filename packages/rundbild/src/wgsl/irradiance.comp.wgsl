@@ -78,7 +78,9 @@ fn rbFaceArea(x: f32, y: f32) -> f32 {
     return atan2(x * y, sqrt(x * x + y * y + 1.0));
 }
 
-// The solid angle of texel `xy` of a face of `size`, exactly, from the area its corners span on the sphere.
+// The solid angle of texel `xy` of a face of `size`, exactly, from the area its corners span on the sphere: atan of
+// xy / sqrt(x² + y² + 1) from the face's middle to each corner, added and taken away (Driscoll 2012, "Cubemap Texel
+// Solid Angle").
 fn rbTexelSolidAngle(xy: vec2u, size: u32) -> f32 {
     let a = vec2f(xy) / f32(size) * 2.0 - 1.0;
     let b = vec2f(xy + 1u) / f32(size) * 2.0 - 1.0;

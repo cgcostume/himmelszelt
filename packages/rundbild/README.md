@@ -69,7 +69,8 @@ and so can anything else.
 ## Use
 
 Every pass is made by an async `create*Pass(device, options?)`, compiled without blocking, records with `encode`, says
-how many bytes it holds on the GPU with `memoryBytes` and frees them with `destroy()`. Every option is optional. Every
+how many bytes it holds on the GPU with `memoryBytes` and frees them with `destroy()`, after which every call but
+another `destroy()` throws. Every option is optional. Every
 `encode` takes `timestampWrites` in its options, at the beginning of its first compute pass and the end of its last.
 Each pass checks what it is given and throws on a texture of another format, shape or usage.
 
@@ -107,8 +108,9 @@ weighted by their shares, in rgba16float or rgba32float. dunstkreis' sky cube ta
 mip levels if it has them.
 
 `await createEnvironmentBlendPass(device, { aCubified, bCubified, cubify, sourceFormat })`, then
-`encode(encoder, a, b, target, { t, scaleA, scaleB })`, fades two cube maps by their light, each scaled first. Every
-call keeps its own fade, so several blends, up to 64, can go into one submit. `mixCoefficients(a, b, t)` does the same
+`encode(encoder, a, b, target, { t, scaleA, scaleB })`, fades two cube maps by their light, each scaled first; a source
+larger than the target is read at the mip level of the target's texels, so give it its levels. Every call keeps its own
+fade, so several blends, up to 64, can go into one submit. `mixCoefficients(a, b, t)` does the same
 for their spherical harmonics coefficients.
 
 `wgsl.cube` holds the layout: `rbCubeDirection` for writing a texel, and, for a cubified cube map, osgHimmel's `cubify`,
@@ -148,11 +150,12 @@ sample reads it where its texels are as large as the sample's share of the lobe.
 - `rbSpecularLightMultiscattered(prefiltered, splitSum, sampler, normal, toEye, roughness, f0, irradiance)` gives that
   light back, from the same two maps, after Fdez-Agüera 2019: the rest of the split sum's energy lit by `irradiance`,
   in lux, from either diffuse function. A white furnace comes back whole; the single-scattering part is
-  `rbSpecularLight`'s.
+  `rbSpecularLight`'s. For a dielectric the paper also takes from its diffuse light what the specular sends back, its
+  section 4, which is left to the caller: without it a rough white dielectric is a few percent too bright.
 
 #### Which diffuse light to pick
 
-The nine coefficients for a sky and any environment whose light is spread wide: nine floats, 0.05 ms, off a brute-force
+The nine coefficients for a sky and any environment whose light is spread wide: nine floats, 0.045 ms, off a brute-force
 reference by 0.3 to 0.8 % on average on a clear sky, 5 to 6 % at worst. The convolved cube map for an environment with a
 small strong light, the Sun in an HDRI: order 2 cannot hold it and rings, off by 7 to 27 % on average and by half to
 twice the light at worst, where the Sun is behind the surface; the cube map stays within 0.1 to 0.6 % on average and
@@ -172,7 +175,8 @@ multiple of 4. A cube map is encoded face by face, `layer` 0 to 5.
 
 `decodeRgbe(bytes)` gives the pixels of a Radiance HDR file as floats; `decodeRgbe(bytes, { half: true })` as half
 float bits in a `Uint16Array`, rounded to the nearest and held at 65504, to upload as rgba16float as they are; a Sun
-above that is clipped, see the quick start. It throws on a file that ends early. `encodeRgbe(pixels, width, height)`
+above that is clipped, see the quick start. It reads flat scanlines, run-length encoded ones and Radiance's older runs
+of repeated pixels, and throws on a file that ends early. `encodeRgbe(pixels, width, height)`
 gives the bytes of one, rounded down as Radiance's own writer rounds, and throws on a value that is not finite.
 
 ### Ground
@@ -189,8 +193,10 @@ image's horizon meets it, `horizon` radians up as `rbLiftedHorizonDirection` lif
 a level horizon. Either can be without end, 1e9: under a dome without end the ground falls away past its reach like a
 hilltop and the sky stays at infinity, and both together are the plane without bound.
 `rbStretchedLods` gives the mip levels along u and v where the ground stretches an equirectangular image, for a lookup
-blurred evenly rather than in streaks, from levels halved more along u than along v. These five functions are the
-ground's API.
+blurred evenly rather than in streaks, from levels halved more along u than along v. `rbGroundedHit` gives what
+`rbGroundedDirection` gives and, in w, how far along the ray it meets the surface, for depth and fog over the ground.
+These six functions are the ground's API. `groundedMeets` and `groundedReach` give the two constants on the CPU, once a
+frame rather than per pixel, in degrees.
 
 ## Units and conventions
 
@@ -207,7 +213,8 @@ docs name are API. Include each snippet once per module.
 ## Quality and cost
 
 Measured under Dawn (Vulkan) on an RX 7900 XT, timestamps unquantized, medians of 41 runs, interleaved, from a 512 sky
-cube with its mips:
+cube with its mips, each refresh on its own after the GPU idled, as when a sky changes now and then. Under a renderer
+that keeps the GPU busy it clocks up, and the same work takes about half: see the tiers below.
 
 | Specular refresh | 128 | 256 | 512 |
 |---|---|---|---|
@@ -233,7 +240,7 @@ there.
 
 | Irradiance refresh, from a sky of 128, 256 or 512 | 16 | 32, the default |
 |---|---|---|
-| from the coefficients | | 0.052 ms |
+| from the coefficients | | 0.045 ms |
 | convolved | 0.11 ms | 0.13 ms |
 | convolved, from 512 without its mip levels | | 0.28 ms |
 | memory, `sh` and cube map | 16 KiB | 64 KiB |
@@ -252,10 +259,24 @@ brute force over every texel of the source, mean and worst over 1024 to 4096 nor
 The convolved cube map's worst lies where the Sun sets on the surface and its texels blend across that line; one of 16
 doubles it.
 
+BC6H holds a cube map in an eighth of rgba16float's memory, encoded on the GPU: a 512 prefiltered cube map, all 7
+levels and faces, 2.0 MiB against 16 MiB, takes 0.53 ms with `quality: "fast"` and 4.1 ms with "high".
+
+| Tier | What a change of the environment costs | GPU idled before | GPU busy | Memory |
+|---|---|---|---|---|
+| sparse | the nine coefficients alone | 0.045 ms | 0.021 ms | 64 KiB |
+| full | the coefficients, a specular refresh at 512 and its BC6H, "high" | 4.6 ms | 2.5 ms | 18.3 MiB |
+
+In the full tier BC6H takes nine tenths of the time; "fast" brings it to 1.0 ms and 0.58 ms, the default specular
+size of 128 without BC6H to 0.11 ms and 0.05 ms. A refresh can be spread over frames by level and face. The machine's
+desktop kept the GPU 11 to 15 % busy while these were measured: they are provisional until rerun on an idle one.
+
 ## Device requirements
 
 WebGPU's default limits. "float32-filterable" filters rgba32float sources, which are otherwise read through a nearest
 sampler; "subgroups" makes the sums over a workgroup cheaper; "texture-compression-bc" is needed for BC6H only.
+`rundbildRequirements({ textureSize, bc6h }, adapter)` gives the features and limits to ask `requestDevice` for: the
+optional features where the adapter has them, BC6H's when asked, every limit within the defaults up to 8192 texels.
 
 ## References
 
@@ -264,17 +285,28 @@ sampler; "subgroups" makes the sums over a workgroup cheaper; "texture-compressi
 - Karis, B. 2013. Real Shading in Unreal Engine 4. SIGGRAPH course notes, Physically Based Shading in Theory and
   Practice.
 - Colbert, M., and Křivánek, J. 2007. GPU-Based Importance Sampling. GPU Gems 3, chapter 20.
+- Walter, B., Marschner, S. R., Li, H., and Torrance, K. E. 2007. Microfacet Models for Refraction through Rough
+  Surfaces. Eurographics Symposium on Rendering (GGX).
 - Heitz, E. 2014. Understanding the Masking-Shadowing Function in Microfacet-Based BRDFs. JCGT 3(2).
+- Schlick, C. 1994. An Inexpensive BRDF Model for Physically-based Rendering. Computer Graphics Forum 13(3).
+- Hammersley, J. M. 1960. Monte Carlo Methods for Solving Multivariable Problems. Annals of the New York Academy of
+  Sciences 86.
 - Burley, B. 2012. Physically-Based Shading at Disney. SIGGRAPH course notes.
 - Duff, T., et al. 2017. Building an Orthonormal Basis, Revisited. JCGT 6(1).
-- Narkowicz, K. GPURealTimeBC6H, MIT.
+- Narkowicz, K. 2015. GPURealTimeBC6H, MIT; and the format as Microsoft's Direct3D 11 documentation specifies it,
+  "BC6H Format".
 - Nowell, P. 2005. Mapping a Cube to a Sphere. Math Proofs (blog).
 - Peterson, A. (petrocket) 2010. Sphere to Cube Mapping. Blog post and Stack Overflow question 2656899.
 - Limberger (Müller), D. 2012. osgHimmel.
 - Engelhardt, T., and Dachsbacher, C. 2008. Octahedron Environment Maps. Vision, Modeling, and Visualization.
 - Miller, G. S., and Hoffman, C. R. 1984. Illumination and Reflection Maps. SIGGRAPH course notes.
 - Roberts, M. 2018. The Unreasonable Effectiveness of Quasirandom Sequences (the R2 sequence).
-- Ward, G. 1991. Real Pixels. Graphics Gems II; and the Radiance file formats, the RGBE encoding of `color.c`.
+- Vogel, H. 1979. A Better Way to Construct the Sunflower Head. Mathematical Biosciences 44; González, Á. 2010.
+  Measurement of Areas on a Sphere Using Fibonacci and Latitude-Longitude Lattices. Mathematical Geosciences 42.
+- Driscoll, R. 2012. Cubemap Texel Solid Angle. Blog post.
+- W3C. WebGPU, the "cube" texture view dimension: the order and orientation of a cube map's faces.
+- Ward, G. 1991. Real Pixels. Graphics Gems II; and Radiance's note "The RADIANCE Picture File Format" and its
+  `color.c`, the RGBE encoding and both run-length schemes.
 - three.js GroundedSkybox; Unreal Engine HDRI Backdrop.
 
 ## License

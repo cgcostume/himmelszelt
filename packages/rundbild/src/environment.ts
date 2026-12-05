@@ -126,7 +126,7 @@ export interface CubeFromPanoramaPass {
     ): void;
     /** Bytes the pass holds on the GPU, 0: it owns no buffer or texture. */
     readonly memoryBytes: number;
-    /** Frees what the pass holds on the GPU: nothing, there for the lifecycle every pass shares. */
+    /** Frees what the pass holds on the GPU, nothing today; idempotent, and every later call but this throws. */
     destroy(): void;
 }
 
@@ -160,8 +160,10 @@ export async function createCubeFromPanoramaPass(
         addressModeU: "repeat",
         addressModeV: "clamp-to-edge",
     });
+    let destroyed = false;
     return {
         encode(encoder, source, target, { timestampWrites } = {}) {
+            if (destroyed) throw new Error("rundbild: the cube-from-panorama pass was destroyed");
             checkSource(source, sourceFormat, 1, "the cube-from-panorama pass");
             checkMipTarget(target, FORMAT, "the cube-from-panorama pass");
             const [first, last] = split(timestampWrites, target.mipLevelCount > 1);
@@ -186,7 +188,9 @@ export async function createCubeFromPanoramaPass(
             mips.encode(encoder, target, last && { timestampWrites: last });
         },
         memoryBytes: 0,
-        destroy() {},
+        destroy() {
+            destroyed = true;
+        },
     };
 }
 
@@ -222,7 +226,7 @@ export interface EnvironmentBlendPass {
     ): void;
     /** Bytes the pass holds on the GPU: its ring of uniform slots. */
     readonly memoryBytes: number;
-    /** Frees the pass' uniform buffer. */
+    /** Frees the pass' uniform buffer; idempotent, and every later call but this throws. */
     destroy(): void;
 }
 
@@ -260,7 +264,7 @@ export async function createEnvironmentBlendPass(
         createCubeMipPass(device),
     ]);
     const linear = filterable ? "linear" : "nearest";
-    const sampler = device.createSampler({ magFilter: linear, minFilter: linear });
+    const sampler = device.createSampler({ magFilter: linear, minFilter: linear, mipmapFilter: linear });
     // A ring of slots, so that a second blend before the submit does not overwrite the first one's fade.
     const stride = Math.max(16, device.limits.minUniformBufferOffsetAlignment);
     const uniform = device.createBuffer({
@@ -269,9 +273,11 @@ export async function createEnvironmentBlendPass(
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
     let next = 0;
+    let destroyed = false;
     const cube = (texture: GPUTexture) => texture.createView({ dimension: "cube" });
     return {
         encode(encoder, a, b, target, { t, scaleA = 1, scaleB = 1, timestampWrites }) {
+            if (destroyed) throw new Error("rundbild: the blend pass was destroyed");
             checkSource(a, sourceFormat, 6, "the blend");
             checkSource(b, sourceFormat, 6, "the blend");
             checkMipTarget(target, FORMAT, "the blend");
@@ -303,8 +309,11 @@ export async function createEnvironmentBlendPass(
             pass.end();
             mips.encode(encoder, target, last && { timestampWrites: last });
         },
-        memoryBytes: FADES * stride,
+        get memoryBytes() {
+            return destroyed ? 0 : FADES * stride;
+        },
         destroy() {
+            destroyed = true;
             uniform.destroy();
         },
     };

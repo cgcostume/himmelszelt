@@ -1,4 +1,6 @@
-// Golden-angle spirals, Vogel's on a disc and Fibonacci's on a sphere, for spreading samples evenly. Binding-free.
+// Golden-angle spirals, Vogel's on a disc (1979, "A better way to construct the sunflower head") and Fibonacci's on a
+// sphere (González 2010, "Measurement of areas on a sphere using Fibonacci and latitude-longitude lattices"), for
+// spreading samples evenly. Binding-free.
 
 // The azimuth of the i-th point, i times the golden angle, wrapped into [-pi, pi). Wrapped exactly, in integers:
 // 1640531527 is the golden angle's share of a turn, (3 - sqrt(5)) / 2, times 2^32. WGSL's cos and sin are accurate only

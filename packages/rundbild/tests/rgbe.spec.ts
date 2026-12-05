@@ -61,6 +61,35 @@ test("run-length encoded scanlines with runs and dumps in every channel read bac
     }
 });
 
+test("Radiance's older runs, a pixel 1, 1, 1 repeating the one before, read as its oldreadcolrs reads them", () => {
+    const file = (width: number, height: number, pixels: number[]) =>
+        new Uint8Array([...ascii(`#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y ${height} +X ${width}\n`), ...pixels]);
+    const [a, b, c] = [
+        [200, 100, 50, 130],
+        [10, 20, 30, 140],
+        [128, 0, 64, 120],
+    ];
+    // 300 wide. Line 1: a, a run of 43, then a run byte of 1 right after a run, which counts 256: 1 + 43 + 256.
+    const line1 = [...a, 1, 1, 1, 43, 1, 1, 1, 1];
+    // Line 2 opens with a run of the last line's last pixel; a run of 0 still makes the next one count 256.
+    const line2 = [1, 1, 1, 5, ...b, 1, 1, 1, 0, 1, 1, 1, 1, ...Array.from({ length: 38 }, () => c).flat()];
+    const image = decodeRgbe(file(300, 2, [...line1, ...line2]));
+    const color = (p: number[]) => [0, 1, 2].map((i) => value(p[i] as number, p[3] as number)).concat(1);
+    const runs: [number, number, number[]][] = [
+        [0, 300, a],
+        [300, 305, a],
+        [305, 562, b],
+        [562, 600, c],
+    ];
+    for (const [from, to, p] of runs) {
+        for (const x of [from, to - 1])
+            expect([...image.pixels.subarray(x * 4, x * 4 + 4)], `pixel ${x}`).toEqual(color(p));
+    }
+    expect(() => decodeRgbe(file(8, 1, [1, 1, 1, 3, ...Array(28).fill(0)]))).toThrow(/before the first pixel/);
+    expect(() => decodeRgbe(file(8, 1, [...a, 1, 1, 1, 8]))).toThrow(/past its scanline/);
+    expect(() => decodeRgbe(file(300, 1, [...a, 1, 1, 1, 43]))).toThrow(/ends early/);
+});
+
 test("files it cannot read correctly throw rather than give wrong pixels", () => {
     const tail = [128, 128, 128, 129];
     expect(() =>

@@ -53,7 +53,7 @@ export interface PanoramaPass {
     encode(encoder: GPUCommandEncoder, source: GPUTexture, target: GPUTexture, options?: PanoramaEncodeOptions): void;
     /** Bytes the pass holds on the GPU, 0: it owns no buffer or texture. */
     readonly memoryBytes: number;
-    /** Frees what the pass holds on the GPU: nothing, there for the lifecycle every pass shares. */
+    /** Frees what the pass holds on the GPU, nothing today; idempotent, and every later call but this throws. */
     destroy(): void;
 }
 
@@ -114,8 +114,10 @@ export async function createPanoramaPass(device: GPUDevice, options: PanoramaPas
     const linear = filterable ? "linear" : "nearest";
     const sampler = device.createSampler({ magFilter: linear, minFilter: linear });
 
+    let destroyed = false;
     return {
         encode(encoder, source, target, { timestampWrites } = {}) {
+            if (destroyed) throw new Error("rundbild: the panorama pass was destroyed");
             if (source.format !== sourceFormat) {
                 throw new Error(`rundbild: this panorama pass reads ${sourceFormat}, not ${source.format}`);
             }
@@ -160,6 +162,8 @@ export async function createPanoramaPass(device: GPUDevice, options: PanoramaPas
             pass.end();
         },
         memoryBytes: 0,
-        destroy() {},
+        destroy() {
+            destroyed = true;
+        },
     };
 }

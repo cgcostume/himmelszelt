@@ -44,7 +44,13 @@ fn rbCubeFromPanorama(@builtin(global_invocation_id) id: vec3u) {
     textureStore(rbOutput, vec2i(id.xy), i32(id.z), vec4f(sum / f32(RB_SAMPLES), 1.0));
 }
 
-// Two environments faded by their light: the mean of two skies, not of their pictures.
+// The mip level of a source cube map of `source` texels a face whose texels are as large as those of one of `written`.
+fn rbBlendLevel(source: u32, written: u32) -> f32 {
+    return max(log2(f32(source) / f32(written)), 0.0);
+}
+
+// Two environments faded by their light: the mean of two skies, not of their pictures. A source larger than the target
+// is read at its level of the target's texel size, so it does not alias.
 @compute @workgroup_size(8, 8, 1)
 fn rbBlend(@builtin(global_invocation_id) id: vec3u) {
     let size = textureDimensions(rbOutput);
@@ -52,7 +58,9 @@ fn rbBlend(@builtin(global_invocation_id) id: vec3u) {
         return;
     }
     let d = rbTexelRay(id.z, vec2f(id.xy) + 0.5, size.x);
-    let a = textureSampleLevel(rbCubeA, rbSampler, select(d, rbCubeFromSphere(d), RB_A_CUBIFIED), 0.0).rgb * rbFade.scaleA;
-    let b = textureSampleLevel(rbCubeB, rbSampler, select(d, rbCubeFromSphere(d), RB_B_CUBIFIED), 0.0).rgb * rbFade.scaleB;
+    let la = rbBlendLevel(textureDimensions(rbCubeA).x, size.x);
+    let lb = rbBlendLevel(textureDimensions(rbCubeB).x, size.x);
+    let a = textureSampleLevel(rbCubeA, rbSampler, select(d, rbCubeFromSphere(d), RB_A_CUBIFIED), la).rgb * rbFade.scaleA;
+    let b = textureSampleLevel(rbCubeB, rbSampler, select(d, rbCubeFromSphere(d), RB_B_CUBIFIED), lb).rgb * rbFade.scaleB;
     textureStore(rbOutput, vec2i(id.xy), i32(id.z), vec4f(mix(a, b, rbFade.t), 1.0));
 }

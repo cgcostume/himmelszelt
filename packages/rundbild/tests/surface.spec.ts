@@ -1,4 +1,4 @@
-// The frozen 1.0 surface: the names of both entries, every `rb` function and constant of the public snippets with its
+// The frozen 1.0 surface, and what was added after it without a break: the names of both entries, every `rb` function and constant of the public snippets with its
 // signature, and the declarations in dist without their comments. A change here is a change of the API.
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
@@ -19,7 +19,10 @@ const SURFACE = {
         "cubeFaceSizeFor",
         "decodeRgbe",
         "encodeRgbe",
+        "groundedMeets",
+        "groundedReach",
         "mixCoefficients",
+        "rundbildRequirements",
         "shIrradiance",
     ],
     "./wgsl": ["cube", "ground", "lighting", "panorama"],
@@ -61,6 +64,7 @@ const SIGNATURES = {
         "rbGroundedMeets(captureHeight: f32, radius: f32, soft: f32, horizon: f32) -> f32",
         "rbGroundedReach(captureHeight: f32, radius: f32, meets: f32) -> f32",
         "rbGroundedDirection(eye: vec3f, direction: vec3f, captureHeight: f32, reach: f32, radius: f32, meets: f32) -> vec3f",
+        "rbGroundedHit(eye: vec3f, direction: vec3f, captureHeight: f32, reach: f32, radius: f32, meets: f32) -> vec4f",
         "rbLiftedHorizonDirection(direction: vec3f, lift: f32, blend: f32) -> vec3f",
         "rbStretchedLods(center: vec3f, alongX: vec3f, alongY: vec3f, size: vec2f) -> vec2f",
     ],

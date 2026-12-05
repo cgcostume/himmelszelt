@@ -52,6 +52,14 @@ export function gpuDevice(): Promise<GPUDevice | null> {
     return devicePromise;
 }
 
+/** A second device on the test adapter with `features` where it has them, or null as `gpuDevice` gives it. */
+export async function gpuDeviceWith(features: GPUFeatureName[]): Promise<GPUDevice | null> {
+    if (!(await gpuDevice()) || !instance) return null;
+    const adapter = await instance.requestAdapter();
+    if (!adapter || !features.every((f) => adapter.features.has(f))) return null;
+    return adapter.requestDevice({ requiredFeatures: features });
+}
+
 /** Compiles `code` and returns its error messages, empty when it compiled cleanly. */
 export async function compileWgsl(device: GPUDevice, code: string): Promise<string[]> {
     const module = device.createShaderModule({ code });

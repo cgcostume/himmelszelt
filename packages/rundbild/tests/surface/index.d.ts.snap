@@ -110,6 +110,8 @@ interface SpecularPass {
   destroy(): void;
 }
 export declare function createSpecularPass(device: GPUDevice, options?: SpecularPassOptions): Promise<SpecularPass>;
+export declare function groundedMeets(captureHeight: number, radius: number, soft: number, horizon: number): number;
+export declare function groundedReach(captureHeight: number, radius: number, meets: number): number;
 interface Bc6hPassOptions {
   quality?: "fast" | "high";
 }
@@ -124,6 +126,15 @@ interface Bc6hPass {
   destroy(): void;
 }
 export declare function createBc6hPass(device: GPUDevice, options?: Bc6hPassOptions): Promise<Bc6hPass>;
+interface RundbildRequirementOptions {
+  textureSize?: number;
+  bc6h?: boolean;
+}
+interface DeviceRequirements {
+  requiredFeatures: GPUFeatureName[];
+  requiredLimits: Record<string, number>;
+}
+export declare function rundbildRequirements(options?: RundbildRequirementOptions, adapter?: GPUAdapter): DeviceRequirements;
 export declare function encodeRgbe(pixels: Float32Array, width: number, height: number): Uint8Array<ArrayBuffer>;
 interface RgbeImage<Pixels extends Float32Array<ArrayBuffer> | Uint16Array<ArrayBuffer> = Float32Array<ArrayBuffer>> {
   width: number;
@@ -140,4 +151,4 @@ export declare function decodeRgbe(file: ArrayBuffer | Uint8Array, options: {
   half: true;
 }): RgbeImage<Uint16Array<ArrayBuffer>>;
 export declare function decodeRgbe(file: ArrayBuffer | Uint8Array, options?: RgbeDecodeOptions): RgbeImage | RgbeImage<Uint16Array<ArrayBuffer>>;
-export type { Bc6hEncodeOptions, Bc6hPass, Bc6hPassOptions, CubeFromPanoramaPass, CubeFromPanoramaPassOptions, CubeMipEncodeOptions, CubeMipPass, CubeMipPassOptions, CubeTextureOptions, EnvironmentBlendEncodeOptions, EnvironmentBlendPass, EnvironmentBlendPassOptions, EnvironmentEncodeOptions, IrradianceEncodeOptions, IrradiancePass, IrradiancePassOptions, PanoramaEncodeOptions, PanoramaPass, PanoramaPassOptions, PanoramaProjection, RgbeDecodeOptions, RgbeImage, SpecularEncodeOptions, SpecularPass, SpecularPassOptions };
+export type { Bc6hEncodeOptions, Bc6hPass, Bc6hPassOptions, CubeFromPanoramaPass, CubeFromPanoramaPassOptions, CubeMipEncodeOptions, CubeMipPass, CubeMipPassOptions, CubeTextureOptions, DeviceRequirements, EnvironmentBlendEncodeOptions, EnvironmentBlendPass, EnvironmentBlendPassOptions, EnvironmentEncodeOptions, IrradianceEncodeOptions, IrradiancePass, IrradiancePassOptions, PanoramaEncodeOptions, PanoramaPass, PanoramaPassOptions, PanoramaProjection, RgbeDecodeOptions, RgbeImage, RundbildRequirementOptions, SpecularEncodeOptions, SpecularPass, SpecularPassOptions };

@@ -1,10 +1,11 @@
 // The split sum's second factor for every cosine to the eye and roughness: GGX's reflectance in a white environment
 // as a scale and a bias to F0 (Karis 2013). Needs nothing else. A pass, so it declares its output.
 //
-// Over 4096 half vectors, 65536 at the horizon, drawn from GGX by the Hammersley set, with Smith's height-correlated
-// masking and shadowing (Heitz 2014, "Understanding the Masking-Shadowing Function in Microfacet-Based BRDFs") and
-// Schlick's Fresnel. Texel i of n holds the cosine i / (n - 1), so the table's ends are its first and last texels'
-// centers.
+// Over 4096 half vectors, 65536 at the horizon, drawn from GGX (Walter et al. 2007) by the Hammersley set (Hammersley
+// 1960), with Smith's height-correlated masking and shadowing (Heitz 2014, "Understanding the Masking-Shadowing
+// Function in Microfacet-Based BRDFs") and Schlick's Fresnel (Schlick 1994, "An Inexpensive BRDF Model for
+// Physically-based Rendering"). Texel i of n holds the cosine i / (n - 1), so the table's ends are its first and last
+// texels' centers.
 
 @group(0) @binding(0) var rbTable: texture_storage_2d<rgba16float, write>;
 
