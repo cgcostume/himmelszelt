@@ -91,6 +91,17 @@ export const AEROSOL_TYPES: Readonly<
     }),
 });
 
+/** A named air of `AEROSOL_TYPES`. */
+export type AerosolType = keyof typeof AEROSOL_TYPES;
+
+/** The aerosols an option names or gives: a type's, or `clear`'s with what an object sets. An unknown name throws. */
+export function aerosolsOf(aerosols: AerosolType | Partial<Aerosols>): Partial<Aerosols> {
+    if (typeof aerosols !== "string") return aerosols;
+    if (!Object.hasOwn(AEROSOL_TYPES, aerosols))
+        throw new Error(`dunstkreis: aerosols "${aerosols}"; one of ${Object.keys(AEROSOL_TYPES).join(", ")}`);
+    return AEROSOL_TYPES[aerosols];
+}
+
 /**
  * The model's `mie` block at `wavelengths`, in nm, from aerosols as a measurement gives them: extinction on the ground
  * the optical depth over the scale height, times (λ / 550 nm) to the minus Ångström's exponent, scattering the single

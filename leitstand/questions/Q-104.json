@@ -39,5 +39,15 @@
             "file": "configurator/page-phone.png",
             "caption": "At a phone's width"
         }
+    ],
+    "asked": [
+        {
+            "question": "2, the air by name: also the physical values, and in which unit?",
+            "answer": "Yes: `aerosols` takes a type's name or its values, partial; units as they are (Daniel, 2026-12-05). Built: `precomputeAtmosphere(device, { aerosols })`."
+        },
+        {
+            "question": "3, `aureole: true`?",
+            "answer": "Not needed: the aureole is on by default, so leaving it out is \"on\"; `false` is off, an object sets it (Daniel: null or false, or object). Built instead: the object may be partial over the defaults. `false` stays the one off value (API.md D4)."
+        }
     ]
 }

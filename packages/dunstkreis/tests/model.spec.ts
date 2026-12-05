@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { AEROSOL_TYPES, aerosolLayer, visualRangeKm } from "../src/aerosols.js";
+import { AEROSOL_TYPES, aerosolLayer, aerosolsOf, visualRangeKm } from "../src/aerosols.js";
 import {
     atmosphereTopRadiusKm,
     DEFAULT_ATMOSPHERE_MODEL,
@@ -168,4 +168,12 @@ test("visualRangeKm is Koschmieder's, 3.912 over the extinction at 550 nm", () =
     const urban = { ...m, mie: aerosolLayer(m.wavelengths, AEROSOL_TYPES.urban) };
     expect(visualRangeKm(urban)).toBeLessThan(15);
     expect(visualRangeKm(m, 3000)).toBeGreaterThan(visualRangeKm(m) * 3);
+});
+
+test("aerosols as a config file holds them: a type's name or its values, and an unknown name throws", () => {
+    const fromJson = (part: object) => JSON.parse(JSON.stringify(part)).aerosols;
+    expect(aerosolsOf(fromJson({ aerosols: "urban" }))).toBe(AEROSOL_TYPES.urban);
+    expect(aerosolsOf(fromJson({ aerosols: { opticalDepth: 0.2 } }))).toEqual({ opticalDepth: 0.2 });
+    expect(() => aerosolsOf("smog" as never)).toThrow(/dunstkreis: aerosols "smog"; one of polar, clear/);
+    expect(() => aerosolsOf("toString" as never)).toThrow(/aerosols "toString"/);
 });

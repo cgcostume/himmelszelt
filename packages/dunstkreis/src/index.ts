@@ -26,7 +26,7 @@ export {
 } from "./model.js";
 
 // The air's haze from what a measurement gives, named airs, and how far one sees through a model's air.
-export type { Aerosols } from "./aerosols.js";
+export type { Aerosols, AerosolType } from "./aerosols.js";
 export { AEROSOL_TYPES, aerosolLayer, visualRangeKm } from "./aerosols.js";
 
 // The four wavelengths the light is computed at.

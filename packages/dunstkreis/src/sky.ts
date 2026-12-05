@@ -34,6 +34,7 @@ import type {
 import {
     type Aureole,
     aureoleConstants,
+    DEFAULT_AUREOLE,
     type Features,
     featureConstants,
     LENS_VEIL,
@@ -105,10 +106,10 @@ export interface SkyPassOptions {
     /**
      * The aureole, the white glow of a few degrees around the sun: a share of the aerosols' scattering in a narrow forward
      * lobe, which the sky-view table leaves out and the sky pass adds per pixel, the lobe exact over a table of the air
-     * it lights, to the image as to a cube map. `DEFAULT_AUREOLE` by default, 5 % of it at g 0.98; `false` for
-     * Bruneton's one lobe alone.
+     * it lights, to the image as to a cube map. `DEFAULT_AUREOLE` by default, 5 % of it at g 0.98, which also gives what
+     * an object leaves out; `false` for Bruneton's one lobe alone.
      */
-    aureole?: Aureole | false;
+    aureole?: Partial<Aureole> | false;
     /**
      * The veil around the sun, the glow an eye or a lens lays around anything that bright, by CIE's glare equation from
      * the sun's illuminance at the observer, which the light meter writes with every sky-view table, and with
@@ -332,7 +333,6 @@ export async function createSkyPassWith(
         autoExposure = false,
         skyGrid = false,
         sunDisc = true,
-        aureole,
         veil = scene ? 0 : LENS_VEIL,
         moonVeil = true,
         solarCorona = true,
@@ -341,6 +341,7 @@ export async function createSkyPassWith(
         groundLight = SKY_QUALITY[quality].groundLight,
         moonlight = false,
     } = options;
+    const aureole = options.aureole && { ...DEFAULT_AUREOLE, ...options.aureole };
     if (!(veil >= 0)) throw new Error(`dunstkreis: a veil of ${veil}; its strength is 0 or more`);
     if (options.moonVeil !== undefined && !moonlight)
         throw new Error("dunstkreis: `moonVeil` without `moonlight`; the Moon has a veil only as a light of the sky");

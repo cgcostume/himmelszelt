@@ -1,3 +1,4 @@
+import { type Aerosols, type AerosolType, aerosolLayer, aerosolsOf } from "./aerosols.js";
 import {
     type AtmosphereModel,
     DEFAULT_ATMOSPHERE_MODEL,
@@ -25,6 +26,9 @@ export const dispatch = (n: number) => Math.ceil(n / WORKGROUP);
 export interface PrecomputeOptions {
     /** The air and the planet, `DEFAULT_ATMOSPHERE_MODEL` by default: Earth's, at four wavelengths. */
     model?: AtmosphereModel;
+    /** The haze, in place of the model's: a name of `AEROSOL_TYPES` such as "urban", or its values, of which those left
+     *  out are `AEROSOL_TYPES.clear`'s (`{ opticalDepth: 0.2 }`). Plain data, so a config file can hold it. */
+    aerosols?: AerosolType | Partial<Aerosols>;
     /** The quality level, "medium" by default: the tables' sizes and sample counts, `TEXTURE_CONFIGS`, and what a sky
      *  pass made on the tables takes over. */
     quality?: QualityLevel;
@@ -53,7 +57,9 @@ export async function precomputeAtmosphere(
     device: GPUDevice,
     options: PrecomputeOptions = {},
 ): Promise<AtmosphereLUTs> {
-    const model = options.model ?? DEFAULT_ATMOSPHERE_MODEL;
+    const base = options.model ?? DEFAULT_ATMOSPHERE_MODEL;
+    const haze = options.aerosols === undefined ? null : aerosolLayer(base.wavelengths, aerosolsOf(options.aerosols));
+    const model = haze ? { ...base, mie: haze } : base;
     const quality = options.quality ?? "medium";
     if (!(quality in TEXTURE_CONFIGS))
         throw new Error(`dunstkreis: quality "${quality}"; "low", "medium", "high" or "ultra"`);

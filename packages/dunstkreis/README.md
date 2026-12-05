@@ -139,6 +139,14 @@ visualRangeKm(model);                                     // 10.6 km
 const luts = await precomputeAtmosphere(device, { model });
 ```
 
+Where only the haze differs, the tables take it themselves, by a type's name or by its values, as a config file
+holds them; what the values leave out is `AEROSOL_TYPES.clear`'s:
+
+```js
+await precomputeAtmosphere(device, { aerosols: "urban" });
+await precomputeAtmosphere(device, { aerosols: { opticalDepth: 0.2 } });
+```
+
 The nearly clean air the package had by default before, after Hillaire's coefficients, is `aerosolLayer(wavelengths,
 { opticalDepth: 0.004, angstromExponent: 0 })`, a visual range of 232 km.
 

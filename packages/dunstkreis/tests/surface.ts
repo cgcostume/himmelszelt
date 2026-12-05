@@ -74,6 +74,7 @@ export const SURFACE = {
             "AerialPerspectiveScene",
             "AerialPerspectiveVolume",
             "AerialPerspectiveVolumeOptions",
+            "AerosolType",
             "Aerosols",
             "Air",
             "AirTable",

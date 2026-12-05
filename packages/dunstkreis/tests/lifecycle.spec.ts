@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 // From the built package: the passes import their `.wgsl` files, which only the bundler inlines; `pnpm test` builds first.
 import {
+    AEROSOL_TYPES,
+    aerosolLayer,
     createGroundGridPass,
     createShimmerPass,
     createSkyPass,
@@ -27,6 +29,7 @@ test("options that cannot take effect throw, naming what was given and what is a
     await expect(bad({ quality: "best" })).rejects.toThrow(/quality "best"/);
     await expect(bad({ veil: -1 })).rejects.toThrow(/veil of -1/);
     await expect(bad({ aureole: { share: 2, g: 0.9 } })).rejects.toThrow(/aureole/);
+    await expect(bad({ aureole: { share: 2 } })).rejects.toThrow(/share 2 and g 0.98/);
     await expect(bad({ aerialPerspective: { depth: 0 } })).rejects.toThrow(/aerial perspective volume/);
     await expect(bad({ rebuildTolerance: { degrees: -1 } })).rejects.toThrow(/rebuildTolerance/);
     await expect(bad({ moonVeil: false })).rejects.toThrow(/`moonVeil` without `moonlight`/);
@@ -189,4 +192,17 @@ test("the requirements name every limit the passes use, within WebGPU's defaults
     };
     for (const [name, value] of Object.entries(requiredLimits))
         expect(value, name).toBeLessThanOrEqual(defaults[name] ?? -1);
+});
+
+test("the tables take the haze by name or by its values, in place of the model's", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const clear = await precomputeAtmosphere(device);
+    const urban = await precomputeAtmosphere(device, { aerosols: "urban" });
+    const thick = await precomputeAtmosphere(device, { aerosols: { opticalDepth: 0.2 } });
+    expect(urban.model.mie).toEqual(aerosolLayer(clear.model.wavelengths, AEROSOL_TYPES.urban));
+    expect(thick.model.mie).toEqual(aerosolLayer(clear.model.wavelengths, { opticalDepth: 0.2 }));
+    expect(urban.model.rayleigh).toBe(clear.model.rayleigh);
+    await expect(precomputeAtmosphere(device, { aerosols: "smog" as never })).rejects.toThrow(/aerosols "smog"/);
 });
