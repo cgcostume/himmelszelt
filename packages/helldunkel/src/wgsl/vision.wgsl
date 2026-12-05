@@ -1,8 +1,10 @@
 // The eye at night, binding-free: below some 10 cd/m² the rods join the cones, colors fade, and depending on the model
-// shift towards blue. Three models, by `HdNightVision.model`: Wanat and Mantiuk's (2014, sec. 6), the rods' measured
-// input to the cones and the measured loss of saturation; Kirk and O'Brien's (2011) after Cao et al. (2008) as Filament
-// ships it, the rods' input through the opponent channels, here gated by the luminance; Jensen et al.'s blend towards one
-// blue (2000, sec. 3.1). Per pixel, on its luminance in cd/m², before the exposure.
+// shift towards blue. Three models, by `HdNightVision.model`: Wanat and Mantiuk's (2014, Simulating and compensating
+// changes in appearance between day and night vision, sec. 6), the rods' measured input to the cones and the measured
+// loss of saturation; Kirk and O'Brien's (2011, Perceptually based tone mapping for low-light conditions) after Cao et
+// al. (2008, Rod contributions to color perception: linear with rod contrast) as Filament ships it, the rods' input
+// through the opponent channels, here gated by the luminance; Jensen et al.'s blend towards one blue (2000, Night
+// rendering, sec. 3.1). Per pixel, on its luminance in cd/m², before the exposure.
 
 const HD_NIGHT_VISION_OFF: u32 = 0u;
 const HD_NIGHT_VISION_WANAT_MANTIUK: u32 = 1u;
@@ -89,10 +91,11 @@ fn hdNightWanatMantiuk(rgb: vec3f, balance: mat3x3f, vision: HdNightVision) -> v
 }
 
 // Kirk and O'Brien 2011 after Cao et al. 2008, as Filament ships it (nightAdaptation): the rods' signal, regulated by
-// Cao's gain (m from Cao's Table 1, k1 0.33, k2 0.5), into the opponent channels by Cao's KC pathway (K 45, S 10, k3 0.6,
-// rw 0.139, p 0.6189, Table 1), rod input 0.2, 0.2, 0.3 (Filament's tuning). Filament works on the exposed light times
-// 380, Patry's +11.4 EV, so it follows the exposure: here its strength fades by a smoothstep over log10 of the pixel's
-// luminance across the range, CIE 191:2010's mesopic 0.005 to 5 cd/m² by default, nothing above it.
+// Cao's gain (m from Cao's Table 1, k1 0.33, k2 0.5), into the opponent channels by Cao's KC pathway (K 45, S 10, k3
+// 0.6, rw 0.139, p 0.6189, Table 1), rod input 0.2, 0.2, 0.3 (Filament's tuning). Filament works on the exposed light
+// times 380, Patry's +11.4 EV, so it follows the exposure: here its strength fades by a smoothstep over log10 of the
+// pixel's luminance across the range, CIE 191:2010's mesopic range (Recommended system for mesopic photometry based on
+// visual performance), 0.005 to 5 cd/m², by default, nothing above it.
 fn hdNightKirkOBrien(rgb: vec3f, balance: mat3x3f, exposure: f32, vision: HdNightVision) -> vec3f {
     let light = max(rgb, vec3f(0.0));
     let cones = max(balance * light, vec3f(0.0));
@@ -114,10 +117,11 @@ fn hdNightKirkOBrien(rgb: vec3f, balance: mat3x3f, exposure: f32, vision: HdNigh
     return max(HD_NIGHT_LMS_TO_RGB * shifted / scale, vec3f(0.0));
 }
 
-// Jensen et al. 2000, sec. 3.1, with Larson et al.'s scotopic luminance from XYZ (1997): the cones' share by a smoothstep
-// over log10 of the luminance across the range, -2 to 0.6 by default; the rods' share takes chromaticity 0.25, 0.25,
-// where the bluest of Jensen's night paintings lie, and 0.4468 of the scotopic luminance, Y over V for a white field.
-// Which share is whose follows the light as it is, the cones' share is balanced.
+// Jensen et al. 2000, sec. 3.1, with Larson et al.'s scotopic luminance from XYZ (1997, A visibility matching tone
+// reproduction operator for high dynamic range scenes): the cones' share by a smoothstep over log10 of the luminance
+// across the range, -2 to 0.6 by default; the rods' share takes chromaticity 0.25, 0.25, where the bluest of Jensen's
+// night paintings lie, and 0.4468 of the scotopic luminance, Y over V for a white field. Which share is whose follows
+// the light as it is, the cones' share is balanced.
 fn hdNightJensen(rgb: vec3f, balance: mat3x3f, vision: HdNightVision) -> vec3f {
     let blue = vec2f(0.25, 0.25);
     let light = max(rgb, vec3f(0.0));

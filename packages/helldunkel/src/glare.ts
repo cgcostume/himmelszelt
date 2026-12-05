@@ -1,7 +1,8 @@
 /**
  * The veil the eye lays over everything near a bright source, in cd/m² per lux the source throws into the eye, at
- * `angle` degrees from it: CIE's general disability glare equation (CIE 146:2002), from 0.1° to 100°, for an eye of
- * `age` years, 30 by default, and `pigment` 0 for very dark eyes, 0.5 brown, 1 blue-green, the default, 1.2 light blue.
+ * `angle` degrees from it: CIE's general disability glare equation (CIE 146:2002, after Vos 2003), from 0.1° to 100°,
+ * for an eye of `age` years, 30 by default, and `pigment` 0 for very dark eyes, 0.5 brown, 1 blue-green, the default,
+ * 1.2 light blue.
  * Held beyond 100°, and rounded off inside 0.1°: a cap that leaves the equation there as it runs and tops out at some
  * 2.5 times its value, so a bare source glows to a point. The TypeScript twin of `hdVeilingGlare` in `wgsl.glare`, for
  * plotting it or sizing a veil on the CPU.

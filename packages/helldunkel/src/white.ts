@@ -32,10 +32,10 @@ export const WHITE_POINTS = {
 export const SUN_WHITE: readonly [number, number, number] = [1.091, 0.9771, 0.9589];
 
 /**
- * The Moon above the air in linear sRGB at unit luminance, about 4,750 K: sunlight as a rock reflects it that is
- * redder than the light it gets, by a quarter of a magnitude in B-V (Thejll et al. 2014), red 1.21 and blue 0.79 of
- * green, as nachtgestirn has it. Balanced on it, the Moon is a neutral gray high in the sky, as photographs and an eye
- * in the dark show it, and only what the air takes on the way down colors it.
+ * The Moon above the air in linear sRGB at unit luminance, about 4,750 K: sunlight as a rock reflects it that is redder
+ * than the light it gets, by 0.26 magnitudes in B-V (Thejll et al. 2014, The colour of the dark side of the Moon), red
+ * 1.21 and blue 0.79 of green, as nachtgestirn has it. Balanced on it, the Moon is a neutral gray high in the sky, as
+ * photographs and an eye in the dark show it, and only what the air takes on the way down colors it.
  */
 export const MOON_WHITE: readonly [number, number, number] = [1.2765, 0.9448, 0.7325];
 
@@ -64,7 +64,7 @@ const UNSCALED: Mat3 = [0, 1, 2].map((i) => PRIMARIES.map((p) => p[i] ?? 0)) as 
 const SCALE = apply(inverse(UNSCALED), xyzOf([0.3127, 0.329]));
 const SRGB_TO_XYZ = UNSCALED.map((row) => row.map((c, j) => c * (SCALE[j] ?? 0))) as Mat3;
 const XYZ_TO_SRGB = inverse(SRGB_TO_XYZ);
-// Lam's sharpened cone space, Bradford's.
+// Lam's sharpened cone space, Bradford's (Lam 1985, Metamerism and colour constancy).
 const BRADFORD: Mat3 = [
     [0.8951, 0.2664, -0.1614],
     [-0.7502, 1.7135, 0.0367],
@@ -96,10 +96,11 @@ export function whiteBalance(white: readonly [number, number, number], degree = 
 }
 
 /**
- * How far an eye adapts to the white of what it sees, from 0 to 1, as `whiteBalance` takes it for `degree`:
- * CIECAM02's D = F (1 - e^((-L - 42) / 92) / 3.6), for the luminance L it is adapted to, in cd/m², and its surround, F
- * 1 for "average", a lit room or daylight, 0.9 for "dim" and 0.8 for "dark", a cinema or the night. Fully by day, and
- * about two thirds for the Moon in a night sky, which therefore keeps a third of its color.
+ * How far an eye adapts to the white of what it sees, from 0 to 1, as `whiteBalance` takes it for `degree`: CIECAM02's
+ * (CIE 159:2004) D = F (1 - e^((-L - 42) / 92) / 3.6), for the luminance L it is adapted to, in cd/m², and its
+ * surround, F 1 for "average", a lit room or daylight, 0.9 for "dim" and 0.8 for "dark", a cinema or the night. Fully
+ * by day, and about two thirds for the Moon in a night sky, which therefore keeps a third of its color: a formula fitted
+ * to lit surfaces, carried down to moonlight, for want of a measured one.
  */
 export function adaptationDegree(adaptingLuminance: number, surround: "average" | "dim" | "dark" = "average"): number {
     const f = surround === "dark" ? 0.8 : surround === "dim" ? 0.9 : 1;
@@ -121,8 +122,9 @@ export function whiteFromChromaticity([x, y]: readonly [number, number]): Rgb {
 
 /**
  * The white of a black body at `kelvin`, in linear sRGB at unit luminance: a tungsten lamp at 2,856 K, illuminant A.
- * Kang et al.'s cubic spline fit of the Planckian locus (2002), within 0.001 in x and y from 1,667 K to 25,000 K, and
- * held within that range. The same fit as sternenheer's `planckianLocus`.
+ * Kang et al.'s cubic spline fit of the Planckian locus (2002, Design of advanced color temperature control system for
+ * HDTV applications), within 0.001 in x and y from 1,667 K to 25,000 K, and held within that range. The same fit as
+ * sternenheer's `planckianLocus`.
  */
 export function planckianWhite(kelvin: number): Rgb {
     const t = Math.min(Math.max(kelvin, 1667), 25000);

@@ -1,6 +1,7 @@
 // Veiling glare: the eye scatters a little of the light of anything bright across the whole retina, a veil that lies
 // over everything near it, and over the Sun it is most of what is seen. CIE's general disability glare equation
-// (CIE 146:2002, after Vos and van den Berg), measured on people: the veil's luminance per lux the source throws into
+// (CIE 146:2002, CIE Equations for Disability Glare; Vos 2003, On the cause of disability glare and its dependence on
+// glare angle, age and ocular pigmentation), measured on people: the veil's luminance per lux the source throws into
 // the eye, by the angle to it in degrees, from 0.1° to 100°, the eye's age in years and its pigment, 0 for very dark
 // eyes, 0.5 brown, 1 blue-green, 1.2 light blue. A camera's lens veils by a flare and a tail of its own that no one
 // equation fits; this scaled down only stands in for it. Binding-free. A point source only.

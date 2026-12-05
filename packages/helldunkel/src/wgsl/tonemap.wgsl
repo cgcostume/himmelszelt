@@ -69,18 +69,19 @@ fn hdToneMapNeutralHdr(exposed: vec3f, headroom: f32) -> vec3f {
     return hdEncodeSrgbExtended(mix(color, vec3f(newPeak), g), headroom);
 }
 
-// Filmic, as Filament names it: Narkowicz's fit (2016) of ACES 1.0's SDR output, per channel, not ACES 1.3 or 2.0. A
-// toe, a straight middle and a shoulder rolling off towards white. Saturated, and it shifts bright hues towards yellow
-// and white. SDR only. His fit is of pre-exposed light, "for the original ACES curve just multiply input by 0.6": so it
-// is, after the middle gray gain, and middle gray shows at 0.14 as ACES' own 0.18 does through the fit.
+// Filmic, as Filament names it: Narkowicz's fit (2016, ACES Filmic Tone Mapping Curve) of ACES 1.0's SDR output, per
+// channel, not ACES 1.3 or 2.0. A toe, a straight middle and a shoulder rolling off towards white. Saturated, and it
+// shifts bright hues towards yellow and white. SDR only. His fit is of pre-exposed light, "for the original ACES curve
+// just multiply input by 0.6": so it is, after the middle gray gain, and middle gray shows at 0.14 as ACES' own 0.18
+// does through the fit.
 fn hdToneMapFilmic(exposed: vec3f) -> vec3f {
     let x = max(exposed * (HD_MIDDLE_GRAY_GAIN * 0.6), vec3f(0.0));
     return hdEncodeSrgb(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14));
 }
 
-// Sobotka's AgX, in Wrensch's minimal fit: into a slightly desaturated working space, a sigmoid over 16.5 stops in
-// log2, and back. Bright colors fade towards white as film does, so the sun's glow and a sunset's brightest band turn
-// white rather than clipping to a flat hue. Its output is display-encoded already, by the fit. SDR only.
+// Sobotka's AgX, in Wrensch's fit (Minimal AgX Implementation): into a slightly desaturated working space, a sigmoid
+// over 16.5 stops in log2, and back. Bright colors fade towards white as film does, so the sun's glow and a sunset's
+// brightest band turn white rather than clipping to a flat hue. Display-encoded by the fit; SDR only.
 fn hdToneMapAgx(exposed: vec3f) -> vec3f {
     let inset = mat3x3f(
         0.842479062253094, 0.0423282422610123, 0.0423756549057051,
@@ -120,9 +121,10 @@ fn hdToneMap(exposed: vec3f, curve: u32, headroom: f32) -> vec3f {
 }
 
 // A step of noise, added before a color is quantized to `levels` steps per channel, 255 for 8 bits: it trades a smooth
-// gradient's bands for grain too fine to see. Ulichney's blue noise, from `noise`, the texture `blueNoiseTexture`
-// makes, tiled; remapped to a triangular distribution, whose error does not depend on the signal, but at black and
-// white, see `hdDitherBy`. For encoded values, the last thing before writing. What the passes dither by.
+// gradient's bands for grain too fine to see. Blue noise by Ulichney's void-and-cluster method (1993), from `noise`,
+// the texture `blueNoiseTexture` makes, tiled; remapped to a triangular distribution, whose error does not depend on
+// the signal, but at black and white, see `hdDitherBy`. For encoded values, the last thing before writing. What the
+// passes dither by.
 fn hdDitherBlue(color: vec3f, pixel: vec2u, levels: f32, noise: texture_2d<f32>) -> vec3f {
     return hdDitherBy(color, hdBlueNoise(noise, pixel, 0u), levels);
 }
@@ -135,15 +137,15 @@ fn hdBlueNoise(noise: texture_2d<f32>, pixel: vec2u, frame: u32) -> f32 {
     return fract((rank + 0.5) / 256.0 + 0.618034 * f32(frame % 4096u));
 }
 
-// The same by Jimenez's interleaved gradient noise, from the pixel alone: no texture, and cheaper, but its diagonal
-// order shows in dark, flat areas.
+// The same by Jimenez's interleaved gradient noise (2014, Next Generation Post Processing in Call of Duty: Advanced
+// Warfare), from the pixel alone: no texture, and cheaper, but its diagonal order shows in dark, flat areas.
 fn hdDither(color: vec3f, pixel: vec2u, levels: f32) -> vec3f {
     return hdDitherBy(color, fract(52.9829189 * fract(dot(vec2f(pixel), vec2f(0.06711056, 0.00583715)))), levels);
 }
 
-// Bayer's ordered dither: a fixed threshold per pixel, 8x8 tiled, in [0, 1). No noise, a pattern: each pixel's rank, its
-// bits taken in turn from x xor y and from y. Cheap, and stable, and the cross hatch shows. Added as it is, a step wide:
-// color + (hdBayer(pixel) - 0.5) / levels.
+// Bayer's ordered dither (1973, An optimum method for two-level rendition of continuous-tone pictures): a threshold per
+// pixel, 8x8 tiled, in [0, 1). No noise, a pattern: each pixel's rank, its bits taken in turn from x xor y and from y.
+// Cheap, and stable, and the cross hatch shows. Added as it is, a step wide: color + (hdBayer(pixel) - 0.5) / levels.
 fn hdBayer(pixel: vec2u) -> f32 {
     let a = pixel.x ^ pixel.y;
     var rank = 0u;

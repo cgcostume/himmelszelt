@@ -106,7 +106,8 @@ a `*-srgb` format encodes them again. A renderer that must write one decodes fir
 `hdEncodeSrgb(linear)` and `hdEncodeSrgbExtended(linear, headroom)` are the encodings alone. `hdDitherBlue(color,
 pixel, levels, noise)` adds a step of blue noise before an 8-bit target rounds, tiled from the texture
 `blueNoiseTexture(device)` makes: 64x64 r8unorm, made once per device and shared, from 4 KB of ranks carried in the code
-(`blueNoiseData()`; `pnpm data:bluenoise` regenerates them). A package that bundles helldunkel keeps its own cache, 4 KB
+(`blueNoiseData()`, `BLUE_NOISE_SIZE` texels a side; made by the repository's `scripts/bluenoise.mjs` from a fixed seed,
+helldunkel's own, which `pnpm data:bluenoise` reruns to the same bytes). A package that bundles helldunkel keeps its own cache, 4 KB
 on the device per copy. `hdBlueNoise(noise, pixel, frame)` reads it, moved along by the golden ratio each frame;
 `hdDither(color, pixel, levels)` adds interleaved gradient noise instead, no texture and cheaper, but its diagonal order
 shows in dark, flat areas; `hdDitherBy(color, noise, levels)` takes noise of your own, and `hdBayer(pixel)` gives
@@ -228,6 +229,15 @@ camera lens veils by a flare of its own that no one equation fits, and the eye's
 `meanVeilingGlare(radius, sourceRadius, age, pigment)`: that veil on average over a field around the source, for
 metering a frame with the Sun or the Moon in it.
 
+## Types
+
+Every option object and pass has its type, exported for TypeScript: `DisplayPass`, `DisplayPassOptions`, `DisplayFormat`,
+`DisplayOptions` and `DisplayEncodeOptions` for the display pass; `MeterPass`, `MeterPassOptions`, `MeterReading`,
+`MeterReadOptions`, `MeterAverage`, `MeterFocus` (and the deprecated `MeterFocusRadians`), `MeterAdaptation`,
+`MeterHistogram`, `MeterHistograms` and `MeterHistogramOf` for the meter; `ExposurePass`, `ExposurePassOptions`,
+`ExposureEncodeOptions` and `ExposureState` for auto exposure; `NightVision`, `NightVisionModel`, `NightVisionOption`
+and `NightVisionParams` for night vision; `ToneCurve`, `WhiteBalance` and `GpuFloat`.
+
 ## Units and conventions
 
 Luminance in cd/m², illuminance in lux, exposure in EV100 with K = 12.5, linear sRGB (Rec. 709 primaries, D65),
@@ -240,13 +250,13 @@ GPU is a `GpuFloat`, `{ buffer, offset }`, copied rather than bound, so the buff
 
 ## Quality and cost
 
-Measured under Dawn on an RX 7900 XT, GPU timestamps, medians of 41 runs, quantization off:
+Measured under Dawn on an RX 7900 XT, GPU timestamps, medians of 41 runs, quantization off; rechecked on 2026-12-05:
 
 | | ms |
 |---|---|
 | meter, 1920x1080, every texel | 0.057 |
 | meter, 1920x1080 to 3840x2160, `maxSize` 256 | 0.016 to 0.019 |
-| meter, 4096x2048 panorama, every texel | 0.106 |
+| meter, 4096x2048 panorama, every texel | 0.17 |
 | meter, cube of 6 x 512, every texel | 0.058 |
 | exposure step | 0.004 |
 | display pass, 1920x1080 / 2560x1440 / 3840x2160, rgba8unorm with dither | 0.046 / 0.078 / 0.177 |
@@ -265,28 +275,36 @@ WebGPU's default limits. The meter binds a cube as a `2d-array` view, which comp
 
 ## References
 
-- Lagarde, de Rousiers 2014, Moving Frostbite to Physically Based Rendering: EV100 and saturation-based exposure.
+- Lagarde, de Rousiers 2014, Moving Frostbite to Physically Based Rendering 3.0: EV100 and saturation-based exposure.
 - ISO 12232: saturation-based speed, 18 % gray at 12.7 % of saturation, and the standard output sensitivity, 18 % at
   118 of 255. ISO 2720: the reflected light meter's calibration K.
-- Krawczyk, Myszkowski, Seidel 2005, Perceptual effects in real-time tone mapping: the low-light key.
+- Krawczyk, Myszkowski, Seidel 2005, Perceptual effects in real-time tone mapping: the low-light key and the rods'
+  time constant of 0.4 s.
 - Khronos PBR Neutral, 2024, reference code under the Apache License 2.0.
 - Sobotka, AgX; Wrensch 2023, Minimal AgX implementation, its code under the MIT License (2024). Both notices are in
   `LICENSE`.
 - Narkowicz 2016, ACES filmic tone mapping curve: the Filmic curve.
-- Lam 1985; ICC.1:2022 Annex E: the linear Bradford transform. CIE 159:2004, CIECAM02. Kang et al. 2002: the
-  Planckian locus. CIE 15:2018: the daylight locus and the white points. IEC 61966-2-1: sRGB.
+- Lam 1985, Metamerism and colour constancy; ICC.1:2022 Annex E: the linear Bradford transform. CIE 159:2004,
+  CIECAM02. Kang et al. 2002, Design of advanced color temperature control system for HDTV applications: the Planckian
+  locus. CIE 15:2018: the daylight locus and the white points. IEC 61966-2-1: sRGB.
 - Wanat, Mantiuk 2014, Simulating and compensating changes in appearance between day and night vision, section 6:
   the default night vision. Cao, Pokorny, Smith, Zele 2008, Rod contributions to color perception: the rods' gains.
   Kirk, O'Brien 2011, Perceptually based tone mapping for low-light conditions; Filament's `ColorGrading.cpp`,
-  `scotopicAdaptation`. CIE 191:2010: the mesopic range. Jensen et al. 2000, Night Rendering, section 3.1: the blue
-  shift; Larson, Rushmeier, Piatko 1997: scotopic luminance. Thejll et al. 2014: the Moon's color.
-- CIE 146:2002, after Vos and van den Berg: disability glare.
-- Ulichney 1993, The void-and-cluster method for dither array generation; Jimenez 2014: interleaved gradient noise;
-  Bayer 1973; Gjoel 2016, Banding in Games: triangular dither, uniform at black and white.
+  `scotopicAdaptation`, its code under the Apache License 2.0, the notice in `LICENSE`. CIE 191:2010: the mesopic
+  range. Jensen et al. 2000, Night Rendering, section 3.1: the blue shift; Larson, Rushmeier, Piatko 1997, A visibility
+  matching tone reproduction operator for high dynamic range scenes: scotopic luminance. Thejll et al. 2014, The colour
+  of the dark side of the Moon: the Moon's color.
+- CIE 146:2002, CIE equations for disability glare; Vos 2003, On the cause of disability glare and its dependence on
+  glare angle, age and ocular pigmentation.
+- Ulichney 1993, The void-and-cluster method for dither array generation; Jimenez 2014, Next generation post
+  processing in Call of Duty: Advanced Warfare: interleaved gradient noise; Bayer 1973, An optimum method for two-level
+  rendition of continuous-tone pictures; Gjoel 2016, Banding in Games: triangular dither, uniform at black and white.
 
 ## License
 
-MIT. Part of the [himmelszelt monorepo](https://github.com/cgcostume/himmelszelt).
+MIT. Code by others in it keeps its own terms, its notices and the Apache License's text in `LICENSE`: Khronos' PBR
+Neutral and Filament's night adaptation (Apache License 2.0), Wrensch's AgX (MIT). The blue noise is helldunkel's own.
+Part of the [himmelszelt monorepo](https://github.com/cgcostume/himmelszelt).
 
 ## Development
 

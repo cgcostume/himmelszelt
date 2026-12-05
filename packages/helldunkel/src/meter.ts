@@ -91,7 +91,7 @@ export function meteredLuminance(
 
 /** How fast an exposure follows its reading: time constants in seconds, towards a brighter and towards a darker scene. */
 export interface MeterAdaptation {
-    /** Towards a brighter scene, 0.4 s by default. */
+    /** Towards a brighter scene, 0.4 s by default, the rods' time constant of Krawczyk et al. 2005. */
     toBrighter: number;
     /** Towards a darker scene, 1.5 s by default: the eye, too, adapts to the dark more slowly, if over minutes. */
     toDarker: number;
