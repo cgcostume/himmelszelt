@@ -2,7 +2,7 @@
     "id": "Q-115",
     "title": "The sky editor's workflow: by task, by lens, or by goal, on layout B or C",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "Round two of the sky editor's mockups. Layout A is out. Layouts B (a framed application) and C (sky, one panel, a dock) are each shown under three workflows: W1 by task (Scene, Sky, Look, Budget, Deliver), W2 by lens (one switch shows every aspect by Look, Cost or Motion), W3 by goal (Explore, Real-time or Film first; the goal decides the steps and what the bottom strip holds). All six run over the live sky; steps, lenses, goals and the day's ruler work on the real fields, the prices, the film's take and the render queue are drawn only. Which should be built?",
     "recommend": "C2: layout C by goal. The goal names the three uses and gives each its strip: the day's ruler to explore, the costs for real-time, a timeline for film. Real-time's Fit step is the cost lens you asked for. Dock, large sky and costs in the bar stay. Film for 1.0 as a time lapse rendered to frames; keys for camera and clouds later.",
     "options": [
@@ -97,5 +97,6 @@
             "file": "Q-115/c1-bare.png",
             "caption": "Any page after H: the panels hidden, the sky alone"
         }
-    ]
+    ],
+    "answer": "None of the six: steps, lenses and goals are dropped for an editor of building blocks, which goes on in Q-116 (Daniel, 2026-12-05)"
 }

@@ -30,7 +30,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-111** helldunkel: three small choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-111)
 - [ ] **Q-112** rundbild: what a quality level means for the specular light: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-112)
 - [ ] **Q-113** sternzeit's chapter is ready for your reading: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-113)
-- [ ] **Q-115** The sky editor's workflow: by task, by lens, or by goal, on layout B or C: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-115)
+- [ ] **Q-116** The sky editor as building blocks: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-116)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
@@ -88,6 +88,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-104** Configured in parts: the additive changes to the frozen packages. Gap by gap (Daniel, 2026-12-05). Built or in work: 1 the tables given, or from model and aerosols, or the defaults; 2 aerosols by name or values; 9 null for no limit; 10 the horizon directly or by the eye's height. Dropped: 3 (the aureole is on by default; its object may be partial instead), 5 (creation stays explicit, updates and recreating a pass are the application's), 8 (tiers stay; the editor may bake a cropped catalog later), 12 (display settings are the renderer's).
 - [x] **Q-108** The umbrella package's name. Withdrawn: there is no umbrella package. Every library is configured by its own part, composing is the application's (Daniel, 2026-12-05; API.md D9).
 - [x] **Q-114** The sky editor's layout: dock, pages, or both in one bar. A dismissed; B and C go on in Q-115 with workflows (Daniel, 2026-12-05)
+- [x] **Q-115** The sky editor's workflow: by task, by lens, or by goal, on layout B or C. None of the six: steps, lenses and goals are dropped for an editor of building blocks, which goes on in Q-116 (Daniel, 2026-12-05)
 <!-- /questions -->
 
 

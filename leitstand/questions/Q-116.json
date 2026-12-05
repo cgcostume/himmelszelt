@@ -1,0 +1,21 @@
+{
+    "id": "Q-116",
+    "title": "The sky editor as building blocks",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "Daniel's idea of 2026-12-05, still in design and not to be built yet: the editor starts with ground, horizon and grid, and a sky is put together from blocks (Sun, Moon, atmosphere, stars, cloud layers, contrails). Each block shows its basics and opens for more. Time and place appear once a block needs them, or a body is placed by hand. Presets are sets of blocks. Display and debug views, exports as a real-time config or an environment map, and quality tiers up to one where nothing changes a pixel any more. Four points are open.",
+    "recommend": "1 a start from presets, with the clear day as the default and Empty as one of them. 2 one small total always in view, each block's price on the block, the table on demand. 3 the top tier is called Reference and every other tier shows its error against it. 4 for 1.0 a free camera and still exports only; a film's frames and keys later.",
+    "options": [
+        "1 Start: the empty ground, or a preset (clear day by default, Empty among them).",
+        "2 Resources: always in view as one total with a price on each block, or only at the end.",
+        "3 The top tier's name: Reference, or a game's (Nightmare, Psycho, Cinematic, Uber).",
+        "4 Film for 1.0: fly freely and export stills only, or frames of a time lapse too."
+    ],
+    "look": [
+        "A block is one library's part of the config (API.md D9), so the export is the blocks present, and only those are downloaded: the price of a block is real and can stand on it.",
+        "Not blocks, always there: the view (camera, full screen, resolution), the display (exposure, metering, tone curve, debug views), the resources, the export.",
+        "Blocks need each other: the air needs a light's direction, the Moon's phase the Sun's, clouds the air's light. A missing input falls back to a fixed value, as the libraries already take plain directions.",
+        "An earlier wish of the same day was a start with a default setup of everything; an empty ground tells a newcomer nothing. Hence presets.",
+        "Reference has a test: doubling any setting changes no pixel by more than one step of the display. It may not run in real time, and gewoelk's settings do not all converge."
+    ]
+}
