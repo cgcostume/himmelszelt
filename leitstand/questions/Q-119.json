@@ -1,0 +1,22 @@
+{
+    "id": "Q-119",
+    "title": "nachtgestirn: the Sun's limb darkening in the penumbra",
+    "kind": "look",
+    "state": "ready",
+    "ask": "In a lunar eclipse the penumbra took the Sun as an evenly bright disc. It is darker at its limb, so the last sliver of Sun the Earth leaves gives less and redder light. Built (ng-051's part, after Hestroffer and Magnan 1998, dunstkreis' constants), in the tree, not committed: the penumbra is 0.66 stops darker and 5 % redder 200 km outside the umbra, unchanged past 6,400 km. Keep it?",
+    "recommend": "Keep it: it is the physics, and the umbra's edge reads softer and warmer, as in photographs.",
+    "options": ["Keep", "Take it out again"],
+    "look": [
+        "Before left, after right: the partial eclipse's reference picture.",
+        "Open the eclipse figures on http://localhost:4321/nachtgestirn/ (the eclipse row, the photo comparison).",
+        "Two reference pictures moved and were remade by the agent, beyond its task: eclipse-partial (18 % of pixels, up to 54 steps) and eclipse-total (1 step in 3 % of pixels). Taking the change out means remaking them back.",
+        "Not touched: the umbra's level (Q-99) and whether the umbra's table should use the limb-darkened Sun too.",
+        "Detail: `leitstand/reviews/2026-12-05-nachtgestirn-row.md`."
+    ],
+    "pictures": [
+        {
+            "file": "eclipse-partial-before-after.png",
+            "caption": "Partial eclipse: before, after"
+        }
+    ]
+}
