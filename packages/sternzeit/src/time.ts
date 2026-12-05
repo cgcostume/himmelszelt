@@ -1,4 +1,5 @@
 // Terms used here are explained in the himmelszelt site's glossary (site/src/data/glossary.json).
+// The IERS' observed ΔT (EOP 20 C04 and USNO tai-utc.dat; no terms stated beyond public release), see data/README.md.
 import observedDeltaT from "./data/deltat.json" with { type: "json" };
 import { dayFraction, polynomial } from "./math.js";
 
@@ -103,25 +104,31 @@ export function julianDay(time: AstronomicalTime | Date): JulianDay {
  * uniform time the ephemerides run on. About a minute today, hours in antiquity, and unpredictable in detail for the
  * future. Observed values from the IERS since 1962, before that the polynomials of Espenak & Meeus 2006, from the Five
  * Millennium Canon of Solar Eclipses (NASA TP-2006-214141), fitted to Morrison & Stephenson 2004. After the last
- * observation, its recent trend blends into their extrapolation over a century.
+ * observed day, the trend of the five years before it blends into their extrapolation over a century.
  * https://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html
  */
 export function deltaT(jd: JulianDay): number {
     const y = 2000 + (jd - J2000) / 365.25;
-    // Observed on January 1 of each year, from the IERS; see scripts/deltat-from-iers.mjs.
-    const observed = (k: number) => observedDeltaT.deltaT[k] as number;
-    const i = y - observedDeltaT.firstYear;
-    const last = observedDeltaT.deltaT.length - 1;
-    if (i < 0) return polynomialDeltaT(y);
-    if (i < last) {
-        const k = Math.floor(i);
-        return observed(k) + (i - k) * (observed(k + 1) - observed(k));
-    }
-    // The trend of the last five years, blended over a century into the polynomials' long-term extrapolation.
-    const years = y - (observedDeltaT.firstYear + last);
-    const trend = observed(last) + (years * (observed(last) - observed(last - 5))) / 5;
+    if (y < observedDeltaT.firstYear) return polynomialDeltaT(y);
+    const { last } = observedDeltaT;
+    const lastYear = 2000 + (last.julianDay - J2000) / 365.25;
+    if (y < lastYear) return observedAt(y);
+    const years = y - lastYear;
+    const trend = last.deltaT + (years * (last.deltaT - observedAt(lastYear - 5))) / 5;
     const w = Math.min(years / 100, 1);
     return (1 - w) * trend + w * polynomialDeltaT(y);
+}
+
+/** The IERS' ΔT at a decimal year from 1962 to the last observed day, linear between January 1 of each year and from
+ *  the last of them to that day (scripts/deltat-from-iers.mjs). */
+function observedAt(y: number): number {
+    const { firstYear, deltaT: yearly, last } = observedDeltaT;
+    const i = y - firstYear;
+    const k = Math.min(Math.floor(i), yearly.length - 1);
+    const from = yearly[k] as number;
+    if (k < yearly.length - 1) return from + (i - k) * ((yearly[k + 1] as number) - from);
+    const lastYear = 2000 + (last.julianDay - J2000) / 365.25;
+    return from + ((i - k) / (lastYear - firstYear - k)) * (last.deltaT - from);
 }
 
 // biome-ignore format: one branch to a line, as NASA lists them

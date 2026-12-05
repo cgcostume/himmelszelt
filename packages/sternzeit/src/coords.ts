@@ -48,7 +48,9 @@ export interface Observer {
     latitude: number;
     /** Geographic longitude, in degrees, positive east. */
     longitude: number;
-    /** Height in meters above the ellipsoid, which is sea level to within 100 m; 0 if left out. */
+    /** Height in meters above the ellipsoid, which is sea level to within 100 m; 0 if left out. Taken as given for the
+     *  parallax and every geometric use; below sea level the air follows the standard atmosphere down to -5 km and the
+     *  horizon's dip is 0. */
     heightM?: number;
 }
 

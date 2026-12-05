@@ -18,6 +18,10 @@ New to terms like nutation, obliquity, or libration? The [himmelszelt site](http
 pnpm add @himmelszelt/sternzeit
 ```
 
+Each namespace (`moon`, `planets.mars`) is a module of its own in `dist`, so a bundler that shakes namespace imports,
+rolldown for one, keeps only the members used: `moon.eclipticalPosition` alone is 4 kB minified. esbuild keeps a whole
+namespace once it is imported (`moon`, 32 kB).
+
 ## Quick start
 
 ```ts
@@ -92,7 +96,9 @@ it is [`@himmelszelt/sternenheer`](../sternenheer)'s.
 - A place is an `Observer`: `{ latitude, longitude, heightM? }`, latitude positive north, longitude positive east,
   the height in meters above the ellipsoid, which is sea level to within 100 m. Whatever takes conditions at the
   observer (`earth.apparentAltitude`) takes an `Observer` as is. Every function that takes an observer or a height
-  holds from sea level to orbit: refraction and the dip follow the standard atmosphere, parallax the ellipsoid.
+  holds from sea level to orbit: refraction and the dip follow the standard atmosphere, parallax the ellipsoid. Below
+  sea level the parallax takes the height as given, refraction the standard atmosphere's denser air down to -5 km
+  (4 % more at the Dead Sea, -430 m) and held there below, and the dip is 0: the horizon is the terrain's.
   Azimuths are compass azimuths, from north through east.
 - Altitudes: the true altitude (`horizontalPosition`) is without refraction; `earth.apparentAltitude` adds it, both
   against the astronomical horizontal; `earth.altitudeAboveVisibleHorizon` counts from the horizon line, which sinks
@@ -111,7 +117,7 @@ it is [`@himmelszelt/sternenheer`](../sternenheer)'s.
   20 May 2027 it is read as UT1, which UTC keeps within 0.9 s of until then: 13.5" of Earth's turn, half an arc second
   of the Moon. From that day on UTC runs without leap seconds (CGPM Resolution 5, 2026), and the moment is read as UTC:
   TT is exactly 69.184 s ahead of it, and UT1 is TT less `deltaT`, as good as its forecast, which has UT1 - UTC at
-  -0.6 s in 2035, -5 s in 2050 and -98 s in 2100. Moments before that day, back to antiquity, are read as before.
+  -0.9 s in 2035, -5 s in 2050 and -97 s in 2100 (with the IERS' values to 4 November 2026). Moments before that day, back to antiquity, are read as before.
   A bare Julian Day is
   ephemeris time (TT, a `JulianEphemerisDay`, named `jde`), except in the time conversions (`deltaT`,
   `julianEphemerisDay`, `fromJulianDay`, `dateFromJulianDay`), which take one in UT. `julianEphemerisDay` converts
@@ -166,7 +172,11 @@ chapter 53 and `Meeus table 22.A` a table of the 2nd edition; `Jensen et al. 200
 - J. Laskar (Astronomy and Astrophysics 157, 1986): the mean obliquity, by way of Meeus 22.3.
 - F. Espenak, J. Meeus, [*Five Millennium Canon of Solar Eclipses*](https://eclipse.gsfc.nasa.gov/SEpubs/5MCSE.html)
   (NASA TP-2006-214141), fitted to L. V. Morrison, F. R. Stephenson (2004): ΔT before 1962 and after the last
-  observation; since 1962 the IERS' observed values (`src/data/deltat.json`).
+  observation.
+- IERS Earth Orientation Center (Paris Observatory), [EOP 20 C04](https://hpiers.obspm.fr/eoppc/eop/eopc04/), UT1 - UTC
+  daily since 1962, and the U.S. Naval Observatory's [tai-utc.dat](https://maia.usno.navy.mil/ser7/tai-utc.dat):
+  the observed ΔT since 1962, on January 1 of each year and on the last observed day (`src/data/deltat.json`,
+  `pnpm data:deltat`).
 - General Conference on Weights and Measures, [Resolution 5 of the 28th CGPM](https://doi.org/10.59161/CGPM2026RES5E)
   (2026), "On the technical actions needed to ensure the continuity of UTC": continuous UTC from 20 May 2027 and
   |UT1 - UTC| up to 3,600 s, from when a moment is read as UTC. TAI - UTC = 37 s until then by the IERS'
@@ -184,7 +194,19 @@ independent JavaScript implementation of Meeus (`tests/astronomia.spec.ts`, a de
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The package carries tables of numbers from published sources, credited above:
+
+| Table | What and from where | Terms at the source |
+|---|---|---|
+| ΔT since 1962 | IERS EOP 20 C04 (UT1 - UTC) and USNO tai-utc.dat (TAI - UTC), fetched 2026-12-05 | IERS: free to download, no terms of use stated; USNO: "Approved for public release: distribution unlimited" |
+| ΔT before 1962 and ahead | Espenak and Meeus' polynomials, NASA TP-2006-214141 | "Permission is freely granted to reproduce any portion", with an acknowledgment of the source |
+| The Sun and the planets | VSOP87D's terms, truncated, from IMCCE's files (Bretagnon and Francou 1988) | none stated at IMCCE |
+| The Moon and the nutation | Meeus' tables 47.A, 47.B and 22.A (the IAU 1980 nutation) | none stated; the book is copyrighted, the coefficients are the published theories' |
+| The approximate planets | Standish's Keplerian elements, as JPL lists them | published by JPL with the author's permission; no terms for the numbers |
+| Magnitudes | Mallama and Hilton 2018's coefficients | from the paper; no terms stated for the numbers |
+
+None of these sources asks more than credit. Where no terms are stated, that is said here plainly, not read as a
+license.
 
 ## Development
 

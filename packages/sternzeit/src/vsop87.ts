@@ -49,3 +49,11 @@ export function vsopVector([L, B, R]: VsopBody, tau: number): Vector3 {
     const [l, b, r] = [vsopSum(L, tau), vsopSum(B, tau), vsopSum(R, tau)];
     return [r * Math.cos(b) * Math.cos(l), r * Math.cos(b) * Math.sin(l), r * Math.sin(b)];
 }
+
+/** A body's series cut to the terms of an amplitude of `floor` and up, in radians and au: a rough place at a fraction
+ *  of the cost. */
+export function vsopCut(body: VsopBody, floor: number): VsopBody {
+    const cut = (series: VsopSeries) =>
+        series.map((terms) => terms.filter((_, i) => Math.abs(terms[i - (i % 3)] as number) >= floor));
+    return [cut(body[0]), cut(body[1]), cut(body[2])];
+}

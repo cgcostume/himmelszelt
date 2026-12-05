@@ -24,16 +24,14 @@ export function orbitEccentricityApprox(_jde: JulianEphemerisDay): number {
  *  and Ω in the argument, then the coefficients of sin (Δψ) and cos (Δε), in 0.0001", each with its T term. */
 const NUTATION_TERMS = /* @__PURE__ */ flatTable(nutationTable);
 
-// The last result: a position asks for both Δψ and Δε at the same instant, and the series is the costly part. Off, every
-// call sums the series anew, to measure what the cache saves.
-const CACHE_NUTATION = true;
+// The last result: a position asks for both Δψ and Δε at the same instant, and the series is the costly part.
 let nutationAt = Number.NaN;
 let nutationCached = { longitude: 0, obliquity: 0 };
 
 /** Nutation in longitude (Δψ) and in obliquity (Δε), in degrees, summed over {@link NUTATION_TERMS} with the
  *  arguments of Meeus ch. 22, which differ slightly from the Moon's own mean elements of ch. 47. */
 function nutation(jde: JulianEphemerisDay): { longitude: number; obliquity: number } {
-    if (CACHE_NUTATION && jde === nutationAt) return nutationCached;
+    if (jde === nutationAt) return nutationCached;
     const T = julianCenturies(jde);
     const D = polynomial(T, 297.85036, 445267.11148, -0.0019142, 1 / 189474) * DEG_TO_RAD;
     const M = polynomial(T, 357.52772, 35999.05034, -0.0001603, -1 / 300000) * DEG_TO_RAD;
@@ -127,14 +125,18 @@ const LAYER_LAPSE_K_PER_M = [-0.0065, 0, 0.001, 0.0028, 0, -0.0028, -0.002, 0];
 const HYDROSTATIC_K_PER_M = (9.80665 * 0.0289644) / 8.31432;
 /** The radius the standard atmosphere turns geometric heights into geopotential ones with, in meters. */
 const GEOPOTENTIAL_RADIUS_M = 6_356_766;
+/** The lowest height the standard atmosphere is defined at, in meters: the air there stands for any height below. */
+const LOWEST_AIR_M = -5000;
 
 /**
  * Air density at a given height above sea level, relative to sea level's, in the U.S. Standard Atmosphere 1976: 0.338
- * at 10 km, 0.015 at 30 km, 5.7e-6 at 86 km. The scale refraction takes with height, as the refractive index less one
- * goes with the density.
+ * at 10 km, 0.015 at 30 km, 5.7e-6 at 86 km; below sea level its first layer runs on, 1.043 at -430 m, down to -5 km,
+ * where it is defined to (1.60), and holds there below. The scale refraction takes with height, as the refractive index
+ * less one goes with the density.
  */
 export function airDensityRatio(heightM: number): number {
-    const H = (GEOPOTENTIAL_RADIUS_M * Math.max(heightM, 0)) / (GEOPOTENTIAL_RADIUS_M + Math.max(heightM, 0));
+    const h = Math.max(heightM, LOWEST_AIR_M);
+    const H = (GEOPOTENTIAL_RADIUS_M * h) / (GEOPOTENTIAL_RADIUS_M + h);
     let [T, p] = [288.15, 1];
     for (let i = 0; i < LAYER_BASE_M.length; i++) {
         const base = LAYER_BASE_M[i] as number;
@@ -151,7 +153,8 @@ export function airDensityRatio(heightM: number): number {
 /** Conditions at the observer, an `Observer` among them. The air's default to the ones both refraction fits of Meeus
  *  assume at sea level, 10 °C and 1010 hPa; with height, the standard atmosphere carries them up. */
 export interface RefractionConditions {
-    /** Height above sea level, in meters, as `Observer` carries it (not to be confused with `altitude`, a sky angle). */
+    /** Height above sea level, in meters, as `Observer` carries it (not to be confused with `altitude`, a sky angle).
+     *  Below sea level the air follows the standard atmosphere down to -5 km, held there below, and the dip is 0. */
     heightM?: number;
     /** The air's temperature at sea level, in degrees Celsius; the observer's own at sea level. */
     temperatureC?: number;
@@ -198,7 +201,8 @@ function lowestPoint(invariant: number, heightM: number, refractivity: number): 
  * Dip of the visible horizon, in degrees: how far below the astronomical horizontal it is seen from `heightM` above sea
  * level, refraction included, from Bouguer's invariant for air in spherical layers, cos(dip) = n₀ R / (n(h) (R + h)),
  * with the standard atmosphere's density: 0.29° from 100 m, 3.0° from 10 km, 19.9° from 408 km. Terrestrial refraction
- * lifts it above the geometric {@link horizonDip} by about a tenth near the ground, by 0.2 % from orbit.
+ * lifts it above the geometric {@link horizonDip} by about a tenth near the ground, by 0.2 % from orbit. 0 below sea
+ * level, where the horizon is the terrain's, which the library does not know.
  */
 export function refractedHorizonDip(conditions: RefractionConditions = {}): number {
     const h = Math.max(conditions.heightM ?? 0, 0);
@@ -215,7 +219,8 @@ export function refractedHorizonDip(conditions: RefractionConditions = {}): numb
  * With height, after the standard atmosphere: a ray that leaves the observer upwards meets only the air above, so the
  * fit is scaled by the density there ({@link airDensityRatio}). A ray below the horizontal dips to a lowest point and
  * climbs out again, symmetric about it, so it is bent twice the horizontal refraction there, found by Bouguer's
- * invariant, less the part above the observer: 2 R(h_p, 0) - R(h, |a|). On the visible horizon of 10 km that is 64',
+ * invariant, less the part above the observer: 2 R(h_p, 0) - R(h, |a|). Below sea level the fit is scaled by the denser
+ * air there and, as at sea level, a ray below the horizontal keeps the value on it. On the visible horizon of 10 km that is 64',
  * from 30 km up 69', within 1.5' of a ray traced through the same air at 10 °C and 1010 hPa and 2.2' at 15 °C and
  * 1013.25 hPa. Below the visible horizon a ray meets the ground,
  * and the value on the horizon is kept; at sea level that is any ray below the horizontal.
@@ -228,6 +233,9 @@ export function atmosphericRefractionFromApparent(
     conditions: RefractionConditions = {},
 ): number {
     const factor = refractionConditionFactor(conditions);
+    const below = Math.min(conditions.heightM ?? 0, 0);
+    // Below sea level the horizon is the horizontal, as at sea level, and the air is denser.
+    if (below < 0) return airDensityRatio(below) * bennett(apparentAltitude) * factor;
     const h = Math.max(conditions.heightM ?? 0, 0);
     if (apparentAltitude >= 0 || h === 0) return airDensityRatio(h) * bennett(apparentAltitude) * factor;
     const refractivity = SEA_LEVEL_REFRACTIVITY * factor;
@@ -244,8 +252,8 @@ const REFRACTION_FLOOR_DEG = -1;
 /**
  * Effect of atmospheric refraction on the *true* altitude, in degrees: what lifts a body there to its apparent altitude.
  * At sea level Sæmundsson's fit, Meeus 16.4, ~29' at a true altitude of 0, consistent with Bennett's within 5"; below
- * -1°, where the fit turns, its value there. With height, the inverse of {@link atmosphericRefractionFromApparent}'s
- * model, found by bisection; below the visible horizon the value on it.
+ * -1°, where the fit turns, its value there; below sea level scaled by the denser air. With height, the inverse of
+ * {@link atmosphericRefractionFromApparent}'s model, found by bisection; below the visible horizon the value on it.
  *
  * Note this is unrelated to the scattering coefficients a renderer uses: refraction comes from air's refractive index,
  * absorption and scattering from its cross-sections, and neither follows from the other.
@@ -256,7 +264,9 @@ export function atmosphericRefraction(trueAltitude: number, conditions: Refracti
         const t = Math.max(trueAltitude, REFRACTION_FLOOR_DEG);
         // The constant zeroes R at the zenith, which the bare fit misses by ~0.0019'.
         const R = 1.02 / Math.tan((t + 10.3 / (t + 5.11)) * DEG_TO_RAD) + 0.0019279;
-        return (R / 60) * refractionConditionFactor(conditions);
+        const below = Math.min(conditions.heightM ?? 0, 0);
+        const density = below < 0 ? airDensityRatio(below) : 1;
+        return density * (R / 60) * refractionConditionFactor(conditions);
     }
     const horizon = -refractedHorizonDip(conditions);
     const onHorizon = atmosphericRefractionFromApparent(horizon, conditions);
@@ -300,7 +310,7 @@ export function visibleHorizonTrueAltitude(conditions: RefractionConditions = {}
 /**
  * Dip of the horizon, geometric, in degrees: how far below the true horizontal the tangent to a sphere of
  * {@link MEAN_RADIUS_KM} lies for an observer `heightM` meters above it, `acos(R / (R + h))`, without the terrestrial
- * refraction that {@link refractedHorizonDip} adds.
+ * refraction that {@link refractedHorizonDip} adds. 0 below sea level.
  */
 export function horizonDip(heightM: number): number {
     return Math.acos(EARTH_RADIUS_M / (EARTH_RADIUS_M + Math.max(heightM, 0))) * RAD_TO_DEG;

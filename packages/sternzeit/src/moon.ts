@@ -186,8 +186,7 @@ function periodicSum(
 }
 
 // The last position and distance: what is built on them asks for the same instant again and again, and the series
-// are the costly part. Off, every call sums them anew, to measure what the cache saves.
-const CACHE_SERIES = true;
+// are the costly part.
 let positionAt = Number.NaN;
 let positionCached: EclipticalCoords = { longitude: 0, latitude: 0 };
 let distanceAt = Number.NaN;
@@ -198,7 +197,7 @@ let distanceCached = 0;
  *  {@link apparentEclipticalPosition} adds the nutation. */
 export function eclipticalPosition(jde: JulianEphemerisDay): EclipticalCoords {
     // A copy, so a caller changing it cannot change the cache.
-    if (CACHE_SERIES && jde === positionAt) return { ...positionCached };
+    if (jde === positionAt) return { ...positionCached };
     const T = julianCenturies(jde);
     let Sl = periodicSum(jde, LONGITUDE_DISTANCE_TERMS, 6, 4, false);
     let Sb = periodicSum(jde, LATITUDE_TERMS, 5, 4, false);
@@ -341,7 +340,7 @@ export function horizontalPositionApprox(time: AstronomicalTime | Date, observer
 
 /** Distance from the center of the Moon to the center of the Earth, in kilometers, per Meeus ch. 47 (table 47.A). */
 export function distance(jde: JulianEphemerisDay): number {
-    if (CACHE_SERIES && jde === distanceAt) return distanceCached;
+    if (jde === distanceAt) return distanceCached;
     distanceAt = jde;
     distanceCached = 385_000.56 + periodicSum(jde, LONGITUDE_DISTANCE_TERMS, 6, 5, true) / 1000;
     return distanceCached;

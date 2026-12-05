@@ -37,7 +37,7 @@ import * as moon from "./moon.js";
 import { apparentSiderealTime, apparentSiderealTimeApprox } from "./siderealTime.js";
 import * as sun from "./sun.js";
 import { type AstronomicalTime, J2000, type JulianEphemerisDay, julianCenturies, julianEphemerisDay } from "./time.js";
-import { EARTH_B, EARTH_L, EARTH_R, type VsopBody, vsopVector } from "./vsop87.js";
+import { EARTH_B, EARTH_L, EARTH_R, type VsopBody, vsopCut, vsopVector } from "./vsop87.js";
 
 /** Light's travel time over one au, in days: Meeus 33.3's 0.0057755183. */
 const LIGHT_DAYS_PER_AU = ASTRONOMICAL_UNIT_KM / 299_792.458 / 86_400;
@@ -175,10 +175,21 @@ function cached(compute: (jde: JulianEphemerisDay) => Geometry): (jde: JulianEph
     };
 }
 
+// Earth's place is the same for every planet at one moment, and its series is among the longest: the last one is kept.
+let earthAt = Number.NaN;
+let earthCached: Vector3 = [0, 0, 0];
+function earthVector(tau: number): Vector3 {
+    if (tau !== earthAt) [earthAt, earthCached] = [tau, vsopVector([EARTH_L, EARTH_B, EARTH_R], tau)];
+    return earthCached;
+}
+
+/** The amplitude from which a term counts for the light's first travel time, in radians and au. */
+export const LIGHT_TIME_FLOOR = 1e-5;
+
 /**
  * A planet of the precise chain, per Meeus ch. 33: its heliocentric VSOP87D position at the light's departure, Earth's
- * at the arrival, the light time from a first geometric distance (another pass would move Mercury, the fastest, by
- * under 0.02").
+ * at the arrival. The light time comes from a first distance by the series' largest terms alone, which is within
+ * 0.003" of the whole series' (Mars, 1000 to 3000) and saves running it twice; another pass would move Mercury, the fastest, by under 0.02".
  */
 export function precisePlanet(
     name: string,
@@ -186,10 +197,11 @@ export function precisePlanet(
     equatorialRadiusKm: number,
     magnitude: (geometry: Geometry) => number,
 ): Planet {
+    const rough = vsopCut(series, LIGHT_TIME_FLOOR);
     const geometry = cached((jde) => {
         const tau = julianCenturies(jde) / 10;
-        const toEarth = vsopVector([EARTH_L, EARTH_B, EARTH_R], tau);
-        const first = LIGHT_DAYS_PER_AU * length(sub(vsopVector(series, tau), toEarth));
+        const toEarth = earthVector(tau);
+        const first = LIGHT_DAYS_PER_AU * length(sub(vsopVector(rough, tau), toEarth));
         const heliocentric = vsopVector(series, tau - first / 365_250);
         const geocentric = sub(heliocentric, toEarth);
         const lightTime = LIGHT_DAYS_PER_AU * length(geocentric);

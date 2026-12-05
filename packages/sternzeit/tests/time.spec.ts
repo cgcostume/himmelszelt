@@ -271,11 +271,11 @@ test("before 20 May 2027 a moment is UT1 as it stands; from it on TT is 69.184 s
     expect(fromJulianDay(julianDay(utc(2100, 2, 28, 23, 59, 59.999)) + 1 / 86_400_000)).toEqual(utc(2100, 3, 1));
 });
 
-test("at the switch UT1 steps by the package's own UT1 - UTC, near the IERS' forecast, and no conversion runs back", () => {
+test("at the switch UT1 steps by the package's own UT1 - UTC, near the IERS' forecast, and only by that step", () => {
     const step = (julianDay(new Date(SWITCH)) - dayCount(new Date(SWITCH))) * 86_400;
-    // IERS Bulletin A of 26 November 2026 predicts UT1 - UTC = -0.276 s for 20 May 2027; the table ends January 2026.
-    expect(Math.abs(step)).toBeLessThan(0.1);
-    expect(Math.abs(step - -0.276)).toBeLessThan(0.4);
+    // IERS Bulletin A of 26 November 2026 predicts UT1 - UTC = -0.276 s for 20 May 2027; the table ends 4 November 2026.
+    expect(Math.abs(step)).toBeLessThan(0.15);
+    expect(Math.abs(step - -0.276)).toBeLessThan(0.25);
     // The sky turns on by that much and no more: 15.04" a second.
     const turn = apparentSiderealTime(new Date(SWITCH)) - apparentSiderealTime(new Date(SWITCH - 1));
     expect(Math.abs(turn * 3600 - 15.041 * (step + 0.001))).toBeLessThan(0.002);
@@ -283,7 +283,8 @@ test("at the switch UT1 steps by the package's own UT1 - UTC, near the IERS' for
     for (let ms = -2000; ms <= 2000; ms += 7) {
         const date = new Date(SWITCH + ms);
         const jd = julianDay(date);
-        expect(jd).toBeGreaterThanOrEqual(previousJd);
+        // UT1 runs back at the switch by as much as UT1 - UTC is negative there, as a leap second repeats one.
+        expect(jd).toBeGreaterThanOrEqual(previousJd + Math.min(step, 0) / 86_400 - 1e-9);
         previousJd = jd;
         // A day number a few milliseconds on, as a search steps: its Date never runs back, and returns to itself.
         const back = dateFromJulianDay(dayCount(date)).getTime();

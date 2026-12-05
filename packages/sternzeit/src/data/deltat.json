@@ -1,5 +1,6 @@
 {
-    "source": "IERS EOP C04 (UT1 - UTC) and USNO tai-utc.dat: ΔT = 32.184 s + (TAI - UTC) - (UT1 - UTC), in seconds",
+    "source": "IERS EOP 20 C04 (UT1 - UTC, https://hpiers.obspm.fr/iers/eop/eopc04/eopc04.1962-now) and USNO tai-utc.dat (TAI - UTC, https://maia.usno.navy.mil/ser7/tai-utc.dat), fetched 2026-12-05",
+    "formula": "ΔT = 32.184 s + (TAI - UTC) - (UT1 - UTC), in seconds, at 0h UTC",
     "firstYear": 1962,
     "deltaT": [
         34.00, 34.47, 35.03, 35.74, 36.54, 37.43, 38.30, 39.20, 40.18, 41.17,
@@ -9,5 +10,6 @@
         64.30, 64.47, 64.57, 64.69, 64.85, 65.15, 65.46, 65.78, 66.07, 66.32,
         66.60, 66.91, 67.28, 67.64, 68.10, 68.59, 68.97, 69.22, 69.36, 69.36,
         69.29, 69.20, 69.18, 69.14, 69.11
-    ]
+    ],
+    "last": { "date": "2026-11-04", "julianDay": 2461348.5, "deltaT": 69.24 }
 }

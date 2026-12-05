@@ -224,9 +224,10 @@ export function transitOf(fn: string, body: Body, after: AstronomicalTime | Date
 /**
  * The next sunrise after `after`, as a `Date`: when the Sun's upper limb comes up over the observer's visible horizon,
  * that is, when its true topocentric altitude reaches -(refracted dip + refraction on the horizon + semidiameter),
- * which at sea level is -50.2' to -50.7' with the day's semidiameter, the almanacs' -50'. At any height, by `earth.visibleHorizonTrueAltitude`. Null with none within
- * `options.withinDays`. Found to a second; real refraction on the horizon strays by several arc minutes, so no rising is
- * meaningful to better than about a minute, more near the poles.
+ * which at sea level is -50.2' to -50.7' with the day's semidiameter, the almanacs' -50'. At any height, by
+ * `earth.visibleHorizonTrueAltitude`. Null with none within `options.withinDays`. Found to a second; real refraction on
+ * the horizon strays by several arc minutes, so no rising is meaningful to better than about a minute, more near the
+ * poles.
  */
 export function sunRising(
     after: AstronomicalTime | Date,
