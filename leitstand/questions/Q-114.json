@@ -1,0 +1,61 @@
+{
+    "id": "Q-114",
+    "title": "The sky editor's layout: dock, pages, or both in one bar",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "The sky configurator is to feel like a desktop tool: a full-window sky, a bar at the bottom, a tracker of what the sky costs that is always there. Three mockups show three ways to lay that out. They run over the live sky; the controls from the real config fields work, the cloud layers, budgets and baking are drawn only. Which one should be built?",
+    "recommend": "C. One bottom bar holds the dock of aspects on the left and the seven costs on the right; one panel on the right has three states (Set, Measure, Bake and export), which is all the workflow this tool has. The sky stays uncovered, and a key can fold the panel away for the full window of A.",
+    "options": [
+        "A, the dock: the sky fills the window, a floating dock of aspects, the open aspect's fields in a card over it, the costs in a corner. The most beautiful and the least to build; the card covers the horizon, and there is no room for a cost table, exported code or a baked cube.",
+        "B, the pages: a framed application after DaVinci Resolve, the bottom bar is the workflow (Compose, Tune, Measure, Bake, Export), aspects as an outline on the left. The most room per step; the sky shrinks to a third of the window, and Compose and Tune turn out to be the same page.",
+        "C, the hybrid: dock and costs in one bar, the workflow as three states of the right panel. Recommended.",
+        "A mix: say which parts of which."
+    ],
+    "look": [
+        "Two of your ideas are two different bottom bars: a dock of aspects (what the sky has) and a row of steps (what you do). C gives the bar to the aspects and moves the steps into the panel.",
+        "\"Always benchmarking\" against the rule to render only on change: the mockups measure a burst of 60 frames 400 ms after every change, then idle. A switch can keep it running for a stress test.",
+        "You named six measures, not seven. I added the frame's CPU time beside its GPU time. Is that the seventh you meant?",
+        "The numbers in the bar are measured in the page (frame GPU and CPU, init, heap, GPU memory summed from the textures and buffers created). Download is a placeholder, the table by part on the Measure pane is mocked.",
+        "The first sky: the mockups start with everything on, which fetches 2 to 3 MB at once. Today's core starts with the air and the Sun alone. Which do you want?",
+        "To try them: in the work tree `.claude/worktrees/configurator`, `pnpm -C site exec astro dev --port 4331`, then `/configurator/mock/a/`, `/b/`, `/c/`. Click the dock, the pages of B, the panel's states and the tracker of C.",
+        "Detail, the conflicts, and how each measure can be had in a browser: `leitstand/reviews/2026-12-05-editor-layouts.md`."
+    ],
+    "pictures": [
+        {
+            "file": "Q-114/a-1440-dark.png",
+            "caption": "A, the dock: everything floats over a full-window sky; Stars is open"
+        },
+        {
+            "file": "Q-114/b-1440-dark.png",
+            "caption": "B, the pages: the workflow along the bottom, the Tune page with the Moon open, the viewer in the target's 16 to 9"
+        },
+        {
+            "file": "Q-114/b-measure-1440-dark.png",
+            "caption": "B, its Measure page (the table's numbers are mocked)"
+        },
+        {
+            "file": "Q-114/c-1440-dark.png",
+            "caption": "C, the hybrid: aspects and costs in one bar, the panel in its Set state"
+        },
+        {
+            "file": "Q-114/c-clouds-1440-dark.png",
+            "caption": "C, Clouds open: layers to add and remove (drawn only, the core has no cloud layers yet)"
+        },
+        {
+            "file": "Q-114/c-measure-1440-dark.png",
+            "caption": "C, the panel's Measure state: costs by part against budgets (mocked numbers)"
+        },
+        {
+            "file": "Q-114/c-export-1440-dark.png",
+            "caption": "C, Bake and export: a JSON part per library and the application's own lines"
+        },
+        {
+            "file": "Q-114/c-390-dark.png",
+            "caption": "C on a phone: the panel a sheet under the sky, the dock icons alone, three costs"
+        },
+        {
+            "file": "Q-114/a-390-dark.png",
+            "caption": "A on a phone, for comparison: it holds, but the cards cover most of the sky"
+        }
+    ]
+}
