@@ -1,0 +1,101 @@
+{
+    "id": "Q-115",
+    "title": "The sky editor's workflow: by task, by lens, or by goal, on layout B or C",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "Round two of the sky editor's mockups. Layout A is out. Layouts B (a framed application) and C (sky, one panel, a dock) are each shown under three workflows: W1 by task (Scene, Sky, Look, Budget, Deliver), W2 by lens (one switch shows every aspect by Look, Cost or Motion), W3 by goal (Explore, Real-time or Film first; the goal decides the steps and what the bottom strip holds). All six run over the live sky; steps, lenses, goals and the day's ruler work on the real fields, the prices, the film's take and the render queue are drawn only. Which should be built?",
+    "recommend": "C2: layout C by goal. The goal names the three uses and gives each its strip: the day's ruler to explore, the costs for real-time, a timeline for film. Real-time's Fit step is the cost lens you asked for. Dock, large sky and costs in the bar stay. Film for 1.0 as a time lapse rendered to frames; keys for camera and clouds later.",
+    "options": [
+        "B1: pages by task along the bottom, each step with its line. Teaches best; the order is not the real order, and the Moon's settings lie in three steps.",
+        "B2: goal in the top bar, its described steps under it, a full-width strip by goal. Each use gets its tool and the workflow is spelled out; the sky is the smallest of all.",
+        "B3: a lens switch over the outline. Little to learn; the frame stands half empty and no workflow is described.",
+        "C1: dock and a lens switch in the panel. The smallest step from round one; the three uses are not told apart.",
+        "C2: dock and a goal switch; the bar holds ruler or costs, a film's timeline is a strip under the sky. Recommended.",
+        "C3: dock and five quiet steps by task. W1 at C's price; five tabs are the panel's limit.",
+        "A mix: say which parts of which."
+    ],
+    "look": [
+        "Your idea of two sets of settings per aspect is W2. Its catch: 8 of 27 fields are look and cost at once (catalog, Milky Way, the Moon's maps, relief, shadows, corona, aureole, cloud model). The mockups show such a field under both: a golden square where the look is set, its price where the costs are.",
+        "The three workflows are not rivals of equal rank: W3's Fit step is W2's Cost lens, and W1's Scene, Sky and Look are W3's Compose cut in three.",
+        "Is a film timeline honest for 1.0? One track, time, with a take rendered to PNG frames: yes, every library already takes the moment. Keys for a camera path and for clouds: no, drawn dimmed as \"later\". Video needs the browser's encoder and a muxer.",
+        "Motion as a lens is nearly empty: almost everything follows the moment. Time is better served by a ruler that is always there.",
+        "By goal the costs leave the view in Explore. I would keep three of them beside the ruler (not mocked).",
+        "A cropped star catalog does not exist; the tiers are the honest crop. Cube map, irradiance, specular IBL and HDR baking exist in dunstkreis and rundbild.",
+        "To try them: in the work tree `.claude/worktrees/configurator`, `pnpm -C site exec astro dev --port 4331`, then `/configurator/mock/b1/` to `b3`, `c1` to `c3`. H hides the panels.",
+        "Detail: `leitstand/reviews/2026-12-05-editor-workflows.md`."
+    ],
+    "pictures": [
+        {
+            "file": "Q-115/c2-w3-explore.png",
+            "caption": "C2, goal Explore: every field, the day's ruler in the bar (drag it, the sky follows)"
+        },
+        {
+            "file": "Q-115/c2-w3-realtime-fit.png",
+            "caption": "C2, goal Real-time, step Fit: only what costs, each with its price, the costs in the bar"
+        },
+        {
+            "file": "Q-115/c2-w3-film-animate.png",
+            "caption": "C2, goal Film, step Animate: a timeline under the sky; camera and cloud keys marked later"
+        },
+        {
+            "file": "Q-115/c2-w3-film-render.png",
+            "caption": "C2, Film, step Render: the take to frames (drawn only)"
+        },
+        {
+            "file": "Q-115/b2-w3-explore.png",
+            "caption": "B2, the same workflow in the frame: goal on top, the ruler full width"
+        },
+        {
+            "file": "Q-115/b2-w3-realtime-fit.png",
+            "caption": "B2, Real-time, Fit: the three described steps, the costs as the strip"
+        },
+        {
+            "file": "Q-115/b2-w3-film-animate.png",
+            "caption": "B2, Film, Animate: the timeline full width"
+        },
+        {
+            "file": "Q-115/b1-w1-sky.png",
+            "caption": "B1, by task, step Sky: five pages with their lines along the bottom"
+        },
+        {
+            "file": "Q-115/b1-w1-budget.png",
+            "caption": "B1, step Budget: the Moon's costly fields with prices, the table by part"
+        },
+        {
+            "file": "Q-115/b1-w1-deliver.png",
+            "caption": "B1, step Deliver: a JSON part per library, the code, baking"
+        },
+        {
+            "file": "Q-115/b3-w2-look.png",
+            "caption": "B3, by lens, Look: golden squares mark fields that also cost"
+        },
+        {
+            "file": "Q-115/b3-w2-cost.png",
+            "caption": "B3, lens Cost: the same aspect, only what costs"
+        },
+        {
+            "file": "Q-115/c1-w2-look.png",
+            "caption": "C1, by lens, Look, the Moon open"
+        },
+        {
+            "file": "Q-115/c1-w2-cost.png",
+            "caption": "C1, lens Cost, the Moon open"
+        },
+        {
+            "file": "Q-115/c1-w2-motion.png",
+            "caption": "C1, lens Motion, the clouds: little to set, most follows the moment"
+        },
+        {
+            "file": "Q-115/c3-w1-sky.png",
+            "caption": "C3, by task as five quiet tabs, step Sky"
+        },
+        {
+            "file": "Q-115/c3-w1-budget.png",
+            "caption": "C3, step Budget"
+        },
+        {
+            "file": "Q-115/c1-bare.png",
+            "caption": "Any page after H: the panels hidden, the sky alone"
+        }
+    ]
+}

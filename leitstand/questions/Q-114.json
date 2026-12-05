@@ -2,7 +2,7 @@
     "id": "Q-114",
     "title": "The sky editor's layout: dock, pages, or both in one bar",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "The sky configurator is to feel like a desktop tool: a full-window sky, a bar at the bottom, a tracker of what the sky costs that is always there. Three mockups show three ways to lay that out. They run over the live sky; the controls from the real config fields work, the cloud layers, budgets and baking are drawn only. Which one should be built?",
     "recommend": "C. One bottom bar holds the dock of aspects on the left and the seven costs on the right; one panel on the right has three states (Set, Measure, Bake and export), which is all the workflow this tool has. The sky stays uncovered, and a key can fold the panel away for the full window of A.",
     "options": [
@@ -57,5 +57,6 @@
             "file": "Q-114/a-390-dark.png",
             "caption": "A on a phone, for comparison: it holds, but the cards cover most of the sky"
         }
-    ]
+    ],
+    "answer": "A dismissed; B and C go on in Q-115 with workflows (Daniel, 2026-12-05)"
 }
