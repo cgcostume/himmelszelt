@@ -130,25 +130,14 @@ export interface MeterPassOptions<H extends MeterHistograms = "luminance"> {
 
 /**
  * Where a meter looks on a sphere, for what a camera calls center-weighted and spot metering: all of it within
- * `innerRadius` degrees of `direction`, nothing past `outerRadius`, smoothly between. The radians under the old names,
- * `MeterFocusRadians`, are deprecated: kept until the site uses degrees, then gone from the union.
- */
-export type MeterFocus =
-    | {
-          /** Where it looks: ENU, any length. */
-          direction: readonly [number, number, number];
-          /** The angular radius in degrees within which everything counts fully. */
-          innerRadius: number;
-          /** The angular radius in degrees past which nothing counts. */
-          outerRadius: number;
-      }
-    | MeterFocusRadians;
-
-/** @deprecated `MeterFocus` in radians, under the names it had: `innerRadius` and `outerRadius` take degrees. */
-export interface MeterFocusRadians {
+ * `innerRadius` degrees of `direction`, nothing past `outerRadius`, smoothly between. */
+export interface MeterFocus {
+    /** Where it looks: ENU, any length. */
     direction: readonly [number, number, number];
-    innerAngle: number;
-    outerAngle: number;
+    /** The angular radius in degrees within which everything counts fully. */
+    innerRadius: number;
+    /** The angular radius in degrees past which nothing counts. */
+    outerRadius: number;
 }
 
 /**
@@ -187,7 +176,8 @@ export interface MeterReading extends MeterAverage {
      * number or as the camera's float on the GPU (`FRAME.md` R3.2). `result` then holds cd/m² and an absolute EV100.
      */
     exposure?: number | GpuFloat;
-    /** Lowers a dim scene's EV100 by `lowLightCompensation`, in `result` and `readEV100`, so night stays dark. Off by default. */
+    /** Lowers a dim scene's EV100 by `lowLightCompensation`, in `result` and `readEV100`, so night stays dark, as
+     *  to an eye. On by default; off for a camera's meter, which exposes every scene to middle gray. */
     lowLight?: boolean;
     /**
      * Follows the last reading over `seconds`, in `result`'s `adapted`, by `toBrighter` and `toDarker`, each
@@ -236,7 +226,7 @@ export interface MeterPass<H extends MeterHistograms = "luminance"> {
     readHistogram(): Promise<MeterHistogramOf<H>>;
     /** Their average luminance in cd/m², by `meteredLuminance` with `options`, whatever the reading asked. */
     readLuminance(options?: MeterReadOptions): Promise<number>;
-    /** The same as an EV100, lowered at low light if `lowLight` asks, off by default, whatever the reading asked. */
+    /** The same as an EV100, lowered at low light unless `lowLight` is false, whatever the reading asked. */
     readEV100(options?: MeterReadOptions & Pick<MeterReading, "lowLight">): Promise<number>;
     /** Frees the meter's buffers; idempotent, and any later call throws. */
     destroy(): void;
@@ -443,11 +433,7 @@ export async function createMeterPass<H extends MeterHistograms = "luminance">(
             const reach = Math.min(Math.max(Math.round(Math.sqrt(texels / (256 * 64))), 1), 8);
             const [x = 0, y = 0, z = 1] = focus?.direction ?? [];
             const length = Math.hypot(x, y, z) || 1;
-            const [inner, outer] = !focus
-                ? [undefined, undefined]
-                : "innerRadius" in focus
-                  ? [focus.innerRadius * DEGREES, focus.outerRadius * DEGREES]
-                  : [focus.innerAngle, focus.outerAngle];
+            const [inner, outer] = focus ? [focus.innerRadius * DEGREES, focus.outerRadius * DEGREES] : [];
             const { toBrighter, toDarker } = { ...DEFAULT_ADAPTATION, ...adapt };
             if (typeof exposure !== "number") checkGpuFloat(exposure, "the meter's exposure", GPUBufferUsage.COPY_SRC);
             floats.set([
@@ -465,7 +451,7 @@ export async function createMeterPass<H extends MeterHistograms = "luminance">(
                 toDarker,
                 typeof exposure === "number" ? exposure : 1,
                 stride,
-                reading.lowLight ? 1 : 0,
+                reading.lowLight === false ? 0 : 1,
             ]);
             words[15] = frame >>> 0;
             words[16] = reach;
@@ -489,7 +475,7 @@ export async function createMeterPass<H extends MeterHistograms = "luminance">(
         },
         readHistogram,
         readLuminance,
-        readEV100: async ({ lowLight, ...options } = {}) => {
+        readEV100: async ({ lowLight = true, ...options } = {}) => {
             const luminance = await readLuminance(options);
             return ev100FromLuminance(luminance) - (lowLight ? lowLightCompensation(luminance) : 0);
         },

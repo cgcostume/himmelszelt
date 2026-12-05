@@ -3,7 +3,7 @@
 // (CIE 146:2002, CIE Equations for Disability Glare; Vos 2003, On the cause of disability glare and its dependence on
 // glare angle, age and ocular pigmentation), measured on people: the veil's luminance per lux the source throws into
 // the eye, by the angle to it in degrees, from 0.1° to 100°, the eye's age in years and its pigment, 0 for very dark
-// eyes, 0.5 brown, 1 blue-green, 1.2 light blue. A camera's lens veils by a flare and a tail of its own that no one
+// eyes, 0.5 brown, 1 blue-green. A camera's lens veils by a flare and a tail of its own that no one
 // equation fits; this scaled down only stands in for it. Binding-free. A point source only.
 
 // The veil in cd/m² per lux at the eye, at `angle` degrees from the source. Inside 0.1°, where the equation ends, it is

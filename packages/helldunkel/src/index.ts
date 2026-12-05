@@ -48,7 +48,6 @@ export type {
     MeterAdaptation,
     MeterAverage,
     MeterFocus,
-    MeterFocusRadians,
     MeterHistogram,
     MeterHistogramOf,
     MeterHistograms,

@@ -46,7 +46,7 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 - [x] **hd-013** [P2] Keep `SUN_WHITE` and `MOON_WHITE` here or move them to dunstkreis and nachtgestirn (`white.ts:32, 40`) (sec. 4)
       Includes where the site's Sun-to-Moon auto white (`site/src/components/white.ts:93-117`) goes. Needs decision D6.
       Closed 2026-11-29: settled by the freeze, the whites stay here.
-- [ ] **hd-014** [P2] Set the meter's `lowLight` default to the chosen camera or eye convention (`meter.ts:113`) (sec. 5)
+- [x] **hd-014** [P2] Set the meter's `lowLight` default to the chosen camera or eye convention (`meter.ts:113`) (sec. 5)
       Off is right for a camera, wrong for the "night stays dark" goal the README sells. Needs decision D5.
 - [x] **hd-015** [P2] Give `MeterReading.adapt` defaults for `toBrighter` and `toDarker` (`meter.ts:115`) (sec. 5)
       Done 2026-11-29 in the hardening pass (f237629).
@@ -233,7 +233,7 @@ From `reviews/2026-12-05-helldunkel-row.md`.
 - [ ] **hd-059** [P2] The exposure pass has no `pending` while it adapts (FRAME R11.3): a hint from the late readback, or documented as the caller's (additive)
 - [ ] **hd-060** [P2] The precise mode (FRAME R12.1): the finish must expose cd/m² itself; the display pass only takes pre-exposed light, an additive option would expose it
 - [ ] **hd-061** [P2] "bgra8unorm" without "bgra8unorm-storage" through a render pass (FRAME R7.3), or R7.3 reworded to what the pass does: it throws
-- [ ] **hd-062** [P2] `MeterFocusRadians`' JSDoc says it leaves the union once the site uses degrees: against the API freeze (nothing removed); keep it for 1.0 or remove it before the freeze, the owner's call
-- [ ] **hd-063** [P2] The veil's pigment 1.2 for light blue eyes is unverified: CIE 146:2002's constants were checked through Bará and Bao-Varela 2023, which give 0, 0.5 and 1 only
+- [x] **hd-062** [P2] `MeterFocusRadians`' JSDoc says it leaves the union once the site uses degrees: against the API freeze (nothing removed); keep it for 1.0 or remove it before the freeze, the owner's call
+- [x] **hd-063** [P2] The veil's pigment 1.2 for light blue eyes is unverified: CIE 146:2002's constants were checked through Bará and Bao-Varela 2023, which give 0, 0.5 and 1 only
 - [ ] **hd-064** [P1] hd-041's design questions to the owner (the report's section 5 lists them with a recommendation): camera binding, the sources' form, what stands in front, strength, Q-67's dimming
 

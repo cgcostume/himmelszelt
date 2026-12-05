@@ -286,3 +286,5 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 - **Commits and pushes once in a while** (Daniel, 2026-12-05): at stopping points, by area, after tests and lint.
 - **sternenheer's defaults** (Daniel, 2026-12-05, Q-91): quality `medium`, a star's core 0.7 pixels wide until it has
   been judged in motion.
+- **helldunkel's three small choices** (Daniel, 2026-12-05, Q-111): `MeterFocusRadians` removed, the veil's pigment 1.2
+  no longer named, the meter's `lowLight` on by default, the eye's convention.

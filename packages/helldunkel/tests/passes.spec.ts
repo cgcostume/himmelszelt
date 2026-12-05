@@ -266,8 +266,9 @@ test("at low light the meter's EV100 on the GPU and the CPU is lowered alike", a
     // Within the histogram's bins, a 32nd of a stop.
     expect(ev100).toBeCloseTo(expected, 1);
     expect(await meter.readEV100({ lowLight: true })).toBeCloseTo(ev100, 3);
-    // How a read averages is its own: the reading's `lowLight` does not carry over.
-    expect(await meter.readEV100()).toBeCloseTo(Math.log2((0.01 * 100) / 12.5), 1);
+    // On by default; a camera's meter turns it off.
+    expect(await meter.readEV100()).toBeCloseTo(ev100, 3);
+    expect(await meter.readEV100({ lowLight: false })).toBeCloseTo(Math.log2((0.01 * 100) / 12.5), 1);
     expect(expected).toBeGreaterThan(Math.log2((0.01 * 100) / 12.5) + 2);
     night.destroy();
     meter.destroy();
@@ -525,7 +526,7 @@ test("a focus on a 2d source throws, and so does a mask on a cube", async () => 
     for (const made of [image, cube, flat, sphere]) made.destroy();
 });
 
-test("a focus in degrees reads as the same in radians under the old names", async () => {
+test("a focus narrows what the meter reads", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
@@ -538,12 +539,6 @@ test("a focus in degrees reads as the same in radians under the old names", asyn
         return meter.readLuminance();
     };
     const degrees = await read({ direction: [0, 1, 0.3], innerRadius: 20, outerRadius: 30 });
-    const radians = await read({
-        direction: [0, 1, 0.3],
-        innerAngle: (20 * Math.PI) / 180,
-        outerAngle: (30 * Math.PI) / 180,
-    });
-    expect(degrees).toBeCloseTo(radians, 5);
     expect(Math.abs(degrees - (await read(undefined)))).toBeGreaterThan(0.01);
     sky.destroy();
     meter.destroy();

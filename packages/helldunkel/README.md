@@ -159,7 +159,7 @@ in blue over red in Jensen's model. The veil of the Sun and the Moon is not draw
   that texel each frame, so no small bright place is missed for long;
 - `exposure`: what the source holds cd/m² multiplied by, for pre-exposed light the camera's exposure, as a number or
   its float on the GPU, so the reading is absolute;
-- `lowLight`: lowers a dim scene's EV100 by `lowLightCompensation`, off by default, so night stays dark;
+- `lowLight`: lowers a dim scene's EV100 by `lowLightCompensation`, so night stays dark as to an eye; on by default, off for a camera's meter;
 - `adapt`: `{ seconds, toBrighter, toDarker }`, following the last reading in `result`'s `adapted`.
 
 A renderer binds `result`, 16 bytes declared by `wgsl.meterResult` as `HdMeterResult`, in its own shader, with no round
@@ -233,7 +233,7 @@ metering a frame with the Sun or the Moon in it.
 
 Every option object and pass has its type, exported for TypeScript: `DisplayPass`, `DisplayPassOptions`, `DisplayFormat`,
 `DisplayOptions` and `DisplayEncodeOptions` for the display pass; `MeterPass`, `MeterPassOptions`, `MeterReading`,
-`MeterReadOptions`, `MeterAverage`, `MeterFocus` (and the deprecated `MeterFocusRadians`), `MeterAdaptation`,
+`MeterReadOptions`, `MeterAverage`, `MeterFocus`, `MeterAdaptation`,
 `MeterHistogram`, `MeterHistograms` and `MeterHistogramOf` for the meter; `ExposurePass`, `ExposurePassOptions`,
 `ExposureEncodeOptions` and `ExposureState` for auto exposure; `NightVision`, `NightVisionModel`, `NightVisionOption`
 and `NightVisionParams` for night vision; `ToneCurve`, `WhiteBalance` and `GpuFloat`.
@@ -242,8 +242,7 @@ and `NightVisionParams` for night vision; `ToneCurve`, `WhiteBalance` and `GpuFl
 
 Luminance in cd/m², illuminance in lux, exposure in EV100 with K = 12.5, linear sRGB (Rec. 709 primaries, D65),
 directions ENU. Angles are in degrees, in TypeScript and in WGSL alike: the meter's focus, `meterFocusFromFov`'s field
-of view, the veil's angle in `veilingGlare` and `hdVeilingGlare`; the radians of `MeterFocusRadians`, under the names
-`innerAngle` and `outerAngle`, are deprecated. "Exposed" light is cd/m² times `exposureFromEV100`, 1 where it
+of view, the veil's angle in `veilingGlare` and `hdVeilingGlare`. "Exposed" light is cd/m² times `exposureFromEV100`, 1 where it
 saturates; a pass that reads pre-exposed light takes the exposure it was drawn with as `exposure`. One float on the
 GPU is a `GpuFloat`, `{ buffer, offset }`, copied rather than bound, so the buffer needs `COPY_SRC` to be read and
 `COPY_DST` to be written. Every WGSL identifier is prefixed `hd`/`Hd`/`HD_`; `./wgsl` holds binding-free snippets only.
