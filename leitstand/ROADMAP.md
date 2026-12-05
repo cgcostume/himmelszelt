@@ -9,10 +9,11 @@ M2, freezing the APIs. M1 is done but for the details of the report (fam-018): t
 contract's and the conventions' choices are decided. In work: the star tiers from Tycho-2, the cleanup of
 figure-only code, then the contract's adoption package by package.
 
-**The himmel config comes first (Daniel, 2026-12-05).** One config with a section per module, from which every
-library initializes, is part of each package's API. So it is settled before anything else is frozen further: the
-design and its table of gaps per package (`reviews/2026-12-05-configurator-design.md`), Daniel's word on it, then one
-additive pass over the six frozen packages, and gewoelk's freeze takes it in from the start.
+**Configured in parts, first (Daniel, 2026-12-05).** Every library can be set up from plain, partial config objects
+(JSON, YAML), one part per library; the moment and the place are the application's and in no library's part; there is
+no single config and no package over all of them (`API.md` D9). It is part of each package's API, so it is settled
+before anything else is frozen further: one additive pass over the six frozen packages by the design's table of gaps
+(`reviews/2026-12-05-configurator-design.md`), and gewoelk's freeze takes it in from the start.
 
 ## M0 Leitstand (done 2026-11-28)
 

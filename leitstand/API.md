@@ -218,6 +218,22 @@ ng nachtgestirn.
 | quality | none (table config) | loose dials; `quality` name or object | `tileSize`, `capacity`, `threshold` | `samples`, `*From`, `shadowMapTexels` | F1 |
 | debug | `debugGrid`, `gridInk`, `pixelRatio` | n/a | `debug` | n/a | `debug: { ... }` option |
 
+- **D9. Configured in parts (Daniel, 2026-12-05).** There is no single config a library must be given, and no package
+  over them all. The parts:
+  - **A library's config.** Its creation options and its params are plain data: numbers, strings, booleans, arrays and
+    plain objects, so one part reads from JSON or YAML as it is. Every field is optional (D2), a part may be partial
+    (D3), and the library exports its defaults as one frozen object (D7). A choice with built-in values also takes the
+    value's name (`aerosols: "urban"`); JSON has no `Infinity`, so `null` is "no limit" and "never".
+  - **What is not data** (the device, textures, tables, a catalog's bytes) comes in a second argument or through a
+    loader the config names, never inside the config.
+  - **The moment and the place are no part of any library's config.** They belong to the application, which turns them
+    into the frame's values (directions, illuminances, the view, the exposure) by sternzeit or any other way, and hands
+    every pass the same frame object: each reads its fields under the shared names of D8 and ignores the others.
+  - **Composing is the application's.** It keeps the parts in whatever shape it likes, an object keyed by library or an
+    array, and passes each library its part. A key a library does not know is ignored only at the top level of the
+    frame object; inside its own config an unknown key or a value out of range throws (D5).
+  Task: co-046, co-047.
+
 ### E. Lifecycle
 
 - **E1. Async creation.** `create*Pass` must resolve once the pass can draw, compiling by `createComputePipelineAsync`;

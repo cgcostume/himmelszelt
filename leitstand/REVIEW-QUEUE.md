@@ -22,11 +22,10 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-97** The softness dial is built: softer clouds cost a fifth to a half more: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-97)
 - [ ] **Q-98** The Milky Way's ledger: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-98)
 - [ ] **Q-99** The eclipsed Moon: your Q-90 choice puts the photographs two stops off: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-99)
-- [ ] **Q-104** The himmel config: how every library initializes from it: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-104)
+- [ ] **Q-104** Configured in parts: the additive changes to the frozen packages: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-104)
 - [ ] **Q-105** The himmel config: sections named after what they draw, or after the libraries: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-105)
 - [ ] **Q-106** sunDirection means two things: a second name in nachtgestirn: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-106)
 - [ ] **Q-107** The himmel config: seven smaller choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-107)
-- [ ] **Q-108** The umbrella package's name: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-108)
 - [ ] **Q-109** The stars' spread light, linear: the look at the default: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-109)
 - [ ] **Q-110** The veil in the display pass: its design before it is built: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-110)
 - [ ] **Q-111** helldunkel: three small choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-111)
@@ -86,6 +85,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-101** Bright stars lose light in a display curve: move it out of the light?. As recommended (Daniel, 2026-12-05).
 - [x] **Q-102** sternzeit ships Meeus' tables under MIT: is a credit enough?. As recommended: ship Meeus' tables with the credit as it stands (Daniel, 2026-12-05).
 - [x] **Q-103** sternzeit below sea level: one rule for a negative height. As recommended: the standard atmosphere down to -5 km in the refraction, the dip 0 below sea level, the parallax as given (Daniel, 2026-12-05).
+- [x] **Q-108** The umbrella package's name. Withdrawn: there is no umbrella package. Every library is configured by its own part, composing is the application's (Daniel, 2026-12-05; API.md D9).
 <!-- /questions -->
 
 

@@ -277,3 +277,10 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
   landing page is redesigned later and moep removed.
 - **The libraries scale both ways**: a sparse tier (air, one cloud layer plus cirrus, stars, a small Moon) hoped for
   under a millisecond at 1440p, and a full simulation from the same packages.
+- **Configured in parts, no single config, no umbrella package** (Daniel, 2026-12-05, on Q-104 and Q-108): every
+  library takes plain, partial config objects that read from JSON or YAML; the moment and the place are the
+  application's and in no library's part; composing the parts is the application's. The rule is `API.md` D9. Q-108, the
+  umbrella's name, is withdrawn.
+- **sternzeit's planets run their series once** (Daniel, 2026-12-05: "why after 1.0? lets fix right away"): the light's
+  first travel time from the largest terms, within 0.003" of before (sz-077).
+- **Commits and pushes once in a while** (Daniel, 2026-12-05): at stopping points, by area, after tests and lint.
