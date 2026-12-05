@@ -25,8 +25,8 @@ export { createCubeFromPanoramaPass, createEnvironmentBlendPass, mixCoefficients
 // Lighting from a cube map: diffuse by spherical harmonics and an irradiance cube map, specular by the split sum.
 export type { IrradianceEncodeOptions, IrradiancePass, IrradiancePassOptions } from "./ibl.js";
 export { createIrradiancePass, shIrradiance } from "./ibl.js";
-export type { SpecularEncodeOptions, SpecularPass, SpecularPassOptions } from "./specular.js";
-export { createSpecularPass } from "./specular.js";
+export type { QualityLevel, SpecularEncodeOptions, SpecularPass, SpecularPassOptions } from "./specular.js";
+export { createSpecularPass, SPECULAR_SAMPLES } from "./specular.js";
 
 // An image's ground: the per-frame constants of `wgsl.ground` on the CPU.
 export { groundedMeets, groundedReach } from "./ground.js";

@@ -8,6 +8,7 @@ import * as wgsl from "../dist/wgsl.js";
 // biome-ignore format: one name to a line
 const SURFACE = {
     ".": [
+        "SPECULAR_SAMPLES",
         "createBc6hPass",
         "createCubeFromPanoramaPass",
         "createCubeMipPass",

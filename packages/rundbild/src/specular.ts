@@ -10,9 +10,11 @@ export interface SpecularPassOptions {
      * as many as halve the size down to 8 texels, 5 for 128. At least 2, at most down to 1 texel.
      */
     levels?: number;
+    /** The family's quality level, "medium" by default: `SPECULAR_SAMPLES` of it are `samples`, unless given. */
+    quality?: QualityLevel;
     /**
      * GGX samples per texel for a lobe whose alpha, roughness squared, spans one texel of its level's faces, 1 over
-     * their edge in texels, 32 by default: each level takes as many times that as the square of how many texels its
+     * their edge in texels, the quality level's by default, 32: each level takes as many times that as the square of how many texels its
      * lobe spans, at least as many and at most 1024. The second level of a 128 cube map spans one, the next ones 2, 4
      * and 8, so 32, 128, 512 and 1024; a larger one spends no more on lobes narrower than its texels. Each sample reads
      * the source's mips, so few do for a sky; an HDRI with the Sun in it takes more on its sharp levels before its
@@ -124,9 +126,23 @@ export function specularSamples(roughness: number, samples: number): number[][] 
 const dispatch = (n: number) => Math.ceil(n / 8);
 const SLOT = 16;
 
+/** The family's quality levels. */
+export type QualityLevel = "low" | "medium" | "high" | "ultra";
+
+/** The specular pass' `samples` by quality level. */
+export const SPECULAR_SAMPLES: Readonly<Record<QualityLevel, number>> = { low: 16, medium: 32, high: 64, ultra: 128 };
+
 /** Creates the pass, its prefiltered cube map and its split-sum table, which it fills at once on the device's queue. */
 export async function createSpecularPass(device: GPUDevice, options: SpecularPassOptions = {}): Promise<SpecularPass> {
-    const { size = 128, samples = 32, cubified = false, sourceFormat = "rgba16float", splitSumSize = 32 } = options;
+    const {
+        size = 128,
+        quality = "medium",
+        cubified = false,
+        sourceFormat = "rgba16float",
+        splitSumSize = 32,
+    } = options;
+    if (!Object.hasOwn(SPECULAR_SAMPLES, quality)) throw new Error(`rundbild: no quality level ${quality}`);
+    const { samples = SPECULAR_SAMPLES[quality] } = options;
     if (!Number.isInteger(size) || size < 1) throw new Error(`rundbild: a cube face of ${size} texels`);
     const finest = Math.floor(Math.log2(size)) + 1;
     const { levels = Math.max(2, finest - 3) } = options;

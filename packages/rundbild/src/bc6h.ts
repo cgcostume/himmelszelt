@@ -4,9 +4,10 @@ import * as wgsl from "./wgsl/internal.js";
 export interface Bc6hPassOptions {
     /**
      * "high" by default: mode 11, one line through each block, and the best fitting of the 32 two-line partitions in
-     * modes 2 and 6, whichever comes closer. "fast": mode 11 alone, about ten times faster, blockier at edges.
+     * modes 2 and 6, whichever comes closer. "fast": mode 11 alone, about ten times faster, blockier at edges. "low",
+     * the family's name, is "fast".
      */
-    quality?: "fast" | "high";
+    quality?: "low" | "fast" | "high";
 }
 
 /** Which image of the source to encode and where in the target it goes. */
@@ -44,7 +45,8 @@ const WORKGROUP = 8;
 /** Creates the pass, its pipeline compiled without blocking. */
 export async function createBc6hPass(device: GPUDevice, options: Bc6hPassOptions = {}): Promise<Bc6hPass> {
     const { quality = "high" } = options;
-    if (quality !== "fast" && quality !== "high") throw new Error(`rundbild: no BC6H quality ${quality}`);
+    if (quality !== "low" && quality !== "fast" && quality !== "high")
+        throw new Error(`rundbild: no BC6H quality ${quality}`);
     const layout = device.createBindGroupLayout({
         entries: [
             { binding: 0, visibility: GPUShaderStage.COMPUTE, texture: { sampleType: "unfilterable-float" } },

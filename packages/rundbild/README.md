@@ -127,7 +127,7 @@ buffer, and writes `irradiance`, a cube map in lux of `size`, 32 by default: com
 the normal from the direction its light comes from on average. `readSH()` reads the coefficients back, and
 `shIrradiance(sh, normal)` gives the irradiance from them on the CPU.
 
-`await createSpecularPass(device, { size, levels, samples, cubified, sourceFormat, splitSumSize })` makes
+`await createSpecularPass(device, { size, levels, quality, samples, cubified, sourceFormat, splitSumSize })` makes
 `prefiltered`, an rgba16float cube map of `size`, 128 by default, as many mip levels as halve it down to 8 texels, the
 first the mirror and the last roughness 1, and `splitSum`, a table of GGX's scale and bias to F0 over the cosine to the
 eye and the roughness, filled once when the pass is made. Read both only through `rbSpecularLevel`,
@@ -136,7 +136,8 @@ that may improve in a minor release. Today the levels in between halve the rough
 1 for 128, since sharp lobes change fastest. `encode(encoder, cube, { level, face })`
 filters a cube map into `prefiltered`: all of it, or one mip level or one face, for a sky that moves and is filtered
 again over several frames. Its levels read the source alone, so any order works. Give the source its mip levels: each
-sample reads it where its texels are as large as the sample's share of the lobe.
+sample reads it where its texels are as large as the sample's share of the lobe. `quality`, the family's level, sets `samples`:
+16, 32, 64 and 128 from "low" to "ultra" (`SPECULAR_SAMPLES`), "medium" by default; `samples` given by hand wins.
 
 `wgsl.lighting` shades with both, binding-free, the textures and the coefficients passed in, roughness perceptual
 (alpha its square), directions ENU:
@@ -167,7 +168,7 @@ for either, since GGX at roughness 1 is not a cosine lobe.
 
 `await createBc6hPass(device, { quality })`, then `encode(encoder, source, target, { layer, level })`, compresses an
 rgba16float or rgba32float image to bc6h-rgb-ufloat on the GPU, after Narkowicz's real-time encoder (MIT): mode 11 with
-`quality: "fast"`, and by default also the best of the 32 two-line partitions in modes 2 and 6. Negative light becomes 0.
+`quality: "fast"`, or "low", the family's name for it, and by default also the best of the 32 two-line partitions in modes 2 and 6. Negative light becomes 0.
 The device needs "texture-compression-bc", and the target, which the caller makes with `COPY_DST`, a size rounded up to a
 multiple of 4. A cube map is encoded face by face, `layer` 0 to 5.
 

@@ -288,3 +288,5 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
   been judged in motion.
 - **helldunkel's three small choices** (Daniel, 2026-12-05, Q-111): `MeterFocusRadians` removed, the veil's pigment 1.2
   no longer named, the meter's `lowLight` on by default, the eye's convention.
+- **rundbild's quality level** (Daniel, 2026-12-05, Q-112): the specular pass' `quality` means 16, 32, 64, 128 samples,
+  `samples` by hand wins; BC6H takes "low" for "fast".

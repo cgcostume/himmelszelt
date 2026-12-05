@@ -97,8 +97,8 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
       Decided 2026-11-29 (Q-32): yes, as an option. The maps do not change: it is a few lines in the lighting snippet from the same split-sum table, beside the single-scattering one.
       Done 2026-11-29: `rbSpecularLightMultiscattered`, after the paper's eq. 18, without its roughness-dependent Fresnel; a white furnace returns 1 within 1.2e-7, single scattering 0.31 at roughness 1 head-on.
 - [x] **rb-041** [P2] The split-sum table's grazing column is not converged, on the GPU and in the test's reference alike; the test skips it
-- [ ] **rb-042** [P2] Family rules left: no `rundbildRequirements`, `samples` is a raw number and no quality level, nothing throws after `destroy`
-      2026-12-05: `rundbildRequirements` and throwing after `destroy` (with `memoryBytes` 0) done. Left: a `quality` level on the specular pass, which needs its mapping decided (Q in the report).
+- [x] **rb-042** [P2] Family rules left: no `rundbildRequirements`, `samples` is a raw number and no quality level, nothing throws after `destroy`
+      2026-12-05: `rundbildRequirements` and throwing after `destroy` (with `memoryBytes` 0) done. Left: a `quality` level on the specular pass, which needs its mapping decided (Q in the report). Done 2026-12-05 (Q-112): `quality` sets `samples` 16, 32, 64, 128 (`SPECULAR_SAMPLES`), BC6H takes "low" for "fast".
 - [ ] **rb-043** [P2] The specular pass was tuned on one HDRI, a synthetic Sun and one GPU: repeat on more HDRIs before its numbers are quoted
 
 ## Scalable

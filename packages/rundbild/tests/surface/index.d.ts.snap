@@ -92,6 +92,7 @@ export declare function createIrradiancePass(device: GPUDevice, options?: Irradi
 interface SpecularPassOptions {
   size?: number;
   levels?: number;
+  quality?: QualityLevel;
   samples?: number;
   cubified?: boolean;
   sourceFormat?: "rgba16float" | "rgba32float";
@@ -109,11 +110,13 @@ interface SpecularPass {
   readonly memoryBytes: number;
   destroy(): void;
 }
+type QualityLevel = "low" | "medium" | "high" | "ultra";
+export declare const SPECULAR_SAMPLES: Readonly<Record<QualityLevel, number>>;
 export declare function createSpecularPass(device: GPUDevice, options?: SpecularPassOptions): Promise<SpecularPass>;
 export declare function groundedMeets(captureHeight: number, radius: number, soft: number, horizon: number): number;
 export declare function groundedReach(captureHeight: number, radius: number, meets: number): number;
 interface Bc6hPassOptions {
-  quality?: "fast" | "high";
+  quality?: "low" | "fast" | "high";
 }
 interface Bc6hEncodeOptions {
   layer?: number;
@@ -151,4 +154,4 @@ export declare function decodeRgbe(file: ArrayBuffer | Uint8Array, options: {
   half: true;
 }): RgbeImage<Uint16Array<ArrayBuffer>>;
 export declare function decodeRgbe(file: ArrayBuffer | Uint8Array, options?: RgbeDecodeOptions): RgbeImage | RgbeImage<Uint16Array<ArrayBuffer>>;
-export type { Bc6hEncodeOptions, Bc6hPass, Bc6hPassOptions, CubeFromPanoramaPass, CubeFromPanoramaPassOptions, CubeMipEncodeOptions, CubeMipPass, CubeMipPassOptions, CubeTextureOptions, DeviceRequirements, EnvironmentBlendEncodeOptions, EnvironmentBlendPass, EnvironmentBlendPassOptions, EnvironmentEncodeOptions, IrradianceEncodeOptions, IrradiancePass, IrradiancePassOptions, PanoramaEncodeOptions, PanoramaPass, PanoramaPassOptions, PanoramaProjection, RgbeDecodeOptions, RgbeImage, RundbildRequirementOptions, SpecularEncodeOptions, SpecularPass, SpecularPassOptions };
+export type { Bc6hEncodeOptions, Bc6hPass, Bc6hPassOptions, CubeFromPanoramaPass, CubeFromPanoramaPassOptions, CubeMipEncodeOptions, CubeMipPass, CubeMipPassOptions, CubeTextureOptions, DeviceRequirements, EnvironmentBlendEncodeOptions, EnvironmentBlendPass, EnvironmentBlendPassOptions, EnvironmentEncodeOptions, IrradianceEncodeOptions, IrradiancePass, IrradiancePassOptions, PanoramaEncodeOptions, PanoramaPass, PanoramaPassOptions, PanoramaProjection, QualityLevel, RgbeDecodeOptions, RgbeImage, RundbildRequirementOptions, SpecularEncodeOptions, SpecularPass, SpecularPassOptions };
