@@ -1,0 +1,36 @@
+{
+    "id": "Q-118",
+    "title": "dunstkreis: the sky's march below the horizontal, one line",
+    "kind": "look",
+    "state": "ready",
+    "ask": "A ray just below the horizontal that still leaves the air got even steps of 40 km across haze that lies within a few: the sky is up to 7 % off in a thin band there (10 % from 10 km). The fix is one line, steps that grow with the square of the distance for such rays too. Prepared, not in the tree, because it moves reference pictures. Apply it?",
+    "recommend": "Apply it: against 4096 steps the worst error from 1 m falls from 7.2 to 1.1 %, the mean from 0.74 to 0.18 %, at no cost. By eye nothing changes: one or two rows at the horizon, 4 steps of 255 at most. Then dunstkreis' 9 references are remade, and gewoelk's and sternenheer's with their next remake.",
+    "options": ["Apply and remake the references", "Leave it"],
+    "look": [
+        "Each picture: before, after, and the difference times 16. The difference is the thin line at the horizon.",
+        "9 of dunstkreis' 12 references move, the three from orbit do not. gewoelk's and sternenheer's references draw this sky and move too.",
+        "The patch lies beside the pictures: `site/public/leitstand/Q-118/dk-070.patch`.",
+        "Detail: `leitstand/reviews/2026-12-05-dunstkreis-row.md`, dk-070."
+    ],
+    "numbers": [
+        ["Observer", "Now, mean / worst", "With the fix"],
+        ["1 m", "0.74 % / +7.2 %", "0.18 % / +1.1 %"],
+        ["100 m", "0.82 % / -6.8 %", "0.17 % / +1.0 %"],
+        ["1 km", "0.47 % / -6.1 %", "0.14 % / +0.6 %"],
+        ["10 km", "0.22 % / -10.5 %", "0.10 % / -0.8 %"]
+    ],
+    "pictures": [
+        {
+            "file": "dk070-sunset.png",
+            "caption": "Sunset, a 20° field: before, after, difference times 16"
+        },
+        {
+            "file": "dk070-noon.png",
+            "caption": "Noon"
+        },
+        {
+            "file": "dk070-civil.png",
+            "caption": "Civil twilight"
+        }
+    ]
+}
