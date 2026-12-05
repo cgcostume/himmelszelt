@@ -2,7 +2,7 @@
     "id": "Q-109",
     "title": "The stars' spread light, linear: the look at the default",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "Built as decided in Q-101: the spread light around a bright star is linear now, so a frame keeps each star's light at any exposure, and the old curve is a param, spreadKnee, Infinity by default, 0.25 for today's look. Bright stars come out whiter and fatter at long exposures and in narrow views, the most in Orion's belt at 10° and EV100 -9; each picture shows before, after at the default, and after with the dial at 0.25.",
     "recommend": "Keep the linear default in the library and in the site's figures: it is the light the catalog says, and the night's exposure in a wide view barely moves. If the belt at 10° and -9 is too much glare for the eye, the site sets spreadKnee 0.25 in its figures, and nothing else changes. The dial brings today's look back within one 8-bit step.",
     "numbers": [
@@ -51,5 +51,6 @@
         "Today's look with the dial is in the pictures only; the site sets no spreadKnee.",
         "GPU time unchanged within 2 %; all 21 reference pictures remade, numbers in leitstand/reviews/2026-12-05-stars-curve.md."
     ],
-    "report": "leitstand/reviews/2026-12-05-stars-curve.md"
+    "report": "leitstand/reviews/2026-12-05-stars-curve.md",
+    "answer": "As recommended: the linear default stays, in the library and in the site's figures (Daniel, 2026-12-05)"
 }

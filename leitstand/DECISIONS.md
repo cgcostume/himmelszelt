@@ -284,3 +284,5 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 - **sternzeit's planets run their series once** (Daniel, 2026-12-05: "why after 1.0? lets fix right away"): the light's
   first travel time from the largest terms, within 0.003" of before (sz-077).
 - **Commits and pushes once in a while** (Daniel, 2026-12-05): at stopping points, by area, after tests and lint.
+- **The stars' spread light stays linear by default** (Daniel, 2026-12-05, Q-109): in the library and in the site's
+  figures; `spreadKnee` 0.25 brings the old look back (sh-107 follows, sh-108 for the square centers).
