@@ -1,0 +1,40 @@
+{
+    "id": "Q-117",
+    "title": "The stars' square centers: round now",
+    "kind": "look",
+    "state": "ready",
+    "ask": "The white squares in the brightest stars came from the spread light's finest level: a star's excess light went into texels of 2 by 2 pixels and was read back bilinearly, which gives square contours. That share is now drawn per star as a round Gaussian of the same width, and the grid keeps only the wider shares. Not committed. Keep it?",
+    "recommend": "Keep it, then remake the 20 reference pictures: no memory, the light's sum kept (99.9 %), time unchanged in wide views.",
+    "options": ["Keep, and remake the references", "Not yet: say what looks worse"],
+    "look": [
+        "Open sh Fig. 1 on http://localhost:4321/sternenheer/ and zoom to Orion's belt, some 10°, with 'metered' off at EV100 -9: the brightest stars' centers are round discs.",
+        "The pictures show before on top and after below, six times enlarged.",
+        "The squares were there before today's linear default too, and with spreadKnee 0.25, only smaller.",
+        "With quality 'low' nothing is drawn around stars, as before: that level has no spread.",
+        "The figure that draws the spread grid's levels (the site's passes.ts) now lacks the finest level's share: a follow-up for the site.",
+        "Detail: `leitstand/reviews/2026-12-05-star-squares.md`."
+    ],
+    "numbers": [
+        ["", "Memory", "GPU time"],
+        ["Wide views, medium and high, 1440x900 and 2560x1440", "unchanged", "within 3 %, noise"],
+        ["Orion's belt at 10°, EV100 -9", "unchanged", "+0.03 ms (+12 to 16 %)"]
+    ],
+    "pictures": [
+        {
+            "file": "belt-10-ev-9-crops.png",
+            "caption": "Orion's belt at 10°, EV100 -9: before above, after below, 6x"
+        },
+        {
+            "file": "orion-60-ev-6.5-crops.png",
+            "caption": "Orion at 60°, EV100 -6.5: before above, after below, 6x"
+        },
+        {
+            "file": "belt-10-ev-9-before.png",
+            "caption": "The belt before, 1:1"
+        },
+        {
+            "file": "belt-10-ev-9-after.png",
+            "caption": "The belt after, 1:1"
+        }
+    ]
+}
