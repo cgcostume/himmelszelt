@@ -93,9 +93,10 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 - [x] **hd-023** [P1] Add WGSL `hdExposureFromEV100` and `hdEV100FromLuminance` to `exposure.wgsl` (10.P1.7)
       Done 2026-11-28 (d16cbe3): tested against the TypeScript functions from EV100 -6 to 20.
       dunstkreis re-derives 1 / (1.2 · 2^EV) twice (`sky.comp.wgsl:42`, `aerialapply.comp.wgsl:27`).
-- [ ] **hd-024** [P2] Accept a cube view in the meter, or document core only: a `2d-array` view of a cube fails compat mode (10.P2.2)
+- [x] **hd-024** [P2] Accept a cube view in the meter, or document core only: a `2d-array` view of a cube fails compat mode (10.P2.2)
       `meter.ts:246`.
       Recommended by the hardening pass: document "core only" for 1.0, a cube view as a later addition.
+      Done 2026-12-05 as documented: `MeterPass.encode`'s JSDoc and the README's device requirements say it; a cube view stays a 1.x addition.
 - [ ] **hd-025** [P2] State the rule for inlined `hd` snippets when helldunkel and a bundling package differ in version (sec. 7)
       dunstkreis 1.0 ships helldunkel 1.0's curves; concatenating with helldunkel 1.1 duplicates `hd` definitions.
       Needs decision D7.
@@ -216,6 +217,23 @@ there. Off by default: an application with its own exposure writes the float its
 - [x] **hd-046** [P0] dunstkreis, gewoelk and sternenheer stop re-exporting helldunkel's snippets; five site files import them from their owner
       Done 2026-11-29: the three packages keep the snippets in `wgsl/internal.ts`.
 - [ ] **hd-047** [P1] One floor for `ev100FromLuminance` in every package: 2^-32 cd/m² here, 1e-6 in nachtgestirn
+      helldunkel's side done (2^-32 in TypeScript and WGSL, pinned by `exposure.spec.ts`). Left: nachtgestirn's internal copy, `orientation.ts:232-233`, to take 2^-32 or bundle helldunkel's.
 - [x] **hd-048** [P1] `FRAME.md` R7.2 reworded: white balance with night vision as one step before the curve; R3.6: a strided reading is jittered per frame
       Done 2026-11-29 (Q-34): R7.2 says the order of the default finish and that both steps are options; R3.6 names the moving texel.
 - [ ] **hd-056** [P2] The veil with faint radial streaks, the eye's ciliary corona: the veil's light modulated by a fixed fine pattern over the angle around the source, barely discernible, off by default or very low; pictures at three strengths first (Daniel, 2026-11-29, with hd-041)
+
+## Release row 2026-12-05
+
+From `reviews/2026-12-05-helldunkel-row.md`.
+
+- [x] **hd-057** [P1] `LICENSE` credits Filament: the Kirk and O'Brien model ports `scotopicAdaptation`, and its cone and rod responses serve Wanat and Mantiuk's too (Apache-2.0); the Apache License's text added for it and Khronos'
+      Done 2026-12-05. The blue noise stated as helldunkel's own in `LICENSE`, `bluenoise-data.ts` and the README (as-013).
+- [x] **hd-058** [P2] A test pins the README: every export named, the examples' imports exist, the WGSL example compiles
+      Done 2026-12-05, `tests/readme.spec.ts`.
+- [ ] **hd-059** [P2] The exposure pass has no `pending` while it adapts (FRAME R11.3): a hint from the late readback, or documented as the caller's (additive)
+- [ ] **hd-060** [P2] The precise mode (FRAME R12.1): the finish must expose cd/m² itself; the display pass only takes pre-exposed light, an additive option would expose it
+- [ ] **hd-061** [P2] "bgra8unorm" without "bgra8unorm-storage" through a render pass (FRAME R7.3), or R7.3 reworded to what the pass does: it throws
+- [ ] **hd-062** [P2] `MeterFocusRadians`' JSDoc says it leaves the union once the site uses degrees: against the API freeze (nothing removed); keep it for 1.0 or remove it before the freeze, the owner's call
+- [ ] **hd-063** [P2] The veil's pigment 1.2 for light blue eyes is unverified: CIE 146:2002's constants were checked through Bará and Bao-Varela 2023, which give 0, 0.5 and 1 only
+- [ ] **hd-064** [P1] hd-041's design questions to the owner (the report's section 5 lists them with a recommendation): camera binding, the sources' form, what stands in front, strength, Q-67's dimming
+

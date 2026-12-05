@@ -1,0 +1,18 @@
+{
+    "id": "Q-107",
+    "title": "The himmel config: seven smaller choices",
+    "kind": "claude",
+    "state": "ready",
+    "ask": "Seven choices of the configurator's design that Claude decides as recommended unless you object.",
+    "recommend": "All as listed.",
+    "look": [
+        "Moment and place are in the shared section, and the entry point still takes plain directions: a function frameAt makes them by sternzeit, so only it depends on sternzeit.",
+        "Sections are read at update, not only at creation: an editor changes them live.",
+        "A link holds only the difference from the defaults, so an old link follows improved defaults; the version changes only for renamed keys.",
+        "On the landing page moment and place come from the rail, not from a second set of controls in the form.",
+        "The view is part of the shared section, read only by the configurator's own canvas; an application's camera replaces it.",
+        "The form is a hand-written, typechecked list of fields in the site (29 today), not a schema inside the packages.",
+        "The landing page keeps its text: the configurator takes the hero's place, the chapters' list and the story follow.",
+        "Detail: `leitstand/reviews/2026-12-05-configurator-design.md`, section 8."
+    ]
+}

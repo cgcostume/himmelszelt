@@ -1,0 +1,14 @@
+{
+    "id": "Q-108",
+    "title": "The umbrella package's name",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "The entry point over the config needs a package name and a function name. Working names in the core: createHimmel, HimmelConfig, @himmelszelt/himmelszelt. Whether a name is free on npm has not been looked up, to keep the project's name in house; you can check it yourself.",
+    "recommend": "@himmelszelt/himmel with createHimmel and HimmelConfig: short, and the scope already says himmelszelt.",
+    "options": [
+        "@himmelszelt/himmel (recommended)",
+        "@himmelszelt/himmelszelt",
+        "the unscoped himmelszelt, if it is free"
+    ],
+    "look": ["Open since Q-02."]
+}

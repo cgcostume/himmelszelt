@@ -2,7 +2,7 @@
     "id": "Q-63",
     "title": "gewoelk's freeze: sixteen API choices",
     "kind": "claude",
-    "state": "ready",
+    "state": "answered",
     "ask": "The freeze plan lists the API choices I would take myself; the reasons are in the plan, section 1. The ones that depart from an earlier task or document are below. They are taken as each pass starts.",
     "numbers": [
         ["", "Choice"],
@@ -31,5 +31,6 @@
             "question": "Every cloud needs `clearingKm` and `clearingFromKm`; would a range, or a start and an end, be easier?",
             "answer": "Yes. Suggested: one object, `clearBeyond: { fromKm, toKm, centerKm }`, left out for clouds to the horizon (G17 in the table)."
         }
-    ]
+    ],
+    "answer": "Sounds good: all sixteen as recommended (Daniel, 2026-12-05)."
 }

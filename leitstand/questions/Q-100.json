@@ -2,7 +2,7 @@
     "id": "Q-100",
     "title": "Stars off the middle of the view were too dim: fixed",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "Following the missing star light from the ledger's check: a star away from the middle of a wide view was drawn too dim, by the cosine of its angle, half its light in the corner of an 85° view. It is fixed and on main, and the 21 reference pictures are remade. Each picture: before on the left, after on the right. Does the wide view look right to you?",
     "recommend": "It should: the stars now thin out evenly across the frame where they faded towards the edges. In sh Fig. 1 and the hero the change is small, because their fields are moderate and the air and the meter sit on top. One star's light now comes back from the frame within 0.4 % up to 73° off the middle, and a test holds it there.",
     "options": ["Looks right", "Not yet: say what looks off"],
@@ -41,5 +41,6 @@
             "caption": "On the site: sh Fig. 1 and the hero, before and after"
         }
     ],
-    "report": "leitstand/reviews/2026-11-29-stars-light.md"
+    "report": "leitstand/reviews/2026-11-29-stars-light.md",
+    "answer": "Fine, it looks right (Daniel, 2026-12-05)."
 }

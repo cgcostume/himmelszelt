@@ -85,24 +85,45 @@ Sources: reviews/2026-11-28-site-inventory.md (site A.<chapter>.N), PLAN.md, him
 
 - [x] **szc-001** [P2] Dropped 2026-11-28 (Q-14), no end showcase for sternzeit: Add an end showcase figure, or call the moon calendar (547) the showcase
       The capstone's calendar is the last figure today. See decision 1. Source: sessions, site A.sternzeit.2.
-- [ ] **szc-005** [P1] A "What it costs" section for sternzeit: a simple benchmark that shows the computations are very fast
+- [x] **szc-005** [P1] A "What it costs" section for sternzeit: a simple benchmark that shows the computations are very fast
       Decided 2026-11-28 (Q-14). By body, a handful of rows: the Sun, the Moon, the stars' matrix for a catalog,
       sidereal time, each precise against approximate, in nanoseconds a call on a named machine, and what a whole
       frame's astronomy costs. Not dozens of rows. The bench by `scripts/bench.mjs`, a `bench.ts` and `bench.json`
       as the other chapters have, on the CPU.
+      Done 2026-12-05: `sternzeit/bench.ts`, `cost-rows.ts`, `Costs.astro`, `bench.json` (`pnpm -C site bench sternzeit
+      --write --frames 20000`, Chromium 153 on the Ryzen 7 7800X3D), twelve rows in µs, the section after "Precise and
+      approximate". See reviews/2026-12-05-sternzeit-chapter.md.
+- [ ] **szc-006** [P2] The API tables omit `stars` (9 functions), `planets` (7 × 19) and the top-level conversions and time helpers
+      The tables list `earth`, `sun`, `moon` and `eclipse` whole (checked against `tests/surface.ts`, no row errors in
+      either variant) and six time functions. The status note "the API tables list every function" is not true for the
+      rest. Adding them is content: a table needs a paragraph that refers to it. Source: sz-chapter 2026-12-05.
+- [ ] **szc-007** [P2] Decide how much of the planets the chapter shows: today a word in the opening and their rows in "What it costs"
+      The library computes Mercury to Neptune since 2026-11-29; the summary and every section still speak of the Sun and
+      the Moon only. Source: sz-chapter 2026-12-05.
+- [ ] **szc-008** [P3] Figs. 1 (panels), 4 and 7 write NaN and Infinity into their Zdog layers when the viewport becomes page-tall
+      Seen only under a Playwright full-page screenshot after the controls were used (52 console errors); window
+      resizes from 390 to 5000 px were clean. A zero-size guard in the layers' `onResize` would end it. Source:
+      sz-chapter 2026-12-05.
 
 ### Text
 
-- [ ] **szc-002** [P2] Put U+202F before the units at 55 ("60 Hz") and 354 ("384,000 km")
-      Source: site A.sternzeit.5.
-- [ ] **szc-003** [P2] Shorten the 8 captions over the 4-line rule (Figs. 1, 3, 4, 7, 8, 9, 10, 11)
+- [x] **szc-002** [P2] Put U+202F before the units at 55 ("60 Hz") and 354 ("384,000 km")
+      Source: site A.sternzeit.5. Done 2026-12-05, and "21 cm" at 569 too.
+- [x] **szc-003** [P2] Shorten the 8 captions over the 4-line rule (Figs. 1, 3, 4, 7, 8, 9, 10, 11)
       They predate the rule of 2026-11-21; content is frozen by decision, so only with Daniel's approval. Source: site
-      A.sternzeit.3.
+      A.sternzeit.3. Done 2026-12-05 at the caller's request, pending Daniel's reading: Figs. 1, 3, 7, 9, 10, 11 cut;
+      every caption at most 4 lines at 1440 px, measured in Chromium (Figs. 4 and 8 were 4 lines already).
+- [ ] **szc-009** [P2] Settle FACTS.md's open row on van de Hulst and the Lambert sphere's phase law, or cite a source a reader can open
+      Tried 2026-12-05: archive.org lends the book only and refuses its search inside. Source: sz-chapter 2026-12-05.
 
 ### Design
 
-- [ ] **szc-004** [P2] Check Fig. 1's Moon, sized by `SUN_SYMBOL` in pixels, next to the Sun at phone width
-      Source: PLAN (Cleanup), site B.6.
+- [x] **szc-004** [P2] Check Fig. 1's Moon, sized by `SUN_SYMBOL` in pixels, next to the Sun at phone width
+      Source: PLAN (Cleanup), site B.6. Checked 2026-12-05 at 390 px, dark and light: the Moon reads beside the Sun, a
+      little smaller, in the sphere and in both panels.
+- [ ] **szc-010** [P2] Fig. 1 at 1440 px: the Sun drawn at the stage's bottom edge is cut by the time slider; at 390 px the label "celestial equator" is cut at the left
+- [x] **szc-011** [P1] "What it costs" compacted (Daniel, 2026-12-05): four rows (Sun, Moon, the seven planets together, a frame's whole sky), the text says the costs do not add up; the planets share Earth's place in the library, the whole sky 125 µs against 144
+      For the design pass. Pictures: the review's S folder. Source: sz-chapter 2026-12-05.
 
 ## dunstkreis
 

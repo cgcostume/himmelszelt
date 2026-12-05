@@ -14,18 +14,24 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 
 <!-- questions -->
 - [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-61)
-- [ ] **Q-63** gewoelk's freeze: sixteen API choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-63)
 - [ ] **Q-71** rb Fig. 2: how to show the spherical harmonics: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-71)
 - [ ] **Q-87** The cloud tile as built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-87)
 - [ ] **Q-91** sternenheer's freeze: two defaults: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-91)
 - [ ] **Q-93** Clouds at night in gw Fig. 1 and gw Fig. 11: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-93)
-- [ ] **Q-95** Your idea: the landing page as a sky compositor: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-95)
 - [ ] **Q-96** The assets repository has uncommitted changes: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-96)
 - [ ] **Q-97** The softness dial is built: softer clouds cost a fifth to a half more: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-97)
 - [ ] **Q-98** The Milky Way's ledger: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-98)
 - [ ] **Q-99** The eclipsed Moon: your Q-90 choice puts the photographs two stops off: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-99)
-- [ ] **Q-100** Stars off the middle of the view were too dim: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-100)
-- [ ] **Q-101** Bright stars lose light in a display curve: move it out of the light?: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-101)
+- [ ] **Q-104** The himmel config: how every library initializes from it: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-104)
+- [ ] **Q-105** The himmel config: sections named after what they draw, or after the libraries: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-105)
+- [ ] **Q-106** sunDirection means two things: a second name in nachtgestirn: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-106)
+- [ ] **Q-107** The himmel config: seven smaller choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-107)
+- [ ] **Q-108** The umbrella package's name: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-108)
+- [ ] **Q-109** The stars' spread light, linear: the look at the default: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-109)
+- [ ] **Q-110** The veil in the display pass: its design before it is built: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-110)
+- [ ] **Q-111** helldunkel: three small choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-111)
+- [ ] **Q-112** rundbild: what a quality level means for the specular light: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-112)
+- [ ] **Q-113** sternzeit's chapter is ready for your reading: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-113)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
@@ -48,6 +54,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-59** sternenheer's freeze: eleven API choices. All good. Daniel, 2026-11-29.
 - [x] **Q-60** gewoelk: the default cloud model. No default: both models as equals, the application must choose. Daniel, 2026-11-29.
 - [x] **Q-62** gewoelk: delete the two research figures. Keep them: "we need these for cloud design and preset creation". Refine them in M6 and keep them as designers for others, perhaps as one figure with a choice of cloud type. Daniel, 2026-11-29.
+- [x] **Q-63** gewoelk's freeze: sixteen API choices. Sounds good: all sixteen as recommended (Daniel, 2026-12-05).
 - [x] **Q-64** nachtgestirn's freeze: eighteen API choices. All ok. Daniel, 2026-11-29.
 - [x] **Q-65** sternzeit: what a Date means once leap seconds end. (a), as recommended: from the end of leap seconds on a Date is UTC, and UT1 follows from ΔT inside. Daniel, 2026-11-29.
 - [x] **Q-66** sternzeit throws on impossible input. Decided by Claude on 2026-11-29 as stated and built (sz-062). Object and it reopens.
@@ -74,6 +81,11 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-89** Earthshine: Earth's albedo again (Q-28). 0.24, by the measurement, and the story documented: where 0.434 came from and why it is wrong (2026-11-29).
 - [x] **Q-90** How dark is the eclipsed Moon by default. Two stops darker, as recommended, and one default in place of two (2026-11-29).
 - [x] **Q-92** nachtgestirn is frozen: the Moon's shimmer now by dunstkreis. Fine: one shimmer for all (Daniel, 2026-12-04). dunstkreis' pass serves the Sun, the Moon and the stars; no tuning for the Moon.
+- [x] **Q-95** Your idea: the landing page as a sky compositor. As recommended: the core now, as Example 1 of M3; the order editor, chapters, release. The exports for other engines are skipped. In their place: one full himmel config with a section per module, from which every library initializes (Daniel, 2026-12-05).
+- [x] **Q-100** Stars off the middle of the view were too dim: fixed. Fine, it looks right (Daniel, 2026-12-05).
+- [x] **Q-101** Bright stars lose light in a display curve: move it out of the light?. As recommended (Daniel, 2026-12-05).
+- [x] **Q-102** sternzeit ships Meeus' tables under MIT: is a credit enough?. As recommended: ship Meeus' tables with the credit as it stands (Daniel, 2026-12-05).
+- [x] **Q-103** sternzeit below sea level: one rule for a negative height. As recommended: the standard atmosphere down to -5 km in the refraction, the dip 0 below sea level, the parallax as given (Daniel, 2026-12-05).
 <!-- /questions -->
 
 
@@ -85,7 +97,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 
 ## Reviews by hand
 
-None yet. A chapter comes here when its figures, benchmarks, text and design are done (M6).
+- [ ] **Q-113** sternzeit's chapter, all but the design: read by hand at http://localhost:4321/sternzeit/; the reading guide is in `reviews/2026-12-05-sternzeit-chapter.md`.
 
 ## To do by Daniel
 

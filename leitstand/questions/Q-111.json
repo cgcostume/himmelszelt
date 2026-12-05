@@ -1,0 +1,14 @@
+{
+    "id": "Q-111",
+    "title": "helldunkel: three small choices",
+    "kind": "claude",
+    "state": "ready",
+    "ask": "Three small things from helldunkel's row, decided by Claude as listed unless you object.",
+    "recommend": "All as listed.",
+    "look": [
+        "MeterFocusRadians is exported, deprecated, and its docs promise its removal (hd-062): remove it now, once the site's last use is in degrees. Nothing is published, so it breaks nobody.",
+        "The veil's pigment value 1.2 for light blue eyes could not be verified; the sources seen give 0, 0.5 and 1 only (hd-063): the option keeps the three verified values and 1.2 goes.",
+        "The meter's lowLight default (hd-014): the eye's convention, as the finish models an eye.",
+        "Detail: `reviews/2026-12-05-helldunkel-row.md`."
+    ]
+}

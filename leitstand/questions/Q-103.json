@@ -1,0 +1,15 @@
+{
+    "id": "Q-103",
+    "title": "sternzeit below sea level: one rule for a negative height",
+    "kind": "choice",
+    "state": "answered",
+    "ask": "A negative observer height clamps to 0 for the refraction and the horizon's dip but is used as given for the parallax (sz-066). One rule is wanted. Following the standard atmosphere down changes results below sea level: 4 % more refraction at the Dead Sea (-430 m).",
+    "recommend": "Follow the standard atmosphere down to -5 km in the refraction, keep the dip at 0 below sea level, the parallax as given. Results at and above sea level stay to the last bit.",
+    "options": [
+        "The standard atmosphere down to -5 km, as recommended",
+        "Clamp to 0 everywhere, the parallax included",
+        "Leave as it is and document it"
+    ],
+    "look": ["Detail: `leitstand/reviews/2026-12-05-sternzeit-row.md`, sz-066."],
+    "answer": "As recommended: the standard atmosphere down to -5 km in the refraction, the dip 0 below sea level, the parallax as given (Daniel, 2026-12-05)."
+}

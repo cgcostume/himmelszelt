@@ -9,6 +9,11 @@ M2, freezing the APIs. M1 is done but for the details of the report (fam-018): t
 contract's and the conventions' choices are decided. In work: the star tiers from Tycho-2, the cleanup of
 figure-only code, then the contract's adoption package by package.
 
+**The himmel config comes first (Daniel, 2026-12-05).** One config with a section per module, from which every
+library initializes, is part of each package's API. So it is settled before anything else is frozen further: the
+design and its table of gaps per package (`reviews/2026-12-05-configurator-design.md`), Daniel's word on it, then one
+additive pass over the six frozen packages, and gewoelk's freeze takes it in from the start.
+
 ## M0 Leitstand (done 2026-11-28)
 
 The first round of reviews (API per package, compositing, release readiness, site inventory), this folder, the tasks,

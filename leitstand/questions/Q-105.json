@@ -1,0 +1,13 @@
+{
+    "id": "Q-105",
+    "title": "The himmel config: sections named after what they draw, or after the libraries",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "The sections are sky, stars, moon, clouds, display, environment in the first core. The other way is dunstkreis, sternenheer, nachtgestirn, gewoelk, helldunkel, rundbild.",
+    "recommend": "After what they draw: the object is read by people who do not know the German names, and the export's comment names the library. One to one with the libraries either way.",
+    "options": [
+        "sky, stars, moon, clouds, display, environment (recommended)",
+        "dunstkreis, sternenheer, nachtgestirn, gewoelk, helldunkel, rundbild"
+    ],
+    "look": ["Detail: `leitstand/reviews/2026-12-05-configurator-design.md`, section 8, question 1."]
+}

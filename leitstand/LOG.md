@@ -64,3 +64,11 @@ To resume:
 - **Next without Daniel**: finish gw-128; gw-129 (the afterglow under clouds has become less: compare with a commit of
   2026-11-28); sh-106 only after Q-101; gewoelk's pass 3 after Q-61 and Q-63; dk-062 (the night sky's floor);
   sz-067 (tree shaking from dist).
+
+## 2026-12-05
+
+Resumed after the shutdown. Daniel asked for three things: the rows of helldunkel, rundbild and sternzeit brought to
+"to check" in what is not API (state of the art, composable, scalable, sources, docs, licenses, assets), sternzeit's
+chapter gone through whole before his own reading, and a start on the configurator (Q-95), which is a track in the
+matrix now. Five agents: one per row, one for the chapter, one for the configurator's design and a first core in the
+work tree `work/configurator`. The scratch scripts are restored into this session's scratchpad.

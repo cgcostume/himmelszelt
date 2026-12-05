@@ -1,0 +1,15 @@
+{
+    "id": "Q-102",
+    "title": "sternzeit ships Meeus' tables under MIT: is a credit enough?",
+    "kind": "choice",
+    "state": "answered",
+    "ask": "sternzeit inlines the periodic terms of Meeus' Astronomical Algorithms (tables 47.A and 47.B for the Moon, 22.A for the nutation). The book's publisher states no terms for them. The other data is clear: the IERS and IMCCE state none and are credited, USNO says distribution unlimited, NASA asks for credit for Espenak and Meeus.",
+    "recommend": "Ship them with the credit as it stands. The numbers are facts of the underlying theories (ELP 2000-82, IAU 1980), which are published; astronomia ships the same tables under MIT, as do many others.",
+    "options": [
+        "Ship with the credit, as recommended",
+        "Rebuild the tables from the published theories (ELP 2000-82, IAU 1980) so nothing rests on the book",
+        "Ask a lawyer before 1.0"
+    ],
+    "look": ["Detail: `leitstand/reviews/2026-12-05-sternzeit-row.md`, the part on assets."],
+    "answer": "As recommended: ship Meeus' tables with the credit as it stands (Daniel, 2026-12-05)."
+}

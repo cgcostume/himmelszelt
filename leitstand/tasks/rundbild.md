@@ -27,12 +27,19 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 - [x] **rb-008** [P1] Add `cubeFaceSizeFor(width)` and `createCubeTexture(device, size, options)` with usage and view dimension (10.P1.12)
       Done 2026-11-29. `cubeFaceSizeFor` and `createCubeTexture` in `textures.ts`.
       The chapter spells them out (`rundbild.mdx:221-229`).
-- [ ] **rb-009** [P2] Export one `PANORAMA_PROJECTIONS` map for `rbPanoramaUv` callers (`panorama.ts:51`, `environment.ts:4`) (10.P2.4)
-- [ ] **rb-010** [P2] Rename blend's `aCubified`, `bCubified` to `cubified: [a, b]` or `sourcesCubified` (`environment.ts:119-122`) (10.P2.6)
-- [ ] **rb-011** [P2] Add TS twins `groundedMeets`, `groundedReach` of the scalar ground helpers (`ground.wgsl:59, 69`) (10.P2.7)
+- [x] **rb-009** [P2] Export one `PANORAMA_PROJECTIONS` map for `rbPanoramaUv` callers (`panorama.ts:51`, `environment.ts:4`) (10.P2.4)
+      Dropped 2026-12-05: the WGSL constants already serve it.
+      2026-12-05 (`reviews/2026-12-05-rundbild-row.md`): additive in fact, the WGSL constants `RB_EQUIRECTANGULAR` and on already serve; recommended dropped.
+- [x] **rb-010** [P2] Rename blend's `aCubified`, `bCubified` to `cubified: [a, b]` or `sourcesCubified` (`environment.ts:119-122`) (10.P2.6)
+      Dropped 2026-12-05: a breaking rename after the freeze.
+      2026-12-05: a rename, breaking after the freeze; recommended dropped.
+- [x] **rb-011** [P2] Add TS twins `groundedMeets`, `groundedReach` of the scalar ground helpers (`ground.wgsl:59, 69`) (10.P2.7)
+      Done 2026-12-05: `groundedMeets`, `groundedReach`, in degrees, tested against the WGSL and closed forms. The site's copies (`ground-math.ts`) can adopt them.
       Per-frame constants computed per pixel today; the site keeps copies (`rundbild/ground-math.ts:5, 13`).
-- [ ] **rb-012** [P2] Settle `azimuthOffset` units: degrees in TS (`panorama.ts:25`), radians in WGSL (`panorama.wgsl:83`) (sec. 3)
+- [x] **rb-012** [P2] Settle `azimuthOffset` units: degrees in TS (`panorama.ts:25`), radians in WGSL (`panorama.wgsl:83`) (sec. 3)
+      Closed 2026-12-05: settled by `API.md` D7, degrees in TypeScript and radians in WGSL.
       Needs decision D7.
+      2026-12-05: settled by D7 (fam-008: TS degrees, WGSL radians), which the code already follows; recommended closed.
 - [x] **rb-044** [P1] An irradiance cube map as an option beside the nine coefficients: the pass, a snippet to read it, tests against the coefficients' light
       Decided 2026-11-29 (Q-33): both ways ship. The chapter says when to pick which (rbc-011).
       Done 2026-11-29: `convolve` on the irradiance pass, `rbCubeIrradiance`, `rbCubeDiffuseLight`; 0.13 ms a refresh against 0.05; within 0.6 % mean of brute force where the coefficients are off by 7 to 27 % under a small sun.
@@ -69,7 +76,8 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 - [x] **rb-023** [P2] Export `createCubeMipPass` over `rbCubeMip` for dunstkreis to use (`environment.comp.wgsl:382`) (10.P2.1)
       Done 2026-11-29. Done as rb-037.
       dunstkreis keeps its own copy (`mipmap.comp.wgsl`). Needs decision D5.
-- [ ] **rb-024** [P2] Add `rbGroundedHit` returning direction and distance, for depth and fog (`ground.wgsl:87`) (10.P2.8)
+- [x] **rb-024** [P2] Add `rbGroundedHit` returning direction and distance, for depth and fog (`ground.wgsl:87`) (10.P2.8)
+      Done 2026-12-05: `rbGroundedHit` in `wgsl.ground`, w the distance in the eye's units, -1 outside; `rbGroundedDirection` is its xyz.
 - [x] **rb-025** [P0] Specular IBL for 1.0: a prefiltered GGX cube and the split-sum table, with the diffuse part one family of functions (sec. 4)
       Done 2026-11-29. `createSpecularPass`: filtered importance sampling after Colbert and Krivanek with Karis' weighting, one fixed sample set per level. A 128 cube refreshes in 0.07 ms, 256 in 0.18 ms. Error against brute force: a sky 0.03 stops mean at the sharpest level, an HDRI 0.24. Tests in `tests/specular.spec.ts`.
       Decided 2026-11-29: rundbild is the one place for lighting from an environment; the atmosphere's cube uses it.
@@ -90,11 +98,13 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
       Done 2026-11-29: `rbSpecularLightMultiscattered`, after the paper's eq. 18, without its roughness-dependent Fresnel; a white furnace returns 1 within 1.2e-7, single scattering 0.31 at roughness 1 head-on.
 - [x] **rb-041** [P2] The split-sum table's grazing column is not converged, on the GPU and in the test's reference alike; the test skips it
 - [ ] **rb-042** [P2] Family rules left: no `rundbildRequirements`, `samples` is a raw number and no quality level, nothing throws after `destroy`
+      2026-12-05: `rundbildRequirements` and throwing after `destroy` (with `memoryBytes` 0) done. Left: a `quality` level on the specular pass, which needs its mapping decided (Q in the report).
 - [ ] **rb-043** [P2] The specular pass was tuned on one HDRI, a synthetic Sun and one GPU: repeat on more HDRIs before its numbers are quoted
 
 ## Scalable
 
 - [ ] **rb-026** [P2] Add a BC6H row to the bench: a 512 cube with mips, both qualities (10.P2.16)
+      2026-12-05: measured under Dawn and in the README (fast 0.53 ms, high 4.1 ms, GPU idled; 0.30 and 2.2 busy). The chapter's bench (`site/src/components/rundbild/bench.ts`) is the site's: its row is left to a site task.
 
 ## Tests
 
@@ -102,7 +112,8 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
       Done 2026-11-28 (e09ad1e): constant and linear environments, within 0.5 % (`tests/ibl.spec.ts`).
       Plus a linear environment and the `readSH` layout; `tests/passes.spec.ts:8` only compiles today.
 - [x] **rb-028** [P2] Test blend `scales`, `mixCoefficients`, `rbCubeMip`, and panorama alpha at the rim with `samples` > 1 (sec. 9)
-- [ ] **rb-029** [P2] Test the rgba32float paths with and without "float32-filterable", and malformed RGBE files (sec. 9)
+- [x] **rb-029** [P2] Test the rgba32float paths with and without "float32-filterable", and malformed RGBE files (sec. 9)
+      Done 2026-12-05: a second test device with "float32-filterable"; filtered there, nearest without.
 
 ## Sources
 
@@ -150,7 +161,8 @@ rule for every package, the snippet's parameter saying so (fam-008).
 
 ## Figure-only cost
 
-- [ ] **rb-036** [P2] The BC6H encoder is 18.7 KB of a 55.7 KB dist and one figure uses it: its own subpath or a lab module
+- [x] **rb-036** [P2] The BC6H encoder is 18.7 KB of a 55.7 KB dist and one figure uses it: its own subpath or a lab module
+      Dropped 2026-12-05: a subpath of its own would break the frozen entry.
       Audit: `reviews/2026-11-28-illustration-only-features.md`.
 
 ## Hardening (2026-11-29)
@@ -164,4 +176,7 @@ State of the art check: `reviews/2026-11-29-rundbild-sota.md`. At the state of t
 - [x] **rb-049** [P0] Hardening pass: the mip pass no longer drops the last row and column below an odd level, the split-sum table's edge column 2.5e-3 from the closed form (1.06e-2 before), the cube mapping's credits the right way round, silent failures throw, a surface snapshot, the README's quick start as a test; 79 GPU tests
       Done 2026-11-29. Report: `reviews/2026-11-29-rundbild-hardening.md`. Power-of-two cubes, dunstkreis' included, are bitwise as before.
 - [x] **rb-050** [P1] `IrradiancePassOptions.sourceFormat` narrowed to the two formats the other passes take (changes the d.ts; before 1.0)
-- [ ] **rb-051** [P2] Radiance's old run-length scheme decodes wrong without an error; the blend aliases when its source is much larger than its target
+- [x] **rb-051** [P2] Radiance's old run-length scheme decodes wrong without an error; the blend aliases when its source is much larger than its target
+      Done 2026-12-05: the old runs decode as Radiance's `oldreadcolrs` reads them; the blend reads a larger source at the target's texel size. Each with a test that fails on the old code (the blend's checked).
+- [ ] **rb-052** [P2] Values above 65504 become infinite in the rgba16float outputs: the irradiance is pi times the radiance, and rgba32float sources or blend scales can exceed it. FRAME R3.4 would scale such a texel down, color kept; once FRAME is approved
+- [ ] **rb-053** [P2] README's costs are of a refresh after the GPU idled; a busy GPU takes about half. The chapter's bench measures busy: one wording for both (rbc-013), and a rerun on an idle GPU

@@ -2,6 +2,21 @@
 
 Decided by Daniel, newest first, with the date and the reason. A lasting rule moves on into `CLAUDE.md`.
 
+## 2026-12-05
+
+- **Q-95**: the landing page becomes the sky's configurator, its core built now as Example 1 of M3; then the editor's
+  rest, the chapters, the release. No exports for other engines. In their place one full himmel config with a section
+  per module, from which every library initializes. How a library does so without knowing the whole config is the
+  design's first question (`reviews/2026-12-05-configurator-design.md`).
+- **Q-103**: below sea level sternzeit follows the standard atmosphere down to -5 km in the refraction; the dip stays 0,
+  the parallax takes the height as given. At and above sea level nothing changes (sz-066).
+- **Q-102**: sternzeit ships Meeus' tables (47.A, 47.B, 22.A) under MIT with the credit as it stands.
+- **Q-100**: the stars off the middle of the view, their light conserved: fine as built.
+- **Q-101**: the stars' light stays light: the spread's curve leaves scene output and becomes a named dial of the
+  display (sh-106).
+- **Q-63**: gewoelk's freeze, its sixteen API choices: all as recommended (`questions/Q-63.json`).
+- **Q-92**: one shimmer for all: dunstkreis' pass serves the Sun, the Moon and the stars (2026-12-04).
+
 ## 2026-11-29
 
 - **Q-69**: deep twilight's fix is the multiple-scattering table summed over 120 directions crowded at the limb for

@@ -1,0 +1,43 @@
+{
+    "id": "Q-104",
+    "title": "The himmel config: how every library initializes from it",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "One JSON object, HimmelConfig: a shared section (moment, place, view, exposure, quality) and one section per library. How does a library initialize from it? A first core is built this way in the work tree work/configurator (sky and Sun, stars and Milky Way, Moon, finish; 0.09 to 0.24 ms a frame at 1140x641).",
+    "recommend": "Way C: a section is the library's own options under its own names, so a library used alone takes its section as it is and knows nothing of the others. The entry point composes the type and hands in the shared values. To make that literally true, eight small additive changes to the frozen packages, done now in one pass.",
+    "options": [
+        "C: each library takes its own section, the entry point maps the shared values; the eight additive gaps closed now (recommended)",
+        "B: every library takes (its section, a shared argument it declares itself)",
+        "A: one family-wide config type that every library imports; breaks the rule of no cross-module dependencies"
+    ],
+    "numbers": [
+        ["Gap", "Package", "Change, additive"],
+        ["1", "dunstkreis", "the pass makes its own tables when none are given"],
+        ["2", "dunstkreis", "the air by name: an aerosols option"],
+        ["3", "dunstkreis", "aureole: true for the default one"],
+        ["5", "all passes", "creation also takes the first frame's params"],
+        ["8", "sternenheer", "loadStars through a tier in one call"],
+        ["9", "sternenheer, nachtgestirn", "null for no limit and never, since JSON has no Infinity"],
+        ["10", "sternenheer", "the horizon from the air table or the camera, not by the caller"],
+        ["12", "helldunkel", "the display pass takes its options at creation"]
+    ],
+    "look": [
+        "Detail: `leitstand/reviews/2026-12-05-configurator-design.md`, sections 1.1 (the type in full), 1.3 and 1.5.",
+        "To try it: in the work tree, pnpm -C site exec astro dev --port 4331, then http://localhost:4331/configurator/",
+        "gewoelk's section is a name and a model only until its freeze; the freeze takes the rule in."
+    ],
+    "pictures": [
+        {
+            "file": "configurator/page-night.png",
+            "caption": "The first core, at night with the Moon: parts, the form, the code"
+        },
+        {
+            "file": "configurator/page-default.png",
+            "caption": "What a visitor meets first: the air and the Sun, nothing fetched"
+        },
+        {
+            "file": "configurator/page-phone.png",
+            "caption": "At a phone's width"
+        }
+    ]
+}

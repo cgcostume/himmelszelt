@@ -2,7 +2,7 @@
     "id": "Q-101",
     "title": "Bright stars lose light in a display curve: move it out of the light?",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "The other part of the missing star light, not built: a star brighter than its pixel can show is spread over its neighbors, and on the way a soft curve takes light away, more the longer the exposure. At a long exposure Orion's belt in a 10° view shows 6 % of its stars' light. The curve is display behavior sitting in the linear light, so the frame's star light depends on the exposure. Each picture: as on main on the left, the curve taken out of the light on the right. Which do you want?",
     "recommend": "Take it out of the light and keep the curve as a named dial for the display. Then a frame holds each star's light at any exposure, which is what a renderer in physical units should do and what a renderer taking our frame expects. Bright stars come out whiter and fatter at long exposures; if that is too much for the eye, the dial brings today's look back in the display.",
     "options": [
@@ -43,5 +43,6 @@
             "caption": "Cygnus, 85°"
         }
     ],
-    "report": "leitstand/reviews/2026-11-29-stars-light.md"
+    "report": "leitstand/reviews/2026-11-29-stars-light.md",
+    "answer": "As recommended (Daniel, 2026-12-05)."
 }

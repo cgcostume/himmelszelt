@@ -1,0 +1,20 @@
+{
+    "id": "Q-110",
+    "title": "The veil in the display pass: its design before it is built",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "hd-041, the display pass drawing the veil for a list of sources, is the one P0 left in helldunkel and what keeps its Composable cell from done. It was not built: five points of its design are open and would freeze with 1.0. The one that is yours: how strong the veil is by default, the eye's (1) or a camera lens' (0.005, dunstkreis' default in display output, which has no source). You asked that it behave the same everywhere, so dunstkreis' default follows the choice.",
+    "recommend": "The eye's, 1: the finish models an eye already (night vision, adaptation). The other four points as listed below, by Claude unless you object.",
+    "options": [
+        "The eye's veil by default, 1, in helldunkel and dunstkreis (recommended)",
+        "A lens' veil by default, 0.005, the eye's as an option",
+        "Off by default, both as options"
+    ],
+    "look": [
+        "The camera: the pass takes the frame's camera buffer as an encode option, for each pixel's ray.",
+        "The sources: the frame's lights buffer (Sun and Moon) and up to four more given by hand, direction and illuminance at the eye.",
+        "What stands in front: one factor per source, a number or a value on the GPU; helldunkel does not know who makes it. Nobody makes it yet: the clouds' share is gw-055, a scene's geometry is the composer's.",
+        "Q-67, the Moon's disc under night vision: each source carries its disc's radius and its dimming; inside the disc night vision judges the pixel by its light before the dimming, so the disc keeps its color. This is a reading of Q-67, not its wording: say if you meant otherwise.",
+        "Detail: `reviews/2026-12-05-helldunkel-row.md`, section 5."
+    ]
+}

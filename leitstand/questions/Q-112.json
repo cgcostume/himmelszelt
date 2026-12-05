@@ -1,0 +1,13 @@
+{
+    "id": "Q-112",
+    "title": "rundbild: what a quality level means for the specular light",
+    "kind": "claude",
+    "state": "ready",
+    "ask": "Every package takes the family's quality level; rundbild's specular pass takes a raw number of samples, and its BC6H encoder \"fast\" or \"high\" (rb-042). Decided by Claude as listed unless you object; additive, the raw numbers stay.",
+    "recommend": "As listed.",
+    "look": [
+        "quality low, medium, high, ultra means 16, 32, 64, 128 samples; samples given by hand wins.",
+        "BC6H also accepts \"low\" for \"fast\"; \"high\" stays.",
+        "Detail: `reviews/2026-12-05-rundbild-row.md`."
+    ]
+}

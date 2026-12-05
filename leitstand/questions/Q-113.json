@@ -1,0 +1,23 @@
+{
+    "id": "Q-113",
+    "title": "sternzeit's chapter is ready for your reading",
+    "kind": "look",
+    "state": "ready",
+    "ask": "The chapter was gone through whole: text against WRITING.md, every fact against FACTS.md and today's library, every example run, all 12 figures at 1440 and 390 px in both themes, all 16 downloads. All but the design is done as far as an agent can take it. It waits for your reading by hand; five places are worth your eyes first.",
+    "recommend": "Read it at http://localhost:4321/sternzeit/ and say what to change. The design pass comes after.",
+    "look": [
+        "\"What it costs\" with Fig. 12 is new text in your voice: is a frame's whole sky the row you want, and the planets in it? The numbers are from Chromium now, about twice the old ones from node: Sun 6.4 µs precise and 1.1 approximate, a whole frame's sky 144 and 24 µs.",
+        "Six captions were cut to four lines (Scene, Orbits, DayArc, MoonView, MoonCalendar, Eclipse). What was dropped is listed in the report, so any piece can come back.",
+        "The planets: the opening now names them, but the chapter has no table or figure for them or for the stars (szc-006, szc-007). Should it?",
+        "\"About a second apart in 2035\" for UT and UTC: by the ΔT table fetched today.",
+        "The whole library is 39.7 kB with the planets, 14 kB before.",
+        "Seen on the way, for the design pass: Fig. 1's Sun is cut at the bottom at 1440 px (szc-010).",
+        "Detail and the full list of changes: `leitstand/reviews/2026-12-05-sternzeit-chapter.md`."
+    ],
+    "pictures": [
+        {
+            "file": "Q-113/costs-1440-dark.png",
+            "caption": "The new section \"What it costs\" with Fig. 12"
+        }
+    ]
+}

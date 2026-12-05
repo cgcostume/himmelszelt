@@ -1,0 +1,55 @@
+{
+    "id": "Q-109",
+    "title": "The stars' spread light, linear: the look at the default",
+    "kind": "look",
+    "state": "ready",
+    "ask": "Built as decided in Q-101: the spread light around a bright star is linear now, so a frame keeps each star's light at any exposure, and the old curve is a param, spreadKnee, Infinity by default, 0.25 for today's look. Bright stars come out whiter and fatter at long exposures and in narrow views, the most in Orion's belt at 10° and EV100 -9; each picture shows before, after at the default, and after with the dial at 0.25.",
+    "recommend": "Keep the linear default in the library and in the site's figures: it is the light the catalog says, and the night's exposure in a wide view barely moves. If the belt at 10° and -9 is too much glare for the eye, the site sets spreadKnee 0.25 in its figures, and nothing else changes. The dial brings today's look back within one 8-bit step.",
+    "numbers": [
+        ["Tier 1's light kept, of what its stars hold", "EV100 -9", "-6.5", "-2"],
+        ["Whole sky, before", "61.0 %", "80.7 %", "98.0 %"],
+        ["Whole sky, after", "99.9 %", "99.9 %", "100.0 %"],
+        ["Orion's belt 10°, before", "5.9 %", "16.6 %", "59.8 %"],
+        ["Orion's belt 10°, after", "99.9 %", "99.9 %", "99.9 %"],
+        ["With spreadKnee 0.25, sky / belt", "60.9 % / 5.9 %", "80.6 % / 16.6 %", "97.9 % / 59.7 %"]
+    ],
+    "pictures": [
+        {
+            "file": "Q-109/belt-10-ev-9.png",
+            "caption": "Orion's belt, 10°, EV100 -9: before, after, with the dial"
+        },
+        {
+            "file": "Q-109/orion-60-ev-9.png",
+            "caption": "Orion, 60°, EV100 -9"
+        },
+        {
+            "file": "Q-109/orion-60-ev-6.5.png",
+            "caption": "Orion, 60°, EV100 -6.5, the night's exposure"
+        },
+        {
+            "file": "Q-109/pleiades-10-ev-6.5.png",
+            "caption": "The Pleiades, 10°, EV100 -6.5"
+        },
+        {
+            "file": "Q-109/cygnus-85-ev-9.png",
+            "caption": "Cygnus, 85°, EV100 -9"
+        },
+        {
+            "file": "Q-109/fig1-default-ev-6.5.png",
+            "caption": "sh Fig. 1's opening view, metered, night vision"
+        },
+        {
+            "file": "Q-109/fig1-default-ev-9.png",
+            "caption": "sh Fig. 1's opening view at EV100 -9, night vision"
+        }
+    ],
+    "look": [
+        "Open sh Fig. 1 on http://localhost:4321/sternenheer/: it shows the linear default already, the server serves the new shaders.",
+        "Press 'metered' off: the exposure slider starts at EV100 -9, the long exposure where the change shows most.",
+        "Scroll to zoom in on Orion's belt to some 10°: every star there is past the knee, whiter and a pixel fatter than before.",
+        "Press 'metered' on again for the night's exposure in the wide view: barely a change.",
+        "Today's look with the dial is in the pictures only; the site sets no spreadKnee.",
+        "GPU time unchanged within 2 %; all 21 reference pictures remade, numbers in leitstand/reviews/2026-12-05-stars-curve.md."
+    ],
+    "report": "leitstand/reviews/2026-12-05-stars-curve.md"
+}

@@ -1,5 +1,5 @@
 {
-    "updated": "2026-11-29",
+    "updated": "2026-12-05",
     "goal": "1.0.0 of every @himmelszelt/* library, and every chapter published",
     "states": ["todo", "wip", "check", "ok", "n/a"],
     "criteria": [
@@ -167,8 +167,8 @@
                 "note": "Reviewed and tidied 2026-11-29 (f237629): no dead code, no uniform copies, a leaked buffer fixed; lint and types clean."
             },
             "sota": {
-                "state": "wip",
-                "note": "Checked 2026-11-29 (`reviews/2026-11-29-helldunkel-sota.md`): metering, EV100, white balance, the curves' set, the veil's model and the HDR setup are at the state of the art. Night vision in three models since 2026-11-29 (Q-53, `reviews/2026-11-29-night-vision-built.md`), Wanat and Mantiuk's by default. Behind: the name `aces` (Q-54), dither at black, some claims in the docs."
+                "state": "check",
+                "note": "Checked 2026-11-29, every finding fixed or decided for after 1.0 (hd-052) by 2026-12-05 (`reviews/2026-12-05-helldunkel-row.md`): `filmic` everywhere, black stays black under dither, three night vision models, the docs' claims honest."
             },
             "correct": {
                 "state": "check",
@@ -176,27 +176,27 @@
             },
             "compose": {
                 "state": "wip",
-                "note": "The site finishes through `createDisplayPass` since 2026-11-29; the veil for a list of sources is open (hd-041)."
+                "note": "`FRAME.md` adopted point by point (`reviews/2026-12-05-helldunkel-row.md`) but for the veil in the display pass (hd-041, its design is Q-110), `pending` on the exposure pass (hd-059), the precise mode (hd-060) and a fallback for bgra8unorm without the storage feature (hd-061)."
             },
             "scale": {
                 "state": "check",
-                "note": "The meter for every frame: 0.016 ms at 256 cells across, 0.057 ms for every texel of 1080p (66c6416). The exposure step 0.004 ms."
+                "note": "Per frame at 1080p: the finish 0.050 ms, 0.060 with night vision, metering and the exposure step 0.020 (`reviews/2026-12-05-helldunkel-row.md`). The panorama meter is 0.17 ms; the README's 0.106 was a measuring error."
             },
             "tests": {
                 "state": "check",
-                "note": "66 GPU tests against independent references (f237629): curves, dither, meter, veil, white points. Not covered: the bgra8unorm target. GPU tests run nowhere in CI."
+                "note": "73 GPU tests against independent references, the README pinned (2026-12-05). Not covered: the bgra8unorm target. GPU tests run nowhere in CI."
             },
             "sources": {
                 "state": "check",
-                "note": "Audit 2026-11-28: ok."
+                "note": "Audited file by file 2026-12-05 (`reviews/2026-12-05-helldunkel-row.md`): citations carry title or standard number. Unverified: the veil's pigment value 1.2 and Lam 1985 (hd-063, Q-111)."
             },
             "docs": {
-                "state": "wip",
-                "note": "README in `API.md`'s order, its overstated claims corrected and every WGSL export documented (f237629); no API reference exists."
+                "state": "check",
+                "note": "README names every export, pinned by `tests/readme.spec.ts`, its examples' imports and WGSL compile (`reviews/2026-12-05-helldunkel-row.md`). No API reference exists yet (the release track)."
             },
             "license": {
-                "state": "wip",
-                "note": "The package's LICENSE carries the notices of Khronos' neutral curve (Apache-2.0) and Wrensch's AgX (MIT) since f237629. Left: the blue noise data's source (as-013)."
+                "state": "check",
+                "note": "LICENSE credits Khronos' neutral curve and Filament's night vision code (Apache-2.0, full text) and Wrensch's AgX (MIT) (`reviews/2026-12-05-helldunkel-row.md`)."
             },
             "npm": {
                 "state": "todo",
@@ -227,8 +227,8 @@
                 "note": "Waits for the chapter to be ready."
             },
             "assets": {
-                "state": "todo",
-                "note": "Blue noise data inlined: source to state (as-013)."
+                "state": "check",
+                "note": "The blue noise is our own: `scripts/bluenoise.mjs` remakes the shipped file byte for byte from a fixed seed, after Ulichney 1993 (`reviews/2026-12-05-helldunkel-row.md`)."
             }
         },
         "rundbild": {
@@ -249,28 +249,28 @@
                 "note": "Projections' Jacobians, texel solid angles, the split-sum table and Radiance files against closed forms and hand-made fixtures."
             },
             "compose": {
-                "state": "todo",
-                "note": "Contract drafted in `FRAME.md`, waits for approval (Q-18); adoption is per the contract."
+                "state": "check",
+                "note": "`FRAME.md` checked point by point (`reviews/2026-12-05-rundbild-row.md`): `rundbildRequirements`, every pass throws after `destroy`. Its side is done; the two examples are M3. Open: rgba16float outputs can overflow to infinity (rb-052)."
             },
             "scale": {
-                "state": "wip",
-                "note": "A specular refresh by level and by face; 128: 0.07 ms, 256: 0.18 ms, 512: 0.50 ms on one GPU."
+                "state": "check",
+                "note": "Sparse, the coefficients alone: 0.045 ms (0.021 with the GPU busy). Full, specular at 512 with BC6H \"high\": 4.6 ms (2.5), nine tenths of it BC6H (`reviews/2026-12-05-rundbild-row.md`). Measured with the desktop at 11 to 15 %: provisional, to rerun idle."
             },
             "tests": {
                 "state": "check",
-                "note": "79 GPU tests, a surface snapshot, the README's quick start as a test."
+                "note": "86 GPU tests (2026-12-05), a surface snapshot, the README's quick start as a test; dunstkreis' 152 pass with the touched mip pass."
             },
             "sources": {
-                "state": "wip",
-                "note": "Audit 2026-11-28: gaps."
+                "state": "check",
+                "note": "Audited 2026-12-05 (`reviews/2026-12-05-rundbild-row.md`): every paper and format cited where used, each verified on the web."
             },
             "docs": {
-                "state": "wip",
-                "note": "README has gaps; no API reference exists."
+                "state": "check",
+                "note": "Every export documented; the README's refresh cost explained and corrected, 0.045 ms (`reviews/2026-12-05-rundbild-row.md`). No API reference exists yet (the release track)."
             },
             "license": {
-                "state": "todo",
-                "note": "Third-party notices missing where they ship."
+                "state": "check",
+                "note": "The one third-party piece, Narkowicz's BC6H encoder (MIT), credited in LICENSE, the shader and the README (`reviews/2026-12-05-rundbild-row.md`)."
             },
             "npm": {
                 "state": "todo",
@@ -316,15 +316,15 @@
             },
             "sota": {
                 "state": "check",
-                "note": "Checked 2026-11-29 (`reviews/2026-11-29-sternzeit-sota.md`): at the state of the art for what it promises. Open: what a Date means once leap seconds end (Q-65)."
+                "note": "Checked 2026-11-29 (`reviews/2026-11-29-sternzeit-sota.md`): at the state of the art for what it promises; its leftovers closed 2026-12-05 (`reviews/2026-12-05-sternzeit-row.md`)."
             },
             "correct": {
                 "state": "check",
                 "note": "Stated accuracies measured against JPL Horizons and corrected; `angularSeparation` without NaN, star matrices in double precision."
             },
             "compose": {
-                "state": "wip",
-                "note": "`moon.geocentricDirection` exists (942f7d8); nachtgestirn's renderer still builds it by hand."
+                "state": "check",
+                "note": "Pure functions, plain inputs, ENU; no package's source depends on it (`reviews/2026-12-05-sternzeit-row.md`). Its side is done; the two examples are M3. The site still builds `moon.geocentricDirection` by hand in nachtgestirn's renderer (sz-075)."
             },
             "scale": {
                 "state": "n/a",
@@ -336,31 +336,31 @@
             },
             "sources": {
                 "state": "check",
-                "note": "Audit 2026-11-28: ok."
+                "note": "Audited again 2026-12-05 (`reviews/2026-12-05-sternzeit-row.md`): every algorithm cites its source where it is used."
             },
             "docs": {
                 "state": "wip",
-                "note": "README in `API.md`'s order with install and quick start (942f7d8); namespace docs do not survive into the declarations; no API reference exists."
+                "note": "README matches the code; namespace docs reach the declarations since 2026-12-05. No API reference exists."
             },
             "license": {
                 "state": "check",
-                "note": "Audit 2026-11-28: ok."
+                "note": "Audit 2026-11-28: ok. Data terms read at the sources 2026-12-05 (`reviews/2026-12-05-sternzeit-row.md`). Meeus' tables ship with their credit (Q-102)."
             },
             "npm": {
                 "state": "wip",
-                "note": "A one-function import is 1.2 kB, 5.3 before (942f7d8); declarations typecheck for a strict consumer (551cacb). No changelog."
+                "note": "From dist a one-function import is as small as from source with rolldown (`moon.eclipticalPosition` 4.1 kB, 32.4 before), pinned by a test; esbuild still keeps a namespace whole (sz-074). Publish dry run ok. No changelog (rel-022)."
             },
             "figures": {
-                "state": "wip",
-                "note": "11 built, none planned; they hold from the ground to 408 km and the API tables list every function since 2026-11-29. sz Fig. 4 shows the plain frame by decision."
+                "state": "check",
+                "note": "12 built, none planned; all draw at 1440 and 390 px, dark and light, every control acts, idle without a frame (`reviews/2026-12-05-sternzeit-chapter.md`). The API tables omit stars and planets (szc-006, szc-007). Fig. 1's Sun is cut at the bottom at 1440 px (szc-010, design)."
             },
             "bench": {
-                "state": "todo",
-                "note": "A 'What it costs' section is decided: a simple benchmark by body (szc-005)."
+                "state": "check",
+                "note": "\"What it costs\" with Fig. 12, measured in Chromium on the CPU (szc-005): Sun 6.4 µs precise, 1.1 approximate; a whole frame's sky 144 and 24 µs (`reviews/2026-12-05-sternzeit-chapter.md`)."
             },
             "text": {
-                "state": "wip",
-                "note": "Published; the blueprint for the others. Corrected after the audit and the second pass 2026-11-29 (sz-041); two sources in `FACTS.md` not seen yet."
+                "state": "check",
+                "note": "Read whole against WRITING.md and FACTS.md 2026-12-05 (`reviews/2026-12-05-sternzeit-chapter.md`): every example runs, six captions cut to four lines, units spaced. One source not seen, van de Hulst's book (szc-009). Waits for Daniel's reading (Q-113)."
             },
             "design": {
                 "state": "wip",
@@ -368,15 +368,15 @@
             },
             "downloads": {
                 "state": "check",
-                "note": "Inventory 2026-11-28: figures offer downloads."
+                "note": "All 16 downloads work (`reviews/2026-12-05-sternzeit-chapter.md`)."
             },
             "review": {
-                "state": "todo",
-                "note": "Waits for the chapter to be ready."
+                "state": "check",
+                "note": "Requested 2026-12-05: Q-113."
             },
             "assets": {
-                "state": "todo",
-                "note": "IERS ΔT table inlined: source and terms to state (as-013)."
+                "state": "check",
+                "note": "ΔT from IERS EOP 20 C04 and USNO's tai-utc.dat, fetched 2026-12-05; product, URL, date and terms stated in the code and the README (`reviews/2026-12-05-sternzeit-row.md`). The tarball ships dist, LICENSE, README, package.json."
             }
         },
         "dunstkreis": {
@@ -694,6 +694,12 @@
             "label": "Weather presets, worked out",
             "state": "todo",
             "note": "None fully worked out: four stubs, the rest partial."
+        },
+        {
+            "id": "configurator",
+            "label": "Configurator: the sky composed on the landing page, with export",
+            "state": "wip",
+            "note": "Q-95, decided 2026-12-05: one full himmel config with a section per module, every library initializes from it; no exports for other engines. In work: the design (`reviews/2026-12-05-configurator-design.md`) and a first core in the work tree `work/configurator`. Its configuration object is the umbrella package's input (co-011)."
         },
         {
             "id": "landing",
