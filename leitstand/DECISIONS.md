@@ -290,3 +290,5 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
   no longer named, the meter's `lowLight` on by default, the eye's convention.
 - **rundbild's quality level** (Daniel, 2026-12-05, Q-112): the specular pass' `quality` means 16, 32, 64, 128 samples,
   `samples` by hand wins; BC6H takes "low" for "fast".
+- **The config's parts are named after what they draw** (Daniel, 2026-12-05, Q-105): sky, stars, moon, clouds, display,
+  environment, one to one with the libraries; the export's comment names the library.
