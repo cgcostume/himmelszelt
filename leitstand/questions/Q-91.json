@@ -2,13 +2,20 @@
     "id": "Q-91",
     "title": "sternenheer's freeze: two defaults",
     "kind": "claude",
-    "state": "ready",
+    "state": "answered",
     "ask": "Two defaults I set unless you object. 1. The default quality is \"medium\", as in the other packages: it fetches tiers 1 and 2 (stars to 9.5, 1.3 MB). The site's figures ask for \"high\" themselves. 2. A star's core stays 0.7 pixels wide, as today; at 1.0 a star's brightest pixel would swing less with its place within a pixel (today between 1.0 and 0.6), but stars get softer. The two pictures show both.",
     "recommend": "Medium, and 0.7 until it has been judged in motion.",
     "options": ["As recommended", "Object: say which"],
     "pictures": [
-        { "file": "Q-84/psf-04.jpg", "caption": "Core width 0.7 against 1.0, Orion at 40°" },
-        { "file": "Q-84/psf-10.jpg", "caption": "The same, the hero at 30°" }
+        {
+            "file": "Q-84/psf-04.jpg",
+            "caption": "Core width 0.7 against 1.0, Orion at 40°"
+        },
+        {
+            "file": "Q-84/psf-10.jpg",
+            "caption": "The same, the hero at 30°"
+        }
     ],
-    "report": "leitstand/reviews/2026-11-29-sternenheer-freeze.md"
+    "report": "leitstand/reviews/2026-11-29-sternenheer-freeze.md",
+    "answer": "As recommended: medium by default, the core stays 0.7 pixels until judged in motion (Daniel, 2026-12-05)"
 }

@@ -16,7 +16,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-61)
 - [ ] **Q-71** rb Fig. 2: how to show the spherical harmonics: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-71)
 - [ ] **Q-87** The cloud tile as built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-87)
-- [ ] **Q-91** sternenheer's freeze: two defaults: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-91)
 - [ ] **Q-93** Clouds at night in gw Fig. 1 and gw Fig. 11: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-93)
 - [ ] **Q-96** The assets repository has uncommitted changes: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-96)
 - [ ] **Q-97** The softness dial is built: softer clouds cost a fifth to a half more: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-97)
@@ -25,6 +24,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-105** The himmel config: sections named after what they draw, or after the libraries: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-105)
 - [ ] **Q-106** sunDirection means two things: a second name in nachtgestirn: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-106)
 - [ ] **Q-107** The himmel config: seven smaller choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-107)
+- [ ] **Q-109** The stars' spread light, linear: the look at the default: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-109)
 - [ ] **Q-110** The veil in the display pass: its design before it is built: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-110)
 - [ ] **Q-111** helldunkel: three small choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-111)
 - [ ] **Q-112** rundbild: what a quality level means for the specular light: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-112)
@@ -78,6 +78,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-88** The Moon's disc is a fifth too dark. Go as recommended; it is built and on main (2026-11-29).
 - [x] **Q-89** Earthshine: Earth's albedo again (Q-28). 0.24, by the measurement, and the story documented: where 0.434 came from and why it is wrong (2026-11-29).
 - [x] **Q-90** How dark is the eclipsed Moon by default. Two stops darker, as recommended, and one default in place of two (2026-11-29).
+- [x] **Q-91** sternenheer's freeze: two defaults. As recommended: medium by default, the core stays 0.7 pixels until judged in motion (Daniel, 2026-12-05)
 - [x] **Q-92** nachtgestirn is frozen: the Moon's shimmer now by dunstkreis. Fine: one shimmer for all (Daniel, 2026-12-04). dunstkreis' pass serves the Sun, the Moon and the stars; no tuning for the Moon.
 - [x] **Q-95** Your idea: the landing page as a sky compositor. As recommended: the core now, as Example 1 of M3; the order editor, chapters, release. The exports for other engines are skipped. In their place: one full himmel config with a section per module, from which every library initializes (Daniel, 2026-12-05).
 - [x] **Q-100** Stars off the middle of the view were too dim: fixed. Fine, it looks right (Daniel, 2026-12-05).
@@ -86,7 +87,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-103** sternzeit below sea level: one rule for a negative height. As recommended: the standard atmosphere down to -5 km in the refraction, the dip 0 below sea level, the parallax as given (Daniel, 2026-12-05).
 - [x] **Q-104** Configured in parts: the additive changes to the frozen packages. Gap by gap (Daniel, 2026-12-05). Built or in work: 1 the tables given, or from model and aerosols, or the defaults; 2 aerosols by name or values; 9 null for no limit; 10 the horizon directly or by the eye's height. Dropped: 3 (the aureole is on by default; its object may be partial instead), 5 (creation stays explicit, updates and recreating a pass are the application's), 8 (tiers stay; the editor may bake a cropped catalog later), 12 (display settings are the renderer's).
 - [x] **Q-108** The umbrella package's name. Withdrawn: there is no umbrella package. Every library is configured by its own part, composing is the application's (Daniel, 2026-12-05; API.md D9).
-- [x] **Q-109** The stars' spread light, linear: the look at the default. As recommended: the linear default stays, in the library and in the site's figures (Daniel, 2026-12-05)
 - [x] **Q-114** The sky editor's layout: dock, pages, or both in one bar. A dismissed; B and C go on in Q-115 with workflows (Daniel, 2026-12-05)
 - [x] **Q-115** The sky editor's workflow: by task, by lens, or by goal, on layout B or C. None of the six: steps, lenses and goals are dropped for an editor of building blocks, which goes on in Q-116 (Daniel, 2026-12-05)
 <!-- /questions -->
