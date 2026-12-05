@@ -66,7 +66,10 @@ It grew out of [osgHimmel](https://github.com/cgcostume/osghimmel)'s atmosphere,
 
 ### Output, camera and lifecycle
 
-`createSkyPass(device, options)` resolves once its pipelines are compiled, without blocking. Only `luts` is required.
+`createSkyPass(device, options)` resolves once its pipelines are compiled, without blocking. Every option has a
+default. Given no `luts`, the pass makes its own tables from `model`, `aerosols` and `quality`, frees them with itself
+and shows them as `sky.luts` for other passes to share; tables handed in stay the caller's, and `model` or `aerosols`
+beside them throw.
 
 - `output: "display"`, the default, writes a finished image: white balanced, tone mapped, sRGB encoded and dithered
   by the `display` group, helldunkel's display options (`toneMap`, "neutral" by default, after Khronos PBR Neutral,
@@ -146,6 +149,9 @@ holds them; what the values leave out is `AEROSOL_TYPES.clear`'s:
 await precomputeAtmosphere(device, { aerosols: "urban" });
 await precomputeAtmosphere(device, { aerosols: { opticalDepth: 0.2 } });
 ```
+
+A sky pass without tables takes the same, so one plain part of a config makes it: `createSkyPass(device, { aerosols:
+"urban" })`.
 
 The nearly clean air the package had by default before, after Hillaire's coefficients, is `aerosolLayer(wavelengths,
 { opticalDepth: 0.004, angstromExponent: 0 })`, a visual range of 232 km.

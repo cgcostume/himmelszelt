@@ -102,6 +102,47 @@ test("destroy is idempotent, every later call throws, and the passes made from a
     for (const made of [faces, target, depth, luts]) made.destroy();
 });
 
+test("without `luts` the sky pass makes its own tables from plain data and frees them with itself", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const given = await precomputeAtmosphere(device, { aerosols: "urban", quality: "low" });
+    await expect(createSkyPass(device, { luts: given, aerosols: "urban" })).rejects.toThrow(/`aerosols` with `luts`/);
+    await expect(createSkyPass(device, { luts: given, model: given.model })).rejects.toThrow(/`model` with `luts`/);
+
+    // A config part as a file holds it: what JSON keeps, the pass takes.
+    const part = JSON.parse(JSON.stringify({ output: "scene", quality: "low", aerosols: "urban" }));
+    const own = await createSkyPass(device, part);
+    expect(own.luts.quality).toBe("low");
+    expect(own.luts.model).toEqual(given.model);
+    const theirs = await createSkyPass(device, { luts: given, output: "scene" });
+    expect(theirs.luts).toBe(given);
+    for (const sky of [own, theirs]) sky.update({ sunDirection: sunAt(20), camera: cameraAt(10) });
+    expect(await own.readLights()).toEqual(await theirs.readLights());
+    const fallback = await createSkyPass(device);
+    expect(fallback.luts.quality).toBe("medium");
+    fallback.destroy();
+
+    // Copying from a destroyed table fails validation: the pass' own go with it, the caller's stay.
+    const copied = async (luts: { transmittance: GPUTexture }) => {
+        const into = device.createBuffer({ size: 256 * 64 * 8, usage: GPUBufferUsage.COPY_DST });
+        const encoder = device.createCommandEncoder();
+        encoder.copyTextureToBuffer({ texture: luts.transmittance }, { buffer: into, bytesPerRow: 256 * 8 }, [64, 1]);
+        device.pushErrorScope("validation");
+        device.queue.submit([encoder.finish()]);
+        const error = await device.popErrorScope();
+        into.destroy();
+        return error === null;
+    };
+    const tables = own.luts;
+    expect(await copied(tables)).toBe(true);
+    own.destroy();
+    theirs.destroy();
+    expect(await copied(tables)).toBe(false);
+    expect(await copied(given)).toBe(true);
+    given.destroy();
+});
+
 test("update rebuilds past its tolerance and not below it, and says so", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");

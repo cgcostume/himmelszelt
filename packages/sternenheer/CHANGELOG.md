@@ -14,6 +14,9 @@ The API frozen for 1.0: one stars pass under the family's frame contract. Breaki
   `Seeing`; `drawStars` and `drawMilkyWay` for the multipliers, in stops; `constellations: ConstellationStyle | false`;
   `pixelRatio`; `points`; `magnitudeLimit` Infinity by default. `occluder`, `faintStars`, `deepStars`, `threshold` and
   `maxRadius` are gone.
+- `StarsParams.observerHeightM`: the horizon from the eye's height, nachtgestirn's `horizonZ` formula, where
+  `horizonZ`, now `null` by default, is not set; neither gives -1 as before. `magnitudeLimit` and `spreadKnee` take
+  `null` for Infinity, as JSON writes it.
 - `StarsPass`: `update(params, encoder?)` returns a boolean; `encode(encoder, target, { background, timestampWrites })`
   takes a texture or a view; `setStars` for `setCatalog`; `report()` for `depth()`; `destroy()` idempotent, every
   later call throws. `readStars`, `inspect` and `timings` are gone.

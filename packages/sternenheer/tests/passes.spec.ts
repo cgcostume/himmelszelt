@@ -81,42 +81,46 @@ function starsSource(): Promise<typeof import("../src/stars.js")> {
     return import("../src/stars.js");
 }
 
+/** Every param set, unlike the defaults, so each shows where it is packed. */
+const PARAMS = {
+    camera: { inverseViewProjection: new Float32Array(16), size: [640, 480] },
+    skyRotation: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]),
+    years: 26,
+    whiteBalance: [1.1, 0, 0, 0, 1, 0, 0.2, 0, 0.9],
+    displayEV100: null,
+    horizonZ: -0.01,
+    observerHeightM: null,
+    // The texture is bound by the pass, not packed.
+    air: { texture: {} as GPUTexture, table: { horizon: -0.5 } as AirTable },
+    psfPixels: 0.8,
+    knee: 1,
+    spread: 1,
+    spreadKnee: 0.25,
+    seeing: { speed: 7700 },
+    scintillation: 0.5,
+    timeS: 0,
+    glare: 1,
+    viewerFov: 30,
+    pixelRatio: 2,
+    drawStars: true,
+    drawMilkyWay: true,
+    starCompensation: 1,
+    milkyWayCompensation: -2,
+    magnitudeLimit: 6.5,
+    constellations: {
+        names: ["Ori", "UMa"],
+        opacity: 0.3,
+        color: [0.45, 0.6, 0.85],
+        widthPixels: 1.25,
+        gapPixels: 3.5,
+    },
+    points: [],
+} satisfies StarsParams;
+
 test("the params pack to the uniform's size with the flags, the tiles' index bits and the seeing where the shader reads them", async () => {
     const { LINE_PARAMS_SIZE, lineParamsData, PARAMS_SIZE, paramsData } = await starsSource();
     const seeing = seeingUniformData({ speed: 7700 });
-    const params = {
-        camera: { inverseViewProjection: new Float32Array(16), size: [640, 480] },
-        skyRotation: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]),
-        years: 26,
-        whiteBalance: [1.1, 0, 0, 0, 1, 0, 0.2, 0, 0.9],
-        displayEV100: null,
-        horizonZ: -0.01,
-        // The texture is bound by the pass, not packed.
-        air: { texture: {} as GPUTexture, table: { horizon: -0.5 } as AirTable },
-        psfPixels: 0.8,
-        knee: 1,
-        spread: 1,
-        spreadKnee: 0.25,
-        seeing: { speed: 7700 },
-        scintillation: 0.5,
-        timeS: 0,
-        glare: 1,
-        viewerFov: 30,
-        pixelRatio: 2,
-        drawStars: true,
-        drawMilkyWay: true,
-        starCompensation: 1,
-        milkyWayCompensation: -2,
-        magnitudeLimit: 6.5,
-        constellations: {
-            names: ["Ori", "UMa"],
-            opacity: 0.3,
-            color: [0.45, 0.6, 0.85],
-            widthPixels: 1.25,
-            gapPixels: 3.5,
-        },
-        points: [],
-    } satisfies StarsParams;
+    const params = PARAMS;
     const frame = {
         width: 640,
         height: 480,
@@ -180,6 +184,28 @@ test("the params pack to the uniform's size with the flags, the tiles' index bit
     expect(new Uint32Array(paramsData({ ...params, air: null }, frame))[24]).toBe(2 + 4);
     expect(new Uint32Array(paramsData({ ...params, seeing: null }, frame))[24]).toBe(1 + 2 + 4);
     expect(new Uint32Array(paramsData({ ...params, drawStars: false, drawMilkyWay: false }, frame))[24]).toBe(1 + 16);
+});
+
+test("the horizon is `horizonZ` where set, else nachtgestirn's for `observerHeightM` to the bit, else -1", async () => {
+    const { horizonZFromHeight, paramsData } = await starsSource();
+    const { horizonZ } = await import("../../nachtgestirn/src/orientation.js");
+    for (const heightM of [0, 0.5, 1, 1.7, 2, 10, 100, 8848, 11_000, 408_000, 3.6e7]) {
+        expect(horizonZFromHeight(heightM)).toBe(horizonZ(heightM));
+        expect(horizonZFromHeight(heightM, 1737.4)).toBe(horizonZ(heightM, 1737.4));
+    }
+    const frame = { width: 64, height: 64, tileSize: 16, capacity: 64, threshold: 1 / 2048, catalogCount: 0 };
+    const rest = { stars: false, faintCount: 0, milkyWay: null, milkyWayStops: 0, deepStars: false, background: false };
+    const more = { indexBits: 14, magnitudeLimit: 6.5, limitAtUnit: 1e30, magnitudeFade: 0 };
+    const at = (params: object, i: number) =>
+        new Float32Array(
+            paramsData({ ...PARAMS, horizonZ: null, spreadKnee: 0.25, ...params }, { ...frame, ...rest, ...more }),
+        )[i];
+    expect(at({}, 14)).toBe(-1);
+    expect(at({ observerHeightM: 2 }, 14)).toBe(Math.fround(horizonZ(2)));
+    expect(at({ horizonZ: -0.01, observerHeightM: 2 }, 14)).toBe(Math.fround(-0.01));
+    expect(at({ horizonZ: null, observerHeightM: null }, 14)).toBe(-1);
+    // No spread knee, linear, as Infinity: 0 in the uniform.
+    expect(at({ spreadKnee: null }, 39)).toBe(0);
 });
 
 /** Draws `stars` (magnitude, right ascension, declination, all white) into a float target and reads it back. */

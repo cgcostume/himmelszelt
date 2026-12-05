@@ -184,7 +184,10 @@ type MoonTexture = GPUTexture | {
   width: number;
   height: number;
 };
-interface MoonPassOptions extends Partial<MoonQuality> {
+interface MoonPassOptions extends Partial<Omit<MoonQuality, "shadowsFrom" | "displacementFrom" | "softShadowsFrom">> {
+  shadowsFrom?: number | null;
+  displacementFrom?: number | null;
+  softShadowsFrom?: number | null;
   output?: "display" | "scene";
   format?: DisplayFormat | "rgba32float";
   display?: DisplayOptions;

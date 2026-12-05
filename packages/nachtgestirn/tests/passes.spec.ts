@@ -353,3 +353,46 @@ test("the pass compiles with each model of night vision, in display output", asy
         pass.destroy();
     }
 });
+
+test("a config part with null for never survives JSON and draws as Infinity does", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const { createMoonPass } = await import("../dist/index.js");
+    const { mapsOf } = await import("./reference.js");
+    const maps = await mapsOf(device, "512");
+    const never = { shadowsFrom: Infinity, displacementFrom: Infinity, softShadowsFrom: Infinity };
+    const part = JSON.parse(JSON.stringify({ quality: "ultra", ...never }));
+    expect(part).toEqual({ quality: "ultra", shadowsFrom: null, displacementFrom: null, softShadowsFrom: null });
+    const size = 256;
+    const target = device.createTexture({
+        size: [size, size],
+        format: "rgba32float",
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC,
+    });
+    // The Moon at first quarter filling the view, "ultra"'s shadows and displacement at any size unless switched off.
+    const half = Math.tan(0.3 * (Math.PI / 180));
+    const inverseViewProjection = new Float32Array([half, 0, 0, 0, 0, 0, half, 0, 0, 0, 0, 1, 0, 1, 0, 0]);
+    const draw = async (options: object) => {
+        const pass = await createMoonPass(device, { output: "scene", format: "rgba32float", maps, ...options });
+        const staging = device.createBuffer({
+            size: size * size * 16,
+            usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+        });
+        const encoder = device.createCommandEncoder();
+        const camera = { inverseViewProjection, size: [size, size] as [number, number], ev100: -Math.log2(1.2) };
+        pass.update({ direction: [0, 1, 0], angularDiameter: 0.5, sunDirection: [1, 0, 0], camera }, encoder);
+        pass.encode(encoder, target);
+        encoder.copyTextureToBuffer({ texture: target }, { buffer: staging, bytesPerRow: size * 16 }, [size, size]);
+        device.queue.submit([encoder.finish()]);
+        await staging.mapAsync(GPUMapMode.READ);
+        const pixels = new Float32Array(staging.getMappedRange()).slice();
+        staging.destroy();
+        pass.destroy();
+        return pixels;
+    };
+    const given = await draw(part);
+    expect(given).toEqual(await draw({ quality: "ultra", ...never }));
+    expect(given).not.toEqual(await draw({ quality: "ultra" }));
+    target.destroy();
+});

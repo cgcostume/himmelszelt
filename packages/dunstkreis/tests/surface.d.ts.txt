@@ -249,6 +249,7 @@ interface SkyPassDebug {
   readonly skyView: GPUTexture;
 }
 interface SkyPass {
+  readonly luts: AtmosphereLUTs;
   readonly lights: GPUBuffer;
   readonly environmentScale: number;
   readonly aerialPerspective: AerialPerspectiveVolume | null;
@@ -268,7 +269,9 @@ interface PrecomputeOptions {
 }
 export declare function precomputeAtmosphere(device: GPUDevice, options?: PrecomputeOptions): Promise<AtmosphereLUTs>;
 interface SkyPassOptions {
-  luts: AtmosphereLUTs;
+  luts?: AtmosphereLUTs;
+  model?: PrecomputeOptions["model"];
+  aerosols?: PrecomputeOptions["aerosols"];
   output?: "display" | "scene";
   format?: DisplayFormat | "rgba32float";
   display?: DisplayOptions;
@@ -292,7 +295,7 @@ interface SkyPassOptions {
     heightRatio?: number;
   };
 }
-export declare const createSkyPass: (device: GPUDevice, options: SkyPassOptions) => Promise<SkyPass>;
+export declare const createSkyPass: (device: GPUDevice, options?: SkyPassOptions) => Promise<SkyPass>;
 export declare function airRefractivity(temperatureC?: number, pressureHPa?: number): number;
 export declare function refractionAngle(model: AtmosphereModel, observerHeightM: number, apparentAltitude: number): number | null;
 export declare function airTransmittance(model: AtmosphereModel, observerHeightM: number, apparentAltitude: number, passes?: number): [number, number, number] | null;

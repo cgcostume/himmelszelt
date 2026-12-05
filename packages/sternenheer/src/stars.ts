@@ -129,8 +129,12 @@ export interface StarsParams {
     /** The white balance of display output, helldunkel's `whiteBalance(white)`, free per frame unlike the rest of the
      *  `display` group, whose own it is by default. Scene output takes none. */
     whiteBalance: WhiteBalance;
-    /** The z below which a ray hits the ground; -1 by default, the whole sphere. */
-    horizonZ: number;
+    /** The z below which a ray hits the ground. Null by default: from `observerHeightM` where it is set, else -1, the
+     *  whole sphere. Set, it wins over `observerHeightM`, whatever height that gives. */
+    horizonZ: number | null;
+    /** The observer's height above the ground in meters, 0 or more, for `horizonZ` where that is null: the horizon of
+     *  an eye that high over Earth's sphere, nachtgestirn's `horizonZ(observerHeightM)`. Null by default. */
+    observerHeightM: number | null;
     /** The air: `@himmelszelt/dunstkreis`' air table for the observer's height, on the GPU as `createAirTexture`
      *  makes it and the same table on the CPU, `airTable`, whose `horizon` is the lowest ray that still reaches space;
      *  the same object as nachtgestirn's `air`. It lifts every star near the horizon, dims and reddens it and thins a point's
@@ -152,8 +156,8 @@ export interface StarsParams {
     /** A display's look for the spread light: the exposed luminance, in units of display white, it rises towards
      *  logarithmically, so a bright star's spread grows wider rather than whiter, and light leaves the frame, the more
      *  the longer the exposure. Infinity by default: linear, every star's light kept at any exposure, as `FRAME.md`'s
-     *  layer holds light. 0.25 is the look of before 2026-12. Either output. */
-    spreadKnee: number;
+     *  layer holds light, as is null. 0.25 is the look of before 2026-12. Either output. */
+    spreadKnee: number | null;
     /** How the air's turbulence makes the stars twinkle: `@himmelszelt/dunstkreis`' `Seeing`, with the observer's
      *  `speed` from above the atmosphere. Null by default, no twinkling; the stars twinkle through the `air` only. */
     seeing: Seeing | null;
@@ -180,8 +184,9 @@ export interface StarsParams {
      *  spread light and fainter ones come up, as in a longer exposure; the camera's limiting magnitude follows it. */
     starCompensation: number;
     milkyWayCompensation: number;
-    /** Stars fainter than this magnitude are left out, whatever the camera would reach; Infinity by default. */
-    magnitudeLimit: number;
+    /** Stars fainter than this magnitude are left out, whatever the camera would reach; Infinity by default, as is null,
+     *  no limit. */
+    magnitudeLimit: number | null;
     /** The constellations' lines, where the pass got `constellations`: how they are drawn, any part of
      *  `ConstellationStyle`, the rest as before; `false` for none, the default. */
     constellations: ConstellationStyle | false;
@@ -369,7 +374,8 @@ const defaults = (knee: number, whiteBalance: WhiteBalance): StarsParams => ({
     years: 0,
     displayEV100: null,
     whiteBalance,
-    horizonZ: -1,
+    horizonZ: null,
+    observerHeightM: null,
     air: null,
     psfPixels: 0.7,
     knee,
@@ -531,7 +537,7 @@ export function viewCone(camera: Camera): {
  */
 export function deepStarBlocks(
     stars: DeepStars,
-    params: Pick<StarsParams, "camera" | "air" | "horizonZ" | "skyRotation">,
+    params: Pick<StarsParams, "camera" | "air" | "skyRotation"> & Horizon,
     limit: number,
     blocks: Uint32Array,
     first = 0,
@@ -540,7 +546,7 @@ export function deepStarBlocks(
     // Room for the air's lift near the horizon, and for a star's image past the target's edge.
     const margin = params.air ? 0.035 : 0.01;
     const cone = view.angle + margin;
-    const lowest = Math.asin(Math.max(-1, Math.min(1, params.horizonZ)));
+    const lowest = Math.asin(Math.max(-1, Math.min(1, horizonOf(params))));
     const horizon = params.air ? Math.min(lowest, (params.air.table.horizon * Math.PI) / 180) - margin : lowest;
     const step = Math.floor((limit + 2) * 4);
     const [r, cones, [ax, ay, az]] = [params.skyRotation, stars.cellCones, view.axis];
@@ -567,6 +573,22 @@ export function deepStarBlocks(
     return { count, axis: view.axis, cosCone: cone >= Math.PI ? -2 : Math.cos(cone) };
 }
 
+/** Earth's mean radius, nachtgestirn's `EARTH_RADIUS_KM`. */
+const EARTH_RADIUS_KM = 6371;
+
+/** The z, in the observer's ENU frame, of the horizon as seen from `heightM` over a planet of `radiusKm`: rays below it
+ *  hit the ground. nachtgestirn's `horizonZ`, to the bit. */
+export function horizonZFromHeight(heightM: number, radiusKm = EARTH_RADIUS_KM): number {
+    const r = radiusKm / (radiusKm + heightM / 1000);
+    return -Math.sqrt(Math.max(1 - r * r, 0));
+}
+
+/** The horizon a frame draws to: `horizonZ` where set, else the one of `observerHeightM`, else -1. */
+type Horizon = Pick<StarsParams, "horizonZ"> & Partial<Pick<StarsParams, "observerHeightM">>;
+function horizonOf({ horizonZ, observerHeightM = null }: Horizon): number {
+    return horizonZ ?? (observerHeightM === null ? -1 : horizonZFromHeight(observerHeightM));
+}
+
 /** Packs `params` as ShParams into `data`, `PARAMS_SIZE` bytes from `offset` on. */
 export function paramsData(
     params: StarsParams,
@@ -580,7 +602,7 @@ export function paramsData(
     for (let col = 0; col < 3; col++) f.set(params.skyRotation.subarray(col * 3, col * 3 + 3), col * 4);
     f[12] = params.years;
     f[13] = params.psfPixels;
-    f[14] = params.horizonZ;
+    f[14] = horizonOf(params);
     f[15] = params.timeS;
     const { air, seeing } = params;
     const twinkle = air !== null && seeing !== null && params.scintillation > 0;
@@ -615,7 +637,7 @@ export function paramsData(
     const levels = spreadLevels(width, spreadGrid(frame.width, frame.height).levels);
     u[37] = levels;
     u[38] = frame.catalogCount;
-    f[39] = Number.isFinite(params.spreadKnee) ? params.spreadKnee : 0;
+    f[39] = params.spreadKnee !== null && Number.isFinite(params.spreadKnee) ? params.spreadKnee : 0;
     if (twinkle) {
         f.set(seeingUniformData(seeing), 40);
         f[41] = (f[41] ?? 0) * params.scintillation ** 2;
@@ -1239,7 +1261,10 @@ export async function createStarsPassWith(
         const limit = (at: number) =>
             cutoffMagnitude({ ...view, ev100: at, starCompensation: params.starCompensation });
         const cutoff = depth ? limit(ev100) : Number.POSITIVE_INFINITY;
-        const most = Math.min(depth?.completeTo ?? Number.POSITIVE_INFINITY, params.magnitudeLimit);
+        const most = Math.min(
+            depth?.completeTo ?? Number.POSITIVE_INFINITY,
+            params.magnitudeLimit ?? Number.POSITIVE_INFINITY,
+        );
         const drawnMagnitude = Math.min(cutoff, most);
         // The blocks of deep stars the frame draws: none where neither the brightest of them alone nor all of the
         // richest cell together, four times over, reach a sixteenth of the threshold, by day, say. With a shared camera
@@ -1384,8 +1409,10 @@ export async function createStarsPassWith(
                 throw new Error("sternenheer: points in a pass without stars; they are drawn as the stars are");
             if (rest.camera && rest.camera.inverseViewProjection.length < 16)
                 throw new Error("sternenheer: a camera without its 16 numbers of `inverseViewProjection`");
-            if (rest.spreadKnee !== undefined && !(rest.spreadKnee > 0))
-                throw new Error(`sternenheer: a spread knee of ${rest.spreadKnee}; above 0, Infinity for none`);
+            if (rest.spreadKnee != null && !(rest.spreadKnee > 0))
+                throw new Error(`sternenheer: a spread knee of ${rest.spreadKnee}; above 0, Infinity or null for none`);
+            if (rest.observerHeightM != null && !(rest.observerHeightM >= 0))
+                throw new Error(`sternenheer: an observer height of ${rest.observerHeightM} m; 0 or more, or null`);
             if (rest.skyRotation && rest.skyRotation.length < 9)
                 throw new Error(`sternenheer: a sky rotation of ${rest.skyRotation.length} numbers; 9, column major`);
             for (const [name, value] of Object.entries(rest))

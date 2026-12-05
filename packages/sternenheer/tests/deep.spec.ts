@@ -6,6 +6,7 @@ import {
     deepStarBlocks,
     deepStarsFromBuffer,
     type FaintStar,
+    horizonZFromHeight,
     illuminanceFromMagnitude,
     packStars,
 } from "../dist-internal/internal.js";
@@ -239,5 +240,59 @@ test("past WebGPU's default binding of 128 MiB the deep stars' sums throw, namin
     };
     expect(() => encodeAt(5120, 2880)).toThrow(/maxStorageBufferBindingSize of 176947200/);
     expect(() => encodeAt(3840, 2160)).not.toThrow();
+    pass.destroy();
+});
+
+test("a config part with null for no limit and a height for the horizon survives JSON and draws as Infinity does", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const catalog = { count: 1, data: new Float32Array([20, 180, 0, 0, 0, 1, 1, 1]), compact: false };
+    const depth = { completeTo: 11, counts: new Float64Array(256), cells: new Float32Array(0) };
+    const pass = await createStarsPassWith(
+        device,
+        { output: "scene", format: "rgba32float" },
+        { set: { catalog, faint: null, deep: stars as DeepStars, depth } },
+    );
+    const target = device.createTexture({
+        size: [WIDTH, HEIGHT],
+        format: "rgba32float",
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC,
+    });
+    const draw = async (params: object) => {
+        pass.update({ ...east, displayEV100: -6, ...params });
+        const readback = device.createBuffer({
+            size: WIDTH * HEIGHT * 16,
+            usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+        });
+        const encoder = device.createCommandEncoder();
+        pass.encode(encoder, target);
+        encoder.copyTextureToBuffer({ texture: target }, { buffer: readback, bytesPerRow: WIDTH * 16 }, [
+            WIDTH,
+            HEIGHT,
+        ]);
+        device.queue.submit([encoder.finish()]);
+        await readback.mapAsync(GPUMapMode.READ);
+        const pixels = new Float32Array(readback.getMappedRange().slice(0));
+        readback.destroy();
+        return { pixels, drawn: pass.report()?.counts.drawnMagnitude };
+    };
+    // JSON turns Infinity into null, which means the same; a height in place of a horizon draws as that horizon set.
+    const part = JSON.parse(JSON.stringify({ magnitudeLimit: Infinity, spreadKnee: Infinity, observerHeightM: 2 }));
+    expect(part).toEqual({ magnitudeLimit: null, spreadKnee: null, observerHeightM: 2 });
+    const whole = await draw({ horizonZ: -1 });
+    const set = await draw({ magnitudeLimit: Infinity, spreadKnee: Infinity, horizonZ: horizonZFromHeight(2) });
+    const given = await draw({ ...part, horizonZ: null });
+    expect(given.drawn).toBe(11);
+    expect(given.drawn).toBe(set.drawn);
+    expect(given.pixels).toEqual(set.pixels);
+    // The stars within 0.05° under the horizon the eye 2 m up looks over.
+    expect(given.pixels).not.toEqual(whole.pixels);
+    expect((await draw({ observerHeightM: null })).pixels).toEqual(whole.pixels);
+    const hidden = await draw({ horizonZ: 0.1, observerHeightM: 2 });
+    expect(hidden.pixels.some((v, i) => i % 4 !== 3 && v > 0)).toBe(false);
+    expect(() => pass.update({ observerHeightM: -1 })).toThrow(/observer height of -1 m/);
+    expect(() => pass.update({ spreadKnee: 0 })).toThrow(/spread knee of 0; above 0, Infinity or null/);
+    target.destroy();
     pass.destroy();
 });

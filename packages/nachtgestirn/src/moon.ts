@@ -35,7 +35,14 @@ export type MoonTexture = GPUTexture | { view: GPUTextureView; width: number; he
 
 /** A Moon pass' settings, fixed when it is made. Each has a default: `createMoonPass(device, { maps })` draws the Moon
  *  finished for a canvas. */
-export interface MoonPassOptions extends Partial<MoonQuality> {
+export interface MoonPassOptions
+    extends Partial<Omit<MoonQuality, "shadowsFrom" | "displacementFrom" | "softShadowsFrom">> {
+    /** `MoonQuality`'s `shadowsFrom`, null for none as Infinity is, as JSON writes it. */
+    shadowsFrom?: number | null;
+    /** `MoonQuality`'s `displacementFrom`, null for never as Infinity is. */
+    displacementFrom?: number | null;
+    /** `MoonQuality`'s `softShadowsFrom`, null for never as Infinity is. */
+    softShadowsFrom?: number | null;
     /**
      * What the pass writes. "display", the default: a finished image, white balanced, tone mapped, sRGB encoded and
      * dithered by the `display` group, with alpha 1, for a canvas; nothing composes over it. "scene": the frame's
@@ -602,7 +609,9 @@ export async function createMoonPassWith(
     const { samples, terminatorSamples, shadowsFrom, displacementFrom, softShadowsFrom, shadowMapTexels } = {
         ...MOON_QUALITY[quality],
         ...Object.fromEntries(
-            Object.entries(options).filter(([name, value]) => name in MOON_QUALITY.low && value !== undefined),
+            Object.entries(options)
+                .filter(([name, value]) => name in MOON_QUALITY.low && value !== undefined)
+                .map(([name, value]) => [name, value ?? Number.POSITIVE_INFINITY]),
         ),
     } as MoonQuality;
     if (!(Number.isInteger(samples) && samples >= 1))

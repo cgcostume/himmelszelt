@@ -119,19 +119,19 @@ for files an application serves itself, which is the usual way: `STAR_FILES` res
 | `years` | 0 | years since J2000.0, for the proper motions |
 | `displayEV100` | `null` | for an `"rgba32float"` frame in cd/m², whose camera's exposure is 1: the EV100 it is shown at |
 | `whiteBalance` | the display's | display output only |
-| `horizonZ` | -1 | the z below which a ray hits the ground |
+| `horizonZ`, `observerHeightM` | `null`, `null` | the z below which a ray hits the ground, or the eye's height in meters it follows from where `horizonZ` is null; neither, -1, the whole sphere; both, `horizonZ` wins |
 | `air` | `null` | `{ texture, table }`: dunstkreis' `airTable` and `createAirTexture(device, table)`, the object nachtgestirn takes |
 | `seeing` | `null` | dunstkreis' `Seeing`, `{}` for a fair night and the eye; with `air` only |
 | `scintillation`, `timeS` | 1, 0 | the twinkling's strength and its clock in seconds |
 | `psfPixels` | 0.7 | the core's standard deviation in device pixels, 0.6 at least |
 | `knee` | the display's `headroom`, 1 in scene output | where a core stops brightening, in display white |
 | `spread` | 1 | the share of the light beyond the knee shown around a star; 0 frees the spread grid |
-| `spreadKnee` | Infinity | a look: the spread rises logarithmically towards it, in display white, and loses light; 0.25 the look of before |
+| `spreadKnee` | Infinity | `null` the same, as JSON writes it; a look: the spread rises logarithmically towards it, in display white, and loses light; 0.25 the look of before |
 | `glare`, `viewerFov` | 0, 30 | the viewer's eye's veil by CIE's glare equation, and the degrees the target's height spans for the viewer |
 | `pixelRatio` | 1 | device pixels per CSS pixel, for the lines' width |
 | `drawStars`, `drawMilkyWay` | true | |
 | `starCompensation`, `milkyWayCompensation` | 0 | artistic offsets in stops |
-| `magnitudeLimit` | Infinity | leaves fainter stars out on purpose |
+| `magnitudeLimit` | Infinity | leaves fainter stars out on purpose; `null`, as JSON writes Infinity, for no limit |
 | `constellations` | `false` | `{ names, opacity, color, widthPixels, gapPixels }`, any part; `names: null` all 88 |
 | `points` | `[]` | `{ direction, illuminance, color }`, 64 at most |
 

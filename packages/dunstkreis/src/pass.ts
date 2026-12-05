@@ -223,6 +223,9 @@ export interface SkyPassDebug {
  * creates a device, a canvas, a context or a swap chain.
  */
 export interface SkyPass {
+    /** The tables the pass reads, the caller's or, made without `luts`, its own, which its `destroy()` frees: for other
+     *  passes to share while it lives. */
+    readonly luts: AtmosphereLUTs;
     /**
      * The lights at the observer, 80 bytes laid out as `HzLights` in `wgsl.hz`, for an engine or another pass to read
      * on the GPU in the same frame, bound as a uniform or as read-only storage: the Sun's and the Moon's illuminance
@@ -275,6 +278,6 @@ export interface SkyPass {
      */
     encode(encoder: GPUCommandEncoder, target: GPUTexture, options?: SkyEncodeOptions): void;
     /** Frees the pass' tables and buffers and the passes made from it; idempotent, and any later call throws. The
-     *  tables it was made on are the caller's. */
+     *  `luts` it was given stay the caller's; those it made itself go with it. */
     destroy(): void;
 }

@@ -249,7 +249,8 @@ interface StarsParams {
   years: number;
   displayEV100: number | null;
   whiteBalance: WhiteBalance;
-  horizonZ: number;
+  horizonZ: number | null;
+  observerHeightM: number | null;
   air: {
     texture: GPUTexture;
     table: AirTable;
@@ -257,7 +258,7 @@ interface StarsParams {
   psfPixels: number;
   knee: number;
   spread: number;
-  spreadKnee: number;
+  spreadKnee: number | null;
   seeing: Seeing | null;
   scintillation: number;
   timeS: number;
@@ -268,7 +269,7 @@ interface StarsParams {
   drawMilkyWay: boolean;
   starCompensation: number;
   milkyWayCompensation: number;
-  magnitudeLimit: number;
+  magnitudeLimit: number | null;
   constellations: ConstellationStyle | false;
   points: readonly StarPoint[];
 }

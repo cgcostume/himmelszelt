@@ -17,7 +17,7 @@ import {
     type Vec3,
 } from "../../../reisszeug/hz.js";
 import { solarEclipse } from "./eclipse.js";
-import { createLut, dispatch } from "./luts.js";
+import { createLut, dispatch, type PrecomputeOptions, precomputeAtmosphere } from "./luts.js";
 import { inFrame, meterWeight, veilUnder } from "./meter.js";
 import { clampObserverHeight, type QualityLevel } from "./model.js";
 import type {
@@ -46,10 +46,15 @@ import {
 import { apparentDirection } from "./refraction.js";
 import * as wgsl from "./wgsl/internal.js";
 
-/** What a sky pass is made for, fixed for its life. Only `luts` is required. */
+/** What a sky pass is made for, fixed for its life. Every option is optional. */
 export interface SkyPassOptions {
-    /** The tables of `precomputeAtmosphere`, which stay the caller's. */
-    luts: AtmosphereLUTs;
+    /** The tables of `precomputeAtmosphere`, which stay the caller's. Without them the pass makes its own from `model`,
+     *  `aerosols` and `quality`, and its `destroy()` frees them; with them, `model` and `aerosols` throw. */
+    luts?: AtmosphereLUTs;
+    /** The air and the planet of the tables the pass makes itself, `precomputeAtmosphere`'s `model`. Not with `luts`. */
+    model?: PrecomputeOptions["model"];
+    /** The haze of the tables the pass makes itself, `precomputeAtmosphere`'s `aerosols`. Not with `luts`. */
+    aerosols?: PrecomputeOptions["aerosols"];
     /**
      * What the pass writes. "display", the default: a finished image, white balanced, tone mapped, sRGB encoded and
      * dithered by the `display` group, with alpha 1, for a canvas; nothing composes over it. "scene": the frame's
@@ -289,17 +294,44 @@ function timed(label: string, writes: GPUComputePassTimestampWrites | undefined,
  * `update()` rebuilds the sky-view table only when the sun or the observer moved; a camera move just rewrites the
  * uniforms. `encode()` then costs one texture fetch per pixel.
  */
-export const createSkyPass = (device: GPUDevice, options: SkyPassOptions): Promise<SkyPass> =>
+export const createSkyPass = (device: GPUDevice, options: SkyPassOptions = {}): Promise<SkyPass> =>
     createSkyPassWith(device, options);
 
 /** `createSkyPass` with the options the site's figures alone take. */
 export async function createSkyPassWith(
     device: GPUDevice,
-    options: SkyPassOptions,
+    options: SkyPassOptions = {},
     internals: SkyPassInternals = {},
 ): Promise<SkyPass> {
-    const { luts, output = "display" } = options;
-    if (!luts) throw new Error("dunstkreis: a sky pass without `luts`; the tables of precomputeAtmosphere");
+    const { luts, model, aerosols } = options;
+    if (luts && (model !== undefined || aerosols !== undefined)) {
+        const given = [model !== undefined && "`model`", aerosols !== undefined && "`aerosols`"].filter(Boolean);
+        throw new Error(`dunstkreis: ${given.join(" and ")} with \`luts\`; the tables were made on their own model`);
+    }
+    if (luts) return buildSkyPass(device, luts, null, options, internals);
+    const { quality } = options;
+    const own = await precomputeAtmosphere(device, {
+        ...(model && { model }),
+        ...(aerosols !== undefined && { aerosols }),
+        ...(quality && { quality }),
+    });
+    try {
+        return await buildSkyPass(device, own, own, options, internals);
+    } catch (error) {
+        own.destroy();
+        throw error;
+    }
+}
+
+/** The sky pass on `luts`, which it frees with itself when they are its `own`. */
+async function buildSkyPass(
+    device: GPUDevice,
+    luts: AtmosphereLUTs,
+    own: AtmosphereLUTs | null,
+    options: SkyPassOptions,
+    internals: SkyPassInternals,
+): Promise<SkyPass> {
+    const { output = "display" } = options;
     if (output !== "display" && output !== "scene")
         throw new Error(`dunstkreis: output "${output}"; "display" or "scene"`);
     const scene = output === "scene";
@@ -719,6 +751,7 @@ export async function createSkyPassWith(
     const cameraFloats = new Float32Array(CAMERA_SIZE / 4);
 
     const pass: SkyPass = {
+        luts,
         lights,
 
         get environmentScale() {
@@ -1123,6 +1156,7 @@ export async function createSkyPassWith(
             metering.destroy();
             lights.destroy();
             lightsStaging.destroy();
+            own?.destroy();
         },
     };
     return pass;
