@@ -15,7 +15,7 @@ export interface ShadowView {
     camera: Camera;
     direction: Vec3;
     angularDiameter: number;
-    sunDirection: Vec3;
+    sunDirectionFromMoon: Vec3;
     sunAngularDiameter: number;
     orientation: Float32Array;
     /** A ray as seen, as it left the air: the pass' `ngThroughAir`. */
@@ -69,7 +69,7 @@ export function planShadows(view: ShadowView, from: number, finest: number, budg
     const radius = (view.angularDiameter / 2) * (Math.PI / 180);
     const sinA = Math.sin(radius);
     const ray = (px: number, py: number) => view.unbend(cameraRay(view.camera, [px, py]));
-    const sun = toSelenographic(view.orientation, view.sunDirection);
+    const sun = toSelenographic(view.orientation, view.sunDirectionFromMoon);
     const east = eastOf(sun);
     const north = cross(sun, east);
     const viewer = toSelenographic(view.orientation, [-m[0], -m[1], -m[2]]);

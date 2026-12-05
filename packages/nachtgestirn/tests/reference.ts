@@ -251,7 +251,7 @@ export async function render(device: GPUDevice, v: View): Promise<Uint8Array> {
     const [phase, tilt] = [v.phase * DEG, (v.sunTilt ?? 0) * DEG];
     const toViewer: Vec3 = [-trueDirection[0], -trueDirection[1], -trueDirection[2]];
     const trueRight = unit(cross(trueDirection, [0, 0, 1]));
-    const sunDirection = along(trueRight, cross(trueRight, trueDirection), toViewer, [
+    const sunDirectionFromMoon = along(trueRight, cross(trueRight, trueDirection), toViewer, [
         Math.sin(phase) * Math.cos(tilt),
         Math.sin(phase) * Math.sin(tilt),
         Math.cos(phase),
@@ -287,7 +287,7 @@ export async function render(device: GPUDevice, v: View): Promise<Uint8Array> {
     pass.update({
         direction: trueDirection,
         angularDiameter: DIAMETER,
-        sunDirection,
+        sunDirectionFromMoon,
         orientation: moonOrientation({
             direction: trueDirection,
             libration: v.libration ?? { longitude: 0, latitude: 0 },

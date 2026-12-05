@@ -125,7 +125,7 @@ const ev100 = moonEV100(moon.phaseAngle(jde), moon.illuminatedFraction(jde));
 pass.update({
     direction,
     angularDiameter: moon.topocentricAngularDiameter(time, observer),
-    sunDirection: moon.sunDirection(time, observer),
+    sunDirectionFromMoon: moon.sunDirection(time, observer),
     orientation,
     camera: { ...view, size: [width, height], ev100 },
 });

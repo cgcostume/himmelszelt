@@ -150,13 +150,13 @@ export interface MoonParams {
     angularDiameter: number;
     /** From the Moon's center towards the Sun: `moon.sunDirection`, the light direction for shading the disc. East by
      *  default, a half Moon. */
-    sunDirection: Vec3;
+    sunDirectionFromMoon: Vec3;
     /** The Sun's illuminance at the Moon per channel of linear sRGB, in lux: `sunlight()` by default, 128,000 lux a
      *  little warmer than D65, as dunstkreis lights its sky. [0, 0, 0] draws a dark disc that still hides what lies
      *  behind it. */
     sunIlluminance: Rgb;
     /** Earth's illuminance at the Moon per channel, in lux, on the half turned to Earth. "auto", the default:
-     *  `earthshineIlluminance` of the Moon's phase from `sunDirection` and Earth's direction, of its distance and of
+     *  `earthshineIlluminance` of the Moon's phase from `sunDirectionFromMoon` and Earth's direction, of its distance and of
      *  `sunIlluminance`. [0, 0, 0] for none. */
     earthshine: Rgb | "auto";
     /** The rotation from ENU into the Moon's own frame, nine numbers column major, from `moonOrientation`: which part
@@ -304,7 +304,7 @@ const defaults = (whiteBalance: WhiteBalance): MoonParams & MoonInternalParams =
     camera: DEFAULT_CAMERA,
     direction: [0, 1, 0],
     angularDiameter: 0.518,
-    sunDirection: [1, 0, 0],
+    sunDirectionFromMoon: [1, 0, 0],
     sunIlluminance: sunlight(),
     earthshine: "auto",
     orientation: moonOrientation({
@@ -372,7 +372,7 @@ function earthshineOf(params: MoonParams): Rgb {
     if (params.earthshine !== "auto") return params.earthshine;
     const earth = earthFrom(params);
     const distanceKm = Math.hypot(...earth);
-    const [sx, sy, sz] = params.sunDirection;
+    const [sx, sy, sz] = params.sunDirectionFromMoon;
     const cosine = (sx * earth[0] + sy * earth[1] + sz * earth[2]) / distanceKm;
     const phaseAngle = Math.acos(Math.min(Math.max(cosine, -1), 1)) / DEG;
     return earthshineIlluminance(phaseAngle, distanceKm, params.sunIlluminance);
@@ -398,7 +398,7 @@ export function paramsData(
     for (let col = 0; col < 3; col++) f.set(params.orientation.subarray(col * 3, col * 3 + 3), col * 4);
     f.set(params.direction, 12);
     f[15] = (params.angularDiameter / 2) * DEG;
-    f.set(params.sunDirection, 16);
+    f.set(params.sunDirectionFromMoon, 16);
     f[19] = (params.sunAngularDiameter / 2) * DEG;
     f.set(params.sunIlluminance, 20);
     f[23] = MOON_RADIUS_KM;
@@ -963,7 +963,7 @@ export async function createMoonPassWith(
                           camera,
                           direction: params.direction,
                           angularDiameter: params.angularDiameter,
-                          sunDirection: params.sunDirection,
+                          sunDirectionFromMoon: params.sunDirectionFromMoon,
                           sunAngularDiameter: params.sunAngularDiameter,
                           orientation: params.orientation,
                           unbend: air

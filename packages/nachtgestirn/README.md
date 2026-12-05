@@ -105,7 +105,7 @@ const direction = moon.direction(time, observer);         // true, topocentric: 
 pass.update({
     direction,
     angularDiameter: moon.topocentricAngularDiameter(time, observer),
-    sunDirection: moon.sunDirection(time, observer),
+    sunDirectionFromMoon: moon.sunDirection(time, observer),
     // The face as the observer sees it, an Earth radius off the line to Earth's center.
     orientation: moonOrientation({
         direction,

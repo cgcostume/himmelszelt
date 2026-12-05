@@ -30,12 +30,17 @@ const NORTH = [0, 1, 0] as const;
 const DARK = {
     direction: NORTH,
     angularDiameter: 0.5,
-    sunDirection: NORTH,
+    sunDirectionFromMoon: NORTH,
     sunIlluminance: [0, 0, 0],
     earthshine: [0, 0, 0],
 } as const;
 // A full Moon of 128,000 lux from behind the viewer, without earthshine.
-const FULL = { direction: NORTH, angularDiameter: 0.5, sunDirection: [0, -1, 0], earthshine: [0, 0, 0] } as const;
+const FULL = {
+    direction: NORTH,
+    angularDiameter: 0.5,
+    sunDirectionFromMoon: [0, -1, 0],
+    earthshine: [0, 0, 0],
+} as const;
 
 function textureOf(device: GPUDevice, usage: number, format: GPUTextureFormat = "rgba32float", size = SIZE) {
     return device.createTexture({ size: [size, size], format, usage });
@@ -247,7 +252,7 @@ test("display output is helldunkel's finish of the frame's layer: the same pictu
     const [direct, finished, layer] = [eight(), eight(), textureOf(device, TARGET)];
     // A gibbous Moon over a sky of 300 cd/m², balanced on the Moon's white, exposed for the Moon.
     const balance = whiteBalance(MOON_WHITE);
-    const frame = { ...FULL, sunDirection: [0.6, -0.8, 0], camera: cameraAt(NORTH, 1, 13) } as const;
+    const frame = { ...FULL, sunDirectionFromMoon: [0.6, -0.8, 0], camera: cameraAt(NORTH, 1, 13) } as const;
     const exposure = 1 / (1.2 * 2 ** 13);
     const sky = filled(device, [300 * exposure, 400 * exposure, 600 * exposure, 1]);
     const display = await createMoonPass(device, { display: { toneMap: "neutral", dither: false } });
@@ -375,7 +380,11 @@ test("two encodes before one submit with different cameras and Moons give two ri
     pass.update({ ...FULL, camera: cameraAt(NORTH, 1) });
     pass.encode(encoder, first);
     // The second looks away from the Moon, a stop darker.
-    pass.update({ camera: cameraAt([1, 0, 0], 1, 1 - Math.log2(1.2)), direction: [1, 0, 0], sunDirection: [-1, 0, 0] });
+    pass.update({
+        camera: cameraAt([1, 0, 0], 1, 1 - Math.log2(1.2)),
+        direction: [1, 0, 0],
+        sunDirectionFromMoon: [-1, 0, 0],
+    });
     pass.encode(encoder, second);
     const [a, b] = (await pixelsOf(device, encoder, [first, second])) as [Float32Array, Float32Array];
     expect(at(a, 32, 32, 3)).toBe(0);
@@ -470,7 +479,7 @@ test("with an encoder update remakes the relief's shadow map and says so; a view
     const size = 256;
     const pass = await createMoonPass(device, { output: "scene", maps: await mapsOf(device, "512") });
     const camera = cameraAt(NORTH, 0.6, 12, size);
-    const quarter = { direction: NORTH, angularDiameter: 0.5, sunDirection: [1, 0, 0] } as const;
+    const quarter = { direction: NORTH, angularDiameter: 0.5, sunDirectionFromMoon: [1, 0, 0] } as const;
     const target = textureOf(device, TARGET, "rgba16float", size);
     const frame = (params: Parameters<MoonPass["update"]>[0], withEncoder = true) => {
         const encoder = device.createCommandEncoder();
@@ -485,12 +494,12 @@ test("with an encoder update remakes the relief's shadow map and says so; a view
     expect(frame({ ...quarter, camera })).toBe(false);
     // The Sun moved by a degree: remade. Without an encoder the encode remakes it, and update says false.
     const moved = [Math.cos(DEG), Math.sin(DEG), 0] as const;
-    expect(frame({ sunDirection: moved })).toBe(true);
-    expect(frame({ sunDirection: [1, 0, 0] }, false)).toBe(false);
+    expect(frame({ sunDirectionFromMoon: moved })).toBe(true);
+    expect(frame({ sunDirectionFromMoon: [1, 0, 0] }, false)).toBe(false);
     // A camera at the target's own size: planned by the encode.
-    expect(frame({ camera: { ...camera, size: [0, 0] }, sunDirection: moved })).toBe(false);
+    expect(frame({ camera: { ...camera, size: [0, 0] }, sunDirectionFromMoon: moved })).toBe(false);
     // Too small for shadows: none.
-    expect(frame({ camera: cameraAt(NORTH, 5, 12, size), sunDirection: [0, 0, 1] })).toBe(false);
+    expect(frame({ camera: cameraAt(NORTH, 5, 12, size), sunDirectionFromMoon: [0, 0, 1] })).toBe(false);
     expect(await device.popErrorScope()).toBeNull();
     target.destroy();
     pass.destroy();

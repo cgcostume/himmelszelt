@@ -31,7 +31,7 @@ function viewOf(fov: number, forward: Direction = NORTH, sun: Direction = EAST):
         },
         direction: NORTH,
         angularDiameter: 0.5,
-        sunDirection: sun,
+        sunDirectionFromMoon: sun,
         sunAngularDiameter: 0.533,
         orientation: moonOrientation({
             direction: NORTH,

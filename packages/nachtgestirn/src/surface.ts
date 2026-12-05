@@ -44,13 +44,13 @@ export interface SurfacePoint {
  * across the line of sight.
  */
 export function surfacePoint(
-    moon: Pick<MoonParams, "orientation" | "direction" | "sunDirection">,
+    moon: Pick<MoonParams, "orientation" | "direction" | "sunDirectionFromMoon">,
     longitude: number,
     latitude: number,
 ): SurfacePoint {
     const normal = fromSelenographic(moon.orientation, selenographicPoint(longitude, latitude));
     const facing = -dot(normal, moon.direction);
-    const sunAltitude = Math.asin(Math.max(-1, Math.min(1, dot(normal, moon.sunDirection)))) / DEG;
+    const sunAltitude = Math.asin(Math.max(-1, Math.min(1, dot(normal, moon.sunDirectionFromMoon)))) / DEG;
     return { normal, facing, visible: facing > 0, sunAltitude, lit: sunAltitude > 0 };
 }
 

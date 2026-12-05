@@ -292,3 +292,5 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
   `samples` by hand wins; BC6H takes "low" for "fast".
 - **The config's parts are named after what they draw** (Daniel, 2026-12-05, Q-105): sky, stars, moon, clouds, display,
   environment, one to one with the libraries; the export's comment names the library.
+- **nachtgestirn's `sunDirection` is `sunDirectionFromMoon`** (Daniel, 2026-12-05, Q-106): renamed outright, and no
+  name is kept as deprecated before anything is published.

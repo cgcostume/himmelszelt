@@ -284,7 +284,7 @@ export function passesFigure(root: HTMLElement) {
                 camera: { ...camera, ev100 },
                 direction: s.moonDirection,
                 angularDiameter: s.moonAngularDiameter,
-                sunDirection: s.moonSunDirection,
+                sunDirectionFromMoon: s.moonSunDirection,
                 earthshine: s.earthshine,
                 exposureCompensation: localAdaptation(ev100, s.moonEV100 + (airOn ? s.moonAirStops : 0)),
                 orientation: s.moonOrientation,

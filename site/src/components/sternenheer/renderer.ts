@@ -642,7 +642,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                 // Switched off, the Moon stands underfoot, where its dark disc hides no star.
                 direction: frame.moon ? s.moonDirection : [0, 0, -1],
                 angularDiameter: s.moonAngularDiameter,
-                sunDirection: s.moonSunDirection,
+                sunDirectionFromMoon: s.moonSunDirection,
                 sunIlluminance: frame.moon ? sunlight() : [0, 0, 0],
                 earthshine: frame.moon ? s.earthshine : [0, 0, 0],
                 // As the eye sees the Moon, adapted to it, however long the night around it is exposed.

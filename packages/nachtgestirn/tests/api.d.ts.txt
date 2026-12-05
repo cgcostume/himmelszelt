@@ -209,7 +209,7 @@ interface MoonParams {
   camera: Camera;
   direction: Vec3;
   angularDiameter: number;
-  sunDirection: Vec3;
+  sunDirectionFromMoon: Vec3;
   sunIlluminance: Rgb;
   earthshine: Rgb | "auto";
   orientation: Float32Array;
@@ -250,7 +250,7 @@ interface SurfacePoint {
   sunAltitude: number;
   lit: boolean;
 }
-export declare function surfacePoint(moon: Pick<MoonParams, "orientation" | "direction" | "sunDirection">, longitude: number, latitude: number): SurfacePoint;
+export declare function surfacePoint(moon: Pick<MoonParams, "orientation" | "direction" | "sunDirectionFromMoon">, longitude: number, latitude: number): SurfacePoint;
 export declare function surfaceCircle(moon: Pick<MoonParams, "orientation">, longitude: number, latitude: number, diameterKm: number, count?: number): Vec3[];
 interface RefractedSunlightOptions {
   deflection: (heightKm: number) => number;

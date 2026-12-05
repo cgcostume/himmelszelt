@@ -733,7 +733,7 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
         const moonParams = {
             direction: m.trueDirection,
             angularDiameter: frame.air ? m.angularDiameter : m.geocentricDiameter,
-            sunDirection: m.moonSunDirection,
+            sunDirectionFromMoon: m.moonSunDirection,
             earthshine: frame.earthshine ? m.earthshineLight : ([0, 0, 0] as const),
             orientation: m.orientation,
             // The air table bends and dims each ray, and its horizon hides the Moon; without it on the disc, the sky's

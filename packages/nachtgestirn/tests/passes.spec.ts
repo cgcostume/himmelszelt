@@ -85,7 +85,7 @@ test("the params and tables pack to the uniforms' sizes with the flags where the
         camera: { inverseViewProjection: new Float32Array(16), size: [64, 64] as const },
         direction: [0, 1, 0],
         angularDiameter: 0.5,
-        sunDirection: [1, 0, 0],
+        sunDirectionFromMoon: [1, 0, 0],
         sunIlluminance: sunlight(),
         whiteBalance: whiteBalance(MOON_WHITE),
         exposureCompensation: 1,
@@ -196,7 +196,7 @@ test("a full Moon is flat and as bright as its albedo says, a new Moon dark but 
     const half = Math.tan(((angularDiameter * 1.1) / 2) * (Math.PI / 180));
     const inverseViewProjection = new Float32Array([half, 0, 0, 0, 0, 0, half, 0, 0, 0, 0, 1, 0, 1, 0, 0]);
     const render = async (
-        sunDirection: [number, number, number],
+        sunDirectionFromMoon: [number, number, number],
         earthshine: number,
         refraction: RefractionTable | null = null,
         through = pass,
@@ -207,7 +207,7 @@ test("a full Moon is flat and as bright as its albedo says, a new Moon dark but 
             ...(through === shown ? { whiteBalance: balance } : {}),
             direction: [0, 1, 0],
             angularDiameter,
-            sunDirection,
+            sunDirectionFromMoon,
             earthshine: [0, 1, 2].map((c) => earthshine * (SUN_COLOR[c] ?? 0) * (EARTH_COLOR[c] ?? 0)) as [
                 number,
                 number,
@@ -381,7 +381,7 @@ test("a config part with null for never survives JSON and draws as Infinity does
         });
         const encoder = device.createCommandEncoder();
         const camera = { inverseViewProjection, size: [size, size] as [number, number], ev100: -Math.log2(1.2) };
-        pass.update({ direction: [0, 1, 0], angularDiameter: 0.5, sunDirection: [1, 0, 0], camera }, encoder);
+        pass.update({ direction: [0, 1, 0], angularDiameter: 0.5, sunDirectionFromMoon: [1, 0, 0], camera }, encoder);
         pass.encode(encoder, target);
         encoder.copyTextureToBuffer({ texture: target }, { buffer: staging, bytesPerRow: size * 16 }, [size, size]);
         device.queue.submit([encoder.finish()]);

@@ -2,7 +2,7 @@
     "id": "Q-106",
     "title": "sunDirection means two things: a second name in nachtgestirn",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "In dunstkreis sunDirection is from the observer to the Sun, in nachtgestirn from the Moon's center to the Sun. The two differ by up to 0.15 degrees, and in one config they stand side by side under one name. nachtgestirn is frozen.",
     "recommend": "Additive: nachtgestirn also takes sunDirectionFromMoon; the old name stays and is marked deprecated.",
     "options": [
@@ -13,5 +13,6 @@
     "look": [
         "Detail: `leitstand/reviews/2026-12-05-configurator-design.md`, section 1.5, gap 7.",
         "Nothing is on npm yet, so the clean rename costs only the site's and the tests' call sites."
-    ]
+    ],
+    "answer": "Renamed outright to sunDirectionFromMoon, no deprecated name: nothing is published yet (Daniel, 2026-12-05). Built."
 }

@@ -13,7 +13,7 @@ struct NgParams {
 
     // The light: from the Moon's center towards the Sun, and the Sun's angular radius; its illuminance at the Moon per
     // channel; towards Earth's center, where earthshine comes from, and Earth's illuminance at the Moon per channel.
-    sunDirection: vec3f,
+    sunDirectionFromMoon: vec3f,
     sunAngularRadius: f32,
     sunIlluminance: vec3f,
     moonRadiusKm: f32,

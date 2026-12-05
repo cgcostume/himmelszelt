@@ -158,7 +158,7 @@ test("the pass draws a disc of even albedo as bright as the table says, at five 
         pass.update({
             direction: [0, 1, 0],
             angularDiameter: diameter,
-            sunDirection: [Math.sin(phase * DEG), -Math.cos(phase * DEG), 0],
+            sunDirectionFromMoon: [Math.sin(phase * DEG), -Math.cos(phase * DEG), 0],
             earthshine: [0, 0, 0],
             camera: { inverseViewProjection, size: [size, size], ev100: -Math.log2(1.2) },
         });

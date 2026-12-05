@@ -27,7 +27,7 @@ test("a place and the way back: the orientation's transpose undoes it", () => {
 });
 
 test("the disc's center faces the viewer, a place 90° away lies on the limb, the far side is hidden", () => {
-    const moon = { orientation: still(SOUTH_UP), direction: SOUTH_UP, sunDirection: towardViewer };
+    const moon = { orientation: still(SOUTH_UP), direction: SOUTH_UP, sunDirectionFromMoon: towardViewer };
     expect(surfacePoint(moon, 0, 0).facing).toBeCloseTo(1, 6);
     expect(surfacePoint(moon, 90, 0).facing).toBeCloseTo(0, 6);
     expect(surfacePoint(moon, 180, 0).visible).toBe(false);
@@ -37,7 +37,7 @@ test("the disc's center faces the viewer, a place 90° away lies on the limb, th
 });
 
 test("the Moon's east, Mare Crisium's side, is on the right of the disc and its north up", () => {
-    const moon = { orientation: still(SOUTH_UP), direction: SOUTH_UP, sunDirection: towardViewer };
+    const moon = { orientation: still(SOUTH_UP), direction: SOUTH_UP, sunDirectionFromMoon: towardViewer };
     const { right, up } = viewFrame(SOUTH_UP);
     const crisium = surfacePoint(moon, 59.1, 17.0).normal;
     expect(dot(crisium, right)).toBeCloseTo(Math.cos(17 * DEG) * Math.sin(59.1 * DEG), 6);
@@ -46,12 +46,12 @@ test("the Moon's east, Mare Crisium's side, is on the right of the disc and its 
 
 // Near 90° the arcsine magnifies the orientation's float32 rounding to some 0.01°.
 test("the Sun stands overhead at the disc's center at full Moon and on the horizon on the terminator", () => {
-    const full = { orientation: still(SOUTH_UP), direction: SOUTH_UP, sunDirection: towardViewer };
+    const full = { orientation: still(SOUTH_UP), direction: SOUTH_UP, sunDirectionFromMoon: towardViewer };
     expect(surfacePoint(full, 0, 0).sunAltitude).toBeCloseTo(90, 1);
     expect(surfacePoint(full, 0, 0).lit).toBe(true);
     // At first quarter seen from the north the Sun lights the right, the Moon's east: noon at 90° east, dusk at 0°.
     const { right } = viewFrame(SOUTH_UP);
-    const quarter = { ...full, sunDirection: right };
+    const quarter = { ...full, sunDirectionFromMoon: right };
     expect(surfacePoint(quarter, 0, 0).sunAltitude).toBeCloseTo(0, 4);
     expect(surfacePoint(quarter, 90, 0).sunAltitude).toBeCloseTo(90, 1);
     expect(surfacePoint(quarter, -30, 0).lit).toBe(false);

@@ -629,7 +629,7 @@ fn ngMoon(transmittance: vec3f, ray: NgRay, hit: vec4f, pixelAngle: f32) -> NgMo
     let muView = dot(normal, toViewer);
 
     // Sunlight, in the Sun's color, as much as the terrain's shadows and Earth's leave of it.
-    let sun = ngParams.sunDirection;
+    let sun = ngParams.sunDirectionFromMoon;
     let muSun = dot(normal, sun);
     var sunlight = ngParams.sunIlluminance * ngReflectance(muSun, muView, dot(sun, toViewer));
     if (ngHas(NG_FLAG_SHADOWS) && muSun > 0.0) {
@@ -702,7 +702,7 @@ fn ngPixel(pixel: vec2f) -> NgMoon {
     let mu = max(dot(onSphere, -middle.v), 0.05);
     let texel = 2.0 * NG_PI / f32(textureDimensions(ngReliefMap).x);
     let minified = pixelAngle / (sin(ngParams.angularRadius) * mu) > texel;
-    let terminator = minified && abs(dot(onSphere, ngParams.sunDirection)) < NG_TERMINATOR_BAND;
+    let terminator = minified && abs(dot(onSphere, ngParams.sunDirectionFromMoon)) < NG_TERMINATOR_BAND;
     var count = NG_SAMPLES;
     if (NG_TERMINATOR_SAMPLES > NG_SAMPLES && ngHas(NG_FLAG_RELIEF) && (limb || terminator)) {
         count = NG_TERMINATOR_SAMPLES;
