@@ -1,0 +1,98 @@
+{
+    "rounds": 9,
+    "frames": 20000,
+    "warmup": 400,
+    "rows": {
+        "sun": {
+            "precise": {
+                "median": 6.51,
+                "p10": 6.453,
+                "p90": 6.809,
+                "rounds": 9
+            },
+            "approx": {
+                "median": 1.16,
+                "p10": 1.154,
+                "p90": 1.194,
+                "rounds": 9
+            }
+        },
+        "moon": {
+            "precise": {
+                "median": 6.42,
+                "p10": 6.299,
+                "p90": 6.538,
+                "rounds": 9
+            },
+            "approx": {
+                "median": 1.505,
+                "p10": 1.482,
+                "p90": 1.546,
+                "rounds": 9
+            }
+        },
+        "planets": {
+            "precise": {
+                "median": 80.88,
+                "p10": 80.374,
+                "p90": 82.042,
+                "rounds": 9
+            },
+            "approx": {
+                "median": 21.135,
+                "p10": 20.867,
+                "p90": 21.636,
+                "rounds": 9
+            }
+        },
+        "sky": {
+            "precise": {
+                "median": 86.295,
+                "p10": 85.901,
+                "p90": 86.987,
+                "rounds": 9
+            },
+            "approx": {
+                "median": 24.705,
+                "p10": 24.571,
+                "p90": 25.37,
+                "rounds": 9
+            }
+        },
+        "sunMoon": {
+            "precise": {
+                "median": 10.575,
+                "p10": 10.51,
+                "p90": 10.662,
+                "rounds": 9
+            },
+            "approx": {
+                "median": 2.635,
+                "p10": 2.627,
+                "p90": 2.682,
+                "rounds": 9
+            }
+        },
+        "bodies": {
+            "precise": {
+                "median": 85.595,
+                "p10": 84.783,
+                "p90": 87.162,
+                "rounds": 9
+            },
+            "approx": {
+                "median": 23.615,
+                "p10": 23.414,
+                "p90": 23.92,
+                "rounds": 9
+            }
+        }
+    },
+    "browser": "Chromium 153",
+    "date": "2026-12-05",
+    "machine": {
+        "busyBefore": [6, 11, 13, 12, 11, 11, 11, 13, 12, 13],
+        "otherBrowsers": 0,
+        "desktop": 3
+    }
+}

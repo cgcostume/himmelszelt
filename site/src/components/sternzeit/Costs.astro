@@ -1,0 +1,51 @@
+---
+import Costs from "../Costs.astro";
+import type { SternzeitCosts } from "./bench";
+import reference from "./bench.json";
+import { COST_ROWS } from "./cost-rows";
+
+/**
+ * What a call to sternzeit costs on the CPU, precise and approximate. The reference is bench.json, written by
+ * `pnpm bench sternzeit --write --frames 20000` (scripts/bench.mjs and bench.ts).
+ */
+const measure = reference as SternzeitCosts & { browser?: string };
+const LABELS: Record<(typeof COST_ROWS)[number], [string, string?]> = {
+    sun: ["the Sun", "sun.direction"],
+    moon: ["the Moon", "moon.direction"],
+    planets: ["the seven planets", "planets.*.direction"],
+    sky: ["a frame's whole sky", "with sidereal time and the stars"],
+};
+// The Sun in amber, the Moon in the ink's gray, the planets in blue, and what is left of the sky, sidereal time and the stars' turn, in violet.
+const PARTS = { sun: 1, moon: undefined, planets: 0, sky: 2 } as const;
+const steps = (["sun", "sunMoon", "bodies", "sky"] as const).map((step) => measure.rows[step]);
+const stack = COST_ROWS.map((key, i) => ({
+    label: key === "sky" ? "sidereal time and the stars" : LABELS[key][0],
+    part: PARTS[key],
+    values: (["precise", "approx"] as const).map((v) =>
+        Math.max(0, (steps[i]?.[v].median ?? 0) - (steps[i - 1]?.[v].median ?? 0)),
+    ),
+}));
+const rows = COST_ROWS.map((key) => {
+    const row = measure.rows[key];
+    const [label, note] = LABELS[key];
+    return {
+        label,
+        note,
+        values: [row?.precise.median, row?.approx.median],
+        part: PARTS[key],
+        stack: key === "sky" ? stack : undefined,
+    };
+});
+---
+
+<Costs
+    label="Bar charts of the time sternzeit takes on the CPU, precise and approximate, for the Sun, the Moon, the seven planets together and a frame's whole sky"
+    columns={[{ head: "precise, µs" }, { head: "approximate, µs" }]}
+    rows={rows}
+>
+    What sternzeit costs on the CPU, precise and approximate: a direction from the place you stand for the Sun, the
+    Moon and all seven planets, and a frame's whole sky, its bar in their colors by what each adds, the rest sidereal
+    time and the stars' turn. Bodies of one moment share a little work, so the whole comes out a touch under the sum;
+    a Ryzen 7 7800X3D in
+    {measure.browser ?? "Chromium"}, medians of {measure.rounds} rounds of {measure.frames.toLocaleString("en-US")} moments.
+</Costs>

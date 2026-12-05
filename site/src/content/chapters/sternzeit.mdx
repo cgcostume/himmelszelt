@@ -26,6 +26,7 @@ references:
 
 import Cite from "../../components/Cite.astro";
 import Controls from "../../components/sternzeit/Controls.astro";
+import Costs from "../../components/sternzeit/Costs.astro";
 import DayArc from "../../components/sternzeit/DayArc.astro";
 import Daylight from "../../components/sternzeit/Daylight.astro";
 import DeltaT from "../../components/sternzeit/DeltaT.astro";
@@ -42,8 +43,9 @@ import Table from "../../components/sternzeit/Table.astro";
 import Term from "../../components/Term.astro";
 
 Before there were clocks, the sky was the clock: the Sun set the day, the Moon the month, the seasons the year. That is
-why its motions can be predicted so well, forward or back, for any place and any moment. sternzeit computes the Sun's
-and the Moon's part of them, and where the stars stand, while how they look is left to [sternenheer](../sternenheer/).
+why its motions can be predicted so well, forward or back, for any place and any moment. sternzeit computes the Sun's,
+the Moon's and the planets' part of them, and where the stars stand, while how they look is left to
+[sternenheer](../sternenheer/).
 It answers the way a renderer asks: with the direction to point a light along, the angle to turn a crescent by, how
 brightly Earth lights the Moon's night side, and how far an eclipse has come, as a number a shader can use. None of it
 is guesswork. Jean Meeus wrote the recipes down <Cite id="meeus1998" />, and
@@ -53,7 +55,8 @@ real-time rendering.
 
 `@himmelszelt/sternzeit` is written in TypeScript and ships as typed ES modules without a single dependency. It touches
 neither the DOM nor the GPU, so it runs anywhere JavaScript runs, in a worker or on a server too, and it is cheap enough
-to call every frame: a few microseconds for the Sun or the Moon, where a frame at 60 Hz lasts more than 16,000.
+to call every frame: [a few microseconds](#what-it-costs) for the Sun or the Moon, where a frame at 60 Hz lasts more
+than 16,000.
 Everything comes [twice](#precise-and-approximate), precise and approximate. What to do with the numbers is up to you:
 give a CAD or architecture viewer the right light and shadows for a real site and hour, let a game's day follow the
 player's clock, label what is up right now in augmented reality, or show the sky over a date in history. Four tasks are
@@ -118,7 +121,7 @@ within 0.9 seconds of the turning Earth. In that time the sky turns by less than
 sternzeit reads your moment as UT. The leap second ends on May 20, 2027, and UTC may then drift up to an hour from
 Earth's turn <Cite id="cgpm2026" />. From that day on a moment is read as UTC instead: ephemeris time runs exactly
 69.184 seconds ahead of it, and UT is ephemeris time less ΔT, as far as ΔT can be forecast. That forecast has the two
-half a second apart in 2035 and five seconds in 2050. Moments before that day are read as they always were.
+about a second apart in 2035 and five seconds in 2050. Moments before that day are read as they always were.
 
 <DeltaT />
 
@@ -358,7 +361,7 @@ moon to 1 at full moon <Cite id="meeus1998" />. It is only a first measure of mo
 a tenth of the full moon's light, not half, for reasons in its rough and dusty surface that
 [nachtgestirn](../nachtgestirn/) takes apart. For shading the Moon itself, a renderer wants the light direction:
 `sunDirection` points from the Moon's center to the Sun, in ENU like every other direction here. It differs from the
-Sun's direction seen from Earth by at most 0.16°, under a third of the Sun's width, since the Moon stands 384,000 km off
+Sun's direction seen from Earth by at most 0.16°, under a third of the Sun's width, since the Moon stands 384,000 km off
 to the side.
 
 The night side is not entirely dark, and not a hole either: no star has ever shone through the Moon. Earth reflects
@@ -545,11 +548,19 @@ import { sun } from "@himmelszelt/sternzeit"; // precise
 import { sun as fast } from "@himmelszelt/sternzeit/approx"; // approximate
 ```
 
-Neither costs a frame anything. On a desktop CPU, a Ryzen 7 7800X3D, the precise Sun takes about 3.5 µs a call, the
-Moon about 4 µs, and the approximate ones under 1 µs, so the quick start's two calls fit into a frame at 60 Hz some
-two thousand times over. Imported alone, the precise Sun adds about 8 kB to a bundle, minified and compressed, half of
-it the series for Earth's orbit, the quick start's Sun and Moon about 11 kB, and the whole library about 14 kB; the
-approximate Sun takes under 4 kB.
+## What it costs
+
+Neither variant costs a frame much (<Fig id="costs" />). In Chromium on a desktop CPU, a Ryzen 7 7800X3D, the precise
+Sun and the precise Moon take some 6 µs a call, the approximate ones 1 to 1.5 µs. The costs do not add up: bodies
+asked for at the same moment share what they have in common, Earth's own place among the planets above all. So a
+frame's whole sky, the Sun, the Moon, all seven planets, sidereal time and the rotation of a whole star catalog, takes
+0.09 ms precise, half a hundredth of a frame at 60 Hz, and under a third of that approximate. Nearly
+all of it goes to the planets: without them, the sky costs about an eighth.
+Imported alone, the precise Sun adds about 7 kB to a bundle, minified and compressed, half of it the series for Earth's
+orbit, the quick start's Sun and Moon about 8 kB, and the whole library, planets included, about 40 kB; the
+approximate Sun takes under 3 kB.
+
+<Costs />
 
 ## The people behind the numbers
 
@@ -566,7 +577,7 @@ colleagues <Cite id="jensen2001" />, which renders the Moon, the stars, zodiacal
 atmosphere they shine through.
 
 Hendrik van de Hulst wrote the book on light scattering whose phase laws for a sphere carry `moon.earthshineRatio` over
-the phases of Earth seen from the Moon <Cite id="vandehulst1980" />. As a student in 1944, he predicted the faint 21 cm
+the phases of Earth seen from the Moon <Cite id="vandehulst1980" />. As a student in 1944, he predicted the faint 21 cm
 radio glow of hydrogen between the stars, the signal radio astronomers have mapped the Milky Way with ever since
 <Cite id="hovenier2001" />. And Fred Espenak, for decades at NASA's Goddard Space Flight Center and known as Mr. Eclipse
 <Cite id="anderson2025" />, compiled the eclipse canons with Meeus, along with the polynomials for ΔT

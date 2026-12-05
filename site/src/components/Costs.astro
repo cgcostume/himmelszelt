@@ -17,6 +17,10 @@ export interface CostsLine {
     label: string;
     note?: string;
     values: (number | string | undefined)[];
+    /** The row's color in place of its panel's. */
+    part?: 0 | 1 | 2;
+    /** What the row adds up from, in order: its bar cut into these segments, each in its own color. */
+    stack?: { label: string; part?: 0 | 1 | 2; values: number[] }[];
     /** A case to compare against, beyond what the defaults draw: dithered and a touch lower, the defaults solid. */
     reference?: boolean;
 }
@@ -56,7 +60,10 @@ const grid = (c: number) => `--grid: ${(100 * (axes[c]?.step ?? 1)) / (axes[c]?.
                         <span class="budget-cell" style={grid(c)} data-label={column.head}>
                             {typeof v === "number" ? (
                                 <span class="budget-line" title={`${row.label}: ${v} (${column.head})`}>
-                                    <i class:list={["budget-bar", column.part !== undefined && `budget-part-${column.part}`, row.reference && "budget-reference"]} style={`width: ${pct(v, c)}`}></i>
+                                    {row.stack?.map((part) => (
+                                        <i class:list={["budget-bar", part.part !== undefined && `budget-part-${part.part}`]} style={`width: ${pct(part.values[c] ?? 0, c)}`} title={`${part.label}: ${formatValue(part.values[c] ?? 0)}`}></i>
+                                    ))}
+                                    {!row.stack && <i class:list={["budget-bar", (row.part ?? column.part) !== undefined && `budget-part-${row.part ?? column.part}`, row.reference && "budget-reference"]} style={`width: ${pct(v, c)}`}></i>}
                                     <span class="budget-value">{formatValue(v)}</span>
                                 </span>
                             ) : (
