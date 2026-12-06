@@ -1,0 +1,54 @@
+{
+    "id": "Q-132",
+    "title": "gewoelk: one shadow on the ground for all cloud layers, and the puffs under the front lit from above (gw-134, gw-135)",
+    "kind": "look",
+    "state": "ready",
+    "ask": "Both are built in the tree, not committed: test them in gw Fig. 1. The ground is now dimmed once, by the product of what all layers let through towards the Sun; before, each cloud pass darkened it by itself. The puffs under the front were near black because the light coming through the deck, which is all scattered, was applied as the Sun's direct beam; it now lights them evenly from above, a darker gray than the deck. Does the look hold?",
+    "recommend": "Take both. One thing I do not accept yet: the horizon's last rows in the layered model are now a harder, brighter line (last picture); the agent calls it crisper, I call it a possible seam and have it checked before any commit. The blue patches at the horizon are a third cause (far puffs fade to a clear sky's blue under the deck) and are being fixed next.",
+    "options": [
+        "Take both, remake the references that move",
+        "The shadows yes, the puffs' light not yet",
+        "Not good enough yet: say what you see"
+    ],
+    "numbers": [
+        ["ground point", "deck alone", "puff alone", "deck and puff", "expected"],
+        ["in a puff's shadow, before", "0.211", "0.315", "0.083", ""],
+        ["in a puff's shadow, after", "0.193", "0.315", "0.149", "0.158"],
+        ["beside it, after", "0.187", "0.990", "0.178", "0.183"]
+    ],
+    "pictures": [
+        {
+            "file": "Q-132/A-owner-voxel-before-after.png",
+            "caption": "Your view, front ahead from 734 m: before left, after right"
+        },
+        {
+            "file": "Q-132/gw135-fk-10-before-after.png",
+            "caption": "The puffs at the front's edge"
+        },
+        {
+            "file": "Q-132/gw135-fk-120-before-after.png",
+            "caption": "Under the deck to the horizon; the blue patches are still there"
+        },
+        {
+            "file": "Q-132/A-front-voxel-crop-1to1.png",
+            "caption": "The ground at 1:1"
+        },
+        {
+            "file": "Q-132/B-scattered-voxel-before-after.png",
+            "caption": "Scattered clouds under a high sheet"
+        },
+        {
+            "file": "Q-132/C-owner-layered-before-after.png",
+            "caption": "The layered model"
+        },
+        {
+            "file": "Q-132/ref-noon-overcast-layered-horizon-zoom4.png",
+            "caption": "The horizon in a layered reference, four times enlarged: the line I want checked"
+        }
+    ],
+    "look": [
+        "http://localhost:4321/gewoelk/, gw Fig. 1, front ahead from about 750 m.",
+        "What moved for one layer alone: the deck's shadow is 9 % darker (an old 90 km fade was applied to near ground), the high sheet's goes from 0.968 to 0.960.",
+        "Cost: +1 to 4 % at 1440p, noise. 4 bytes more per pixel."
+    ]
+}
