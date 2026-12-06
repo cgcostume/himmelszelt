@@ -294,11 +294,6 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
   environment, one to one with the libraries; the export's comment names the library.
 - **nachtgestirn's `sunDirection` is `sunDirectionFromMoon`** (Daniel, 2026-12-05, Q-106): renamed outright, and no
   name is kept as deprecated before anything is published.
-
-## 2026-12-06: the himmel config's seven smaller choices (Q-107)
-
-All seven as recommended: moment and place in the shared section with `frameAt` the only piece on sternzeit, sections
-read at update, a link holding only the difference from the defaults, moment and place from the rail on the landing
-page, the view in the shared section, the form a typechecked list in the site, the landing page keeping its text.
-Old links need no care for now: nothing is published, so no migration and no compatibility with earlier link forms
-until 1.0.
+- **The himmel config's seven smaller choices stand as recommended** (Daniel, 2026-12-06, Q-107): `frameAt` the only
+  piece on sternzeit, sections read at update, a link holding only the difference from the defaults, the form a
+  typechecked list in the site. Old links need no care for now: nothing is published, so no migration until 1.0.
