@@ -133,12 +133,13 @@ clouds.update({ ...frame, cloudscape });
 
 How soft the clouds' edges are is one dial for both models, `softness` from 0 to 1 on the cloudscape and on every layer
 of the layered model's sky: the same number gives edges about as wide in degrees at the same distance, for fair heaps
-seen 10 km off some 0.15° at 0, the crispest edge the march resolves, to 0.37° at 1, the softest that still reads as
-a cloud. A softer edge reaches out past the surface as well as in, so a cloud keeps about its size. Outside 0 to 1 an
-`update` throws a `RangeError`. `sharpness` is the clouds' shape, how steeply they rise from their outlines, and
-`detail` their small structure, neither the edge's width. The presets sit at 0.5 for heaps, 0.6 to 0.7 for decks and
-0.3 to 0.4 for towers and fronts, which keep their hard tops. A soft edge costs march time, as a ray steps through
-more thin cloud: the presets' clouds take a fifth to three fifths longer than they did at the crispest edges.
+seen 10 km off some 0.13° to 0.15° at 0, the edge both models drew before the dial, to 0.37° at 1, the softest that
+still reads as a cloud. A softer edge reaches out past the surface as well as in, so a cloud keeps about its size.
+Outside 0 to 1 an `update` throws a `RangeError`. `sharpness` is the clouds' shape, how steeply they rise from their
+outlines, and `detail` their small structure, neither the edge's width. The presets sit at 0.3 for heaps, 0.36 to 0.42
+for decks and 0.18 to 0.24 for towers and fronts, which keep their hard tops. A soft edge costs march time, as a ray
+steps through more thin cloud: at 2560 x 1440 the presets' clouds take a tenth to a quarter longer than at softness 0,
+the voxel model's overcast deck half as long again.
 
 `cloudQuality` turns three dials of four levels each, `"low"` to `"ultra"`, into what the passes are made and updated
 with: `reach`, how far the clouds are seen, `sampling`, the share of the frame, a ray's steps, the sizes of the
