@@ -27,6 +27,8 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-132** gewoelk: one shadow on the ground for all cloud layers, and the puffs under the front lit from above (gw-134, gw-135): to look at, ready. [Card](http://localhost:4321/leitstand/#Q-132)
 - [ ] **Q-134** gewoelk: far puffs under a front, gray specks instead of blue patches: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-134)
 - [ ] **Q-135** Dirty and prepare(): built in three packages, merge and six points of wording: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-135)
+- [ ] **Q-136** gewoelk: blue noise and box filter on by default: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-136)
+- [ ] **Q-137** gewoelk: overlapping clouds, one march in place of two: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-137)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.

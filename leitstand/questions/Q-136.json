@@ -1,0 +1,27 @@
+{
+    "id": "Q-136",
+    "title": "gewoelk: blue noise and box filter on by default",
+    "kind": "look",
+    "state": "ready",
+    "ask": "Both switches of gw Fig. 14 are off by default, in the figure and in the library. Blue noise jitters the rays without a lattice; the box filter evens the rays' grain when the marched layers are brought to the frame's size. An earlier review already advised both on (gw-016). In the pictures at medium quality I see hardly a difference between the four combinations: the gain shows at half and quarter scale and where few steps decide. Turn both on by default, and drop the box filter's switch?",
+    "recommend": "Both on by default in the library and the figure; keep the switches in gw Fig. 14 for comparing. I make pictures at quarter scale before the references are remade, so the gain is seen and not assumed.",
+    "options": [
+        "Both on by default (recommended)",
+        "Both on, and remove the box filter's switch from the API",
+        "Show me quarter scale first"
+    ],
+    "look": [
+        "First picture, columns: both off, blue noise, box filter, both; below each a crop enlarged three times.",
+        "Second picture, an answer to another question: gw Fig. 1's air as in-scattering (left) and as blend (right), at noon and with a low Sun. At noon the two are close: in-scattering a little crisper and darker far out. With a low Sun in-scattering shows the far clouds as a dark brown band with a hard edge at the horizon, blend shows them pale. That band looks like a fault, filed as gw-136."
+    ],
+    "pictures": [
+        {
+            "file": "Q-136/noise-sheet.png",
+            "caption": "gw Fig. 14 at medium: off, blue noise, box filter, both"
+        },
+        {
+            "file": "Q-136/air-sheet.png",
+            "caption": "gw Fig. 1: in-scattering left, blend right; noon above, low Sun below"
+        }
+    ]
+}

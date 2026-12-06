@@ -1,0 +1,17 @@
+{
+    "id": "Q-137",
+    "title": "gewoelk: overlapping clouds, one march in place of two",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "You asked how overlapping clouds are done and whether one unified voxel structure could replace several. Today there are two sources, drawn apart: the voxel volume with the low clouds, and the deep layer (towers, fronts) as a model evaluated along the ray, no volume. Each is marched on its own and gives one color, one transmittance and one mean distance a pixel; the last pass puts the nearer in front, turning over softly where the distances are close. Where the two reach through one another that cannot be right: a pixel has one order, the clouds do not. Their light on one another is patched in too (the shadow term, the puffs' light under a front, both of today).",
+    "recommend": "One march, two sources: a single loop along the ray that samples the voxel volume and the deep layer's density at every step and lights the sum. The order is then right by construction and the patches for mutual shadow go. Not one voxel volume for everything: towers to 12 km and fronts over hundreds of km would cost many times today's memory and build time, or lose detail. It is a redesign of the march, so a design review first, by a Fable agent, with measured cost; it replaces the fixes planned for the dark patches where clouds overlap.",
+    "options": [
+        "Design review of one march through both sources (recommended)",
+        "Design review of one voxel volume for all clouds",
+        "Keep two marches, fix the overlap faults one by one"
+    ],
+    "look": [
+        "The order: `compose.comp.wgsl`, by the middles of the two marches.",
+        "Faults this explains or touches: dark patches where clouds overlap, the black patch at dusk, clouds showing through clouds (fixed once, by a threshold)."
+    ]
+}
