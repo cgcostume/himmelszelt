@@ -241,15 +241,20 @@ ng nachtgestirn.
 - **E1. Async creation, lazy state.** `create*Pass` must resolve once the pass can draw its defaults, compiling by
   `createComputePipelineAsync`; nothing blocks. After that a pass holds its state lazily (Q-129, 2026-12-06):
   `pass.dirty` is true while a draw would first compile or build something; `await pass.prepare()` does that work ahead,
-  compiling async, and resolves to true when an output changed (tables, volumes); without it the next `encode` does
-  the same work itself, synchronously, so the picture is always the current state and may hitch once. A faster
-  variant of a pipeline that can already draw compiles in the background and never blocks an `encode`; `dirty` stays
-  true until it is in. No `onReady`, no per-feature `prepareX()`. Task: fam-024, dk-007.
+  compiling async, and resolves to true when it rebuilt state the pass keeps (tables, volumes, maps), false in a pass
+  without such state; without it the next `encode` does the same work itself, synchronously, so the picture is always
+  the current state and may hitch once. A pass sized by its target prepares for the camera's size, else the last
+  target's. A faster variant of a pipeline that can already draw compiles in the background and never blocks an
+  `encode`; `dirty` stays true until it is in, and until then the picture is the same but for rounding. No `onReady`,
+  no per-feature `prepareX()`. Built 2026-12-06 in sh, ng, dk (fam-024, Q-135); hd and rb passes are never dirty.
 - **E2. `update(params)`.** It takes the frame's params, whole or in part, any number of times between draws, and only
   stores them and marks what they touch: it compiles nothing, builds nothing and takes no encoder. It returns nothing.
   A value out of range still throws at once (D5). What it stored holds for every `encode` until the next `update`;
-  a rebuild is recorded into the encoder of the `encode` that needs it, before that pass. hd and rb passes without an
-  `update` keep their per-encode options. Task: fam-024, gw-015 (with gewoelk's freeze pass 4).
+  a rebuild is recorded into the encoder of the `encode` that needs it, before that pass, so outputs read on the GPU
+  (lights, volumes) are valid after `prepare()` or the pass' `encode`. A pass derived from another resolves its parent
+  first. Writing a uniform counts as storing; that different updates between encodes of one submit do not each hold
+  is E5's limit. hd and rb passes without an `update` keep their per-encode options. Left: gw-015 (with gewoelk's
+  freeze pass 4).
 - **E3. `encode` shapes.** A pass that writes a caller's target: `encode(encoder, target, options?)`; one that turns a
   source into a target: `encode(encoder, source, target, options?)`; one that only reads:
   `encode(encoder, source, options?)`. Other textures and every per-encode value go in `options`. Today: rb blend `t` and `scales` (environment.ts:134-141); dk shimmer

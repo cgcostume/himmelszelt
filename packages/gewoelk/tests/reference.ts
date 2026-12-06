@@ -255,17 +255,14 @@ async function skyBehind(device: GPUDevice, moment: Moment, width: number, heigh
     const target = device.createTexture({ size: [width, height], format: "rgba16float", usage: targetUsage() });
     const encoder = device.createCommandEncoder();
     const { inverseViewProjection } = view(width, height);
-    s.sky.update(
-        {
-            camera: cameraAt(inverseViewProjection, [width, height]),
-            sunDirection: toward(m.sun),
-            // frame.mjs' ceiling: twice what the display shows as white, so the disc's edge stays smooth.
-            sunDiscCeiling: 2 * 1.2 * 2 ** m.ev100,
-            moonDirection: m.moon ? toward(m.moon.at) : [0, 0, -1],
-            moonIlluminance: m.moon?.lux ?? 0,
-        },
-        encoder,
-    );
+    s.sky.update({
+        camera: cameraAt(inverseViewProjection, [width, height]),
+        sunDirection: toward(m.sun),
+        // frame.mjs' ceiling: twice what the display shows as white, so the disc's edge stays smooth.
+        sunDiscCeiling: 2 * 1.2 * 2 ** m.ev100,
+        moonDirection: m.moon ? toward(m.moon.at) : [0, 0, -1],
+        moonIlluminance: m.moon?.lux ?? 0,
+    });
     s.sky.encode(encoder, target);
     device.queue.submit([encoder.finish()]);
     s.skies.set(key, target);

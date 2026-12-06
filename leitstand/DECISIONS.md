@@ -4,6 +4,7 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-12-06
 
+- Q-135: dirty and `prepare()` merged in sternenheer, nachtgestirn and dunstkreis; nachtgestirn's `onReady` and `update`'s encoder are gone; E1 and E2 reworded where the build showed them not to fit.
 - **The veil is a lens' by default** (Daniel, 2026-12-06, Q-110): 0.005 in helldunkel's display pass (hd-041) as in dunstkreis, the eye's (1) an option. In the pictures the eye's reads as haze, not glare: it hides the Sun's disc, grays the blue and the meter does not offset it.
 - **The family's rules are guidelines** (Daniel, 2026-12-06, Q-123): where one does not fit, a package departs, says why, and the rule is reworded. sternzeit keeps its subpath per namespace.
 - **Docs carry no exact measurements** (Daniel, 2026-12-06): READMEs speak in orders of magnitude and rough ratios, so they need no remeasuring after every small change. Exact figures live in tests, reviews and tasks (fam-025).

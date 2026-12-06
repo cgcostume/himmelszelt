@@ -101,7 +101,8 @@ test("the clouds take the aerial perspective of dunstkreis' sky pass as it is", 
         const encoder = device.createCommandEncoder();
         const { inverseViewProjection, observerHeightM, sunDirection } = frame;
         const camera = { inverseViewProjection, size: [size, size], originKm: [0, 0, observerHeightM / 1000] } as const;
-        sky.update({ sunDirection, camera }, encoder);
+        sky.update({ sunDirection, camera });
+        await sky.prepare();
         clouds.update({ ...DEFAULT_CLOUD_PARAMS, ...frame, ...unlit, cloudscape, ev100: -Math.log2(1.2) }, encoder);
         clouds.encode(encoder, target, aerialPerspective ? { aerialPerspective } : {});
         device.queue.submit([encoder.finish()]);

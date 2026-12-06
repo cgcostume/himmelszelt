@@ -32,7 +32,7 @@ async function frames(runs: readonly { toneMap: "neutral" | false; whiteBalance?
     for (const { toneMap, whiteBalance } of runs) {
         const clouds = await createCloudPass(device, { format: "rgba16float", toneMap });
         const encoder = device.createCommandEncoder();
-        sky.update({ sunDirection: frame.sunDirection, camera, sunDiscCeiling: 0 }, encoder);
+        sky.update({ sunDirection: frame.sunDirection, camera, sunDiscCeiling: 0 });
         sky.encode(encoder, background);
         const balance = whiteBalance ? { whiteBalance: whiteBalance as never } : {};
         clouds.update({ ...DEFAULT_CLOUD_PARAMS, ...frame, ev100: 12, ...balance }, encoder);

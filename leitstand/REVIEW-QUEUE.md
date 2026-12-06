@@ -26,7 +26,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-128** The hero on /moep/: how much to fix before the configurator replaces it: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-128)
 - [ ] **Q-132** gewoelk: one shadow on the ground for all cloud layers, and the puffs under the front lit from above (gw-134, gw-135): to look at, ready. [Card](http://localhost:4321/leitstand/#Q-132)
 - [ ] **Q-134** gewoelk: far puffs under a front, gray specks instead of blue patches: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-134)
-- [ ] **Q-135** Dirty and prepare(): built in three packages, merge and six points of wording: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-135)
 - [ ] **Q-136** gewoelk: blue noise and box filter on by default: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-136)
 - [ ] **Q-137** gewoelk: overlapping clouds, one march in place of two: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-137)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
@@ -110,6 +109,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-130** gewoelk: the fix for softness' blocks at the horizon moves 13 references (gw-132). Take it, remake the 13 voxel references (2026-12-06). Committed as 2fd2b84; the rest at softness 1 stays open in gw-132.
 - [x] **Q-131** gewoelk: billows no longer tear the cloud; what the dial means above 0.25 (gw-133). As recommended (2026-12-06): `billows` redefined as a share of a billow's width, presets converted to draw as now.
 - [x] **Q-133** The two small fixes are built on a branch: merge and remake four references? (dk-056, dk-067). Merge, remake the four references (2026-12-06). Merged as b579f6f; gewoelk's one pixel rides on its next remake.
+- [x] **Q-135** Dirty and prepare(): built in three packages, merge and six points of wording. Go (Daniel, 2026-12-06): merged, the wording as recommended, in API.md E1 and E2.
 <!-- /questions -->
 
 

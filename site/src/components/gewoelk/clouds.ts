@@ -508,6 +508,7 @@ export function cloudsFigure(root: HTMLElement) {
             moonAngularDiameter: seen.moonAngularDiameter,
         };
         sky.pass.update({ sunDirection, sunAngularDiameter, ...moon, camera: skyCamera, pixelRatio: dpr });
+        void sky.pass.prepare();
         const [x, y, z] = apparentDirection(table.luts.model, observerHeightM, sunDirection);
         const sunNote = maybe("sun");
         if (sunNote) {
@@ -528,7 +529,8 @@ export function cloudsFigure(root: HTMLElement) {
                 sunAngularDiameter,
                 observerHeightM,
             });
-            pass.readLights().then((lights) => {
+            // A pass made again while flying is destroyed with its reads pending: those reject, and nothing is lost.
+            const read = pass.readLights().then((lights) => {
                 if (sky?.pass !== pass) return;
                 const changed = [...lights.sunIlluminance, ...lights.moonIlluminance].some(
                     (v, i) => v !== [...sunIlluminance, ...moonIlluminance][i],
@@ -537,6 +539,7 @@ export function cloudsFigure(root: HTMLElement) {
                 moonIlluminance = lights.moonIlluminance;
                 if (changed) requestRender();
             });
+            read.catch(() => {});
         }
         const byMoon = sunDirection[2] <= SUN_GONE && moonDirection[2] > MOON_GONE;
         const params: Partial<CloudParams> = {
