@@ -216,3 +216,5 @@ Report: `reviews/2026-12-05-dunstkreis-row.md`.
       Done 2026-12-06 (b579f6f, Q-133).
 - [ ] **dk-080** [P2] dk-024 and rb-013 are unblocked: move the hashes and the spiral to `reisszeug/` in one cross-package pass; sternenheer follows at `bin.comp.wgsl:344` and `:442`
 - [ ] **dk-081** [P2] E11 names the function `<package>Requirements`; dunstkreis has `skyRequirements`. Rename the frozen export or record the exception: the owner's call
+- [ ] **dk-082** [P1] The view meter counts the eye's whole veil whatever `veil` is (`meter.comp.wgsl:213`, `sunVeilMean` and `moonVeilMean` not scaled by `DK_VEIL`): with a lens' veil or none, `meteredEV100` darkens the frame for a veil that is not drawn, 1 to 2 stops over the whole-sky meter in the views of Q-110. Found 2026-12-06, unverified by me
+- [ ] **dk-083** [P2] `sky.comp.wgsl:317` calls the veil blue-green for an eye of thirty; `hdVeil` is neutral and the veil drawn is the Sun's warm color, warmer than the aureole at noon: the comment or the color is wrong (pictures of Q-110)

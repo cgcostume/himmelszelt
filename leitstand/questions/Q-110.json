@@ -1,20 +1,71 @@
 {
     "id": "Q-110",
     "title": "The veil in the display pass: its design before it is built",
-    "kind": "choice",
+    "kind": "look",
     "state": "ready",
     "ask": "hd-041, the display pass drawing the veil for a list of sources, is the one P0 left in helldunkel and what keeps its Composable cell from done. It was not built: five points of its design are open and would freeze with 1.0. The one that is yours: how strong the veil is by default, the eye's (1) or a camera lens' (0.005, dunstkreis' default in display output, which has no source). You asked that it behave the same everywhere, so dunstkreis' default follows the choice.",
-    "recommend": "The eye's, 1: the finish models an eye already (night vision, adaptation). The other four points as listed below, by Claude unless you object.",
+    "recommend": "Changed after the pictures (2026-12-06): a lens' veil, 0.005, by default, the eye's as an option. At 1 the eye's veil hides the Sun's disc under a warm blob some 8° wide, grays the blue across the frame and lifts the ground; the meter does not offset it. It reads as haze, not as glare. The lens' is nearly invisible: it only softens the first 5° around the source. My earlier advice for the eye's was given without pictures and does not hold. The other four points as listed below, by Claude unless you object.",
     "options": [
-        "The eye's veil by default, 1, in helldunkel and dunstkreis (recommended)",
-        "A lens' veil by default, 0.005, the eye's as an option",
-        "Off by default, both as options"
+        "A lens' veil by default, 0.005, the eye's as an option (recommended)",
+        "The eye's veil by default, 1, in helldunkel and dunstkreis",
+        "Off by default, both as options",
+        "Something between: say a number, I render it"
     ],
     "look": [
+        "The pictures are dunstkreis' own veil, the same formula hd-041 would draw; dunstkreis also fades it when the source leaves the frame, hd-041 as designed would not.",
         "The camera: the pass takes the frame's camera buffer as an encode option, for each pixel's ray.",
         "The sources: the frame's lights buffer (Sun and Moon) and up to four more given by hand, direction and illuminance at the eye.",
         "What stands in front: one factor per source, a number or a value on the GPU; helldunkel does not know who makes it. Nobody makes it yet: the clouds' share is gw-055, a scene's geometry is the composer's.",
         "Q-67, the Moon's disc under night vision: each source carries its disc's radius and its dimming; inside the disc night vision judges the pixel by its light before the dimming, so the disc keeps its color. This is a reading of Q-67, not its wording: say if you meant otherwise.",
         "Detail: `reviews/2026-12-05-helldunkel-row.md`, section 5."
+    ],
+    "pictures": [
+        {
+            "file": "Q-110/scene-1-noon.png",
+            "caption": "Noon, Sun 55° up: off, a lens' (0.005), the eye's (1)"
+        },
+        {
+            "file": "Q-110/scene-2-sun12.png",
+            "caption": "Sun 12° up"
+        },
+        {
+            "file": "Q-110/scene-3-sunset.png",
+            "caption": "Sunset, Sun 1° up: the eye's veil at its most plausible"
+        },
+        {
+            "file": "Q-110/scene-4-outside.png",
+            "caption": "Sun 4° outside the frame's edge"
+        },
+        {
+            "file": "Q-110/scene-5-wide.png",
+            "caption": "Wide view, 120°"
+        },
+        {
+            "file": "Q-110/scene-6-fullmoon.png",
+            "caption": "Full Moon 40° up (dunstkreis alone draws no disc)"
+        },
+        {
+            "file": "Q-110/scene-6n-fullmoon-nv.png",
+            "caption": "The same under night vision"
+        },
+        {
+            "file": "Q-110/scene-7-twilight.png",
+            "caption": "Twilight, the source gone: all three equal"
+        },
+        {
+            "file": "Q-110/crops.png",
+            "caption": "Crops at 1:1 around the source"
+        },
+        {
+            "file": "Q-110/noon-veil-profile.png",
+            "caption": "The veil against the sky by angle from the Sun, at noon"
+        }
+    ],
+    "numbers": [
+        ["angle from the Sun, noon", "a lens' veil over the sky", "the eye's veil over the sky"],
+        ["1°", "0.12", "25"],
+        ["5°", "0.015", "3.0"],
+        ["20°", "0.002", "0.39"],
+        ["60°", "0.0008", "0.16"]
     ]
 }

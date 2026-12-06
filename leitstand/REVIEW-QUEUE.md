@@ -19,7 +19,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-93** Clouds at night in gw Fig. 1 and gw Fig. 11: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-93)
 - [ ] **Q-96** The assets repository has uncommitted changes: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-96)
 - [ ] **Q-99** The eclipsed Moon: your Q-90 choice puts the photographs two stops off: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-99)
-- [ ] **Q-110** The veil in the display pass: its design before it is built: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-110)
+- [ ] **Q-110** The veil in the display pass: its design before it is built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-110)
 - [ ] **Q-113** sternzeit's chapter is ready for your reading: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-113)
 - [ ] **Q-116** The sky editor as building blocks: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-116)
 - [ ] **Q-122** gewoelk at softness 0.3: the near heaps and the overcast deck: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-122)
