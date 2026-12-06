@@ -21,7 +21,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-97** The softness dial is built: softer clouds cost a fifth to a half more: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-97)
 - [ ] **Q-98** The Milky Way's ledger: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-98)
 - [ ] **Q-99** The eclipsed Moon: your Q-90 choice puts the photographs two stops off: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-99)
-- [ ] **Q-107** The himmel config: seven smaller choices: Claude decides unless Daniel objects, ready. [Card](http://localhost:4321/leitstand/#Q-107)
 - [ ] **Q-109** The stars' spread light, linear: the look at the default: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-109)
 - [ ] **Q-110** The veil in the display pass: its design before it is built: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-110)
 - [ ] **Q-113** sternzeit's chapter is ready for your reading: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-113)
@@ -87,6 +86,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-104** Configured in parts: the additive changes to the frozen packages. Gap by gap (Daniel, 2026-12-05). Built or in work: 1 the tables given, or from model and aerosols, or the defaults; 2 aerosols by name or values; 9 null for no limit; 10 the horizon directly or by the eye's height. Dropped: 3 (the aureole is on by default; its object may be partial instead), 5 (creation stays explicit, updates and recreating a pass are the application's), 8 (tiers stay; the editor may bake a cropped catalog later), 12 (display settings are the renderer's).
 - [x] **Q-105** The himmel config: sections named after what they draw, or after the libraries. As recommended: the parts are named after what they draw; with API.md D9 they are parts, not sections of one object (Daniel, 2026-12-05)
 - [x] **Q-106** sunDirection means two things: a second name in nachtgestirn. Renamed outright to sunDirectionFromMoon, no deprecated name: nothing is published yet (Daniel, 2026-12-05). Built.
+- [x] **Q-107** The himmel config: seven smaller choices. All seven as listed (2026-12-06). And for now do not worry about old links: nothing is published, so a link needs no migration and no compatibility with earlier forms until 1.0.
 - [x] **Q-108** The umbrella package's name. Withdrawn: there is no umbrella package. Every library is configured by its own part, composing is the application's (Daniel, 2026-12-05; API.md D9).
 - [x] **Q-111** helldunkel: three small choices. All as listed, and built (Daniel, 2026-12-05)
 - [x] **Q-112** rundbild: what a quality level means for the specular light. As listed, and built (Daniel, 2026-12-05)

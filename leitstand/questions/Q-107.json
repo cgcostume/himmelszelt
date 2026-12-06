@@ -2,7 +2,7 @@
     "id": "Q-107",
     "title": "The himmel config: seven smaller choices",
     "kind": "claude",
-    "state": "ready",
+    "state": "answered",
     "ask": "Seven choices of the configurator's design that Claude decides as recommended unless you object.",
     "recommend": "All as listed.",
     "look": [
@@ -14,5 +14,6 @@
         "The form is a hand-written, typechecked list of fields in the site (29 today), not a schema inside the packages.",
         "The landing page keeps its text: the configurator takes the hero's place, the chapters' list and the story follow.",
         "Detail: `leitstand/reviews/2026-12-05-configurator-design.md`, section 8."
-    ]
+    ],
+    "answer": "All seven as listed (2026-12-06). And for now do not worry about old links: nothing is published, so a link needs no migration and no compatibility with earlier forms until 1.0."
 }
