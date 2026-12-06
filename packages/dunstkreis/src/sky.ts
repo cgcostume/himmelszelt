@@ -153,8 +153,8 @@ export interface SkyPassOptions {
     /**
      * Light the ground below the horizon by the sky as well as the sun, true by default at every quality level: the
      * sky's irradiance on it, integrated over the table texel by texel, exactly, and the lights' `skyIrradiance`. Off,
-     * the ground is lit by the sun alone, black once it is down, and `skyIrradiance` is 0; a rebuild then takes 0.1 ms
-     * instead of 0.23 on a desktop GPU, the gathering being the larger part.
+     * the ground is lit by the sun alone, black once it is down, and `skyIrradiance` is 0; a rebuild then takes 0.12 ms
+     * instead of 0.16 on a desktop GPU.
      */
     groundLight?: boolean;
     /**
@@ -204,9 +204,11 @@ const AUREOLE_TABLE = { width: 32, height: 512 };
 /** The light meter's directions per cap, `DK_METER_SAMPLES` in frame.wgsl, one per invocation of 128 per workgroup. */
 const METER_SAMPLES = 4096;
 const METER_WORKGROUPS = METER_SAMPLES / 128;
-/** Byte size of DkMetering before its bend per sky-view row: a scalar and two vec4s, each aligned to 16, then the
- *  meter's samples, a vec2f each. */
-const METERING_SIZE = 48 + METER_SAMPLES * 8;
+/** Workgroups that gather the sky's light on the ground, `DK_GROUND_WORKGROUPS` in frame.wgsl. */
+const GROUND_WORKGROUPS = 32;
+/** Byte size of DkMetering before its bend per sky-view row: a scalar and two vec4s, each aligned to 16, the ground's
+ *  partial sums, a vec4f each, then the meter's samples, a vec2f each. */
+const METERING_SIZE = 48 + GROUND_WORKGROUPS * 16 + METER_SAMPLES * 8;
 
 // A camera looking north with a 90° field of view at the target's own size, until the caller gives one.
 const DEFAULT_CAMERA: Camera = {
@@ -551,6 +553,7 @@ async function buildSkyPass(
     const [
         skyViewPipeline,
         groundIrradiancePipeline,
+        groundSumPipeline,
         groundPipeline,
         samplePipeline,
         meterPipeline,
@@ -562,6 +565,7 @@ async function buildSkyPass(
     ] = await Promise.all([
         skyViewStep("dkPrecomputeSkyView", groundLight ? 1 : 0),
         groundLight ? skyViewStep("dkGroundIrradiance", 0) : null,
+        groundLight ? skyViewStep("dkGroundIrradianceSum", 0) : null,
         groundLight ? skyViewStep("dkPrecomputeSkyView", 2) : null,
         meterStep("dkMeterSample"),
         meterStep("dkMeterSky"),
@@ -656,6 +660,12 @@ async function buildSkyPass(
             { binding: 1, resource: { buffer: skyParams } },
             { binding: 6, resource: { buffer: metering } },
             { binding: 7, resource: skyView.createView() },
+        ]);
+    const groundSumBindGroup =
+        groundSumPipeline &&
+        bindGroup(groundSumPipeline, [
+            { binding: 1, resource: { buffer: skyParams } },
+            { binding: 6, resource: { buffer: metering } },
         ]);
     // The meter's sampling reads the tables, its summing the samples; "auto" layouts hold what each one reads.
     const meterEntries: GPUBindGroupEntry[] = [
@@ -901,10 +911,20 @@ async function buildSkyPass(
                 // The camera alone moved: the table stands.
             } else if (inSpace) {
                 // In space: the meter alone.
-            } else if (groundPipeline && groundBindGroup && groundIrradiancePipeline && groundIrradianceBindGroup) {
+            } else if (
+                groundPipeline &&
+                groundBindGroup &&
+                groundIrradiancePipeline &&
+                groundIrradianceBindGroup &&
+                groundSumPipeline &&
+                groundSumBindGroup
+            ) {
                 sweep(compute, skyViewPipeline, skyViewBindGroup, Math.floor(rows / 2));
                 compute.setPipeline(groundIrradiancePipeline);
                 compute.setBindGroup(0, groundIrradianceBindGroup);
+                compute.dispatchWorkgroups(GROUND_WORKGROUPS);
+                compute.setPipeline(groundSumPipeline);
+                compute.setBindGroup(0, groundSumBindGroup);
                 compute.dispatchWorkgroups(1);
                 sweep(compute, groundPipeline, groundBindGroup, rows - Math.floor(rows / 2));
             } else {

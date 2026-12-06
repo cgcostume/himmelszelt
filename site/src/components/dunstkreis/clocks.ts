@@ -83,8 +83,9 @@ const cubeBytes = (size: number) => {
     for (let edge = size; edge >= 1; edge >>= 1) texels += edge * edge;
     return 6 * 8 * texels;
 };
-// The light meter's buffer: its reading, its 4096 samples of a vec2f, and the horizon's bend per sky-view row.
-const meterBytes = (rows: number) => 64 + 4096 * 8 + 4 * rows;
+// The light meter's buffer: its reading, the ground's 32 partial sums, its 4096 samples of a vec2f, and the horizon's
+// bend per sky-view row.
+const meterBytes = (rows: number) => 48 + 32 * 16 + 4096 * 8 + 4 * rows;
 
 interface Box {
     id: Piece | "frame" | "multi" | "coefficients";

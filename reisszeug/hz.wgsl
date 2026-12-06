@@ -79,7 +79,7 @@ fn hzProjectRay(inverseViewProjection: mat4x4f, ndc: vec2f, d: f32) -> vec3f {
     }
     let k = rho / (d + 1.0);
     let cosTheta = (sqrt(1.0 + k * k * (1.0 - d * d)) - k * k * d) / (1.0 + k * k);
-    let sinTheta = sqrt(max(1.0 - cosTheta * cosTheta, 0.0));
+    let sinTheta = k * (d + cosTheta);
     return center * cosTheta + normalize(offset) * sinTheta;
 }
 

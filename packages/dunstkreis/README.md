@@ -271,7 +271,7 @@ Below the horizon the sky-view table shows the ground, in its albedo `groundAlbe
 without snow, where Bruneton and Hillaire used 0.1), lit by the Sun and by the sky: after the table's upper half is
 built, the sky's irradiance on the ground is integrated over it texel by texel, each texel's luminance times the
 cosine-weighted solid angle it covers, and the lower half is built with it. `groundLight: false` on `createSkyPass`
-leaves the Sun alone, for a rebuild of 0.1 ms instead of 0.23 on a desktop GPU. The sky is read from the observer's
+leaves the Sun alone, for a rebuild of 0.12 ms instead of 0.16 on a desktop GPU. The sky is read from the observer's
 altitude, which is close enough near the ground and too dark high up; above the atmosphere `skyIrradiance` is 0.
 
 For a view one flies through, `await createGroundGridPass(device, { format })` draws a grid on that ground, for
