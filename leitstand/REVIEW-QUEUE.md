@@ -26,7 +26,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-123** sternzeit: a subpath per namespace, against API.md A1: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-123)
 - [ ] **Q-125** dunstkreis: `skyRequirements` or `dunstkreisRequirements`: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-125)
 - [ ] **Q-128** The hero on /moep/: how much to fix before the configurator replaces it: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-128)
-- [ ] **Q-129** family: options mark, one rebuild at the next draw or on prepare() (takes in Q-127): to choose, ready. [Card](http://localhost:4321/leitstand/#Q-129)
 - [ ] **Q-132** gewoelk: one shadow on the ground for all cloud layers, and the puffs under the front lit from above (gw-134, gw-135): to look at, ready. [Card](http://localhost:4321/leitstand/#Q-132)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
@@ -103,6 +102,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-124** FRAME.md R7.3: bgra8unorm without a render-pass fallback. Reword as recommended (2026-12-06). FRAME.md R7.3 changed, hd-061 closed.
 - [x] **Q-126** Two fixes that missed today's remakes of the references (dk-056, dk-067). Now, pictures first (2026-12-06): dk-056 and dk-067 in one pass with one more remake.
 - [x] **Q-127** sternenheer: compile the constellations' lines ahead (sh-056). Taken into Q-129 (2026-12-06): no prepareLines() of its own; the family's rule for dirty state and prepare() decides it.
+- [x] **Q-129** family: options mark, one rebuild at the next draw or on prepare() (takes in Q-127). The rule as recommended, in all six packages, and the name stays `dirty` (2026-12-06): `update` marks, `encode` resolves, `prepare()` resolves ahead, `dirty` reports. Built on branch work/fam-024 (fam-024).
 - [x] **Q-130** gewoelk: the fix for softness' blocks at the horizon moves 13 references (gw-132). Take it, remake the 13 voxel references (2026-12-06). Committed as 2fd2b84; the rest at softness 1 stays open in gw-132.
 - [x] **Q-131** gewoelk: billows no longer tear the cloud; what the dial means above 0.25 (gw-133). As recommended (2026-12-06): `billows` redefined as a share of a billow's width, presets converted to draw as now.
 - [x] **Q-133** The two small fixes are built on a branch: merge and remake four references? (dk-056, dk-067). Merge, remake the four references (2026-12-06). Merged as b579f6f; gewoelk's one pixel rides on its next remake.

@@ -236,16 +236,18 @@ ng nachtgestirn.
 
 ### E. Lifecycle
 
-- **E1. Async creation.** `create*Pass` must resolve once the pass can draw, compiling by `createComputePipelineAsync`;
-  nothing blocks. Work that finishes later (specialized or lazily made pipelines) must draw correctly meanwhile and call
-  an `onReady` option. Today: ng has `onReady` (moon.ts:41); dk ground grid compiles blocking (groundgrid.ts:66). Task:
-  fam-005, dk-007.
-- **E2. `update(params, encoder?): boolean`.** It takes the frame's params, records any rebuild into `encoder`, or
-  submits its own without one, and returns true when it rebuilt something an output depends on (tables, volumes). It
-  holds for every `encode` until the next `update`. Today: dk returns void (pass.ts:254); dk shimmer takes no encoder
-  (shimmer.ts:96); gw voxel returns boolean with an optional encoder (clouds.ts:178), layered requires it
-  (layered.ts:125); sh only assigns and writes in `encode` (stars.ts:979-981, 1122); ng writes at once and again in
-  `encode` (moon.ts:723-735, 773); hd and rb have no `update`. Task: fam-005, dk-036, gw-015 (open choice 4).
+- **E1. Async creation, lazy state.** `create*Pass` must resolve once the pass can draw its defaults, compiling by
+  `createComputePipelineAsync`; nothing blocks. After that a pass holds its state lazily (Q-129, 2026-12-06):
+  `pass.dirty` is true while a draw would first compile or build something; `await pass.prepare()` does that work ahead,
+  compiling async, and resolves to true when an output changed (tables, volumes); without it the next `encode` does
+  the same work itself, synchronously, so the picture is always the current state and may hitch once. A faster
+  variant of a pipeline that can already draw compiles in the background and never blocks an `encode`; `dirty` stays
+  true until it is in. No `onReady`, no per-feature `prepareX()`. Task: fam-024, dk-007.
+- **E2. `update(params)`.** It takes the frame's params, whole or in part, any number of times between draws, and only
+  stores them and marks what they touch: it compiles nothing, builds nothing and takes no encoder. It returns nothing.
+  A value out of range still throws at once (D5). What it stored holds for every `encode` until the next `update`;
+  a rebuild is recorded into the encoder of the `encode` that needs it, before that pass. hd and rb passes without an
+  `update` keep their per-encode options. Task: fam-024, gw-015 (with gewoelk's freeze pass 4).
 - **E3. `encode` shapes.** A pass that writes a caller's target: `encode(encoder, target, options?)`; one that turns a
   source into a target: `encode(encoder, source, target, options?)`; one that only reads:
   `encode(encoder, source, options?)`. Other textures and every per-encode value go in `options`. Today: rb blend `t` and `scales` (environment.ts:134-141); dk shimmer

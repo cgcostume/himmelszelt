@@ -4,6 +4,7 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-12-06
 
+- **Dirty state and `prepare()` are one rule in all packages** (Daniel, 2026-12-06, Q-129): `update(partial)` only stores and marks, any number of times; `encode` resolves what is dirty, synchronously; `await pass.prepare()` resolves it ahead without a hitch; `pass.dirty` reports. The name is `dirty`, considered against `pending`, `ready`, `stale`. No `prepareLines()`, no `onReady`.
 - Q-133: dk-056 and dk-067 merged, their references remade.
 - **gewoelk: the visible faults come before the API is settled** (Daniel, 2026-12-06): shadows, the light of clouds under clouds, softness, billows, the dark patches and the afterglow first, then the freeze's passes 3 to 6. What the fixes need of the surface (one shadow term, lights) shapes it.
 - Q-124: FRAME R7.3 reworded; `bgra8unorm` without "bgra8unorm-storage" throws, no render pass in helldunkel.
