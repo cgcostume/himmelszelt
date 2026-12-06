@@ -59,6 +59,7 @@ From `reviews/2026-11-28-api-gewoelk.md`; the number in brackets at a task's end
       Voxel `update(params, encoder?)` submits its own encoder (clouds.ts:178-182), layered requires it
       (layered.ts:125); voxel replaces `cloudscape` whole, layered merges `march`.
 - [ ] **gw-016** [P1] Default the box filter and blue noise jitter on; drop the box filter flag if it stays on (10.P1.3)
+      2026-12-06 (Q-136): both on by default, in the tree, uncommitted with gewoelk's fixes; the flag stays; the layered references move with it
       layered.ts:91, layerpass.ts:48. Needs decision D4.
 - [ ] **gw-017** [P1] Pace keyframes inside `update` from the `motion` dial; keep the four calls as advanced (10.P1.12)
       The voxel model's `begin`, `advance`, `promote`, `blend` protocol is caller-driven (clouds.ts:96-111).
