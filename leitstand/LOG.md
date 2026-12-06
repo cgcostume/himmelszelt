@@ -72,3 +72,29 @@ Resumed after the shutdown. Daniel asked for three things: the rows of helldunke
 chapter gone through whole before his own reading, and a start on the configurator (Q-95), which is a track in the
 matrix now. Five agents: one per row, one for the chapter, one for the configurator's design and a first core in the
 work tree `work/configurator`. The scratch scripts are restored into this session's scratchpad.
+
+## 2026-12-06
+
+Decisions on open cards and gewoelk's visible faults. Answered: Q-110 (the lens' veil by default), Q-125
+(`dunstkreisRequirements`), Q-134 (no option fit: a test scene first, gw-139), Q-135 (dirty and `prepare()`, merged
+as fam-024 for sternenheer, nachtgestirn and dunstkreis; gewoelk follows with its freeze), Q-136 (blue noise and box
+filter on), Q-87 (stays for now), Q-96 (the assets repository brought up to date). Committed: gewoelk's fixes of three
+review rounds without an approval of the look, gw Fig. 14's own play button, the Yale catalog's terms worded by what
+we do.
+
+To resume:
+
+- **The assets repository** has one local commit, not pushed: the manifest with every file, README, LICENSES.md,
+  notices, scripts. Daniel's word is needed for the push and, apart from it, for publishing four releases (the four
+  star tiers, the Milky Way's maps with the cells, Tycho-2's supplement, the Yale catalog). Unchecked: whether the
+  README's `hipparcos.bin.gz` and `tycho.bin.gz` are still offered beside the tiers; it also names exact counts and
+  sizes, against the rule for docs.
+- **The test scene (gw-139)** was an agent's work in progress in the main tree at the session's end: `lab/scene.ts`,
+  `lab/scene.comp.wgsl`, and its parts of `Clouds.astro`, the figure's `clouds.ts` and `gewoelk.mdx`, all uncommitted.
+  It added a getter `cloudsDepth` to the library's cloud pass, left out of the commit: an API change that needs
+  Daniel's ok. Its report was not in yet; check its pictures before any fix of puffs against towers.
+- **Open with Daniel**: Q-132 (one ground shadow, the puffs' light), Q-137 (a design review of one march through
+  both cloud sources), as-008 (the Yale catalog's derived files are still in the public repository's git), gw-140
+  (gewoelk's source is hardly readable, his words), and Q-122, Q-128, Q-99, Q-113, Q-116, Q-61, Q-71, Q-93.
+- **Next without Daniel**: gewoelk's reference pictures once from committed sources in a clean work tree; helldunkel's
+  veil in the display pass (hd-041) at 0.005, then dk-082; fam-025 (exact numbers out of the READMEs); dk-084; gw-136.
