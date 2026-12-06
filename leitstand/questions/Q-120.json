@@ -1,0 +1,14 @@
+{
+    "id": "Q-120",
+    "title": "helldunkel: drop the chromaticity diagram (hd Fig. 8)?",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "hd Fig. 8 draws the gamuts of sRGB, Display P3 and Rec. 2020 in the chromaticity diagram. You said it makes no sense. The canvas is sRGB today and Display P3 is pending, so the figure shows what the library does not do yet. Drop it?",
+    "recommend": "Drop the figure and cut its paragraph to two sentences on the gamut, until Display P3 is built; then a figure that shows the same sky in both gamuts says more than the diagram. The new HDR section (hd-065) takes the freed room.",
+    "options": [
+        "Drop it now, a gamut figure returns with Display P3",
+        "Keep it as it is",
+        "Keep it, but simpler: say what bothers you"
+    ],
+    "look": ["http://localhost:4321/helldunkel/#beyond-white, hd Fig. 8."]
+}
