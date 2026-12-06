@@ -21,6 +21,7 @@
 @group(0) @binding(9) var gwShapeIn: texture_3d<u32>;
 
 const GW_NO_SEED: u32 = 0xFFFFFFFFu;
+const GW_BILLOW_DEEPEST: f32 = 1.2;
 
 fn gwPack(v: vec3u) -> u32 {
     return v.x | (v.y << 10u) | (v.z << 20u);
@@ -63,7 +64,10 @@ fn gwInside(id: vec3u, size: vec3u) -> bool {
     let p = vec3f(vec2f(id.xy) / vec2f(size.xy) * f32(cells), u * gwVolume.height / (gwVolume.extent / f32(cells)));
     let period = vec3i(cells, cells, 4096);
     let turbulence = abs(gwPerlin(p, period, 11u)) + 0.5 * abs(gwPerlin(p * 2.0, period * 2, 12u));
-    let billow = gwModel.billows * (0.15 + 0.85 * min(h, 1.0)) * (turbulence - 0.3);
+    // `billows` of the deepest heap, `GW_BILLOW_DEEPEST` billows wide, in the layer's heights: deeper heaps would come
+    // loose from the cloud as crumbs, and their creases cut holes through it.
+    let deepest = GW_BILLOW_DEEPEST * gwVolume.extent / f32(cells) / (gwVolume.height / scale);
+    let billow = clamp(gwModel.billows, 0.0, 1.0) * deepest * (0.15 + 0.85 * min(h, 1.0)) * (turbulence - 0.3);
     return n >= 0.02 && min(h - lo, hi - h) + billow > 0.0;
 }
 

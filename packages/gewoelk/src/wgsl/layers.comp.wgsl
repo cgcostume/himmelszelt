@@ -2,11 +2,11 @@
 // middle layer, each read from a map `layermap.comp.wgsl` bakes and marched together as one density with nothing else
 // built first, the way Horizon Zero Dawn and Red Dead Redemption 2 do it. Every change is free, at the price of a
 // march that samples towards the sun. Written as the voxel march writes its cloudscape: light in cd/m², premultiplied,
-// with what the layers let through of what lies behind, their shadow on the ground in it where a ray ends there.
+// with what the layers let through of what lies behind.
 // Under the deep layer's tall columns rain falls, and where the sun reaches it, it sends back the bows of `rainbow.wgsl`.
 // Requires `wgsl.noise`, `params.wgsl`, dunstkreis' `camera.wgsl`, `rainbow.wgsl`, `layerread.wgsl` and the output
 // binding. It also writes how far away what each pixel shows is, for whoever composes the layers with something else by
-// depth.
+// depth, and their shadow on the ground, which the composition takes once for all the clouds.
 
 @group(0) @binding(0) var<uniform> gwParams: GwParams;
 @group(0) @binding(1) var<uniform> gwSunlight: GwSunlight;
@@ -21,6 +21,8 @@
 @group(0) @binding(8) var gwLayerBlueNoise: texture_2d<f32>;
 // Beside the output, how far away what each pixel shows is, its clouds and its rain: x the steps' distances in km, summed
 // by their shares of the pixel, y those shares. Their quotient is the mean distance, and both are 0 where nothing is.
+// z what the layers let through of the sun's light to the ground where the ray ends there, and w 1 there, 0 elsewhere:
+// read between texels, z / w is what reaches the ground there alone, with no sky's texel in it.
 @group(1) @binding(1) var gwLayerDepth: texture_storage_2d<rgba16float, write>;
 
 // Steps a ray takes at most.
@@ -28,7 +30,6 @@ override GW_LAYER_MAX_STEPS: u32 = 128u;
 // Orders of scattering of the sun's light, as the voxel march's `GW_SCATTERING_OCTAVES`.
 const GW_LAYER_SCATTERING_OCTAVES: u32 = 8u;
 
-const GW_LAYER_COUNT: u32 = 3u;
 // How far the low clouds' base sinks in a front's rain, in km.
 const GW_LAYER_SCUD_DROP: f32 = 0.45;
 // How much of the low clouds' coverage a front's full shade takes.
@@ -41,16 +42,10 @@ const GW_LAYER_SHADOW_STEPS: u32 = 16u;
 const GW_LAYER_HEAP: f32 = 0.2;
 const GW_LAYER_GIVE: f32 = 0.4;
 const GW_LAYER_CRISP: f32 = 0.35;
-// The air under the layers: the points along a ray it is asked at whether they lie in the layers' shade, how much of
-// the air's light a full shade takes, and what the shaded air still sends, as a share of the horizon's.
-const GW_LAYER_AIR_STEPS: u32 = 6u;
-const GW_LAYER_AIR_SHADED: f32 = 0.8;
-const GW_LAYER_AIR_UNDER: f32 = 0.3;
-// The phase function's forward and backward lobes, four parts to one, and how far forwards the droplets scatter for
-// what light a cloud lets through to the air and the ground under it.
+// The phase function's forward and backward lobes, four parts to one (how far forwards the droplets scatter for what
+// light a cloud lets through to the air and the ground under it is `layerread.wgsl`'s).
 const GW_LAYER_FORWARD_G: f32 = 0.8;
 const GW_LAYER_BACKWARD_G: f32 = -0.15;
-const GW_LAYER_FORWARD: f32 = 0.85;
 // Rain: the deep layer's column values between which it sets in and falls in full, the points along a ray under the
 // deep layer's base it is asked at, as far as GW_LAYER_RAIN_REACH km, and the samples up the deep layer towards the sun.
 const GW_LAYER_RAIN_FROM: vec2f = vec2f(0.35, 0.65);
@@ -69,7 +64,6 @@ const GW_LAYER_MIN_TRANSMITTANCE: f32 = 0.01;
 const GW_LAYER_BLIND: f32 = 2.5;
 // How far a flank's bulge moves a read of the map at most, as a share of `bulge` times the clouds' size.
 const GW_LAYER_BULGE: f32 = 0.3;
-const GW_LAYER_LUMA: vec3f = vec3f(0.2126, 0.7152, 0.0722);
 
 // The ray through a point of the target, in pixels from its top left corner, on dunstkreis' camera.
 fn gwLayerRay(position: vec2f, size: vec2u) -> vec3f {
@@ -221,19 +215,6 @@ fn gwLayerDensity(p: vec3f, detailed: bool, only: u32) -> vec2f {
     return sum + vec2f(0.0, above);
 }
 
-// How much of the sun's light the layers take on its way to `p`, by their columns. A sun at the horizon or under it
-// counts as one a little up.
-fn gwLayerShade(p: vec3f, sun: vec3f) -> f32 {
-    let up = normalize(p);
-    let towards = normalize(sun + up * 2.0 * max(0.1 - dot(sun, up), 0.0));
-    let slant = 1.0 / max(dot(towards, up), 0.05);
-    var tau = 0.0;
-    for (var i = 0u; i < GW_LAYER_COUNT; i = i + 1u) {
-        tau = tau + gwLayerOver(i, p, towards, slant);
-    }
-    return 1.0 - gwDiffused(tau, GW_LAYER_FORWARD);
-}
-
 // The cloud in the sun's way to a point `p` under the layers, as an optical depth: the deep layer's sampled up its
 // depth, as tall as its towers stand, the others' by their columns.
 fn gwLayerSunDepth(p: vec3f, sun: vec3f) -> f32 {
@@ -316,6 +297,8 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
     // The pixel's depth: the steps' distances, each weighed by its share of the pixel, for the clouds and the rain.
     var cloudDepth = vec2f(0.0);
     var rainDepth = vec2f(0.0);
+    // What the layers let through of the sun's light to the ground, and whether the ray ends there.
+    var sunThrough = vec2f(0.0);
     if (bounds.x < bounds.y) {
         // The stretch of the ray between the lowest base and the highest top, short of the ground.
         let shell = gwShell(o, v, radius + bounds.x, radius + bounds.y, radius);
@@ -334,16 +317,8 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
         // the air's light comes from, more of it near and low.
         let farthest = min(select(outer.far, earth.near, grounded), 4.0 * fade);
         let lit = 1.0 - exp(-max(farthest, 0.0) / fade);
-        var shade = vec2f(0.0);
-        for (var k = 0u; k < GW_LAYER_AIR_STEPS; k = k + 1u) {
-            let part = (f32(k) + within) / f32(GW_LAYER_AIR_STEPS);
-            let p = o + v * (-fade * log(1.0 - part * lit));
-            let thin = exp(-max(length(p) - radius, 0.0) / 8.0);
-            shade = shade + thin * vec2f(gwLayerShade(p, sun), 1.0);
-        }
-        let shaded = GW_LAYER_AIR_SHADED * shade.x / max(shade.y, 1e-6);
-        // Shaded air is lit by the clouds over it and the ground under it: gray, and dim.
-        let murk = GW_LAYER_AIR_UNDER * mix(horizon, vec3f(dot(horizon, GW_LAYER_LUMA)), 0.7);
+        let shaded = gwLayerAirShaded(o, v, sun, lit, within);
+        let murk = gwLayerMurk();
         let haze = mix(horizon, murk, shaded);
         // Jittered by a whole stride, so the bands a fixed start would draw turn into grain.
         var t = t0 + jitter * gwParams.jitter * gwLayered.stepMin * (1.0 + max(t0, 0.0) * gwLayered.stepGrowth) * GW_LAYER_BLIND;
@@ -455,8 +430,11 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
             }
         }
         // The layers' shadow on the ground, where the ray ends there: what they let through of the sun's light on its
-        // way down to that point, taken from what the ground sends back. The sky's light on it stays, and the air in
-        // front hides the far ground's shadows as it hides the ground.
+        // way down to that point, for the composition to dim the sun's share of the ground's light by, once for these
+        // and every other pass' clouds.
+        if (grounded) {
+            sunThrough = vec2f(1.0);
+        }
         if (grounded && through > 0.0) {
             let at = o + v * earth.near;
             let rise = dot(sun, at / length(at));
@@ -476,11 +454,7 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
                         tau = tau + gwLayerDensity(at + sun * altitude * slant, false, i).x * deep * slant;
                     }
                 }
-                // The sun's share of the light on the ground, by illuminance: what a full shadow takes.
-                let fromSun = dot(gwParams.sunIlluminance, GW_LAYER_LUMA) * rise;
-                let sunShare = fromSun / max(fromSun + dot(gwParams.skyIrradiance, GW_LAYER_LUMA), 1e-6);
-                let dark = sunShare * (1.0 - gwDiffused(tau, GW_LAYER_FORWARD)) * exp(-earth.near / fade);
-                through = through * (1.0 - dark);
+                sunThrough.x = gwDiffused(tau, GW_LAYER_FORWARD);
             }
         }
         // What lies behind the layers is seen through the air under them: where that is shaded, less of the sky's or
@@ -490,5 +464,5 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
         through = through * (1.0 - veiled);
     }
     gwOutputStore(id.xy, vec4f(luminance, through));
-    textureStore(gwLayerDepth, vec2i(id.xy), vec4f(cloudDepth, 0.0, 0.0));
+    textureStore(gwLayerDepth, vec2i(id.xy), vec4f(cloudDepth, sunThrough));
 }

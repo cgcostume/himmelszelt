@@ -46,8 +46,9 @@ sinking first, and leave a clear horizon, under which a low sun reaches them.
 
 The voxels are shaped from the map in a pass of their own: where a second, broader field is up (`towers`), clouds
 rise up to `towerScale` times the layer's height and spread at the top, while the others keep to the layer; the slab
-grows with the towers, so more `grid.layers` keep its voxels fine; `billows` of 3D turbulence
-heap the surface up, deeper with height, so tops grow cauliflowers over flat bases.
+grows with the towers, so more `grid.layers` keep its voxels fine; billows of 3D turbulence
+heap the surface up, deeper with height, so tops grow cauliflowers over flat bases. `billows` is how deep, 0 to 1, of
+the deepest heap, 1.2 billows wide: deeper, a heap would come loose.
 
 The volume repeats every `extentKm`, 32 km by default, and a tile that repeats can be found again: from an airliner's
 height the same cloud stands in rows to the horizon. Two things hide it. The tile's size is yours, 16 to 64 km: its
@@ -65,10 +66,14 @@ measured on the volumes.
 The air in front of the clouds is not dimmed by their shadow, as the sky beside them is not: a far cloud seen from under
 the deck would else fade into a darker copy of the sky, a band along the horizon. The ground in the background lies in
 it: where a ray meets the ground, the light grid at the base towards the sun
-dims the sun's share of what the ground sends back, so the clouds cast their shadows, the air in front kept. What the
-deck lets through on average, of the sun's light and the sky's, dims the ground's light on the clouds' undersides.
-Deep in a thick cloud, where the octaves of scattering die out, the light diffuses on: the two-stream approximation's
-1 / (1 + 3/4 (1 - g) tau) holds it up.
+dims the sun's share of what the ground sends back, so the clouds cast their shadows, the air in front kept. The deep
+layer and the high sheet hand over what they let through towards the sun at that point, and the three multiply, as
+their optical depths add: the sun's share is dimmed once, so a puff under a closed deck adds next to no shadow. Under a
+deep layer the sun's light it scatters on its way down lights the clouds below from above, as a sky does, and the air
+in its shade is the layered model's gray murk, not the clear sky's light, so far clouds under a front fade into gray.
+What the deck lets through on average, of the sun's light and the sky's, dims the ground's light on the clouds'
+undersides. Deep in a thick cloud, where the octaves of scattering die out, the light diffuses on: the two-stream
+approximation's 1 / (1 + 3/4 (1 - g) tau) holds it up.
 
 The layers are shells around the planet, so the sun stands higher over a cloud towards it, by a degree every 111 km.
 The light grid holds the summed density towards the sun at four elevations above the local horizon, along straight

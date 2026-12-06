@@ -36,14 +36,17 @@ export interface HighSheetEncodeOptions {
 /** The sheet of high cloud as a pass of its own: a map baked when its shape changes, read once per pixel. */
 export interface HighSheetPass {
     /** The sheet as last read, rgba16float: its light in cd/m² as it reaches the eye, and in alpha what it lets through
-     *  of what lies behind, less where its shadow lies on the ground. Another texture after a change of size. */
+     *  of what lies behind. Another texture after a change of size. */
     readonly texture: GPUTexture;
+    /** Beside `texture`, r32float: what the sheet lets through of the sun's light to the ground where a pixel's ray
+     *  ends there, 1 elsewhere, for the composition to dim the sun's share of the ground's light by, once for all. */
+    readonly shadow: GPUTexture;
     /** The baked map with its levels, rgba8unorm, in the wind's frame: puffs, veil, broad field and billows' noise. */
     readonly map: GPUTexture;
     /** `GwHighSheet` as the sheet is read by, `wgsl.highsheet`'s: for a pass that reads the map itself. */
     readonly uniforms: GPUBuffer;
     /** Bytes of the textures the pass holds: the map with its levels, the one it is combed through once a sheet is
-     *  combed, and the output. */
+     *  combed, and the output with its shadow. */
     readonly memoryBytes: number;
     /** Writes the uniforms and records the map's bake into `encoder` where its shape changed; returns whether so. */
     update(params: LayeredParams, encoder: GPUCommandEncoder, options?: HighSheetUpdateOptions): boolean;
@@ -56,7 +59,7 @@ export interface HighSheetPass {
 const MODEL_SIZE = 68;
 const SHEET_SIZE = 120;
 const MAP_TEXEL_BYTES = 4;
-const OUTPUT_TEXEL_BYTES = 8;
+const OUTPUT_TEXEL_BYTES = 8 + 4;
 const dispatch = (n: number) => Math.ceil(n / 8);
 
 /** `GwHighModel` packed: all the map is baked from. */
@@ -171,9 +174,14 @@ export async function createHighSheet(device: GPUDevice, options: HighSheetOptio
     );
     const mapView = map.createView();
 
-    const createOutput = (width: number, height: number) =>
-        device.createTexture({ label: "gewoelk:highSheet", size: [width, height], format: "rgba16float", usage });
+    const createOutput = (
+        width: number,
+        height: number,
+        label = "highSheet",
+        format: GPUTextureFormat = "rgba16float",
+    ) => device.createTexture({ label: `gewoelk:${label}`, size: [width, height], format, usage });
     let output = createOutput(1, 1);
+    let shadow = createOutput(1, 1, "highShadow", "r32float");
     let outputGroup: GPUBindGroup | null = null;
     // The group that takes the frame's uniforms, remade only when the caller hands in other buffers.
     let frameBuffers: readonly [GPUBuffer, GPUBuffer] | null = null;
@@ -183,6 +191,9 @@ export async function createHighSheet(device: GPUDevice, options: HighSheetOptio
     return {
         get texture() {
             return output;
+        },
+        get shadow() {
+            return shadow;
         },
         map,
         uniforms: sheet,
@@ -231,10 +242,19 @@ export async function createHighSheet(device: GPUDevice, options: HighSheetOptio
             const [across, down] = [Math.max(1, Math.round(width)), Math.max(1, Math.round(height))];
             if (output.width !== across || output.height !== down) {
                 output.destroy();
+                shadow.destroy();
                 output = createOutput(across, down);
+                shadow = createOutput(across, down, "highShadow", "r32float");
                 outputGroup = null;
             }
-            outputGroup ??= bindGroup(sheetPipeline, [{ binding: 0, resource: output.createView() }], 1);
+            outputGroup ??= bindGroup(
+                sheetPipeline,
+                [
+                    { binding: 0, resource: output.createView() },
+                    { binding: 1, resource: shadow.createView() },
+                ],
+                1,
+            );
             if (!frameGroup || frameBuffers?.[0] !== params || frameBuffers[1] !== sunlight) {
                 frameBuffers = [params, sunlight];
                 frameGroup = bindGroup(sheetPipeline, [
@@ -258,7 +278,7 @@ export async function createHighSheet(device: GPUDevice, options: HighSheetOptio
         },
 
         destroy() {
-            for (const texture of [map, combed?.texture, output]) texture?.destroy();
+            for (const texture of [map, combed?.texture, output, shadow]) texture?.destroy();
             for (const buffer of [model, sheet, streaks]) buffer.destroy();
         },
     };

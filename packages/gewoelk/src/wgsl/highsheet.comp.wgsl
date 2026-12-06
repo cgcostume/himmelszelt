@@ -1,7 +1,8 @@
 // The sheet of high cloud, read once per pixel where its ray crosses the sheet's shell, from the map `highmap.comp.wgsl`
 // bakes: thinned to patches and bands, its puffs softened and eaten by billows, lit by the sun through a thin layer and
 // by the sky, and its shadow on the ground. Written alone, linear in cd/m², with what it lets through of what lies
-// behind. Requires `params.wgsl`, dunstkreis' `camera.wgsl` and the output binding.
+// behind, and beside it what it lets through of the sun's light to the ground. Requires `params.wgsl`, dunstkreis'
+// `camera.wgsl` and the output binding.
 
 // What the sheet is read by: a change of any of it leaves the map as it is. Lengths in km.
 struct GwHighSheet {
@@ -69,6 +70,8 @@ struct GwContrails {
     streak: array<GwContrail, GW_CONTRAILS>,
 }
 @group(0) @binding(5) var<uniform> gwContrails: GwContrails;
+// Beside the output: what the sheet lets through of the sun's light to the ground where a pixel's ray ends there.
+@group(1) @binding(1) var gwHighShadowOutput: texture_storage_2d<r32float, write>;
 // A young trail is two: one behind each wing's engines, this far apart in widths of the young end, each half as wide.
 // They are one once they have spread past that.
 const GW_CONTRAIL_APART: f32 = 1.5;
@@ -90,9 +93,7 @@ const GW_HIGH_BILLOW_CELLS: f32 = 32.0;
 // in a map of any size, so a smaller map draws the same puffs wherever they are softened past its own texels.
 const GW_HIGH_SOFT_LEVELS: f32 = 3.5;
 const GW_HIGH_SOFT_TEXELS: f32 = 2048.0;
-// The distances at which the air has hidden the ground's shadows and the sheet to 1/e, in km, and the angle the sun's
-// disc spans.
-const GW_HIGH_GROUND_AIR: f32 = 90.0;
+// The distance at which the air has hidden the sheet to 1/e, in km, and the angle the sun's disc spans.
 const GW_HIGH_AIR: f32 = 220.0;
 const GW_HIGH_SUN_ANGLE: f32 = 0.0093;
 // Towards a patch's edge: how much of a puff's height is cut, the rest of the thinning being its density's, how far the
@@ -107,8 +108,6 @@ const GW_HIGH_EATEN: f32 = 0.9;
 const GW_HIGH_FIBER: f32 = 2.0;
 // A puff's thickness over its width.
 const GW_HIGH_LUMP: f32 = 0.35;
-// How much of the ground's light a cloud's full shadow takes, the rest being the sky's.
-const GW_HIGH_SHADOW: f32 = 0.7;
 // The largest luminance the output's half floats hold, in cd/m².
 const GW_HIGH_BRIGHTEST: f32 = 65504.0;
 
@@ -277,7 +276,7 @@ fn gwContrailDepth(over: vec2f, wide: f32) -> f32 {
     return tau;
 }
 
-// How much of its light the ground at `at` loses to the sheet's shadow, seen along `v` from `far` km, a pixel there
+// What the sheet lets through of the sun's light to the ground at `at`, seen along `v` from `far` km, a pixel there
 // `spread` radians wide: the sheet read where the way to the sun crosses it, as blurred as the pixel's footprint and
 // the sun's disc make it, for what a layer that scatters forwards lets through of the light on it.
 fn gwHighShadow(at: vec3f, v: vec3f, far: f32, spread: f32) -> f32 {
@@ -285,7 +284,7 @@ fn gwHighShadow(at: vec3f, v: vec3f, far: f32, spread: f32) -> f32 {
     let up = normalize(at);
     let rise = dot(sun, up);
     if (rise <= 0.0) {
-        return 0.0;
+        return 1.0;
     }
     let r = gwParams.planetRadius + gwHigh.altitude;
     let reach = gwSphere(at, sun, r).far;
@@ -294,11 +293,11 @@ fn gwHighShadow(at: vec3f, v: vec3f, far: f32, spread: f32) -> f32 {
     let texels = f32(textureDimensions(gwHighMap).x) / gwHigh.tile;
     let tau = gwHigh.opticalDepth * gwHighDensity(over, log2(wide * texels)) * gwHighKept(over) + gwContrailDepth(over, wide);
     let passed = gwDiffused(tau / max(rise, 0.05), gwHigh.forwardG);
-    return GW_HIGH_SHADOW * smoothstep(0.0, 0.12, rise) * (1.0 - passed) * exp(-far / GW_HIGH_GROUND_AIR);
+    return mix(1.0, passed, smoothstep(0.0, 0.12, rise));
 }
 
 // The sheet along the ray `v` through a pixel `spread` radians wide: its light in cd/m² as it reaches the eye, and
-// what it lets through of what lies behind, 1 where there is none, less where its shadow lies on the ground.
+// what it lets through of what lies behind, 1 where there is none.
 fn gwHighAlong(v: vec3f, spread: f32) -> vec4f {
     let sun = normalize(gwParams.sunDirection);
     // A meter up at least: from the ground itself a ray down would miss it.
@@ -309,14 +308,8 @@ fn gwHighAlong(v: vec3f, spread: f32) -> vec4f {
     let below = observer < gwHigh.altitude;
     let t = select(shell.near, shell.far, below);
     let earth = gwSphere(o, v, gwParams.planetRadius);
-    let grounded = earth.hits && earth.near > 0.0;
-    // Where the ray ends on the ground, the sheet's shadow there takes from what the ground sends.
-    var lit = 1.0;
-    if (grounded) {
-        lit = 1.0 - gwHighShadow(o + v * earth.near, v, earth.near, spread);
-    }
-    if (!shell.hits || t <= 0.0 || (grounded && earth.near < t)) {
-        return vec4f(0.0, 0.0, 0.0, lit);
+    if (!shell.hits || t <= 0.0 || (earth.hits && earth.near > 0.0 && earth.near < t)) {
+        return vec4f(0.0, 0.0, 0.0, 1.0);
     }
     let p = o + v * t;
     let up = normalize(p);
@@ -329,7 +322,7 @@ fn gwHighAlong(v: vec3f, spread: f32) -> vec4f {
     let tau = gwHigh.opticalDepth * density + gwContrailDepth(over, t * spread / mu);
     // No cloud here: nothing of its own, and nothing held back.
     if (tau <= 0.0) {
-        return vec4f(0.0, 0.0, 0.0, lit);
+        return vec4f(0.0, 0.0, 0.0, 1.0);
     }
     let through = exp(-tau / mu);
     let sine = dot(sun, up);
@@ -363,7 +356,7 @@ fn gwHighAlong(v: vec3f, spread: f32) -> vec4f {
     let cloud = light * shade * (phase * once + many) + sky * (1.0 - through) * 0.9;
     // The air in between takes the far sheet into the sky's color.
     let near = exp(-t / GW_HIGH_AIR);
-    return vec4f(cloud * near, (1.0 - (1.0 - through) * near) * lit);
+    return vec4f(cloud * near, 1.0 - (1.0 - through) * near);
 }
 
 // The sheet alone, for a pass that composes it over a sky.
@@ -375,6 +368,7 @@ fn gwHighSheet(@builtin(global_invocation_id) id: vec3u) {
     }
     if (gwHigh.coverage <= 0.0 && gwContrails.count == 0u) {
         gwOutputStore(id.xy, vec4f(0.0, 0.0, 0.0, 1.0));
+        textureStore(gwHighShadowOutput, vec2i(id.xy), vec4f(1.0));
         return;
     }
     let at = vec2f(id.xy) + 0.5;
@@ -382,6 +376,13 @@ fn gwHighSheet(@builtin(global_invocation_id) id: vec3u) {
     // The angle a pixel spans, by the next one's ray.
     let spread = length(gwHighRay(at + vec2f(1.0, 0.0), size) - v);
     let sheet = gwHighAlong(v, spread);
+    let o = vec3f(0.0, 0.0, gwParams.planetRadius + max(gwParams.observerAltitude, 1e-3));
+    let earth = gwSphere(o, v, gwParams.planetRadius);
+    var sunThrough = 1.0;
+    if (earth.hits && earth.near > 0.0) {
+        sunThrough = gwHighShadow(o + v * earth.near, v, earth.near, spread);
+    }
+    textureStore(gwHighShadowOutput, vec2i(id.xy), vec4f(sunThrough));
     // About the sun a thin sheet is brighter than a half float holds: dimmed to it there, its color kept.
     let brightest = max(sheet.r, max(sheet.g, sheet.b));
     gwOutputStore(id.xy, vec4f(sheet.rgb * min(1.0, GW_HIGH_BRIGHTEST / max(brightest, 1.0)), sheet.a));

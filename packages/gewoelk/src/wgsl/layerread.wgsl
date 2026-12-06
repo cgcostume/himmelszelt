@@ -66,8 +66,17 @@ struct GwLayered {
     layer: array<GwCloudLayer, 3>,
 }
 
+const GW_LAYER_COUNT: u32 = 3u;
 // The deep layer, whose front the low layer answers to.
 const GW_LAYER_DEEP: u32 = 1u;
+// How far forwards the droplets scatter, for what light a cloud lets through to the air and the ground under it.
+const GW_LAYER_FORWARD: f32 = 0.85;
+// The air under the layers: the points along a ray it is asked at whether they lie in the layers' shade, how much of
+// the air's light a full shade takes, and what the shaded air still sends, as a share of the horizon's.
+const GW_LAYER_AIR_STEPS: u32 = 6u;
+const GW_LAYER_AIR_SHADED: f32 = 0.8;
+const GW_LAYER_AIR_UNDER: f32 = 0.3;
+const GW_LAYER_LUMA: vec3f = vec3f(0.2126, 0.7152, 0.0722);
 // Where an anvil's top lies, as a share of its layer's depth, and how thick it is at its tower.
 const GW_LAYER_ANVIL_TOP: f32 = 0.9;
 const GW_LAYER_ANVIL_THICK: f32 = 0.22;
@@ -127,4 +136,38 @@ fn gwLayerOver(i: u32, p: vec3f, towards: vec3f, slant: f32) -> f32 {
     let span = gwLayerSpan(l.depth, value);
     let column = min(l.base + span.y * l.depth - altitude, (span.y - span.x) * l.depth) * step(1e-3, value);
     return l.extinction * (max(column, 0.0) + GW_LAYER_ANVIL_DENSITY * GW_LAYER_ANVIL_THICK * m.g * l.depth * (1.0 - thinned));
+}
+
+// How much of the sun's light the layers take on its way to `p`, by their columns. A sun at the horizon or under it
+// counts as one a little up.
+fn gwLayerShade(p: vec3f, sun: vec3f) -> f32 {
+    let up = normalize(p);
+    let towards = normalize(sun + up * 2.0 * max(0.1 - dot(sun, up), 0.0));
+    let slant = 1.0 / max(dot(towards, up), 0.05);
+    var tau = 0.0;
+    for (var i = 0u; i < GW_LAYER_COUNT; i = i + 1u) {
+        tau = tau + gwLayerOver(i, p, towards, slant);
+    }
+    return 1.0 - gwDiffused(tau, GW_LAYER_FORWARD);
+}
+
+// How much of the air along the ray from `o` towards `v` lies in the layers' shade, as a share of its light a full
+// shade takes: asked where the air's light comes from, more of it near and low, `lit` the share of the air's light
+// that comes from before the ray ends, and `within` where a sample falls within its stretch.
+fn gwLayerAirShaded(o: vec3f, v: vec3f, sun: vec3f, lit: f32, within: f32) -> f32 {
+    let fade = max(gwLayered.fade, 1e-3);
+    var shade = vec2f(0.0);
+    for (var k = 0u; k < GW_LAYER_AIR_STEPS; k = k + 1u) {
+        let part = (f32(k) + within) / f32(GW_LAYER_AIR_STEPS);
+        let p = o + v * (-fade * log(1.0 - part * lit));
+        let thin = exp(-max(length(p) - gwParams.planetRadius, 0.0) / 8.0);
+        shade = shade + thin * vec2f(gwLayerShade(p, sun), 1.0);
+    }
+    return GW_LAYER_AIR_SHADED * shade.x / max(shade.y, 1e-6);
+}
+
+// The light of air in the layers' full shade, lit by the clouds over it and the ground under it: gray, and dim.
+fn gwLayerMurk() -> vec3f {
+    let horizon = gwParams.horizonLuminance;
+    return GW_LAYER_AIR_UNDER * mix(horizon, vec3f(dot(horizon, GW_LAYER_LUMA)), 0.7);
 }

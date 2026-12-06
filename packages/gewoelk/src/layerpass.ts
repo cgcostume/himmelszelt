@@ -30,7 +30,7 @@ export interface LayerMarchSettings {
     ambient: number;
     /**
      * Whether a ray's jitter is helldunkel's blue noise, the same every frame, not interleaved gradient noise: grain
-     * without a lattice at the clouds' edges, where a few steps decide what a ray sees.
+     * without a lattice at the clouds' edges, where a few steps decide what a ray sees. True by default.
      */
     blueNoise: boolean;
 }
@@ -44,7 +44,7 @@ export const DEFAULT_LAYER_MARCH: LayerMarchSettings = {
     noiseKm: 1.6,
     multiScatter: 0.6,
     ambient: 1,
-    blueNoise: false,
+    blueNoise: true,
 };
 
 /** What a layer march is created with: its settings, and what cannot change afterwards. */

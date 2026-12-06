@@ -11,6 +11,9 @@
 @group(0) @binding(5) var gwBlueNoise: texture_2d<f32>;
 // x the sheet's altitude in km, y and z whether the layers and the sheet are there, w whether the box filter is on.
 @group(0) @binding(6) var<uniform> gwLayered: vec4f;
+// The layers' depth, z / w what they let through of the sun's light to the ground, and the high sheet's same.
+@group(0) @binding(7) var gwLayersDepth: texture_2d<f32>;
+@group(0) @binding(8) var gwHighShadow: texture_2d<f32>;
 
 // Tone map for a display by Neutral (1), AgX (2), Filmic (3) or none (4); 0 writes the exposed luminance, linear.
 override GW_TONE_MAP: u32 = 1u;
@@ -18,6 +21,9 @@ override GW_HEADROOM: f32 = 1.0;
 override GW_DITHER: bool = true;
 // Whether a background is bound; without one the clouds alone are written, premultiplied, with their transmittance.
 override GW_BACKGROUND: bool = true;
+
+// The distance at which the air has hidden the ground's shadows to 1/e, in km.
+const GW_GROUND_AIR: f32 = 90.0;
 
 @compute @workgroup_size(8, 8, 1)
 fn gwLayeredCompose(@builtin(global_invocation_id) id: vec3u) {
@@ -32,6 +38,7 @@ fn gwLayeredCompose(@builtin(global_invocation_id) id: vec3u) {
     // frame but all of it, that is no box: it weighs the texels to either side most, and the grain shows as a raster.
     // The box filter takes the box at each of the four texels around the pixel and blends the four, in four taps too.
     var layers = vec4f(0.0, 0.0, 0.0, 1.0);
+    var ground = vec2f(0.0);
     if (gwLayered.y > 0.5) {
         let uv = (vec2f(id.xy) + 0.5) / vec2f(size);
         let texels = vec2f(textureDimensions(gwLayersLight));
@@ -46,19 +53,33 @@ fn gwLayeredCompose(@builtin(global_invocation_id) id: vec3u) {
             for (var k = 0; k < 4; k = k + 1) {
                 let a = k & 1;
                 let b = k >> 1;
-                layers = layers + weight[a].x * weight[b].y / 9.0 * textureSampleLevel(gwLayersLight, gwLayersSampler, vec2f(tap[a].x, tap[b].y), 0.0);
+                let w = weight[a].x * weight[b].y / 9.0;
+                layers = layers + w * textureSampleLevel(gwLayersLight, gwLayersSampler, vec2f(tap[a].x, tap[b].y), 0.0);
+                ground = ground + w * textureSampleLevel(gwLayersDepth, gwLayersSampler, vec2f(tap[a].x, tap[b].y), 0.0).zw;
             }
         } else {
             let apart = 2.0 / 3.0 / texels;
             for (var k = 0; k < 4; k = k + 1) {
                 let corner = vec2f(f32(k & 1), f32(k >> 1)) * 2.0 - 1.0;
                 layers = layers + 0.25 * textureSampleLevel(gwLayersLight, gwLayersSampler, uv + corner * apart, 0.0);
+                ground = ground + 0.25 * textureSampleLevel(gwLayersDepth, gwLayersSampler, uv + corner * apart, 0.0).zw;
             }
         }
     }
+    var sunThrough = select(1.0, ground.x / ground.y, ground.y > 1e-3);
     var high = vec4f(0.0, 0.0, 0.0, 1.0);
     if (gwLayered.z > 0.5) {
         high = textureLoad(gwHighLight, vec2i(id.xy), 0);
+        sunThrough = sunThrough * textureLoad(gwHighShadow, vec2i(id.xy), 0).r;
+    }
+    // Where the ray ends on the ground, the sun's share of its light dimmed once by all the clouds, the sky's kept, the
+    // air in front hiding the far ground's shadow as it hides the ground.
+    var kept = 1.0;
+    let o = vec3f(0.0, 0.0, gwParams.planetRadius + gwParams.observerAltitude);
+    let earth = gwSphere(o, v, gwParams.planetRadius);
+    if (earth.hits && earth.near > 0.0) {
+        let share = gwSunShareOf(dot(normalize(gwParams.sunDirection), normalize(o + v * earth.near)), gwParams.sunIlluminance, gwParams.skyIrradiance);
+        kept = mix(1.0, gwGroundKept(share, sunThrough, 1.0), exp(-earth.near / GW_GROUND_AIR));
     }
     // The sheet lies behind the layers for an observer under it, in front for one above.
     var front = layers;
@@ -70,6 +91,7 @@ fn gwLayeredCompose(@builtin(global_invocation_id) id: vec3u) {
     var color = back.rgb * front.a + front.rgb;
     var alpha = back.a * front.a;
     let through = alpha;
+    alpha = alpha * kept;
     if (GW_BACKGROUND) {
         color = color + textureLoad(gwBackground, vec2i(id.xy), 0).rgb * alpha;
         alpha = 1.0;

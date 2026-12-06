@@ -66,8 +66,8 @@ export interface CloudscapeParams {
      *  stays where it is while a camera moves about it. */
     clearingCenterKm?: readonly [number, number];
     /** How much of the cloudscape grows into towers that rise through the slab and spread at the top, 0 to 1, and how
-     *  deep billows heap up its surface, as a share of its height, each about `billowKm` across: 0 keeps the map's
-     *  smooth mounds. */
+     *  deep billows heap up its surface, 0 to 1, of the deepest heap, 1.2 billows wide: each about `billowKm` across, 0
+     *  keeps the map's smooth mounds. Deeper heaps would come loose as crumbs. */
     towers?: number;
     billows?: number;
     billowKm?: number;
@@ -245,7 +245,7 @@ export const DEFAULT_CLOUDSCAPE: CloudscapeParams = {
     multiScatter: 0.7,
     detail: 0.55,
     towers: 0.3,
-    billows: 0.12,
+    billows: 0.48,
     billowKm: 0.5,
 };
 

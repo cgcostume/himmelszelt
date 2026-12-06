@@ -79,7 +79,7 @@ export interface LayeredCloudParams
     /** How the layers are marched and lit, where it is to change. */
     march?: Partial<LayerMarchSettings>;
     /**
-     * Whether the marched layers are brought to the target's size by a box of three of their texels at every pixel, false
+     * Whether the marched layers are brought to the target's size by a box of three of their texels at every pixel, true
      * by default: the march's grain then evens out at any `scale`, not at 1 alone, for a little more blur. Without, at a
      * share of the frame the grain shows as a raster of dots along the clouds' edges and in far rain.
      */
@@ -216,7 +216,7 @@ export async function createLayeredCloudPass(
                 observerKm = [0, 0],
                 march,
                 sunlightAt,
-                boxFilter,
+                boxFilter = true,
                 ...rest
             } = current;
             const chosen: Sky = typeof weather === "string" ? (WEATHER[weather].layers ?? {}) : weather;
@@ -332,6 +332,8 @@ export async function createLayeredCloudPass(
                         { binding: 4, resource: (behind ?? noBackground).createView() },
                         { binding: 5, resource: blueNoise.createView() },
                         { binding: 6, resource: { buffer: placed } },
+                        { binding: 7, resource: layers.depth.createView() },
+                        { binding: 8, resource: high.shadow.createView() },
                     ],
                 }),
             );

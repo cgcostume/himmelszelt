@@ -535,8 +535,8 @@ interface CloudscapeParams {
    *  stays where it is while a camera moves about it. */
   clearingCenterKm?: readonly [number, number];
   /** How much of the cloudscape grows into towers that rise through the slab and spread at the top, 0 to 1, and how
-   *  deep billows heap up its surface, as a share of its height, each about `billowKm` across: 0 keeps the map's
-   *  smooth mounds. */
+   *  deep billows heap up its surface, 0 to 1, of the deepest heap, 1.2 billows wide: each about `billowKm` across, 0
+   *  keeps the map's smooth mounds. Deeper heaps would come loose as crumbs. */
   towers?: number;
   billows?: number;
   billowKm?: number;
@@ -983,14 +983,17 @@ interface HighSheetEncodeOptions {
 /** The sheet of high cloud as a pass of its own: a map baked when its shape changes, read once per pixel. */
 interface HighSheetPass {
   /** The sheet as last read, rgba16float: its light in cd/m² as it reaches the eye, and in alpha what it lets through
-   *  of what lies behind, less where its shadow lies on the ground. Another texture after a change of size. */
+   *  of what lies behind. Another texture after a change of size. */
   readonly texture: GPUTexture;
+  /** Beside `texture`, r32float: what the sheet lets through of the sun's light to the ground where a pixel's ray
+   *  ends there, 1 elsewhere, for the composition to dim the sun's share of the ground's light by, once for all. */
+  readonly shadow: GPUTexture;
   /** The baked map with its levels, rgba8unorm, in the wind's frame: puffs, veil, broad field and billows' noise. */
   readonly map: GPUTexture;
   /** `GwHighSheet` as the sheet is read by, `wgsl.highsheet`'s: for a pass that reads the map itself. */
   readonly uniforms: GPUBuffer;
   /** Bytes of the textures the pass holds: the map with its levels, the one it is combed through once a sheet is
-   *  combed, and the output. */
+   *  combed, and the output with its shadow. */
   readonly memoryBytes: number;
   /** Writes the uniforms and records the map's bake into `encoder` where its shape changed; returns whether so. */
   update(params: LayeredParams, encoder: GPUCommandEncoder, options?: HighSheetUpdateOptions): boolean;
@@ -1022,7 +1025,7 @@ interface LayerMarchSettings {
   ambient: number;
   /**
    * Whether a ray's jitter is helldunkel's blue noise, the same every frame, not interleaved gradient noise: grain
-   * without a lattice at the clouds' edges, where a few steps decide what a ray sees.
+   * without a lattice at the clouds' edges, where a few steps decide what a ray sees. True by default.
    */
   blueNoise: boolean;
 }
@@ -1305,7 +1308,7 @@ interface LayeredCloudParams extends Partial<Omit<CloudParams, "cloudscape">>, S
   /** How the layers are marched and lit, where it is to change. */
   march?: Partial<LayerMarchSettings>;
   /**
-   * Whether the marched layers are brought to the target's size by a box of three of their texels at every pixel, false
+   * Whether the marched layers are brought to the target's size by a box of three of their texels at every pixel, true
    * by default: the march's grain then evens out at any `scale`, not at 1 alone, for a little more blur. Without, at a
    * share of the frame the grain shows as a raster of dots along the clouds' edges and in far rain.
    */

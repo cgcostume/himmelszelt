@@ -132,7 +132,7 @@ struct GwModel {
     layer: u32,
     // Lattice cells of the first octave across the map.
     cells: u32,
-    // How much of the cloudscape grows into towers, 0 to 1, how deep its billows are, as a share of its height, and
+    // How much of the cloudscape grows into towers, 0 to 1, how deep its billows are, 0 to 1, of the deepest heap, and
     // billows across the volume, east and north.
     towers: f32,
     billows: f32,
@@ -148,6 +148,19 @@ const GW_PI: f32 = 3.141592653589793;
 // fall far short of in thick cloud.
 fn gwDiffused(tau: f32, g: f32) -> f32 {
     return 1.0 / (1.0 + 0.75 * (1.0 - g) * tau);
+}
+
+// The sun's share of the light on ground the sun stands `rise` (its sine) above, by illuminance; the rest is the sky's.
+fn gwSunShareOf(rise: f32, sunIlluminance: vec3f, skyIrradiance: vec3f) -> f32 {
+    let weights = vec3f(0.2126, 0.7152, 0.0722);
+    let fromSun = dot(sunIlluminance, weights) * max(rise, 0.0);
+    return fromSun / max(fromSun + dot(skyIrradiance, weights), 1e-6);
+}
+
+// What the ground keeps of its light under every layer of cloud: the sun's share dimmed at once by all on its way down,
+// `sunThrough` the product of what each layer lets through, the sky's share by `skyKept`.
+fn gwGroundKept(share: f32, sunThrough: f32, skyKept: f32) -> f32 {
+    return share * sunThrough + (1.0 - share) * skyKept;
 }
 
 // Where a ray from `o` crosses a sphere of radius `r` about the origin: the two distances, the nearer first, or none.

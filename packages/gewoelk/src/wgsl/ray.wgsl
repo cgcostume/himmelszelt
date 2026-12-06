@@ -138,9 +138,7 @@ fn gwSecondCoordinate(x: GwPoint) -> vec3f {
 
 // The sun's share of the light on the ground where `up` points up, by illuminance; the rest is the sky's.
 fn gwSunShare(up: vec3f, sun: vec3f) -> f32 {
-    let weights = vec3f(0.2126, 0.7152, 0.0722);
-    let fromSun = dot(gwParams.sunIlluminance, weights) * max(dot(sun, up), 0.0);
-    return fromSun / max(fromSun + dot(gwParams.skyIrradiance, weights), 1e-6);
+    return gwSunShareOf(dot(sun, up), gwParams.sunIlluminance, gwParams.skyIrradiance);
 }
 
 // How much of its light the ground keeps under the cloudscape on average, the sun's and the sky's, 1 without one.
@@ -152,14 +150,14 @@ fn gwGroundShade(sun: vec3f) -> f32 {
     return share * gwDeck[0] + (1.0 - share) * gwDeck[1];
 }
 
-// How much of its light the ground keeps at `g`, on the ground: the sun's through the clouds towards it, from the light
-// grid where its ray enters the base, the sky's as on average, and all of it where the clearing has left no clouds
-// above: else the deck's average shade reaches on to the horizon, and from high up its edge at the terminator, where
-// the sun's share drops, shows as a sharp line across the ground.
-fn gwGroundShadow(g: vec3f, sun: vec3f) -> f32 {
+// What the cloudscape lets through to the ground at `g`, x of the sun's light, y of the sky's: the sun's through the
+// clouds towards it, from the light grid where its ray enters the base, the sky's as on average, and all of it where
+// the clearing has left no clouds above: else the deck's average shade reaches on to the horizon, and from high up its
+// edge at the terminator, where the sun's share drops, shows as a sharp line across the ground.
+fn gwGroundShadow(g: vec3f, sun: vec3f) -> vec2f {
     let volume = gwParams.cloudscape;
     if (volume.enabled == 0u) {
-        return 1.0;
+        return vec2f(1.0);
     }
     let up = normalize(g);
     var through = 1.0;
@@ -177,6 +175,5 @@ fn gwGroundShadow(g: vec3f, sun: vec3f) -> f32 {
         }
         through = gwDiffused(volume.extinction * summed * gwClearingOver(x.ground), volume.forwardG);
     }
-    let share = gwSunShare(up, sun);
-    return mix(1.0, share * through + (1.0 - share) * gwDeck[1], gwClearingOver(gwGround(g)));
+    return mix(vec2f(1.0), vec2f(through, gwDeck[1]), gwClearingOver(gwGround(g)));
 }

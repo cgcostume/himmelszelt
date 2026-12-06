@@ -670,9 +670,11 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
     let inputGroups: [GPUBindGroup, GPUBindGroup] | null = null;
     const groupsFor = (behind: GPUTexture, air: AerialPerspective | undefined) => {
         const high = highSheet?.texture ?? noBackground;
+        const highShadow = highSheet?.shadow ?? noBackground;
         const far = deepLayer?.texture ?? noDepth;
         const farDepth = deepLayer?.depth ?? noDepth;
-        const inputs = [behind, air?.luminance ?? noAir, air?.transmittance ?? noAir, cloudsView, high, far, farDepth];
+        const airs = [air?.luminance ?? noAir, air?.transmittance ?? noAir];
+        const inputs = [behind, ...airs, cloudsView, high, highShadow, far, farDepth];
         if (inputGroups && inputs.every((x, i) => x === lastInputs[i])) return inputGroups;
         lastInputs = inputs;
         const luminance = (air?.luminance ?? noAir).createView();
@@ -703,6 +705,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 { binding: 15, resource: far.createView() },
                 { binding: 16, resource: farDepth.createView() },
                 { binding: 17, resource: cloudsDepthView as GPUTextureView },
+                { binding: 18, resource: highShadow.createView() },
             ]),
         ];
         return inputGroups;

@@ -36,15 +36,17 @@ const GW_DEEP_SKY: f32 = 0.9;
 const GW_FRONT_CLOSES: vec2f = vec2f(0.05, 0.3);
 
 // What the deep layer lets through of the sun's light on its way to `p`, all of it without one: by its column where
-// that way crosses its base, as the layered model shades the air. A sun at the horizon counts as one a little up.
-fn gwDeepPassed(p: vec3f, sun: vec3f) -> f32 {
+// that way crosses its base, as the layered model shades the air. A sun at the horizon counts as one a little up. x all
+// it lets through, scattered and not, y the beam alone: the rest comes down as even light from the deck's base.
+fn gwDeepPassed(p: vec3f, sun: vec3f) -> vec2f {
     if (gwLayered.layer[GW_LAYER_DEEP].enabled == 0u) {
-        return 1.0;
+        return vec2f(1.0);
     }
     let up = normalize(p);
     let towards = normalize(sun + up * 2.0 * max(0.1 - dot(sun, up), 0.0));
     let slant = 1.0 / max(dot(towards, up), 0.05);
-    return gwDiffused(gwLayerOver(GW_LAYER_DEEP, p, towards, slant) * slant, GW_DEEP_FORWARD);
+    let tau = gwLayerOver(GW_LAYER_DEEP, p, towards, slant) * slant;
+    return vec2f(gwDiffused(tau, GW_DEEP_FORWARD), exp(-tau));
 }
 
 // How much of the cloudscape is left at `p` beside the deep layer, all of it without one: none inside that layer's
@@ -81,6 +83,17 @@ fn gwFrontLeaves(p: vec3f) -> f32 {
     let thinned = gwLayerCleared(near);
     let value = (gwLayerColumn(GW_LAYER_DEEP, near + gwLayered.observer).r - thinned) / max(1.0 - thinned, 1e-3);
     return 1.0 - smoothstep(GW_FRONT_CLOSES.x, GW_FRONT_CLOSES.y, value);
+}
+
+// The air in front of a point seen under a deep layer, `veil` the light of air in its full shade and how much of the
+// air's light that shade takes, as the layers pass has it: that much of the air's light is the shaded air's, not the
+// clear sky's the air in front of a far cloud would else bring along.
+fn gwVeiled(air: GwAir, veil: vec4f) -> GwAir {
+    if (veil.w <= 0.0) {
+        return air;
+    }
+    let opaque = 1.0 - dot(air.transmittance, vec3f(1.0 / 3.0));
+    return GwAir(air.transmittance, mix(air.luminance, veil.rgb * opaque, veil.w));
 }
 
 // What the march met along a ray: the distances of its steps, each by its share of the pixel, and those shares.
@@ -200,8 +213,10 @@ fn gwDensity(m: vec4f, x: GwPoint, thinning: vec2f, t: f32) -> GwSample {
     return GwSample(density, profile * m.b, m.g, thinning.y);
 }
 
-// The cloudscape along the ray from `t0` to `t1`.
-fn gwCloudscape(o: vec3f, v: vec3f, sun: vec3f, t0: f32, t1: f32, jitter: f32, uv: vec2f, sky: vec3f) -> GwLayer {
+// The cloudscape along the ray from `t0` to `t1`, `veil` the shaded air under a deep layer (see gwVeiled).
+fn gwCloudscape(
+    o: vec3f, v: vec3f, sun: vec3f, t0: f32, t1: f32, jitter: f32, uv: vec2f, sky: vec3f, veil: vec4f,
+) -> GwLayer {
     let volume = gwParams.cloudscape;
     // The air in front of the clouds lies in the deck's shadow, as the sky beside them does (see gwAirUnderDeck).
     let extinction = volume.extinction;
@@ -224,6 +239,9 @@ fn gwCloudscape(o: vec3f, v: vec3f, sun: vec3f, t0: f32, t1: f32, jitter: f32, u
     var ended = false;
     var within = false;
     var last = vec3f(0.0);
+    // How much longer the last empty step was than a plain one, and the point up to which empty steps stay plain.
+    var stretched = 0.0;
+    var plainUntil = -1.0;
     for (var i = 0u; i < GW_MAX_STEPS; i = i + 1u) {
         if (t >= t1 || layer.transmittance < GW_MIN_TRANSMITTANCE) {
             ended = true;
@@ -287,7 +305,18 @@ fn gwCloudscape(o: vec3f, v: vec3f, sun: vec3f, t0: f32, t1: f32, jitter: f32, u
             // Where it is empty, a soft edge `edgeScale` times as wide is crossed in as many steps as the crispest:
             // else its eroded fringes use up a far ray's steps, and the ray ends early, its rest drawn as a block.
             if (sample.full <= 1e-4) {
-                step = max(step, adaptive * volume.edgeScale);
+                let plain = step;
+                if (t >= plainUntil) {
+                    step = max(step, adaptive * volume.edgeScale);
+                }
+                stretched = step - plain;
+            } else if (stretched > 0.0) {
+                // A long empty step that landed in cloud goes back to where a plain one would have, and marches on
+                // plainly to here: the cloud is entered where the crispest march enters it.
+                plainUntil = t;
+                t = t - stretched;
+                stretched = 0.0;
+                continue;
             }
             if (sample.full > 1e-4) {
                 // The light grid's slices interpolated at the sun's elevation over this point.
@@ -369,13 +398,16 @@ fn gwCloudscape(o: vec3f, v: vec3f, sun: vec3f, t0: f32, t1: f32, jitter: f32, u
                     orders = max(orders, volume.multiScatter * diffused / (4.0 * GW_PI));
                 }
                 let sunlight = mix(gwSunAt(0u, elevation), gwSunAt(1u, elevation), clamp(q.z, 0.0, 1.0));
-                let passed = gwDeepPassed(p, sun);
-                let direct = sunlight * orders * passed;
+                let deep = gwDeepPassed(p, sun);
+                let passed = deep.x;
+                let direct = sunlight * orders * deep.y;
                 // The sky's light from above and the ground's from below, each a hemisphere of even radiance E / pi,
                 // half of which an isotropic phase scatters our way, through the clouds around as the ambient grid has
                 // it. Not dimmed by the profile as well, as Nubis3's is: that counted the depth twice, and drew the
                 // walls between sky-lit tops and ground-lit bases as dark bands.
-                let fromSky = gwParams.skyIrradiance * open.r * mix(1.0, passed, GW_DEEP_SKY);
+                // Under a deep layer the sun's light it scatters on its way down comes from its base as from a sky.
+                let fromDeck = sunlight * max(dot(sun, up), 0.0) * (deep.x - deep.y);
+                let fromSky = gwParams.skyIrradiance * open.r * mix(1.0, passed, GW_DEEP_SKY) + fromDeck * open.r;
                 // The ground's light from below, dimmed where the deck shades the ground, and a deep layer overhead.
                 let fromGround = gwParams.groundIrradiance * groundShade * open.g * passed;
                 let ambient = (fromSky + fromGround) / (2.0 * GW_PI);
@@ -384,7 +416,7 @@ fn gwCloudscape(o: vec3f, v: vec3f, sun: vec3f, t0: f32, t1: f32, jitter: f32, u
                 let scattered = sigmaS * (direct + ambient);
                 let through = exp(-sigmaT * step);
                 // Seen through the air between, at this step's own distance, as gwFaded sees a whole layer.
-                let air = gwAirUnderDeck(uv, o, v, t, sky);
+                let air = gwVeiled(gwAirUnderDeck(uv, o, v, t, sky), veil);
                 let covered = layer.transmittance * (1.0 - through);
                 last = air.transmittance * scattered / sigmaT + air.luminance;
                 within = true;
@@ -392,6 +424,9 @@ fn gwCloudscape(o: vec3f, v: vec3f, sun: vec3f, t0: f32, t1: f32, jitter: f32, u
                 gwMet = gwMet + covered * vec2f(t, 1.0);
                 layer.transmittance = layer.transmittance * through;
             }
+        }
+        if (nearest >= 0.0) {
+            stretched = 0.0;
         }
         t = t + step;
     }
@@ -437,7 +472,19 @@ fn gwClouds(@builtin(global_invocation_id) id: vec3u) {
             // picture would else show in the air in front of a nearer cloud.
             let sky = gwAirLight(o, v, behind, GW_BACKGROUND);
             let uv = (vec2f(id.xy) + 0.5) / vec2f(size);
-            result = gwCloudscape(o, v, sun, shell.near, t1, gwJitter(id.xy, gwParams.frame), uv, sky);
+            let jitter = gwJitter(id.xy, gwParams.frame);
+            // Under a deep layer the air lies in its shade as the layers pass has it, up to the ground or its top.
+            var veil = vec4f(0.0);
+            let deep = gwLayered.layer[GW_LAYER_DEEP];
+            if (deep.enabled != 0u) {
+                let fade = max(gwLayered.fade, 1e-3);
+                let earth = gwSphere(o, v, gwParams.planetRadius);
+                let top = gwSphere(o, v, gwParams.planetRadius + deep.base + deep.depth).far;
+                let farthest = min(select(top, earth.near, earth.hits && earth.near > 0.0), 4.0 * fade);
+                let lit = 1.0 - exp(-max(farthest, 0.0) / fade);
+                veil = vec4f(gwLayerMurk(), gwLayerAirShaded(o, v, sun, lit, mix(0.5, jitter, gwParams.jitter)));
+            }
+            result = gwCloudscape(o, v, sun, shell.near, t1, jitter, uv, sky, veil);
         }
     }
     gwOutputStore(id.xy, vec4f(result.luminance, result.transmittance));
