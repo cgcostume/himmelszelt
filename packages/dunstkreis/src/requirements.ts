@@ -8,8 +8,8 @@ export interface RequirementOptions {
     outputSize?: number;
     /** The tables' sizes, `DEFAULT_TEXTURE_CONFIG` by default. */
     config?: PrecomputedTextureConfig;
-    /** A sky cube map: its format and its edge in texels. */
-    cube?: { format?: "rgba16float" | "rgba32float"; size?: number };
+    /** A sky cube map: its edge in texels. Either format it takes needs nothing beyond the defaults. */
+    cube?: { size?: number };
     /** The aerial perspective volume, as the sky pass takes it: its froxels count towards the 3D texture's limit. */
     aerialPerspective?: boolean | { width?: number; height?: number; depth?: number };
 }

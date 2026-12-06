@@ -1,6 +1,6 @@
 import { CAMERA_OFFSETS, CAMERA_SIZE, type Camera, cameraData, type Vec3 } from "../../../reisszeug/hz.js";
 import { AIR_CHANNEL_DISPERSION, AIR_DISPERSION, type Air } from "./air.js";
-import { dispatch } from "./luts.js";
+import { bytesOf, dispatch } from "./luts.js";
 import { type Seeing, seeingUniformData, shimmerScales } from "./seeing.js";
 import * as wgsl from "./wgsl/internal.js";
 
@@ -107,6 +107,8 @@ export interface ShimmerEncodeOptions {
  * premultiplied in rgb, and in alpha what the layer lets through of what lies behind it, 1 where it holds nothing.
  */
 export interface ShimmerPass {
+    /** The GPU bytes it owns now, textures and buffers as made; 0 once destroyed. */
+    readonly memoryBytes: number;
     /** Takes the parameters over and writes the uniforms; holds for every `encode` until the next. */
     update(params?: Partial<ShimmerParams>): void;
     /**
@@ -175,6 +177,9 @@ export async function createShimmerPass(device: GPUDevice, options: ShimmerPassO
     };
 
     const pass: ShimmerPass = {
+        get memoryBytes() {
+            return destroyed ? 0 : bytesOf(buffer, own);
+        },
         update(changed = {}) {
             alive();
             params = { ...params, ...changed };

@@ -16,8 +16,11 @@ function decodeHalf(bits: number): number {
     return sign * (1 + mantissa / 1024) * 2 ** (exponent - 15);
 }
 
+/** One layer of a texture read back by `readTexture`. */
 export interface TexturePixels {
+    /** In texels, of the mip level read. */
     width: number;
+    /** In texels, of the mip level read. */
     height: number;
     /** Tightly packed RGBA, four floats per texel, row major. */
     data: Float32Array;

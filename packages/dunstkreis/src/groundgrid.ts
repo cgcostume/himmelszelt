@@ -1,5 +1,5 @@
 import { CAMERA_OFFSETS, type Camera, cameraData } from "../../../reisszeug/hz.js";
-import { dispatch } from "./luts.js";
+import { bytesOf, dispatch } from "./luts.js";
 import { DEFAULT_ATMOSPHERE_MODEL } from "./model.js";
 import * as wgsl from "./wgsl/internal.js";
 
@@ -55,6 +55,8 @@ export interface GroundGridEncodeOptions {
  * ground; a renderer with terrain of its own calls `dkGroundGrid` from `wgsl.groundgrid` in its shader instead.
  */
 export interface GroundGridPass {
+    /** The GPU bytes it owns now, textures and buffers as made; 0 once destroyed. */
+    readonly memoryBytes: number;
     /** Takes the parameters over and writes the uniforms; holds for every `encode` until the next. */
     update(params?: Partial<GroundGridParams>): void;
     /** A texture like `texture` in size, of the pass' format and its own: for the sky to be drawn into before the grid
@@ -114,6 +116,9 @@ export async function createGroundGridPass(
     const targets = new WeakMap<GPUTexture, GPUBindGroup>();
 
     const pass: GroundGridPass = {
+        get memoryBytes() {
+            return destroyed ? 0 : bytesOf(buffer, own);
+        },
         update(next = {}) {
             alive();
             params = { ...params, ...next };

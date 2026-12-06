@@ -17,7 +17,7 @@ import {
     type Vec3,
 } from "../../../reisszeug/hz.js";
 import { solarEclipse } from "./eclipse.js";
-import { createLut, dispatch, type PrecomputeOptions, precomputeAtmosphere } from "./luts.js";
+import { bytesOf, createLut, dispatch, type PrecomputeOptions, precomputeAtmosphere } from "./luts.js";
 import { inFrame, meterWeight, veilUnder } from "./meter.js";
 import { clampObserverHeight, type QualityLevel } from "./model.js";
 import type {
@@ -754,6 +754,13 @@ async function buildSkyPass(
         luts,
         lights,
 
+        get memoryBytes() {
+            if (destroyed) return 0;
+            const textures = [skyView, moonView, aureoleTable, aerialVolume?.luminance, aerialVolume?.transmittance];
+            const buffers = [skyParams, ownCamera, metering, lights, lightsStaging];
+            return bytesOf(...textures, ...buffers) + (own?.memoryBytes ?? 0);
+        },
+
         get environmentScale() {
             return skyFor?.scale ?? 1;
         },
@@ -762,7 +769,7 @@ async function buildSkyPass(
 
         debug: { skyView },
 
-        update(next = {}, frameEncoder) {
+        update(next = {}, frameEncoder, { timestampWrites } = {}) {
             alive();
             params = { ...params, ...next };
             const { camera } = params;
@@ -876,7 +883,7 @@ async function buildSkyPass(
             if (rebuildAerial) aerialFor = matrix.slice();
             meteredFor = meterKey;
             const encoder = frameEncoder ?? device.createCommandEncoder({ label: "dunstkreis:skyView" });
-            const compute = encoder.beginComputePass({ label: "dunstkreis:skyView" });
+            const compute = encoder.beginComputePass(timed("dunstkreis:skyView", timestampWrites));
             const { height: rows } = config.skyView;
             if (rebuildMoon && moonViewPipeline && moonViewBindGroup) {
                 sweep(compute, moonViewPipeline, moonViewBindGroup, rows);
@@ -980,6 +987,9 @@ async function buildSkyPass(
             const cubeBindGroup = skyBindGroupFor(pipeline);
             let gone = false;
             const cubePass: SkyCubePass = {
+                get memoryBytes() {
+                    return gone || destroyed ? 0 : mips.memoryBytes;
+                },
                 encode(encoder, target, { timestampWrites } = {}) {
                     if (gone || destroyed) throw new Error("dunstkreis: the cube pass was destroyed");
                     const { width, height, depthOrArrayLayers: layers, mipLevelCount, usage } = target;
@@ -1062,6 +1072,7 @@ async function buildSkyPass(
             const targets = new WeakMap<GPUTexture, GPUBindGroup>();
             let gone = false;
             const aerialPass: AerialPerspectivePass = {
+                memoryBytes: 0,
                 encode(encoder, target, { color, depth, timestampWrites }) {
                     if (gone || destroyed) throw new Error("dunstkreis: the aerial perspective pass was destroyed");
                     if ([color, depth].some((t) => t.width !== target.width || t.height !== target.height)) {

@@ -61,6 +61,7 @@ From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's 
       `shimmer.ts:10-12`, `air.wgsl:25`.
 - [x] **dk-023** [P2] Drop the unused `scatteringWithQuality` (`wgsl/index.ts:98`) (10.P2.2)
 - [ ] **dk-024** [P2] Move the `dkHash*` functions of `seeing.wgsl:30-49` to reisszeug, prefixed `dk` at build (10.P2.4)
+      Prepared 2026-12-05, not applied: `rzHash` is taken by hash.wgsl's pcg3d, so `dkHash` becomes `dkHash1`, which breaks sternenheer's `bin.comp.wgsl` (`dkHash(seed)`, under edit by another agent). Patch and steps in `reviews/2026-12-05-dunstkreis-row.md`.
 - [x] **dk-025** [P2] Drop `DEFAULT_QUALITY` or derive it, it repeats `DEFAULT_TEXTURE_CONFIG` (sec. 4)
 
 ## Correctness
@@ -86,6 +87,7 @@ From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's 
       About 0.2 ms wasted at 1440p with the aureole on. Needs decision D6.
 - [ ] **dk-032** [P2] Add a sky-radiance-per-direction snippet over the sky-view table, with its scale, bend and Sun frame (sec. 7)
       A cloud march or a reflection in one's own shader must use the cube map or march today.
+      2026-12-05: additive, needs the sky-view texture and its scale public (`debug` holds them today); after 1.0 unless the owner wants it in.
 - [x] **dk-033** [P2] Let the aerial apply pass work in place and with MSAA (sec. 7)
 
 ## Scalable
@@ -123,8 +125,9 @@ From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's 
       `README.md:487` (256), `:324` (row 3 of five), `:119-122` (predates moonlight), `:139`, `:421-447`, `:19`.
 - [x] **dk-047** [P1] Add JSDoc to the 12 undocumented exports; move the orphan doc of `model.ts:97-102` to `DEFAULT_ATMOSPHERE_MODEL` (10.P1.9)
       Also `ShimmerPass.update`, `AerialPerspectiveOptions.height` and every `destroy`.
-- [ ] **dk-048** [P1] Fix the sky pass cost: chapter's 0.05 ms (`dunstkreis.mdx:290`), `skyView` JSDoc's 0.07 ms (`model.ts:188-195`) (10.P1.3)
+- [x] **dk-048** [P1] Fix the sky pass cost: chapter's 0.05 ms (`dunstkreis.mdx:290`), `skyView` JSDoc's 0.07 ms (`model.ts:188-195`) (10.P1.3)
       Measured 0.175 ms at 1080p; the rebuild is 0.214 ms with meter and ground gather.
+      Library side done 2026-12-05: the `skyView` JSDoc's 0.07 ms is the table alone and right; it now names the whole rebuild (0.26 ms) and the sky pass (0.16 ms at 1080p), measured under the lock; the multiple-scattering table's 0.7 ms corrected to 1.7. The chapter's 0.05 ms is the site's.
 
 ## npm
 
@@ -175,16 +178,34 @@ Report: `reviews/2026-11-29-dunstkreis-sota.md`. At or ahead: four fitted wavele
 - [x] **dk-061** [P1] The default air is near no aerosols at all: optical depth 0.004, a visual range of 232 km; real clear days have 0.05 to 0.15. A helper by optical depth, Ångström exponent and scale height, and named airs (Q-70): done, the clear day at optical depth 0.05 with OPAC's clean continental particles (Q-70, Q-81), `aerosolLayer`, `visualRangeKm`, five named airs, the haze figure; `reviews/2026-11-29-haze.md`
       Done 2026-11-29. Report: `reviews/2026-11-29-haze.md`. Default 0.05 at 550 nm, α 1.3, OPAC's continental clean particles; `aerosolLayer`, `AEROSOL_TYPES`, `visualRangeKm`; dk Fig. haze. References of dunstkreis, gewoelk and sternenheer to remake.
 - [ ] **dk-062** [P1] No airglow or zodiacal light: a moonless sky has no floor; additive
+      Checked 2026-12-05: nothing exists to build on. co-043 (airglow's irradiance into the lights) was dropped by Q-57, never built; only sternenheer's README and `light.ts` name the missing floor. Needs a Q-number: a van Rhijn layer in the sky pass, its luminance an option.
       Raised to P1, 2026-11-29: starlight is a fifth of a natural dark zenith (Masana 2021, Table 4: airglow 48 %, zodiacal light 28 %). Without the floor the stars are drawn 4.6 magnitudes deeper than a real sky allows (`reviews/2026-11-29-sternenheer-sota.md`, 1.4).
 - [ ] **dk-063** [P2] Rayleigh column 9 to 13 % above Bodhaine; refraction on the horizon 37.4' for Bennett's 34.5'; no shadowed air in the aerial volume
-- [ ] **dk-064** [P1] Two comments off: limb darkening "within a hundredth of Allen" holds to mu 0.4 only; solar illuminance 128,000 against the spectrum's own 132,600
+- [x] **dk-064** [P1] Two comments off: limb darkening "within a hundredth of Allen" holds to mu 0.4 only; solar illuminance 128,000 against the spectrum's own 132,600
+      Done 2026-12-05: `sun.wgsl` says within a hundredth down to mu 0.4, 0.035 at 0.2, 0.08 at 0.1 (recomputed); `model.ts` names the spectrum's 132,600 lux, 0.05 stops more. Comments only.
 - [x] **dk-065** [P0] Hardening pass: the lights' sky irradiance above the air is 0 (it kept the last ground frame's), a one-function import from 56.9 KB to 1.1 KB, options that cannot take effect throw, energy checks against closed forms, Kasten-Young and Erbs et al., 12 reference pictures; 145 GPU tests
       Done 2026-11-29. Report: `reviews/2026-11-29-dunstkreis-hardening.md`. No picture moved.
-- [ ] **dk-066** [P1] `RequirementOptions.cube.format` changes nothing: drop it or make it count, before 1.0 (the surface changes)
+- [x] **dk-066** [P1] `RequirementOptions.cube.format` changes nothing: drop it or make it count, before 1.0 (the surface changes)
+      Done 2026-12-05: dropped, `cube?: { size? }`; neither format needs a feature or a limit. Surface snapshot follows; nobody passed it (grep).
 - [ ] **dk-067** [P2] The ground-light gather runs in one workgroup, 0.14 ms of a 0.23 ms rebuild: spread it out, with the next remake of the references
 - [ ] **dk-068** [P1] `API.md` D5 names its exception: a per-frame parameter of a feature that is off stays silent (`moonIlluminance` without `moonlight`); creation options throw
 - [x] **dk-069** [P0] The aureole from a table, always (Q-40): 32 by 512 per light, 128 KiB, the march only in a solar eclipse and in tests; the sky pass at 1440p and a field of 10° from 1.61 to 0.26 ms, with moonlight 2.93 to 0.34; 121 cases within one display step
       Done 2026-11-29. Report: `reviews/2026-11-29-aureole-table-built.md`. The aerosol march's uneven steps below the horizontal were 36 % too bright in a thin band and are fixed. References of dunstkreis and gewoelk remade (one step in a few pixels).
-- [ ] **dk-070** [P1] The sky's own march (`dkRaymarchSegment`) has the same uneven-step switch and is about 10 % too bright in the band of rays just below the horizontal that still leave the air: fix with pictures, it moves every reference
+- [x] **dk-070** [P1] The sky's own march (`dkRaymarchSegment`) has the same uneven-step switch and is about 10 % too bright in the band of rays just below the horizontal that still leave the air: fix with pictures, it moves every reference
+      Prepared 2026-12-05, not in the tree (the references fail to the bit): quadratic for every ray that starts inside the air and leaves it; from space as before, since `!hitsGround` alone made limb rays worse. Mean error at 30 steps against 4096 from 1 m 0.74 to 0.18 %, worst 7.2 to 1.1 %; 9 of 12 references move, one or two horizon rows by 1 to 4 steps, the three from orbit not. Patch and pictures in `reviews/2026-12-05-dunstkreis-row.md`.
 - [ ] **dk-071** [P1] The wavelengths figure's variant B draws its "chosen" canvas black (seen with the Sun at -6°, before and after the ramp's removal)
 - [ ] **dk-072** [P2] Without the ramp the end of civil twilight (Sun at -6°) is metered as bright as day in dk Fig. 1: the meter's reading, but it reads as day. A matter for the meter's range or the eye's adaptation, not for a ramp (Q-80)
+
+## Release row (2026-12-05)
+
+Report: `reviews/2026-12-05-dunstkreis-row.md`.
+
+- [x] **dk-073** [P1] `update(params, encoder, { timestampWrites })`, API.md E4: the one compute pass a rebuild records
+      Done 2026-12-05: additive, surface snapshot follows; measured 0.268 ms for a rebuild through it.
+- [x] **dk-074** [P1] Third-party notices in `LICENSE`: Bruneton's BSD-3 for the spectral tables, and what the sky pass bundles of helldunkel (Wrensch's AgX MIT, Khronos PBR Neutral and Filament Apache-2.0, with the Apache text)
+      Done 2026-12-05, checked against Bruneton's upstream LICENSE and `demo.cc`.
+- [ ] **dk-075** [P2] The sky cube map a face per encode, FRAME R9.4 (spread over frames): additive
+- [ ] **dk-076** [P2] Baumbach's fit: the code says the eclipses of 1905 to 1929, a secondary source 1905 to 1927; check the paper (AN 263, 121)
+- [ ] **dk-077** [P2] README's 408 km costs (0.64, 0.92, 1.79 ms over the limb) measured 1.04, 1.80 and 3.43 ms (low, medium, high with moonlight) on a lower limb view, 1.97 to 5.59 looking at the lit planet: state the view, rerun on the freeze's view
+- [x] **dk-078** [P1] `memoryBytes` on the tables and every pass, API.md E8
+      Done 2026-12-05: textures and buffers as made, the sky pass' own tables with it, 0 once destroyed; a test pins the bytes (418 KiB for a sky pass on shared tables).

@@ -7,6 +7,8 @@ import type { AtmosphereModel, PrecomputedTextureConfig, QualityLevel } from "./
  * per frame.
  */
 export interface AtmosphereLUTs {
+    /** The GPU bytes it owns now, textures and buffers as made; 0 once destroyed. */
+    readonly memoryBytes: number;
     readonly model: AtmosphereModel;
     readonly config: PrecomputedTextureConfig;
     /** The quality level the tables were made at, which a sky pass on them takes over by default; null where a
@@ -132,6 +134,8 @@ export interface SkyEncodeOptions {
  * `update()`, and dies with it.
  */
 export interface SkyCubePass {
+    /** The GPU bytes it owns now, textures and buffers as made; 0 once destroyed. */
+    readonly memoryBytes: number;
     /**
      * Records the sky into the six faces of `target`: a square 2D texture with six layers, of the pass' format, with
      * `STORAGE_BINDING` usage. One with more than one mip level gets them all, each texel the mean of the four below
@@ -204,6 +208,8 @@ export interface AerialPerspectiveEncodeOptions extends SkyEncodeOptions, Aerial
  * reads the sky pass' volume, so it follows its `update()`, and dies with it.
  */
 export interface AerialPerspectivePass {
+    /** The GPU bytes it owns now, textures and buffers as made; 0 once destroyed. */
+    readonly memoryBytes: number;
     /** Records the pass into `encoder`, writing all of `target`, from the scene's `color` and `depth`. */
     encode(encoder: GPUCommandEncoder, target: GPUTexture, options: AerialPerspectiveEncodeOptions): void;
     /** Lets the pass go; idempotent, and any later `encode` throws. Its sky pass' `destroy()` does the same. */
@@ -223,6 +229,9 @@ export interface SkyPassDebug {
  * creates a device, a canvas, a context or a swap chain.
  */
 export interface SkyPass {
+    /** The GPU bytes it owns now, textures and buffers as made, its own tables with them where it made them, the cube
+     *  and aerial perspective passes made from it apart; 0 once destroyed. */
+    readonly memoryBytes: number;
     /** The tables the pass reads, the caller's or, made without `luts`, its own, which its `destroy()` frees: for other
      *  passes to share while it lives. */
     readonly luts: AtmosphereLUTs;
@@ -251,9 +260,10 @@ export interface SkyPass {
      * camera moved: recorded into `encoder` to go with the frame's own submission, or submitted on its own. Returns
      * whether it rebuilt something another output depends on, the sky-view table, the Moon's or the volume: a cube
      * map is worth encoding again only then. It holds for every `encode` until the next `update`. Above the atmosphere
-     * only the lights are written; the sky pass raymarches there and reads no table.
+     * only the lights are written; the sky pass raymarches there and reads no table. `timestampWrites` time the one
+     * compute pass it records, where it records one.
      */
-    update(params?: Partial<SkyParams>, encoder?: GPUCommandEncoder): boolean;
+    update(params?: Partial<SkyParams>, encoder?: GPUCommandEncoder, options?: SkyEncodeOptions): boolean;
     /**
      * The lights as `update()` last wrote them, read back from the GPU: a frame late, for a readout or a light an
      * application sets on the CPU. Concurrent calls are served one after the other.

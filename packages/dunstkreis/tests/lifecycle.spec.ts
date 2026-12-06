@@ -247,3 +247,37 @@ test("the tables take the haze by name or by its values, in place of the model's
     expect(urban.model.rayleigh).toBe(clear.model.rayleigh);
     await expect(precomputeAtmosphere(device, { aerosols: "smog" as never })).rejects.toThrow(/aerosols "smog"/);
 });
+
+test("memoryBytes counts what each pass owns, its own tables with the sky pass, and 0 once destroyed", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const luts = await precomputeAtmosphere(device);
+    // Transmittance 256x64 and multiple scattering 128x64 of rgba16float, the 192-byte model.
+    expect(luts.memoryBytes).toBe((256 * 64 + 128 * 64) * 8 + 192);
+    const shared = await createSkyPass(device, { luts });
+    const own = await createSkyPass(device);
+    const full = await createSkyPass(device, { luts, moonlight: true, aerialPerspective: true });
+    // The sky view 128x256 and the aureole's 32x512 table, half floats; the parameters, the camera, the meter's 4096
+    // samples with its horizon and a float per row of the table, the lights and their staging.
+    const tables = 128 * 256 * 8 + 32 * 512 * 8;
+    expect(shared.memoryBytes).toBe(tables + 208 + 128 + (48 + 4096 * 8 + 4 * 256) + 80 + 80);
+    expect(own.memoryBytes).toBe(shared.memoryBytes + luts.memoryBytes);
+    // The Moon's view and table, and two 32x32x32 volumes of half floats.
+    expect(full.memoryBytes - shared.memoryBytes).toBe(128 * 256 * 8 + 32 * 512 * 8 + 2 * 32 ** 3 * 8);
+    const cube = await shared.createCubePass();
+    const shimmer = await createShimmerPass(device);
+    const grid = await createGroundGridPass(device);
+    expect(cube.memoryBytes).toBe(0);
+    expect(shimmer.memoryBytes).toBeGreaterThan(0);
+    grid.textureLike(
+        device.createTexture({ size: [8, 4], format: "rgba8unorm", usage: GPUTextureUsage.STORAGE_BINDING }),
+    );
+    expect(grid.memoryBytes).toBeGreaterThanOrEqual(8 * 4 * 4);
+    for (const pass of [shared, own, full, shimmer, grid]) {
+        pass.destroy();
+        expect(pass.memoryBytes).toBe(0);
+    }
+    luts.destroy();
+    expect(luts.memoryBytes).toBe(0);
+});

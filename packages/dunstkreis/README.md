@@ -89,9 +89,12 @@ depends on, and rebuilds only past `rebuildTolerance`, 0.01° of the Sun's or th
 height by default, 0 for exact. A pass made with `camera: GPUBuffer` reads a camera shared by a frame's passes,
 `cameraData(camera)` in 128 bytes, and never writes it.
 
-`encode(encoder, target, { timestampWrites })` writes no buffer, so several encodes before one submit hold.
+`encode(encoder, target, { timestampWrites })` writes no buffer, so several encodes before one submit hold;
+`update(params, encoder, { timestampWrites })` times the one compute pass a rebuild records.
 `destroy()` is idempotent, any later call throws, and it takes the cube and aerial perspective passes made from the
-sky pass with it. Errors read `dunstkreis: <what was given>; <what is allowed>`.
+sky pass with it. Errors read `dunstkreis: <what was given>; <what is allowed>`. `memoryBytes`, on every pass and on
+the tables, is the GPU memory it owns, 0 once destroyed: 418 KiB for a sky pass on shared tables, 192 KiB more for
+tables of its own, 896 KiB more with `moonlight` and the default aerial perspective volume.
 
 ### Exposure and the lights
 
@@ -514,6 +517,33 @@ disabled feature leaves no code behind rather than branching per pixel. `common.
 Every identifier is prefixed `dk`/`DK_` so several `@himmelszelt/*` fragments can share one shader module.
 Rolldown inlines the `.wgsl` files at build time, so `dist` reads nothing from disk and stays browser-safe.
 
+### The rest of the root entry
+
+Values not named above, each documented in its JSDoc:
+
+- The model: `DEFAULT_WAVELENGTHS`, the four wavelengths in nm, 630, 580, 510 and 440; `spectrumToRgb(model)`, the
+  matrix from them to linear sRGB; `atmosphereTopRadiusKm(model)`; `DEFAULT_TEXTURE_CONFIG`, `TEXTURE_CONFIGS.medium`;
+  `ATMOSPHERE_UNIFORM_SIZE`, 192.
+- The frame: `CAMERA_SIZE` 128 and `LIGHTS_SIZE` 80 bytes, `CAMERA_OFFSETS` and `LIGHTS_OFFSETS` of their fields, and
+  `lightsData(lights)`, the packer `lightsFromData` reverses.
+- The air: `AIR_TABLE_WIDTH` 256, `AIR_TABLE_ROWS` 5 and `AIR_TABLE_FORMAT` "rgba32float" of its texture;
+  `AIR_CHANNEL_DISPERSION`, red's, green's and blue's bend as shares of green's; `airLift(table, trueAltitude)`, the
+  lift in degrees; `turbulenceThrough(airmass)`, the turbulence of a flat Earth's path where no traced one is known;
+  `SEEING_UNIFORM_SIZE`, 32; `shimmerExtent(seeing, air)`, how far the shimmer moves anything, in degrees.
+- `GROUND_GRID_STRENGTH`, 0.3, how much a grid line brightens the ground; `readTexture(device, texture)`, one layer
+  of an rgba16float or rgba32float texture back as floats, `TexturePixels`.
+
+Types: of the passes, `SkyPass`, `SkyPassOptions`, `SkyParams`, `SkyEncodeOptions`, `SkyPassDebug`, `SkyCubePass`,
+`SkyCubePassOptions`, `AerialPerspectivePass`, `AerialPerspectivePassOptions`, `AerialPerspectiveEncodeOptions`,
+`AerialPerspectiveScene`, `AerialPerspectiveVolume`, `AerialPerspectiveVolumeOptions`, `ShimmerPass`,
+`ShimmerPassOptions`, `ShimmerParams`, `ShimmerEncodeOptions`, `ShimmerParts`, `GroundGridPass`,
+`GroundGridPassOptions`, `GroundGridParams`, `GroundGridEncodeOptions`, `GroundGridFlown`; of the tables and the model,
+`AtmosphereLUTs`, `PrecomputeOptions`, `PrecomputedTextureConfig`, `QualityLevel`, `AtmosphereModel`,
+`PlanetGeometry`, `ExponentialLayer`, `TentLayer`, `Spectral`, `Aureole`, `AerosolType`, `RequirementOptions`,
+`DeviceRequirements`; of the air, `AirTable`, `Turbulence`, `PathTurbulence`; the frame's `Camera`, `Lights`,
+`SkyView`, `Vec3`, `Rgb`; and helldunkel's `DisplayFormat`, `DisplayOptions`, `ToneCurve`, `WhiteBalance`, which the
+display options take.
+
 ## Units and conventions
 
 - Directions are unit vectors in ENU at the eye, x east, y north, z up, and true, geometric: the pass bends them by
@@ -627,6 +657,18 @@ Echtzeit"](https://daniellimberger.de/resources/2012%20%E2%80%93%20Mueller%20%28
 - S. Lagarde, C. de Rousiers, "Moving Frostbite to Physically Based Rendering" (SIGGRAPH course, 2014): EV100 and the
   light meter's calibration.
 - R. Ulichney, "The void-and-cluster method for dither array generation" (SPIE 1913, 1993): the blue noise, the dither.
+- M. Jarzynski, M. Olano, ["Hash Functions for GPU Rendering"](https://jcgt.org/published/0009/03/02/) (JCGT 9(3),
+  2020): the PCG hash a star's flicker is drawn by.
+- G. E. P. Box, M. E. Muller, "A Note on the Generation of Random Normal Deviates" (Annals of Mathematical Statistics,
+  1958): the flicker's normal variates.
+- A. N. Kolmogorov, "The local structure of turbulence in incompressible viscous fluid for very large Reynolds
+  numbers" (Doklady Akademii Nauk SSSR, 1941): the turbulence's spectrum the seeing and the shimmer follow.
+- F. Kasten, A. T. Young, "Revised optical air mass tables and approximation formula" (Applied Optics, 1989): an air
+  `airTableFrom` can be filled from in place of the traced one.
+- J. Meeus, "Astronomical Algorithms" (2nd ed., 1998), chapter 16: Bennett's refraction as the tests use it.
+- M. Abramowitz, I. A. Stegun, "Handbook of Mathematical Functions" (1964), 9.8.1 and 9.8.2: the Bessel function of
+  the meter's glare.
+- P. Nowell, "Mapping a Cube to a Sphere" (2005): the cubified cube map's directions.
 - M. Roberts, ["The Unreasonable Effectiveness of Quasirandom
   Sequences"](https://extremelearning.com.au/unreasonable-effectiveness-of-quasirandom-sequences/) (2018): the R2
   sequence, the cube map's samples per texel.

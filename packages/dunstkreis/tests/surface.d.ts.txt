@@ -169,7 +169,6 @@ interface RequirementOptions {
   outputSize?: number;
   config?: PrecomputedTextureConfig;
   cube?: {
-    format?: "rgba16float" | "rgba32float";
     size?: number;
   };
   aerialPerspective?: boolean | {
@@ -185,6 +184,7 @@ interface DeviceRequirements {
 export declare function skyRequirements(options?: RequirementOptions, adapter?: GPUAdapter): DeviceRequirements;
 export declare function unmetRequirements(gpu: GPUAdapter | GPUDevice, options?: RequirementOptions): string[];
 interface AtmosphereLUTs {
+  readonly memoryBytes: number;
   readonly model: AtmosphereModel;
   readonly config: PrecomputedTextureConfig;
   readonly quality: QualityLevel | null;
@@ -219,6 +219,7 @@ interface SkyEncodeOptions {
   timestampWrites?: GPUComputePassTimestampWrites;
 }
 interface SkyCubePass {
+  readonly memoryBytes: number;
   encode(encoder: GPUCommandEncoder, target: GPUTexture, options?: SkyEncodeOptions): void;
   destroy(): void;
 }
@@ -242,6 +243,7 @@ interface AerialPerspectiveScene {
 }
 interface AerialPerspectiveEncodeOptions extends SkyEncodeOptions, AerialPerspectiveScene {}
 interface AerialPerspectivePass {
+  readonly memoryBytes: number;
   encode(encoder: GPUCommandEncoder, target: GPUTexture, options: AerialPerspectiveEncodeOptions): void;
   destroy(): void;
 }
@@ -249,12 +251,13 @@ interface SkyPassDebug {
   readonly skyView: GPUTexture;
 }
 interface SkyPass {
+  readonly memoryBytes: number;
   readonly luts: AtmosphereLUTs;
   readonly lights: GPUBuffer;
   readonly environmentScale: number;
   readonly aerialPerspective: AerialPerspectiveVolume | null;
   readonly debug: SkyPassDebug;
-  update(params?: Partial<SkyParams>, encoder?: GPUCommandEncoder): boolean;
+  update(params?: Partial<SkyParams>, encoder?: GPUCommandEncoder, options?: SkyEncodeOptions): boolean;
   readLights(): Promise<Lights>;
   createCubePass(options?: SkyCubePassOptions): Promise<SkyCubePass>;
   createAerialPerspectivePass(options?: AerialPerspectivePassOptions): Promise<AerialPerspectivePass>;
@@ -381,6 +384,7 @@ interface ShimmerEncodeOptions {
   timestampWrites?: GPUComputePassTimestampWrites;
 }
 interface ShimmerPass {
+  readonly memoryBytes: number;
   update(params?: Partial<ShimmerParams>): void;
   encode(encoder: GPUCommandEncoder, source: GPUTexture, target: GPUTexture, options: ShimmerEncodeOptions): void;
   destroy(): void;
@@ -405,6 +409,7 @@ interface GroundGridEncodeOptions {
   timestampWrites?: GPUComputePassTimestampWrites;
 }
 interface GroundGridPass {
+  readonly memoryBytes: number;
   update(params?: Partial<GroundGridParams>): void;
   textureLike(texture: GPUTexture): GPUTexture;
   encode(encoder: GPUCommandEncoder, source: GPUTexture, target: GPUTexture, options?: GroundGridEncodeOptions): void;

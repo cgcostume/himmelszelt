@@ -181,9 +181,10 @@ fn dkRaymarchSegment(
     result.luminance = vec4f(0.0);
     result.transmittance = vec4f(1.0);
 
-    // A ray going up meets its densest air first, the aerosols within a km or two: its steps grow with the square of
-    // the distance, t_k = T (k / N)^2, dense where it starts. Uniform for the rest, whose densest air lies along it.
-    let quadratic = mu >= 0.0;
+    // A ray that starts inside the air and leaves it meets its densest air first, the aerosols within a km or two, also
+    // one dipping below the horizontal on its way out: its steps grow with the square of the distance, t_k = T (k / N)^2.
+    // Uniform for a ray that meets the ground or enters from above, whose densest air lies along it.
+    let quadratic = mu >= 0.0 || (!result.hitsGround && h < a.Rt - a.Rg);
     let n = f32(samples);
     var path = dkPathStart(mu);
     let total = min(dkPathRemainingStart(a, h, path, result.hitsGround), distance);

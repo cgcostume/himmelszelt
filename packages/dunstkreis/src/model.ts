@@ -105,7 +105,8 @@ function earthAt(wavelengths: Spectral, colorConversion: AtmosphereModel["colorC
         wavelengths,
         colorConversion,
         solarSpectrum: at(solarIrradianceAt),
-        // The solar constant, 1361 W/m² (Kopp & Lean 2011), times sunlight's luminous efficacy of about 94 lm/W.
+        // The solar constant, 1361 W/m² (Kopp & Lean 2011), times sunlight's luminous efficacy of about 94 lm/W. The
+        // model's own solar spectrum under the eye's curve gives 132,600 lux, 0.05 stops more.
         solarIlluminance: 128_000,
         // Land without snow, about the average of the Earth's surface: its 0.3 as a planet counts the clouds in. Bruneton
         // and Hillaire use 0.1, which is dark soil or forest.
@@ -175,7 +176,7 @@ export interface PrecomputedTextureConfig {
     /**
      * Hillaire's multiple-scattering LUT (h, muS), which replaces Bruneton's 4D inscatter table entirely. 128x64, wider
      * than high: deep twilight leans on it, and on its sun angles more than its altitudes. With the sun 12° down 1.2%
-     * off on average and 2.6% at worst, where 64x64 is 2.6% and 11% off and Hillaire's 32x32 14% and 27%. 0.7 ms,
+     * off on average and 2.6% at worst, where 64x64 is 2.6% and 11% off and Hillaire's 32x32 14% and 27%. 1.7 ms,
      * once per model.
      */
     multiScattering: { width: number; height: number };
@@ -198,7 +199,8 @@ export interface PrecomputedTextureConfig {
         /**
          * Per view ray, 30: 0.4% on average, 4.8% at worst, in deep twilight. 20 for speed, 1.2% and 10%; 40 for
          * quality, 0.4% and 2.8%; little better beyond 64. The only count on the per-frame path, 0.07 ms per rebuild
-         * for 30, linear; the light meter adds 0.03 ms to every rebuild and the sky's light on the ground 0.14.
+         * for 30, linear; the light meter adds 0.03 ms to every rebuild and the sky's light on the ground 0.14, a whole
+         * rebuild with the aureole's tables 0.26 ms. The sky pass that reads the table is apart: some 0.16 ms at 1080p.
          */
         skyView: number;
     };

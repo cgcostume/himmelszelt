@@ -23,6 +23,7 @@ export const MULTI_SCATTERING_LOG2_OFFSET = 12;
 const WORKGROUP = 8;
 export const dispatch = (n: number) => Math.ceil(n / WORKGROUP);
 
+/** What `precomputeAtmosphere` makes its tables of: every field optional. */
 export interface PrecomputeOptions {
     /** The air and the planet, `DEFAULT_ATMOSPHERE_MODEL` by default: Earth's, at four wavelengths. */
     model?: AtmosphereModel;
@@ -34,6 +35,32 @@ export interface PrecomputeOptions {
     quality?: QualityLevel;
     /** Sizes and sample counts of one's own, overriding the level's. */
     config?: PrecomputedTextureConfig;
+}
+
+const TEXEL_BYTES: Record<string, number> = {
+    r8unorm: 1,
+    rgba8unorm: 4,
+    bgra8unorm: 4,
+    rgba16float: 8,
+    rgba32float: 16,
+};
+
+/** GPU bytes of textures and buffers as made, every mip level and layer counted; absent ones count nothing. */
+export function bytesOf(...resources: (GPUTexture | GPUBuffer | null | undefined)[]): number {
+    let bytes = 0;
+    for (const r of resources) {
+        if (!r) continue;
+        if ("size" in r) {
+            bytes += r.size;
+            continue;
+        }
+        const texel = TEXEL_BYTES[r.format] ?? 4;
+        for (let level = 0; level < r.mipLevelCount; level++) {
+            const depth = r.dimension === "3d" ? Math.max(r.depthOrArrayLayers >> level, 1) : r.depthOrArrayLayers;
+            bytes += Math.max(r.width >> level, 1) * Math.max(r.height >> level, 1) * depth * texel;
+        }
+    }
+    return bytes;
 }
 
 export function createLut(device: GPUDevice, label: string, width: number, height: number): GPUTexture {
@@ -169,6 +196,7 @@ export async function precomputeAtmosphere(
 
     device.queue.submit([encoder.finish()]);
 
+    let destroyed = false;
     return {
         model,
         config,
@@ -177,7 +205,11 @@ export async function precomputeAtmosphere(
         multiScattering,
         sampler,
         atmosphereBuffer,
+        get memoryBytes() {
+            return destroyed ? 0 : bytesOf(transmittance, multiScattering, atmosphereBuffer);
+        },
         destroy() {
+            destroyed = true;
             transmittance.destroy();
             multiScattering.destroy();
             atmosphereBuffer.destroy();

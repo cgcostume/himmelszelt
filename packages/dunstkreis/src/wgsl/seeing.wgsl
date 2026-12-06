@@ -27,6 +27,7 @@ fn dkSeeingSpeed(seeing: DkSeeing, wind: f32) -> f32 {
     return max(length(vec2f(seeing.wind * wind, seeing.speed)), 1e-6);
 }
 
+// The PCG hash of one number, as Jarzynski and Olano (2020) give it: O'Neill's RXS-M-XS output on one LCG step.
 fn dkHash(x: u32) -> u32 {
     var h = x * 747796405u + 2891336453u;
     h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;

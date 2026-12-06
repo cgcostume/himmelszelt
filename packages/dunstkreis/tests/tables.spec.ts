@@ -75,7 +75,7 @@ test("the tables, the sky-view table, the meter and a few pixels of sky hold the
     const skyView = await readTexture(device, pass.debug.skyView);
     const sky = (x: number, y: number) => texel(skyView, x, y).map((v) => v / pass.environmentScale);
     // Towards the sun just above the horizon, away from it, and the ground just below it.
-    near(sky(10, 127), [32576, 20976, 9992, 2470], 0.01);
+    near(sky(10, 127), [32256, 20656, 9712, 2356], 0.01);
     near(sky(100, 200), [270.5, 255.38, 298.25, 312.5], 0.01);
     near(sky(64, 128), [1172, 1020, 963.5, 764.5], 0.01);
     const lights = await pass.readLights();

@@ -2,9 +2,12 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import * as main from "../dist/index.js";
+import * as wgsl from "../dist/wgsl.js";
 import { gpuDevice } from "./gpu.js";
 
 const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+const declarations = readFileSync(new URL("../dist/index.d.ts", import.meta.url), "utf8");
+const examples = [...readme.matchAll(/```js\n([\s\S]*?)```/g)].map((m) => m[1] ?? "");
 const quickStart = /## Quick start\n\n```js\n([\s\S]*?)```/.exec(readme)?.[1] ?? "";
 const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (
     ...args: string[]
@@ -62,4 +65,31 @@ test("the README's quick start runs and draws a sky with the Sun in it", async (
     expect(sky[3]).toBe(255);
     staging.destroy();
     (texture as GPUTexture).destroy();
+});
+
+test("every name the README's examples import is an export of the built package", () => {
+    expect(examples.length).toBeGreaterThan(0);
+    for (const code of examples)
+        for (const [, names, from] of code.matchAll(/import \{([^}]*)\} from "(@himmelszelt\/dunstkreis[^"]*)"/g))
+            for (const name of (names ?? "").split(",").map((n) => n.trim()))
+                expect(
+                    Object.keys(from === "@himmelszelt/dunstkreis" ? main : wgsl),
+                    `${name} in the README`,
+                ).toContain(name);
+});
+
+test("every export, of values, types and WGSL strings, is named in the README", () => {
+    const types = [...declarations.matchAll(/export (?:type )?\{([^}]*)\}/g)]
+        .flatMap((m) => (m[1] ?? "").split(","))
+        .map(
+            (n) =>
+                n
+                    .trim()
+                    .replace(/^type /, "")
+                    .split(" as ")
+                    .pop() ?? "",
+        )
+        .filter(Boolean);
+    const names = [...Object.keys(main), ...Object.keys(wgsl), ...types];
+    expect(names.filter((name) => !new RegExp(`\\b${name}\\b`).test(readme))).toEqual([]);
 });

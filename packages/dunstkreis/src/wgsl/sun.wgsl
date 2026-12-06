@@ -79,8 +79,9 @@ fn dkSunDisc(direction: vec3f, sunDirection: vec3f, angularRadius: f32, illumina
 // towards the limb. Hestroffer and Magnan's power law (1998), mu^alpha with alpha = -0.023 + 0.292 / wavelength in
 // micrometers, mu the cosine of the angle between the line of sight and the Sun's surface normal, at 610, 550 and 465 nm
 // for red, green and blue, over its mean 2 / (alpha + 2) across the disc: the disc's light stays what it was. At 550 nm
-// within a hundredth of Allen's 0.3 + 0.93 mu - 0.23 mu². Held at mu 0.1, the last hundredth of the radius, where the
-// law's fit ends and the limb shows a third of the center: a pixel on the rim keeps its light.
+// within a hundredth of Allen's 0.3 + 0.93 mu - 0.23 mu² down to mu 0.4, 0.035 below it at mu 0.2 and 0.08 at 0.1.
+// Held at mu 0.1, the last hundredth of the radius, where the law's fit ends and the limb shows a third of the center:
+// a pixel on the rim keeps its light.
 fn dkSunLimbDarkening(direction: vec3f, sunDirection: vec3f, angularRadius: f32) -> vec3f {
     let s = min(length(direction - sunDirection) / angularRadius, 1.0);
     let mu = max(sqrt(1.0 - s * s), 0.1);

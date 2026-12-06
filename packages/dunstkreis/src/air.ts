@@ -33,7 +33,9 @@ export const AIR_CHANNEL_DISPERSION = [0.9964, 1, 1.0078] as const;
 /** How much more the air bends blue than red, as a share of the bend. */
 export const AIR_DISPERSION = AIR_CHANNEL_DISPERSION[2] - AIR_CHANNEL_DISPERSION[0];
 
+/** The air table's texels along the apparent altitude: its texture is this wide. */
 export const AIR_TABLE_WIDTH = 256;
+/** The air table's rows, each a quantity of `src/air.ts`' layout: its texture is this high. */
 export const AIR_TABLE_ROWS = 5;
 /** Full floats: the bends are read to a fraction of an arcsecond. Loaded, not sampled, so no device feature needed. */
 export const AIR_TABLE_FORMAT = "rgba32float" satisfies GPUTextureFormat;
