@@ -82,10 +82,10 @@ struct ShPoints {
 }
 
 // One star binned into the tiles its image reaches: where it is on the target, in pixels, its image's width there, the
-// radius its light is drawn to, 0 for a star not drawn, its core's light at the eye in lux per channel, the luminance
-// at its center per lux, its whole light at the eye in lux as a luminance, the share of its core's light the core
-// shows under the knee, its whole light in its brightest channel, which a full tile keeps the brightest by, and the
-// light its spread light shows in lux, as a luminance.
+// radius its light is drawn to, 0 for a star not drawn, its light at the eye in lux per channel, before the knee, the
+// luminance at its center per lux, its whole light at the eye in lux as a luminance, the share of its core's light
+// the core shows under the knee, its whole light in its brightest channel, which a full tile keeps the brightest by,
+// and the light its spread light shows in lux, as a luminance.
 struct ShSplat {
     pixel: vec2f,
     sigma: f32,
@@ -123,6 +123,9 @@ const SH_SPREAD_MARGIN: u32 = 64u;
 // `shSpreadStore(level)`: a point of light keeps one value from level to level as it is halved, so a bright star at a
 // long exposure in a narrow view keeps its light, up to 6.7e7 times display white, and a faint one its precision.
 const SH_SPREAD_MOST: f32 = 6e4;
+// The width of the grid's finest level in pixels, `spreadLevelWidth(0)`: a star's share of it is drawn as a Gaussian
+// this wide around the star itself, round however bright, and the grid holds the coarser levels' shares alone.
+const SH_SPREAD_SIGMA: f32 = 1.1547005;
 const SH_SPREAD_STORE: f32 = 1.0 / 1024.0;
 
 fn shSpreadStore(level: u32) -> f32 {
@@ -141,3 +144,5 @@ struct ShDeep {
 // a deep star's light reaches at most.
 const SH_DEEP_STEP: f32 = 1.0 / 262144.0;
 const SH_DEEP_REACH: i32 = 3;
+// How many pixels a deep star's share of the spread reaches at most, as far as the grid's finest level did.
+const SH_DEEP_SPREAD_REACH: i32 = 4;

@@ -118,15 +118,18 @@ test("the spread light shows the light the knee sends it, and its share", async 
         // The core keeps little, the spread light its share of the rest.
         expect(star.core).toBeLessThan(0.05);
         expect(star.spread).toBeCloseTo(spread * (1 - star.core), 2);
-        // The grid as spread, before the curve: its finest level summed over its texels, two by two pixels each.
+        // The grid as spread, before the curve: its finest level summed over its texels, two by two pixels each, all
+        // but the finest level's own share, which the compose pass draws around the star.
         const levels = inspection.spread?.levels ?? [];
         const finest = levels[0];
         if (!finest) throw new Error("no spread light");
         let held = 0;
         for (let i = 0; i < finest.width * finest.height; i++)
             held += Y.reduce((sum, c, k) => sum + c * (finest.sum[i * 4 + k] ?? 0), 0) * 4;
+        const coarser = 1 - (inspection.spread?.weights[0] ?? 1);
+        expect(coarser).toBeGreaterThan(0.001);
         const sent = (star.light * star.spread * drawn.exposure) / drawn.pixelSolidAngle;
-        expect(Math.abs(held / sent - 1)).toBeLessThan(0.01);
+        expect(Math.abs(held / (sent * coarser) - 1)).toBeLessThan(0.01);
         // And on the target, a curve undone per pixel: all of it but what falls past the target's edges.
         let shown = 0;
         for (let y = 0; y < size; y++)

@@ -301,3 +301,7 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
   the horizontal; dunstkreis' references remade, gewoelk's and sternenheer's follow with their next remake.
 - **The penumbra is lit by a limb-darkened Sun** (Daniel, 2026-12-06, Q-119): 0.66 stops darker and 5 % redder 200 km
   outside the umbra; whether the umbra's table takes the same Sun stays with Q-99.
+- **A bright star's innermost spread light is drawn round, per star** (Daniel, 2026-12-06, Q-117): the grid keeps only
+  the wider shares; the square centers are gone.
+- **The stars' spread light stays linear by default** (Daniel, 2026-12-06, Q-109): in the library and the site's figures;
+  `spreadKnee` 0.25 is the dial for the old look.

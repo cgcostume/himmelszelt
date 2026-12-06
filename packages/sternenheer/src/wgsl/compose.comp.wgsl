@@ -47,11 +47,18 @@ override SH_NIGHT_LOW_LOG10: f32 = -1.0;
 override SH_NIGHT_DECADES: f32 = 2.0;
 
 // The light of the stars binned into the pixel's tile that reaches the pixel, in cd/m²: each star's core, a Gaussian
-// whose exposed peak stops at the knee, and the eye's veil around it, CIE's glare equation of a point source.
-fn shStarsAt(pixel: vec2f, tile: u32) -> vec3f {
+// whose exposed peak stops at the knee, and the eye's veil around it, CIE's glare equation of a point source; and
+// apart, the finest share of the light beyond the knee, a Gaussian as wide as the spread grid's finest level.
+struct ShNear {
+    stars: vec3f,
+    spread: vec3f,
+}
+
+fn shStarsAt(pixel: vec2f, tile: u32) -> ShNear {
     let mask = (1u << shParams.indexBits) - 1u;
     let count = shTileCounts[tile];
-    var sum = vec3f(0.0);
+    var near = ShNear(vec3f(0.0), vec3f(0.0));
+    let spreadShare = shParams.spread * shParams.spreadWeights[0].x;
     for (var k = 0u; k < min(count, shParams.capacity); k = k + 1u) {
         let entry = shTileEntries[tile * shParams.capacity + k];
         let splat = shSplats[select(entry, mask - (entry & mask), count > shParams.capacity)];
@@ -64,9 +71,16 @@ fn shStarsAt(pixel: vec2f, tile: u32) -> vec3f {
         if (shParams.glare > 0.0) {
             factor = factor + shParams.glare * hdVeilingGlare(sqrt(r2) * shParams.screenDegreesPerPixel, 30.0, 1.0);
         }
-        sum = sum + splat.light * factor;
+        let coreLight = select(mix(vec3f(splat.brightest), splat.light, splat.core), splat.light, splat.core >= 1.0);
+        near.stars = near.stars + coreLight * factor;
+        if (splat.core < 1.0 && spreadShare > 0.0) {
+            // As bin.comp.wgsl splits it, over the spread's Gaussian in place of the core's.
+            let excess = max(splat.light - coreLight * splat.core, vec3f(0.0)) * spreadShare;
+            let sigma2 = SH_SPREAD_SIGMA * SH_SPREAD_SIGMA;
+            near.spread = near.spread + excess * (splat.peak * splat.sigma * splat.sigma / sigma2 * exp(-0.5 * r2 / sigma2));
+        }
     }
-    return sum;
+    return near;
 }
 
 // The deep stars' light at a pixel, in cd/m², taken out of the sums: the pass that fills them need not clear them.
@@ -82,12 +96,14 @@ fn shDeepTake(pixel: vec2u) -> vec3f {
     return vec3f(steps) * (SH_DEEP_STEP / shDisplayExposure());
 }
 
-// The spread light at a pixel, in cd/m²: every star's light beyond its knee spread into its spread light, all of it. With
-// a `spreadKnee` it rises only logarithmically towards it, its hue kept, so a brighter star's spread grows wider rather
-// than whiter: a display's look, which takes light out of the frame.
-fn shSpreadAt(pixel: vec2f) -> vec3f {
+// The spread light at a pixel, in cd/m²: every star's light beyond its knee spread into its spread light, all of it,
+// the grid's and `near`, in cd/m², drawn around the stars themselves. With a `spreadKnee` it rises only
+// logarithmically towards it, its hue kept, so a brighter star's spread grows wider rather than whiter: a display's
+// look, which takes light out of the frame.
+fn shSpreadAt(pixel: vec2f, near: vec3f) -> vec3f {
     let uv = (pixel + f32(SH_SPREAD_MARGIN)) / vec2f(shSpreadSize() * SH_SPREAD_SCALE);
-    let light = textureSampleLevel(shSpread, shMilkyWaySampler, uv, 0.0).rgb / SH_SPREAD_STORE;
+    let grid = textureSampleLevel(shSpread, shMilkyWaySampler, uv, 0.0).rgb / SH_SPREAD_STORE;
+    let light = grid + near * shDisplayExposure();
     let knee = shParams.spreadKnee;
     let brightest = max(light.r, max(light.g, light.b));
     if (knee <= 0.0 || brightest <= 0.0) {
@@ -170,10 +186,11 @@ fn shSkyLight(pixel: vec2u) -> ShSkyLight {
     }
     if (sky) {
         if ((shParams.flags & SH_FLAG_STARS) != 0u) {
-            stars = shStarsAt(center, shTileOf(pixel));
+            let near = shStarsAt(center, shTileOf(pixel));
+            stars = near.stars;
             color = color + stars + deep;
             if (shParams.spread > 0.0) {
-                let spread = shSpreadAt(center);
+                let spread = shSpreadAt(center, near.spread);
                 stars = stars + spread;
                 color = color + spread;
             }

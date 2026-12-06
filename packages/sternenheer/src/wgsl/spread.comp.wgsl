@@ -1,6 +1,7 @@
 // The spread grid, summed by the bin pass, widened into each star's point spread: the grid halved level by level, each texel the
 // mean of the four below it, then added back up from the coarsest level, each level its share of the light,
-// `spreadWeights`, and the sum of those above it blurred by a tent. A level holds the light about twice as wide as the
+// `spreadWeights`, and the sum of those above it blurred by a tent. The finest level's share is not added: the bin and
+// compose passes draw it around each star, a Gaussian as wide. A level holds the light about twice as wide as the
 // one below, and the shares make the sum fall as spread light does, with the cube of the distance: light is moved, none is
 // added, whatever the number of stars. The grid holds exposed luminance in units of display white, as half floats
 // scaled by `shSpreadStore`.
@@ -69,13 +70,11 @@ fn shSpreadUp(@builtin(global_invocation_id) id: vec3u) {
         return;
     }
     let level = shSpreadStep.level;
+    // The finest level's share is drawn around each star itself, round however bright: here only the coarser ones.
     var light = vec3f(0.0);
-    if (level == 0u) {
-        light = shSpreadSum(id.xy);
-    } else {
-        light = textureLoad(shSpreadFiner, id.xy, 0).rgb / shSpreadStore(level);
+    if (level > 0u) {
+        light = textureLoad(shSpreadFiner, id.xy, 0).rgb * (shParams.spreadWeights[level / 4u][level % 4u] / shSpreadStore(level));
     }
-    light = light * shParams.spreadWeights[level / 4u][level % 4u];
     if (level + 1u < shParams.spreadLevels) {
         // The coarser level spans twice this one's texels, and as many more where this one's count is odd.
         let coarser = vec2f(textureDimensions(shSpreadCoarser));

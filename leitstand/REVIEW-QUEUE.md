@@ -21,11 +21,9 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-97** The softness dial is built: softer clouds cost a fifth to a half more: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-97)
 - [ ] **Q-98** The Milky Way's ledger: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-98)
 - [ ] **Q-99** The eclipsed Moon: your Q-90 choice puts the photographs two stops off: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-99)
-- [ ] **Q-109** The stars' spread light, linear: the look at the default: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-109)
 - [ ] **Q-110** The veil in the display pass: its design before it is built: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-110)
 - [ ] **Q-113** sternzeit's chapter is ready for your reading: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-113)
 - [ ] **Q-116** The sky editor as building blocks: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-116)
-- [ ] **Q-117** The stars' square centers: round now: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-117)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
@@ -86,10 +84,12 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-106** sunDirection means two things: a second name in nachtgestirn. Renamed outright to sunDirectionFromMoon, no deprecated name: nothing is published yet (Daniel, 2026-12-05). Built.
 - [x] **Q-107** The himmel config: seven smaller choices. All seven as listed (2026-12-06). And for now do not worry about old links: nothing is published, so a link needs no migration and no compatibility with earlier forms until 1.0.
 - [x] **Q-108** The umbrella package's name. Withdrawn: there is no umbrella package. Every library is configured by its own part, composing is the application's (Daniel, 2026-12-05; API.md D9).
+- [x] **Q-109** The stars' spread light, linear: the look at the default. As recommended (2026-12-06): the linear spread stays the default in the library and in the site's figures; `spreadKnee` 0.25 remains the dial for the old look, should a figure need it.
 - [x] **Q-111** helldunkel: three small choices. All as listed, and built (Daniel, 2026-12-05)
 - [x] **Q-112** rundbild: what a quality level means for the specular light. As listed, and built (Daniel, 2026-12-05)
 - [x] **Q-114** The sky editor's layout: dock, pages, or both in one bar. A dismissed; B and C go on in Q-115 with workflows (Daniel, 2026-12-05)
 - [x] **Q-115** The sky editor's workflow: by task, by lens, or by goal, on layout B or C. None of the six: steps, lenses and goals are dropped for an editor of building blocks, which goes on in Q-116 (Daniel, 2026-12-05)
+- [x] **Q-117** The stars' square centers: round now. Keep it round (2026-12-06). The 20 reference pictures are remade, over dunstkreis' sky with Q-118's march; 98 GPU tests pass.
 - [x] **Q-118** dunstkreis: the sky's march below the horizontal, one line. Apply and remake the references (2026-12-06). Applied: `raymarch.wgsl`, the sky-view golden value towards the low Sun (1 to 4.6 % lower) and dunstkreis' references remade, 158 GPU tests pass. gewoelk's and sternenheer's references follow with their next remake.
 - [x] **Q-119** nachtgestirn: the Sun's limb darkening in the penumbra. Keep the limb darkening in the penumbra (2026-12-06). The two eclipse references the agent remade stand.
 <!-- /questions -->

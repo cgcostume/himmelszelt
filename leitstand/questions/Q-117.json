@@ -2,7 +2,7 @@
     "id": "Q-117",
     "title": "The stars' square centers: round now",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "The white squares in the brightest stars came from the spread light's finest level: a star's excess light went into texels of 2 by 2 pixels and was read back bilinearly, which gives square contours. That share is now drawn per star as a round Gaussian of the same width, and the grid keeps only the wider shares. Not committed. Keep it?",
     "recommend": "Keep it, then remake the 20 reference pictures: no memory, the light's sum kept (99.9 %), time unchanged in wide views.",
     "options": ["Keep, and remake the references", "Not yet: say what looks worse"],
@@ -36,5 +36,6 @@
             "file": "Q-117/belt-10-ev-9-after.png",
             "caption": "The belt after, 1:1"
         }
-    ]
+    ],
+    "answer": "Keep it round (2026-12-06). The 20 reference pictures are remade, over dunstkreis' sky with Q-118's march; 98 GPU tests pass."
 }

@@ -268,7 +268,8 @@ export interface StarImage {
 
 /** A level of the spread grid, `inspect`: its size in texels, a texel spanning `scale` × 2^level pixels of the target,
  *  the light the bin pass put into it and what it holds added up with the levels above, exposed luminance in units of
- *  display white, four floats a texel, before `spreadKnee`'s curve. */
+ *  display white, four floats a texel, before `spreadKnee`'s curve. The finest level's own share is not in its sum: the
+ *  compose pass draws it around each star. */
 export interface SpreadLevel {
     width: number;
     height: number;
@@ -1188,7 +1189,6 @@ export async function createStarsPassWith(
             run(
                 spreadUp,
                 [
-                    ...common,
                     { binding: 0, resource: paramsOf(slot) },
                     { binding: 2, resource: target.createView() },
                     { binding: 3, resource: (h.down[at] ?? noBackground).createView() },
@@ -1249,7 +1249,8 @@ export async function createStarsPassWith(
                 `sternenheer: a target of ${width} by ${height}; the camera's size, ${given[0]} by ${given[1]}`,
             );
         const camera: Camera = { ...params.camera, size: [width, height] };
-        const frame = { ...params, camera };
+        // Without the grid no spread light at all, so none is drawn around the stars either.
+        const frame = { ...params, camera, ...(!level.spread && { spread: 0 }) };
         const slot = nextSlot;
         nextSlot = (nextSlot + 1) % SLOTS;
         const { catalog, depth } = held;
@@ -1453,7 +1454,10 @@ export async function createStarsPassWith(
             return Array.from({ length: n }, (_, i) => {
                 const at = (i * SPLAT_SIZE) / 4;
                 const whole = f[at + 8] ?? 0;
-                const core = LUMINANCE.reduce((sum, y, c) => sum + y * (f[at + 4 + c] ?? 0), 0) * (f[at + 9] ?? 0);
+                const [kept, top] = [f[at + 9] ?? 0, f[at + 10] ?? 0];
+                // The core's light, as compose.comp.wgsl takes it from the star's: its color whitened by the knee.
+                const core =
+                    LUMINANCE.reduce((sum, y, c) => sum + y * (top + kept * ((f[at + 4 + c] ?? 0) - top)), 0) * kept;
                 const drawn = (f[at + 3] ?? 0) > 0 && whole > 0;
                 return {
                     drawn,

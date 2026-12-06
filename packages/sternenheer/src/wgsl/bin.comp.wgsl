@@ -97,16 +97,21 @@ struct ShImage {
     // many times its peak passes the threshold.
     radius: f32,
     ratio: f32,
-    // The core's light in lux per channel, the luminance at its center per lux, the pixels a steradian spans there, and
-    // the share the knee leaves it; the star's whole light in its brightest channel, before the knee, and as a
-    // luminance, and what its spread light shows of it.
+    // The core's light in lux per channel and the star's before the knee, the luminance at its center per lux, the
+    // pixels a steradian spans there, and the share the knee leaves it; the star's whole light in its brightest
+    // channel, before the knee, and as a luminance, and what its spread light shows of it.
     light: vec3f,
+    full: vec3f,
     peak: f32,
     pixelsPerSteradian: f32,
     core: f32,
     brightest: f32,
     whole: f32,
     spread: f32,
+    // The light of the spread's finest share, which is drawn around the star, in lux per channel, and by how many times
+    // its exposed peak passes the threshold.
+    spreadLight: vec3f,
+    spreadRatio: f32,
 }
 
 fn shStarImage(seed: u32, illuminance: f32, trueDirection: vec3f, color: vec3f, twinkles: bool) -> ShImage {
@@ -158,9 +163,14 @@ fn shStarImage(seed: u32, illuminance: f32, trueDirection: vec3f, color: vec3f, 
     let core = min(1.0, shParams.knee / max(exposedPeak, 1e-30));
     let coreLight = mix(vec3f(brightest), light, core);
     var spread = 0.0;
+    var spreadLight = vec3f(0.0);
+    var spreadRatio = 0.0;
     if (core < 1.0 && shParams.spread > 0.0) {
         let excess = max(light - coreLight * core, vec3f(0.0)) * shParams.spread;
         spread = dot(excess, SH_LUMINANCE);
+        spreadLight = excess * shParams.spreadWeights[0].x;
+        let spreadPeak = pixelsPerSteradian / (2.0 * SH_PI * SH_SPREAD_SIGMA * SH_SPREAD_SIGMA);
+        spreadRatio = max(spreadLight.r, max(spreadLight.g, spreadLight.b)) * spreadPeak * displayExposure / shParams.threshold;
         // Exposed, over the pixels: the Gaussian's peak times its area, in units of display white times pixels.
         let exposed = excess * (peak * displayExposure * 2.0 * SH_PI * sigma * sigma);
         shSpreadSplat(pixel, exposed / f32(SH_SPREAD_SCALE * SH_SPREAD_SCALE));
@@ -177,12 +187,15 @@ fn shStarImage(seed: u32, illuminance: f32, trueDirection: vec3f, color: vec3f, 
     image.radius = radius;
     image.ratio = ratio;
     image.light = coreLight;
+    image.full = light;
     image.peak = peak;
     image.pixelsPerSteradian = pixelsPerSteradian;
     image.core = core;
     image.brightest = brightest;
     image.whole = dot(light, SH_LUMINANCE);
     image.spread = spread;
+    image.spreadLight = spreadLight;
+    image.spreadRatio = spreadRatio;
     return image;
 }
 
@@ -262,6 +275,9 @@ fn shBin(@builtin(global_invocation_id) id: vec3u) {
     }
     let pixel = image.pixel;
     var radius = image.radius;
+    if (image.spreadRatio > 1.0) {
+        radius = max(radius, SH_SPREAD_SIGMA * sqrt(2.0 * log(image.spreadRatio)));
+    }
     if (shParams.glare > 0.0) {
         // The veil's 10 / θ² in degrees of the viewer's field: where it falls to the threshold.
         let brightest = max(max(image.light.r, image.light.g), image.light.b);
@@ -275,7 +291,7 @@ fn shBin(@builtin(global_invocation_id) id: vec3u) {
     if (pixel.x + radius < 0.0 || pixel.y + radius < 0.0 || pixel.x - radius > shCamera.size.x || pixel.y - radius > shCamera.size.y) {
         return;
     }
-    shSplats[i] = ShSplat(pixel, image.sigma, radius, image.light, image.peak, image.whole, image.core, image.brightest, image.spread);
+    shSplats[i] = ShSplat(pixel, image.sigma, radius, image.full, image.peak, image.whole, image.core, image.brightest, image.spread);
     let tiles = shTilesOf(pixel, radius);
     for (var y = tiles.z; y <= tiles.w; y = y + 1u) {
         for (var x = tiles.x; x <= tiles.y; x = x + 1u) {
@@ -333,11 +349,68 @@ fn shDeepAdd(texel: vec2i, exposed: vec3f, seed: u32) {
     }
 }
 
+// A deep star's image into the pixels, `exposed` its core's light over them, a Gaussian `sigma` wide whose peak passes
+// the threshold `ratio` times: out to where it falls to an eighth of the threshold, three pixels at most, its weights
+// adding up to 1; into the four pixels around it by their shares where it never reaches a third of the threshold, so it
+// does not pop as it crosses it. Past the knee with it, in one go, the spread's finest share, `spread` its light and
+// `spreadRatio` its peak's, out to four pixels, with `spreadKnee`'s curve pixel by pixel.
+fn shDeepImage(pixel: vec2f, exposed: vec3f, sigma: f32, ratio: f32, spread: vec3f, spreadRatio: f32, hash: u32) {
+    if (ratio < 1.0 / 3.0 && spreadRatio <= 0.0) {
+        let at = pixel - 0.5;
+        let base = floor(at);
+        let share = at - base;
+        for (var k = 0u; k < 4u; k = k + 1u) {
+            let offset = vec2f(f32(k & 1u), f32(k >> 1u));
+            let weight = mix(1.0 - share.x, share.x, offset.x) * mix(1.0 - share.y, share.y, offset.y);
+            shDeepAdd(vec2i(base + offset), exposed * weight, hash + k);
+        }
+        return;
+    }
+    let cut = min(sigma * sqrt(2.0 * log(max(8.0 * ratio, 1.0))), f32(SH_DEEP_REACH));
+    var spreadCut = 0.0;
+    if (spreadRatio > 0.0) {
+        spreadCut = clamp(SH_SPREAD_SIGMA * sqrt(2.0 * log(max(8.0 * spreadRatio, 1.0))), 1.0, f32(SH_DEEP_SPREAD_REACH));
+    }
+    let reach = i32(ceil(max(cut, spreadCut)));
+    let center = vec2i(floor(pixel));
+    let offset = vec2f(center) + 0.5 - pixel;
+    let narrow = -0.5 / (sigma * sigma);
+    let wide = -0.5 / (SH_SPREAD_SIGMA * SH_SPREAD_SIGMA);
+    var sums = vec2f(0.0);
+    for (var y = -reach; y <= reach; y = y + 1) {
+        for (var x = -reach; x <= reach; x = x + 1) {
+            let d = offset + vec2f(f32(x), f32(y));
+            let r2 = dot(d, d);
+            sums = sums + select(vec2f(0.0), vec2f(exp(narrow * r2), exp(wide * r2)), vec2f(r2) <= vec2f(cut * cut, spreadCut * spreadCut));
+        }
+    }
+    let knee = shParams.spreadKnee;
+    for (var y = -reach; y <= reach; y = y + 1) {
+        for (var x = -reach; x <= reach; x = x + 1) {
+            let d = offset + vec2f(f32(x), f32(y));
+            let r2 = dot(d, d);
+            var light = vec3f(0.0);
+            if (r2 <= cut * cut) {
+                light = exposed * (exp(narrow * r2) / sums.x);
+            }
+            if (r2 <= spreadCut * spreadCut) {
+                var far = spread * (exp(wide * r2) / sums.y);
+                let brightest = max(far.r, max(far.g, far.b));
+                if (knee > 0.0 && brightest > 0.0) {
+                    far = far * (knee * log(1.0 + brightest / knee) / brightest);
+                }
+                light = light + far;
+            }
+            if (r2 <= max(cut, spreadCut) * max(cut, spreadCut)) {
+                shDeepAdd(center + vec2i(x, y), light, hash + u32((y + reach) * 8 + x + reach));
+            }
+        }
+    }
+}
+
 // The deep stars: a block of 64 per group, each star's light spread over the pixels around it and added to them, all
 // of it, whether or not the star alone would show: a million stars under the threshold are the glow of the Milky Way.
-// A star's weights add up to 1 over the pixels it reaches: a Gaussian as wide as the catalog's stars', out to where it
-// falls to an eighth of the threshold, three pixels at most; and the four pixels around a star that never reaches a
-// third of the threshold, by their shares, so it does not pop as it crosses it.
+// Its core as wide as the catalog's stars', and past the knee the spread's finest share around it, `shDeepImage`.
 @compute @workgroup_size(64, 1, 1)
 fn shDeepSplat(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) local: u32) {
     let block = shDeepBlocks[group.x];
@@ -365,38 +438,6 @@ fn shDeepSplat(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_in
         return;
     }
     // A pixel's exposed luminance per lux and share of the star's light, over the pixel's solid angle.
-    let exposed = image.light * (image.core * image.pixelsPerSteradian * shDisplayExposure());
-    let hash = dkHash(seed);
-    if (image.ratio < 1.0 / 3.0) {
-        let at = image.pixel - 0.5;
-        let base = floor(at);
-        let share = at - base;
-        for (var k = 0u; k < 4u; k = k + 1u) {
-            let offset = vec2f(f32(k & 1u), f32(k >> 1u));
-            let weight = mix(1.0 - share.x, share.x, offset.x) * mix(1.0 - share.y, share.y, offset.y);
-            shDeepAdd(vec2i(base + offset), exposed * weight, hash + k);
-        }
-        return;
-    }
-    // Out to where the image falls to an eighth of the threshold; what lies beyond goes to the pixels within.
-    let cut = min(image.sigma * sqrt(2.0 * log(8.0 * image.ratio)), f32(SH_DEEP_REACH));
-    let reach = i32(ceil(cut));
-    let center = vec2i(floor(image.pixel));
-    let offset = vec2f(center) + 0.5 - image.pixel;
-    let narrow = -0.5 / (image.sigma * image.sigma);
-    var sum = 0.0;
-    for (var y = -reach; y <= reach; y = y + 1) {
-        for (var x = -reach; x <= reach; x = x + 1) {
-            let d = offset + vec2f(f32(x), f32(y));
-            sum = sum + select(0.0, exp(narrow * dot(d, d)), dot(d, d) <= cut * cut);
-        }
-    }
-    for (var y = -reach; y <= reach; y = y + 1) {
-        for (var x = -reach; x <= reach; x = x + 1) {
-            let d = offset + vec2f(f32(x), f32(y));
-            if (dot(d, d) <= cut * cut) {
-                shDeepAdd(center + vec2i(x, y), exposed * (exp(narrow * dot(d, d)) / sum), hash + u32((y + reach) * 8 + x + reach));
-            }
-        }
-    }
+    let perLux = image.pixelsPerSteradian * shDisplayExposure();
+    shDeepImage(image.pixel, image.light * (image.core * perLux), image.sigma, image.ratio, image.spreadLight * perLux, image.spreadRatio, dkHash(seed));
 }
