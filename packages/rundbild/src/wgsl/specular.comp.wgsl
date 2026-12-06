@@ -1,5 +1,5 @@
 // A cube map prefiltered for GGX reflections, one roughness per mip level. Requires `workgroupSum(64, ...)` from
-// `reduce.ts` and `cube.wgsl` first. A pass, so it declares its bindings.
+// `reduce.ts`, `cube.wgsl` and `finite.wgsl` first. A pass, so it declares its bindings.
 //
 // Each texel holds the environment's light weighted by the GGX lobe about its direction, with normal, eye and mirror
 // direction one (Karis 2013): the sum of a level's samples, each weighted by its cosine to the normal. The samples are
@@ -70,10 +70,10 @@ fn rbPrefilter(@builtin(global_invocation_id) id: vec3u) {
     if (rbLevel.count == 0u) {
         let sourceSize = f32(textureDimensions(rbSource).x);
         let level = clamp(log2(sourceSize / f32(size)), 0.0, f32(textureNumLevels(rbSource) - 1u));
-        textureStore(rbPrefiltered, vec2i(id.xy), i32(id.z), vec4f(rbSourceAt(n, level), 1.0));
+        textureStore(rbPrefiltered, vec2i(id.xy), i32(id.z), vec4f(rbFinite(rbSourceAt(n, level)), 1.0));
         return;
     }
-    textureStore(rbPrefiltered, vec2i(id.xy), i32(id.z), vec4f(rbPrefilteredSum(n, 0u, 1u) * rbLevel.weight, 1.0));
+    textureStore(rbPrefiltered, vec2i(id.xy), i32(id.z), vec4f(rbFinite(rbPrefilteredSum(n, 0u, 1u) * rbLevel.weight), 1.0));
 }
 
 @compute @workgroup_size(64)
@@ -82,6 +82,6 @@ fn rbPrefilterSpread(@builtin(workgroup_id) texel: vec3u, @builtin(local_invocat
     let n = rbCubeDirection(texel.z + rbLevel.face, texel.xy, size);
     let sum = rbWorkgroupSum(vec4f(rbPrefilteredSum(n, index, 64u), 0.0), index);
     if (index == 0u) {
-        textureStore(rbPrefiltered, vec2i(texel.xy), i32(texel.z), vec4f(sum.rgb * rbLevel.weight, 1.0));
+        textureStore(rbPrefiltered, vec2i(texel.xy), i32(texel.z), vec4f(rbFinite(sum.rgb * rbLevel.weight), 1.0));
     }
 }

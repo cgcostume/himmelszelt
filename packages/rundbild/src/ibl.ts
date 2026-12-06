@@ -120,7 +120,7 @@ export async function createIrradiancePass(
     const filterable = sourceFormat !== "rgba32float" || device.features.has("float32-filterable");
     const reduce = wgsl.workgroupSum(64, device.features.has("subgroups"));
     const module = device.createShaderModule({
-        code: [reduce, wgsl.cube, wgsl.spiral, wgsl.lighting, wgsl.irradiance].join("\n"),
+        code: [reduce, wgsl.cube, wgsl.spiral, wgsl.lighting, wgsl.finite, wgsl.irradiance].join("\n"),
     });
     // The source's layout spelled out, since "auto" would take any float texture as filterable.
     const sourceEntries: GPUBindGroupLayoutEntry[] = [

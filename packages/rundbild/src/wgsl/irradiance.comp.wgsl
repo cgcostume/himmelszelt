@@ -1,6 +1,6 @@
 // Diffuse image-based lighting from any cube map in cd/m², the sky's or an HDR environment's. Requires
-// `workgroupSum(64, ...)` from `reduce.ts`, `cube.wgsl`, `spiral.wgsl` and `lighting.wgsl` first. A pass, so it
-// declares its bindings.
+// `workgroupSum(64, ...)` from `reduce.ts`, `cube.wgsl`, `spiral.wgsl`, `lighting.wgsl` and `finite.wgsl` first. A
+// pass, so it declares its bindings.
 //
 // `rbProjectSH` projects the cube map onto the nine real spherical harmonics up to order 2, from directions spread
 // evenly over the sphere. Then one of two writes, for every normal, the irradiance a surface facing it receives:
@@ -59,7 +59,7 @@ fn rbIrradianceCube(@builtin(global_invocation_id) id: vec3u) {
         return;
     }
     let normal = rbCubeDirection(id.z, id.xy, size.x);
-    textureStore(rbIrradiance, vec2i(id.xy), i32(id.z), vec4f(rbSHIrradiance(rbSH, normal), 1.0));
+    textureStore(rbIrradiance, vec2i(id.xy), i32(id.z), vec4f(rbFinite(rbSHIrradiance(rbSH, normal)), 1.0));
 }
 
 // The grid of cells `rbIrradianceGather` sums the source into has at most this many a face: as many as the cosine
@@ -158,7 +158,7 @@ fn rbIrradianceConvolve(@builtin(workgroup_id) block: vec3u, @builtin(local_invo
             let texel = block.xy * RB_BLOCK + vec2u(i % RB_BLOCK, i / RB_BLOCK);
             if (all(texel < vec2u(size))) {
                 let rgb = vec3f(totals[3u * i], totals[3u * i + 1u], totals[3u * i + 2u]);
-                textureStore(rbIrradiance, vec2i(texel), i32(block.z), vec4f(rgb, 1.0));
+                textureStore(rbIrradiance, vec2i(texel), i32(block.z), vec4f(rbFinite(rgb), 1.0));
             }
         }
     }

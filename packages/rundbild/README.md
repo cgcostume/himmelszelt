@@ -203,9 +203,13 @@ frame rather than per pixel, in degrees.
 
 Directions are ENU (x east, y north, z up); a y-up engine samples a cube map with (x, -z, y). TypeScript takes angles in
 degrees (`azimuthOffset`), WGSL in radians, which each function's comment says. Every pass writes light in the units its
-source holds, cd/m² for a sky, and irradiance in lux from cd/m². None finishes an image for display, so none takes a
-white balance: whoever exposes the image balances it, once, with `@himmelszelt/helldunkel`'s `hdApplyWhiteBalance`,
-and the lighting from it stays unbalanced. Exposure and tone curves are helldunkel's.
+source holds, cd/m² for a sky, and irradiance in lux from cd/m². An rgba16float output holds at most 65504: a texel
+whose light would exceed it is scaled down until its largest channel is 65504, its color kept, rather than stored as
+infinity or clipped channel by channel. That is the irradiance of an environment above about 20,850 cd/m², or an
+rgba32float source or a blend's scale beyond it; an rgba32float panorama keeps the light as it is. None finishes an
+image for display, so none takes a white balance: whoever exposes the image balances it, once, with
+`@himmelszelt/helldunkel`'s `hdApplyWhiteBalance`, and the lighting from it stays unbalanced. Exposure and tone curves
+are helldunkel's.
 
 `@himmelszelt/rundbild/wgsl` holds the binding-free snippets `cube`, `panorama`, `ground` and `lighting`; the passes'
 own shaders stay inside. Every identifier is prefixed `rb`/`RB_`, and only the functions and constants the snippets'
@@ -227,13 +231,15 @@ that keeps the GPU busy it clocks up, and the same work takes about half: see th
 
 A cube map's mip levels from a 512 one cost 0.04 ms. Against a brute-force reference, every source texel weighted by
 the lobe, read where the lighting snippet reads it, at roughness 0.06 to 0.9, between levels too: a cube of 128 from
-dunstkreis' clear sky with the aureole is off by 0.006 to 0.037 stops on average, an HDRI with the Sun in it by 0.044
-to 0.14. Those are means. The worst texels lie near the Sun, where single samples land on it and its sharp levels
-glint with the samples' pattern: within 60° of the Sun of Golden Gate Hills, a 256 cube from the 1K file prefiltered
-at 128, up to 1.5 stops at roughness 0.125 with the default 32 samples, 0.9 to 1.0 with 128 and 0.6 to 0.7 with 512,
-and 0.7, 0.5 and 0.4 at roughness 0.25. More `samples` make the glints fainter, at the cost above; they do not remove
-them. Levels spread evenly in roughness were off by about twice the mean below roughness 0.4, 0.26 stops at 0.1;
-above 0.6, where the lobes are wide and the light smooth, by up to half as much.
+dunstkreis' clear sky with the aureole is off by 0.006 to 0.037 stops on average, an overcast HDRI by 0.007 to 0.05,
+five with the Sun in them, half floats from 1K and 2K files, by 0.04 to 0.27 with the default 32 samples and 0.03 to
+0.25 with 128. Between two levels, at roughness 0.35 and 0.7, more samples hardly help: there the error is the blend of
+two lobes, 0.1 to 0.27 stops. Those are means. The worst texels lie near the Sun, where single samples land on it and
+its sharp levels glint with the samples' pattern: within 60° of the Sun of Golden Gate Hills, a 256 cube from the 1K
+file prefiltered at 128, up to 1.5 stops at roughness 0.125 with the default 32 samples, 0.9 to 1.0 with 128 and 0.6 to
+0.7 with 512, and 0.7, 0.5 and 0.4 at roughness 0.25. More `samples` make the glints fainter, at the cost above; they do
+not remove them. Levels spread evenly in roughness were off by about twice the mean below roughness 0.4, 0.26 stops at
+0.1; above 0.6, where the lobes are wide and the light smooth, by up to half as much.
 
 The split-sum table of 32 texels, read bilinearly, is within 0.5 % of the integral for cosines to the eye above 0.15,
 1.3 % from 0.05 to 0.15 and 10 % below, the outermost quarter percent of a sphere's disc; 64 texels are no better
@@ -268,9 +274,10 @@ levels and faces, 2.0 MiB against 16 MiB, takes 0.53 ms with `quality: "fast"` a
 | sparse | the nine coefficients alone | 0.045 ms | 0.021 ms | 64 KiB |
 | full | the coefficients, a specular refresh at 512 and its BC6H, "high" | 4.6 ms | 2.5 ms | 18.3 MiB |
 
-In the full tier BC6H takes nine tenths of the time; "fast" brings it to 1.0 ms and 0.58 ms, the default specular
-size of 128 without BC6H to 0.11 ms and 0.05 ms. A refresh can be spread over frames by level and face. The machine's
-desktop kept the GPU 11 to 15 % busy while these were measured: they are provisional until rerun on an idle one.
+In the full tier BC6H takes nine tenths of the time; "fast" brings it to 1.0 ms and 0.58 ms, the default specular size
+of 128 without BC6H to 0.11 ms and 0.05 ms. A refresh can be spread over frames by level and face. Measured twice, with
+the GPU 11 to 15 % and 1 % busy before the runs: the idled column agreed within 3 %, the busy one within 20 %. The
+desktop was in use both times, so they stay provisional until rerun on an idle machine.
 
 ## Device requirements
 

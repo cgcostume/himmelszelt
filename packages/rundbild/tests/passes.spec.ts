@@ -9,7 +9,10 @@ test("the irradiance pass compiles from its declared fragments", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
-    const code = [workgroupSum(64, false), ...["cube", "spiral", "lighting", "irradiance"].map(wgslSource)].join("\n");
+    const code = [
+        workgroupSum(64, false),
+        ...["cube", "spiral", "lighting", "finite", "irradiance"].map(wgslSource),
+    ].join("\n");
     expect(await compileWgsl(device, code)).toEqual([]);
 });
 
@@ -21,7 +24,7 @@ test("the specular, split-sum and mip passes and the lighting snippet compile fr
     expect(
         await compileWgsl(
             device,
-            [workgroupSum(64, false), wgslSource("cube"), wgslSource("specular.comp")].join("\n"),
+            [workgroupSum(64, false), wgslSource("cube"), wgslSource("finite"), wgslSource("specular.comp")].join("\n"),
         ),
     ).toEqual([]);
     expect(await compileWgsl(device, wgslSource("splitsum.comp"))).toEqual([]);
@@ -33,8 +36,14 @@ test("the panorama pass compiles from its declared fragments", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
-    const code = [wgslSource("cube"), wgslSource("panorama"), OUTPUT, wgslSource("panorama.comp")].join("\n");
-    expect(await compileWgsl(device, code)).toEqual([]);
+    const code = [
+        wgslSource("cube"),
+        wgslSource("panorama"),
+        OUTPUT,
+        wgslSource("finite"),
+        wgslSource("panorama.comp"),
+    ];
+    expect(await compileWgsl(device, code.join("\n"))).toEqual([]);
 });
 
 test("the ground's directions compile", async () => {

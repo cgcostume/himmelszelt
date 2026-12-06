@@ -1,5 +1,5 @@
 // Environments as cube maps: a panorama turned into one, and two of them faded into each other. Requires
-// `cube.wgsl`, `panorama.wgsl` and the output, `rbOutput`, first. A pass, so it declares its sources.
+// `cube.wgsl`, `panorama.wgsl` and the output, `rbOutput` and `rbFinite`, first. A pass, so it declares its sources.
 
 @group(0) @binding(0) var rbFrom: texture_2d<f32>;
 @group(0) @binding(1) var rbSampler: sampler;
@@ -41,7 +41,7 @@ fn rbCubeFromPanorama(@builtin(global_invocation_id) id: vec3u) {
         let d = rbTexelRay(id.z, vec2f(id.xy) + 0.5 + offset, size.x);
         sum = sum + textureSampleLevel(rbFrom, rbSampler, rbPanoramaUv(RB_PROJECTION, d, RB_AZIMUTH_OFFSET), 0.0).rgb;
     }
-    textureStore(rbOutput, vec2i(id.xy), i32(id.z), vec4f(sum / f32(RB_SAMPLES), 1.0));
+    textureStore(rbOutput, vec2i(id.xy), i32(id.z), vec4f(rbFinite(sum / f32(RB_SAMPLES)), 1.0));
 }
 
 // The mip level of a source cube map of `source` texels a face whose texels are as large as those of one of `written`.
@@ -62,5 +62,5 @@ fn rbBlend(@builtin(global_invocation_id) id: vec3u) {
     let lb = rbBlendLevel(textureDimensions(rbCubeB).x, size.x);
     let a = textureSampleLevel(rbCubeA, rbSampler, select(d, rbCubeFromSphere(d), RB_A_CUBIFIED), la).rgb * rbFade.scaleA;
     let b = textureSampleLevel(rbCubeB, rbSampler, select(d, rbCubeFromSphere(d), RB_B_CUBIFIED), lb).rgb * rbFade.scaleB;
-    textureStore(rbOutput, vec2i(id.xy), i32(id.z), vec4f(mix(a, b, rbFade.t), 1.0));
+    textureStore(rbOutput, vec2i(id.xy), i32(id.z), vec4f(rbFinite(mix(a, b, rbFade.t)), 1.0));
 }

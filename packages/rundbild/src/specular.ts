@@ -183,7 +183,7 @@ export async function createSpecularPass(device: GPUDevice, options: SpecularPas
         ],
     });
     const reduce = wgsl.workgroupSum(SPREAD, device.features.has("subgroups"));
-    const module = device.createShaderModule({ code: [reduce, wgsl.cube, wgsl.specular].join("\n") });
+    const module = device.createShaderModule({ code: [reduce, wgsl.cube, wgsl.finite, wgsl.specular].join("\n") });
     const layout = device.createPipelineLayout({ bindGroupLayouts: [sourceLayout, levelLayout] });
     const constants = { RB_SOURCE_CUBIFIED: cubified ? 1 : 0 };
     const [prefilter, spread, table] = await Promise.all([

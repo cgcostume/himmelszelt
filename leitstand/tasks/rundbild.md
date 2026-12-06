@@ -49,7 +49,8 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 - [ ] **rb-013** [P2] Move `spiral.wgsl` to reisszeug; it duplicates dunstkreis' up to the prefix (10.P2.2)
 - [x] **rb-014** [P2] Delete the parked, unexported `src/wgsl/goldenset.wgsl` (10.P2.3)
       Done 2026-11-29. Deleted.
-- [ ] **rb-015** [P2] Align output bindings, group 1 binding 0 vs group 0 binding 4 (`wgsl/index.ts:23, 27`); moot after rb-001 (10.P2.5)
+- [x] **rb-015** [P2] Align output bindings, group 1 binding 0 vs group 0 binding 4 (`wgsl/index.ts:23, 27`); moot after rb-001 (10.P2.5)
+      Closed 2026-12-05 as moot: the output bindings live in `src/wgsl/internal.ts` since rb-001, on no entry; the surface test pins `./wgsl` without them.
 
 ## Correctness
 
@@ -99,12 +100,14 @@ From `reviews/2026-11-28-api-rundbild.md`; the number in brackets at a task's en
 - [x] **rb-041** [P2] The split-sum table's grazing column is not converged, on the GPU and in the test's reference alike; the test skips it
 - [x] **rb-042** [P2] Family rules left: no `rundbildRequirements`, `samples` is a raw number and no quality level, nothing throws after `destroy`
       2026-12-05: `rundbildRequirements` and throwing after `destroy` (with `memoryBytes` 0) done. Left: a `quality` level on the specular pass, which needs its mapping decided (Q in the report). Done 2026-12-05 (Q-112): `quality` sets `samples` 16, 32, 64, 128 (`SPECULAR_SAMPLES`), BC6H takes "low" for "fast".
-- [ ] **rb-043** [P2] The specular pass was tuned on one HDRI, a synthetic Sun and one GPU: repeat on more HDRIs before its numbers are quoted
+- [x] **rb-043** [P2] The specular pass was tuned on one HDRI, a synthetic Sun and one GPU: repeat on more HDRIs before its numbers are quoted
+      Done 2026-12-05 on six HDRIs at hand (Golden Gate Hills 1K, five 2K from the site's OPFS cache; one GPU still): mean error at 32 samples 0.04 to 0.27 stops with a Sun, 0.007 to 0.05 overcast; between levels (0.35, 0.7) 0.1 to 0.27 whatever the samples. README updated; defaults kept (`reviews/2026-12-05-rundbild-fixes.md`).
 
 ## Scalable
 
 - [ ] **rb-026** [P2] Add a BC6H row to the bench: a 512 cube with mips, both qualities (10.P2.16)
       2026-12-05: measured under Dawn and in the README (fast 0.53 ms, high 4.1 ms, GPU idled; 0.30 and 2.2 busy). The chapter's bench (`site/src/components/rundbild/bench.ts`) is the site's: its row is left to a site task.
+      2026-12-05 (fixes): rerun, 0.54 and 4.2 ms idled, 0.28 and 2.16 busy; the library's side is done, only the chapter's row is left.
 
 ## Tests
 
@@ -172,11 +175,14 @@ State of the art check: `reviews/2026-11-29-rundbild-sota.md`. At the state of t
 - [x] **rb-045** [P0] Words only: `half: true` clips a Sun at 65504 and says so; the levels' roughness and the table's axes read only through `rbSpecularLevel` and `rbSplitSum`; worst cases beside the README's means (given to the hardening pass)
 - [ ] **rb-046** [P1] A Sun in an HDRI: extracted as a directional light by one helper, which cures the clipping, the ghost Suns of the prefilter (1.55 stops at roughness 0.125 with 32 samples) and the ringing; additive, after 1.0 unless cheap
 - [ ] **rb-047** [P2] The roughness of each level: a point light's peak is up to 1.24 stops high between levels with halving, 0.89 with Unreal's spacing; only a small strong light shows it
+      2026-12-05, numbers only (it changes the look): steps of 2^0.75 with one more level at 128 (0, 0.125, 0.21, 0.35, 0.59, 1) put the peak 0.73, 0.70, 0.37 stops high where halving has 1.24, 1.14, 0.72; on six HDRIs the between-level error (0.1 to 0.27 stops mean) dominates at roughness 0.35 and 0.7. Recommended for after 1.0, behind `rbSpecularLevel`, checked against brute force on the HDRIs first.
 - [ ] **rb-048** [P2] Ultra HDR, gain maps and KTX2 as inputs; the missing lobes (clear coat, sheen, anisotropy); all additive
 - [x] **rb-049** [P0] Hardening pass: the mip pass no longer drops the last row and column below an odd level, the split-sum table's edge column 2.5e-3 from the closed form (1.06e-2 before), the cube mapping's credits the right way round, silent failures throw, a surface snapshot, the README's quick start as a test; 79 GPU tests
       Done 2026-11-29. Report: `reviews/2026-11-29-rundbild-hardening.md`. Power-of-two cubes, dunstkreis' included, are bitwise as before.
 - [x] **rb-050** [P1] `IrradiancePassOptions.sourceFormat` narrowed to the two formats the other passes take (changes the d.ts; before 1.0)
 - [x] **rb-051** [P2] Radiance's old run-length scheme decodes wrong without an error; the blend aliases when its source is much larger than its target
       Done 2026-12-05: the old runs decode as Radiance's `oldreadcolrs` reads them; the blend reads a larger source at the target's texel size. Each with a test that fails on the old code (the blend's checked).
-- [ ] **rb-052** [P2] Values above 65504 become infinite in the rgba16float outputs: the irradiance is pi times the radiance, and rgba32float sources or blend scales can exceed it. FRAME R3.4 would scale such a texel down, color kept; once FRAME is approved
+- [x] **rb-052** [P2] Values above 65504 become infinite in the rgba16float outputs: the irradiance is pi times the radiance, and rgba32float sources or blend scales can exceed it. FRAME R3.4 would scale such a texel down, color kept; once FRAME is approved
+      Done 2026-12-05: `rbFinite` (internal `finite.wgsl`) scales a texel down to 65504 in its largest channel, color kept, wherever a pass writes rgba16float: panorama, cube from panorama, blend, irradiance (both ways), specular (every level); an rgba32float panorama keeps its light. GPU test `tests/finite.spec.ts` feeds 4e6 cd/m² and 30,000 cd/m² (94,248 lux) and fails without it (RADV stored 65504 per channel there, white); costs within noise.
 - [ ] **rb-053** [P2] README's costs are of a refresh after the GPU idled; a busy GPU takes about half. The chapter's bench measures busy: one wording for both (rbc-013), and a rerun on an idle GPU
+      2026-12-05: the README's wording is "GPU idled before" and "GPU busy" throughout; rerun with the GPU 1 % busy before, the idled column within 3 %, the busy one within 20 %, still provisional (desktop in use). Left: the chapter's wording (site) and a rerun on an idle machine.

@@ -1,6 +1,6 @@
 // A cube map laid out as a panorama, in the units it holds. Requires `cube.wgsl` and `panorama.wgsl`, first, plus the
-// output at group 1, `rbOutput`, declared by whoever builds the pipeline since its format has to be spelled out. A pass,
-// so it declares its source.
+// output at group 1, `rbOutput`, and `rbFinite`, declared by whoever builds the pipeline since its format has to be
+// spelled out. A pass, so it declares its source.
 
 @group(0) @binding(0) var rbSource: texture_cube<f32>;
 @group(0) @binding(1) var rbSourceSampler: sampler;
@@ -56,5 +56,6 @@ fn rbPanorama(@builtin(global_invocation_id) id: vec3u) {
     if (id.x >= size.x || id.y >= size.y) {
         return;
     }
-    textureStore(rbOutput, vec2i(id.xy), rbPanoramaTexel(id.xy, size));
+    let texel = rbPanoramaTexel(id.xy, size);
+    textureStore(rbOutput, vec2i(id.xy), vec4f(rbFinite(texel.rgb), texel.a));
 }
