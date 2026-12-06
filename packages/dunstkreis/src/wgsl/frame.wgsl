@@ -63,6 +63,8 @@ struct DkSkyParams {
 
 // Directions the light meter reads per cap, above and below the horizon: 32 workgroups of 128 sample one each.
 const DK_METER_SAMPLES: u32 = 4096u;
+// Workgroups of 64 that gather the sky's light on the ground, each into its own partial sum.
+const DK_GROUND_WORKGROUPS: u32 = 32u;
 
 struct DkMetering {
     // log2 of the geometric mean luminance of the whole sky, in cd/m².
@@ -73,6 +75,8 @@ struct DkMetering {
     // angle from the zenith. Written by the light meter whenever the table is rebuilt, so the sky pass reads it per
     // pixel instead of computing it there, exponentials and an arc cosine, millions of times over.
     horizon: vec4f,
+    // dkGroundIrradiance's partial sums, one per workgroup, summed into groundLight by dkGroundIrradianceSum.
+    groundPartials: array<vec4f, DK_GROUND_WORKGROUPS>,
     // The light meter's samples, log2 of the luminance above and below the horizon, written by many workgroups and
     // summed by one.
     samples: array<vec2f, DK_METER_SAMPLES>,

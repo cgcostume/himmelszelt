@@ -3,9 +3,10 @@
 // `reduce.ts`, first. A pass, so it declares its bindings.
 //
 // The ground below the horizon is lit by the sky as well as the sun, in three steps: the table's upper half, the sky,
-// with DK_SKY_VIEW_ROWS 1; then `dkGroundIrradiance` gathers the sky's light on the ground from it; then the lower
-// half with both, DK_SKY_VIEW_ROWS 2. The sky's rays never reach the ground, so the upper half does not depend on the
-// lower one. Without the sky's light on the ground, one dispatch writes all of it, DK_SKY_VIEW_ROWS 0.
+// with DK_SKY_VIEW_ROWS 1; then `dkGroundIrradiance` gathers the sky's light on the ground from it in partial sums and
+// `dkGroundIrradianceSum` adds them; then the lower half with both, DK_SKY_VIEW_ROWS 2. The sky's rays never reach the
+// ground, so the upper half does not depend on the lower one. Without the sky's light on the ground, one dispatch
+// writes all of it, DK_SKY_VIEW_ROWS 0.
 //
 // Cheap enough to rebuild every frame (a 128x256 table, 30 samples each) and it turns the sky pass into a
 // single texture fetch per pixel. The sun's position is baked into it, so it has to follow the sun; the
@@ -114,14 +115,14 @@ fn dkPrecomputeAureole(@builtin(global_invocation_id) id: vec3u) {
 // over the hemisphere hit or miss the thin band of glow twilight leaves at the horizon. Read from the table, so from the
 // observer's altitude: close enough near the ground, too dark high up, where less sky is above than above the ground.
 @compute @workgroup_size(64)
-fn dkGroundIrradiance(@builtin(local_invocation_index) index: u32) {
+fn dkGroundIrradiance(@builtin(local_invocation_index) index: u32, @builtin(workgroup_id) group: vec3u) {
     let a = dkAtmosphere;
     let h = clamp(dkParams.observerAltitude, 0.0, a.Rt - a.Rg);
     let texels = textureDimensions(dkSkyViewIn);
     let last = vec2f(texels - 1u);
     let zenithHorizon = acos(clamp(dkHorizonMu(a, h), -1.0, 1.0));
     var sum = vec4f(0.0);
-    for (var k = index; k < texels.x * dkSkyRows(texels.y); k = k + 64u) {
+    for (var k = group.x * 64u + index; k < texels.x * dkSkyRows(texels.y); k = k + DK_GROUND_WORKGROUPS * 64u) {
         let texel = vec2u(k % texels.x, k / texels.x);
         // The texel's extent in the table's unit coordinates, where its center is at texel / (size - 1).
         let low = clamp((vec2f(texel) - 0.5) / last, vec2f(0.0), vec2f(1.0, 0.5));
@@ -133,6 +134,19 @@ fn dkGroundIrradiance(@builtin(local_invocation_index) index: u32) {
         // ∫ μ dμ = (μ0² - μ1²) / 2, twice for both sides of the meridian.
         let weight = azimuth * (mu.x * mu.x - mu.y * mu.y);
         sum = sum + textureLoad(dkSkyViewIn, texel, 0) * weight;
+    }
+    let total = dkWorkgroupSum(sum, index);
+    if (index == 0u) {
+        dkMetering.groundPartials[group.x] = total;
+    }
+}
+
+// The partial sums of dkGroundIrradiance's workgroups, in one.
+@compute @workgroup_size(64)
+fn dkGroundIrradianceSum(@builtin(local_invocation_index) index: u32) {
+    var sum = vec4f(0.0);
+    for (var k = index; k < DK_GROUND_WORKGROUPS; k = k + 64u) {
+        sum = sum + dkMetering.groundPartials[k];
     }
     let total = dkWorkgroupSum(sum, index);
     if (index == 0u) {

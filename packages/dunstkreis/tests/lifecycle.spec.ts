@@ -261,7 +261,7 @@ test("memoryBytes counts what each pass owns, its own tables with the sky pass, 
     // The sky view 128x256 and the aureole's 32x512 table, half floats; the parameters, the camera, the meter's 4096
     // samples with its horizon and a float per row of the table, the lights and their staging.
     const tables = 128 * 256 * 8 + 32 * 512 * 8;
-    expect(shared.memoryBytes).toBe(tables + 208 + 128 + (48 + 4096 * 8 + 4 * 256) + 80 + 80);
+    expect(shared.memoryBytes).toBe(tables + 208 + 128 + (48 + 32 * 16 + 4096 * 8 + 4 * 256) + 80 + 80);
     expect(own.memoryBytes).toBe(shared.memoryBytes + luts.memoryBytes);
     // The Moon's view and table, and two 32x32x32 volumes of half floats.
     expect(full.memoryBytes - shared.memoryBytes).toBe(128 * 256 * 8 + 32 * 512 * 8 + 2 * 32 ** 3 * 8);
