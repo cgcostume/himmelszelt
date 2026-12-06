@@ -7,6 +7,7 @@ import {
     createShimmerPass,
     createSkyPass,
     precomputeAtmosphere,
+    type SkyPass,
     skyRequirements,
     TEXTURE_CONFIGS,
 } from "../dist/index.js";
@@ -74,7 +75,7 @@ test("destroy is idempotent, every later call throws, and the passes made from a
         usage: GPUTextureUsage.TEXTURE_BINDING,
     });
     const encoder = device.createCommandEncoder();
-    sky.update({}, encoder);
+    sky.update({});
     cube.encode(encoder, faces);
     cube.destroy();
     cube.destroy();
@@ -143,32 +144,38 @@ test("without `luts` the sky pass makes its own tables from plain data and frees
     given.destroy();
 });
 
-test("update rebuilds past its tolerance and not below it, and says so", async () => {
+/** Takes `params` over and resolves them: whether a table or the volume was rebuilt. */
+async function resolved(sky: SkyPass, params: Parameters<SkyPass["update"]>[0]) {
+    sky.update(params);
+    return sky.prepare();
+}
+
+test("prepare() rebuilds past the tolerance and not below it, and says so", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
     const luts = await precomputeAtmosphere(device);
     const sky = await createSkyPass(device, { luts, output: "scene", aerialPerspective: true, moonlight: true });
     const camera = cameraAt(100);
-    expect(sky.update({ sunDirection: sunAt(20), camera })).toBe(true);
+    expect(await resolved(sky, { sunDirection: sunAt(20), camera })).toBe(true);
     const first = (await sky.readLights()).sunIlluminance;
-    expect(sky.update({ sunDirection: sunAt(20), camera })).toBe(false);
+    expect(await resolved(sky, { sunDirection: sunAt(20), camera })).toBe(false);
     // A thousandth of a degree, a centimeter: below the tolerance, the tables and the lights stand.
-    expect(sky.update({ sunDirection: sunAt(20.001), camera: cameraAt(100.01) })).toBe(false);
+    expect(await resolved(sky, { sunDirection: sunAt(20.001), camera: cameraAt(100.01) })).toBe(false);
     expect((await sky.readLights()).sunIlluminance).toEqual(first);
     // Past it the Sun's table is rebuilt, the lights follow.
-    expect(sky.update({ sunDirection: sunAt(20.02) })).toBe(true);
+    expect(await resolved(sky, { sunDirection: sunAt(20.02) })).toBe(true);
     expect((await sky.readLights()).sunIlluminance[2]).toBeGreaterThan(first[2]);
-    expect(sky.update({ camera: cameraAt(101) })).toBe(true);
+    expect(await resolved(sky, { camera: cameraAt(101) })).toBe(true);
     // The camera turned: the aerial perspective volume alone. Its exposure: the lights alone, no table.
     const turned = [0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0];
-    expect(sky.update({ camera: cameraAt(101, { inverseViewProjection: turned }) })).toBe(true);
-    expect(sky.update({ camera: cameraAt(101, { inverseViewProjection: turned, ev100: 9 }) })).toBe(false);
+    expect(await resolved(sky, { camera: cameraAt(101, { inverseViewProjection: turned }) })).toBe(true);
+    expect(await resolved(sky, { camera: cameraAt(101, { inverseViewProjection: turned, ev100: 9 }) })).toBe(false);
     expect((await sky.readLights()).exposure).toBeCloseTo(1 / (1.2 * 2 ** 9), 9);
     // The Moon's table with its light; gone again, the volume is rebuilt without it.
-    expect(sky.update({ moonDirection: sunAt(40), moonIlluminance: 0.2 })).toBe(true);
-    expect(sky.update({ moonIlluminance: 0.2 })).toBe(false);
-    expect(sky.update({ moonIlluminance: 0 })).toBe(true);
+    expect(await resolved(sky, { moonDirection: sunAt(40), moonIlluminance: 0.2 })).toBe(true);
+    expect(await resolved(sky, { moonIlluminance: 0.2 })).toBe(false);
+    expect(await resolved(sky, { moonIlluminance: 0 })).toBe(true);
     sky.destroy();
 
     // Exact, every change rebuilds.
@@ -177,9 +184,9 @@ test("update rebuilds past its tolerance and not below it, and says so", async (
         output: "scene",
         rebuildTolerance: { degrees: 0, heightRatio: 0 },
     });
-    expect(exact.update({ sunDirection: sunAt(20), camera })).toBe(true);
-    expect(exact.update({ sunDirection: sunAt(20.0001) })).toBe(true);
-    expect(exact.update({ sunDirection: sunAt(20.0001) })).toBe(false);
+    expect(await resolved(exact, { sunDirection: sunAt(20), camera })).toBe(true);
+    expect(await resolved(exact, { sunDirection: sunAt(20.0001) })).toBe(true);
+    expect(await resolved(exact, { sunDirection: sunAt(20.0001) })).toBe(false);
     exact.destroy();
     luts.destroy();
 });
@@ -280,4 +287,93 @@ test("memoryBytes counts what each pass owns, its own tables with the sky pass, 
     }
     luts.destroy();
     expect(luts.memoryBytes).toBe(0);
+});
+
+test("updates only mark: one build at the next encode or prepare(), either drawing the same, bit for bit", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const luts = await precomputeAtmosphere(device);
+    const builds: string[] = [];
+    const watch = (encoder: GPUCommandEncoder) =>
+        new Proxy(encoder, {
+            get(target, property) {
+                if (property === "beginComputePass")
+                    return (descriptor: GPUComputePassDescriptor) => {
+                        builds.push(descriptor.label ?? "");
+                        return target.beginComputePass(descriptor);
+                    };
+                const value = Reflect.get(target, property, target);
+                return typeof value === "function" ? value.bind(target) : value;
+            },
+        });
+    const counting = new Proxy(device, {
+        get(target, property) {
+            if (property === "createCommandEncoder")
+                return (descriptor?: GPUCommandEncoderDescriptor) => watch(target.createCommandEncoder(descriptor));
+            const value = Reflect.get(target, property, target);
+            return typeof value === "function" ? value.bind(target) : value;
+        },
+    });
+    const rebuilt = () => builds.filter((label) => label === "dunstkreis:skyView").length;
+    device.pushErrorScope("validation");
+    const options = { luts, output: "scene", format: "rgba32float", aerialPerspective: true } as const;
+    const [ahead, lazy] = [await createSkyPass(counting, options), await createSkyPass(counting, options)];
+    const size = 32;
+    const draw = async (sky: SkyPass) => {
+        const target = device.createTexture({
+            size: [size, size],
+            format: "rgba32float",
+            usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC,
+        });
+        const staging = device.createBuffer({ size: size * size * 16, usage: GPUBufferUsage.COPY_DST | 1 });
+        const encoder = watch(device.createCommandEncoder());
+        sky.encode(encoder, target);
+        encoder.copyTextureToBuffer({ texture: target }, { buffer: staging, bytesPerRow: size * 16 }, [size, size]);
+        device.queue.submit([encoder.finish()]);
+        await staging.mapAsync(GPUMapMode.READ);
+        const pixels = new Float32Array(staging.getMappedRange().slice(0));
+        staging.destroy();
+        target.destroy();
+        return pixels;
+    };
+    for (const sky of [ahead, lazy]) {
+        expect(sky.dirty).toBe(true);
+        for (const altitude of [10, 15, 20]) sky.update({ sunDirection: sunAt(altitude), camera: cameraAt(10) });
+        expect(sky.dirty).toBe(true);
+    }
+    expect(rebuilt()).toBe(0);
+    expect(await ahead.prepare()).toBe(true);
+    expect(ahead.dirty).toBe(false);
+    expect(rebuilt()).toBe(1);
+    const prepared = await draw(ahead);
+    const drawn = await draw(lazy);
+    expect(rebuilt()).toBe(2);
+    expect(lazy.dirty).toBe(false);
+    expect(drawn).toEqual(prepared);
+    // Below the tolerance nothing is rebuilt, and the exposure alone writes the uniforms: not dirty.
+    lazy.update({ sunDirection: sunAt(20.001) });
+    lazy.update({ camera: cameraAt(10, { ev100: 9 }) });
+    expect(lazy.dirty).toBe(true);
+    expect(await lazy.prepare()).toBe(false);
+    lazy.update({ camera: cameraAt(10, { ev100: 9 }) });
+    expect(lazy.dirty).toBe(false);
+    // An update after prepare() was called is not lost: the later state wins.
+    const pending = ahead.prepare();
+    ahead.update({ sunDirection: sunAt(30) });
+    expect(ahead.dirty).toBe(true);
+    expect(await pending).toBe(false);
+    expect(ahead.dirty).toBe(true);
+    expect(await ahead.prepare()).toBe(true);
+    // Destroyed with a prepare() outstanding: no throw later.
+    const late = await createSkyPass(device, options);
+    late.update({ sunDirection: sunAt(40) });
+    const outstanding = late.prepare();
+    late.destroy();
+    await outstanding;
+    expect(late.dirty).toBe(false);
+    await device.queue.onSubmittedWorkDone();
+    expect(await device.popErrorScope()).toBeNull();
+    for (const sky of [ahead, lazy]) sky.destroy();
+    luts.destroy();
 });

@@ -130,8 +130,8 @@ export interface SkyEncodeOptions {
 /**
  * A pass that writes the sky of its sky pass into a cube map, the environment a scene is lit by: the luminance in
  * cd/m², or times `environmentScale` with `scaled`, linear, neither exposed nor tone mapped, indexed by ENU
- * directions, so a y-up engine samples it with (x, -z, y). It reads the sky pass' sky-view table, so it follows its
- * `update()`, and dies with it.
+ * directions, so a y-up engine samples it with (x, -z, y). It reads the sky pass' sky-view table, rebuilt first where
+ * its `update()` asks for it, and dies with it.
  */
 export interface SkyCubePass {
     /** The GPU bytes it owns now, textures and buffers as made; 0 once destroyed. */
@@ -171,8 +171,8 @@ export interface AerialPerspectiveVolumeOptions {
  * shader. This layout and lookup are frozen.
  */
 export interface AerialPerspectiveVolume {
-    /** The light the air adds: rgb times 2^alpha is cd/m², the exponent the same in every froxel and set by `update()`,
-     *  so half floats hold noon and a moonlit night alike. A 3D rgba16float texture. */
+    /** The light the air adds: rgb times 2^alpha is cd/m², the exponent the same in every froxel and set as it is
+     *  rebuilt, so half floats hold noon and a moonlit night alike. A 3D rgba16float texture. */
     readonly luminance: GPUTexture;
     /** What the air lets through of the geometry's own light, per channel, and in alpha `maxDistanceKm`. A 3D
      *  rgba16float texture. */
@@ -205,7 +205,7 @@ export interface AerialPerspectiveEncodeOptions extends SkyEncodeOptions, Aerial
  * A pass that lays the aerial perspective over a rendered scene, for a renderer that would rather not touch its
  * shaders: every pixel of the scene seen through the air in front of it, as far away as its depth says, by the sky
  * pass' camera and exposure, `color * transmittance + light * exposure`. Not white balanced: that is the finish's. It
- * reads the sky pass' volume, so it follows its `update()`, and dies with it.
+ * reads the sky pass' volume, rebuilt first where its `update()` asks for it, and dies with it.
  */
 export interface AerialPerspectivePass {
     /** The GPU bytes it owns now, textures and buffers as made; 0 once destroyed. */
@@ -219,7 +219,7 @@ export interface AerialPerspectivePass {
 /** Outside the frozen surface: the sky pass' own tables, for inspecting or exporting them. Their layout may change
  *  with any release. */
 export interface SkyPassDebug {
-    /** The sky-view table `update()` rebuilds, its values times `SkyPass.environmentScale`. */
+    /** The sky-view table, its values times `SkyPass.environmentScale`. */
     readonly skyView: GPUTexture;
 }
 
@@ -240,33 +240,38 @@ export interface SkyPass {
      * on the GPU in the same frame, bound as a uniform or as read-only storage: the Sun's and the Moon's illuminance
      * through the air in lux per channel, where each shows, the sky's irradiance on the ground (with `groundLight`),
      * the whole sky's mean luminance, the view's metered EV100, the exposure and the environment's scale. Without
-     * clouds. Written on the GPU by `update()` whenever the sky, the Moon or the camera moved.
+     * clouds. Written on the GPU, by `encode` or `prepare`, whenever the sky, the Moon or the camera moved.
      */
     readonly lights: GPUBuffer;
     /**
      * What a cube map made with `scaled`, and `debug.skyView`, hold luminance in cd/m² multiplied by: a power of two
-     * that follows the Sun, set by `update()`, so half floats hold the sky from noon into the night. The lights hold
-     * the same as `environmentScale`.
+     * that follows the Sun, set as the tables are rebuilt, so half floats hold the sky from noon into the night. The
+     * lights hold the same as `environmentScale`.
      */
     readonly environmentScale: number;
-    /** The aerial perspective volume, rebuilt by `update()` whenever the camera, the Sun, the Moon or the observer
-     *  moved; null unless the pass was made with `aerialPerspective`. */
+    /** The aerial perspective volume, rebuilt by `encode` or `prepare` whenever the camera, the Sun, the Moon or the
+     *  observer moved; null unless the pass was made with `aerialPerspective`. */
     readonly aerialPerspective: AerialPerspectiveVolume | null;
     /** Outside the frozen surface: the pass' own tables. */
     readonly debug: SkyPassDebug;
     /**
-     * Takes the parameters over, writes the uniforms, and, when the Sun or the observer moved past the pass'
-     * `rebuildTolerance`, rebuilds the sky-view table and the lights, and the aerial perspective volume also when the
-     * camera moved: recorded into `encoder` to go with the frame's own submission, or submitted on its own. Returns
-     * whether it rebuilt something another output depends on, the sky-view table, the Moon's or the volume: a cube
-     * map is worth encoding again only then. It holds for every `encode` until the next `update`. Above the atmosphere
-     * only the lights are written; the sky pass raymarches there and reads no table. `timestampWrites` time the one
-     * compute pass it records, where it records one.
+     * Takes the parameters over, any part of them, any number of times, and holds them for every `encode` until the
+     * next. It only stores them; the next `encode`, of this pass or of a cube or aerial perspective pass made from it,
+     * or `prepare`, writes the uniforms and, when the Sun or the observer moved past the pass' `rebuildTolerance`,
+     * rebuilds the sky-view table and the lights, and the aerial perspective volume also when the camera moved. Above
+     * the atmosphere only the lights are written; the sky pass raymarches there and reads no table. Throws on a value
+     * that cannot take effect.
      */
-    update(params?: Partial<SkyParams>, encoder?: GPUCommandEncoder, options?: SkyEncodeOptions): boolean;
+    update(params?: Partial<SkyParams>): void;
+    /** True while the next `encode` would first rebuild a table, the lights or the volume. */
+    readonly dirty: boolean;
+    /** Does ahead and submits itself what the next `encode` would. Resolves to true when it rebuilt what another output
+     *  reads, the sky-view table, the Moon's or the volume: a cube map is worth encoding again only then. Read the
+     *  `lights`, `aerialPerspective` and `debug.skyView` on the GPU after it, or after an `encode`. */
+    prepare(): Promise<boolean>;
     /**
-     * The lights as `update()` last wrote them, read back from the GPU: a frame late, for a readout or a light an
-     * application sets on the CPU. Concurrent calls are served one after the other.
+     * The lights for the parameters `update()` last took, read back from the GPU: a frame late, for a readout or a
+     * light an application sets on the CPU. Concurrent calls are served one after the other.
      */
     readLights(): Promise<Lights>;
     /**
@@ -283,8 +288,9 @@ export interface SkyPass {
     createAerialPerspectivePass(options?: AerialPerspectivePassOptions): Promise<AerialPerspectivePass>;
     /**
      * Records the pass into `encoder`, writing all of `target`, which needs `STORAGE_BINDING` usage, the format the
-     * pass was created for and, where `update` was given a camera, its size. It writes no buffer, so several encodes
-     * before one submit hold. The options will take the scene's depth, so the pass can leave covered pixels alone.
+     * pass was created for and, where `update` was given a camera, its size. First it rebuilds what `update` asked for,
+     * before the sky, where `prepare` has not. It writes no buffer but after an `update`, so several encodes before
+     * one submit hold. The options will take the scene's depth, so the pass can leave covered pixels alone.
      */
     encode(encoder: GPUCommandEncoder, target: GPUTexture, options?: SkyEncodeOptions): void;
     /** Frees the pass' tables and buffers and the passes made from it; idempotent, and any later call throws. The

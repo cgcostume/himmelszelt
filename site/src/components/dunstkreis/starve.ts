@@ -295,6 +295,7 @@ function mixed(ref: AtmosphereLUTs, cur: AtmosphereLUTs, take: "transmittance" |
 async function skyGrid(role: string, luts: AtmosphereLUTs, at: Sky) {
     const pass = await passFor(role, luts);
     pass.update({ sunDirection: at.sunDirection, camera: cameraAt(at.observerHeightM) });
+    await pass.prepare();
     return grid(pass.debug.skyView, weights(luts.model, false, pass.environmentScale), false, true);
 }
 

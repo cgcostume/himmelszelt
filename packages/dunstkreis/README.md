@@ -30,7 +30,7 @@ const sky = await createSkyPass(device, { luts });        // once
 const size = [canvas.width, canvas.height];
 const view = skyCamera({ forward: [0.94, 0, 0.34], fovY: 70, aspect: size[0] / size[1] });
 const encoder = device.createCommandEncoder();
-sky.update({ sunDirection: [0.94, 0, 0.34], camera: { ...view, size } }, encoder);
+sky.update({ sunDirection: [0.94, 0, 0.34], camera: { ...view, size } });
 sky.encode(encoder, context.getCurrentTexture());
 device.queue.submit([encoder.finish()]);
 ```
@@ -80,17 +80,19 @@ beside them throw.
   and clouds compose over it, and helldunkel's display pass finishes the frame once. A value above 65504 is scaled
   down to it, color kept. "rgba32float" with the camera's `ev100` at -log2(1.2), an exposure of 1, holds cd/m².
 
-`update(params, encoder?)` takes any part of the parameters: the true `sunDirection` and `moonDirection`, unit ENU
-vectors, and the frame's `camera`, the same object every himmelszelt pass takes: `inverseViewProjection` (rotation
-and projection, no translation), the target's `size`, `projectionDistance` for a fisheye, the eye's height through
-`position`, `originKm` and `metersPerUnit`, and `ev100`. `skyCamera` builds the matrix from a direction and a field of
-view, `cameraRay` and `projectDirection` are its rays on the CPU. It returns whether it rebuilt a table another output
-depends on, and rebuilds only past `rebuildTolerance`, 0.01° of the Sun's or the Moon's way and a thousandth of the
-height by default, 0 for exact. A pass made with `camera: GPUBuffer` reads a camera shared by a frame's passes,
-`cameraData(camera)` in 128 bytes, and never writes it.
+`update(params)` takes any part of the parameters, any number of times: the true `sunDirection` and `moonDirection`,
+unit ENU vectors, and the frame's `camera`, the same object every himmelszelt pass takes: `inverseViewProjection`
+(rotation and projection, no translation), the target's `size`, `projectionDistance` for a fisheye, the eye's height
+through `position`, `originKm` and `metersPerUnit`, and `ev100`. `skyCamera` builds the matrix from a direction and a
+field of view, `cameraRay` and `projectDirection` are its rays on the CPU. It only stores them: the next `encode`, of
+the sky pass or of a cube or aerial perspective pass made from it, rebuilds what they need first, into its encoder, and
+only past `rebuildTolerance`, 0.01° of the Sun's or the Moon's way and a thousandth of the height by default, 0 for
+exact. `await sky.prepare()` does it ahead, submitted on its own, and resolves to whether it rebuilt a table or the
+volume another output reads; `sky.dirty` is true while there is such work left. A pass made with `camera: GPUBuffer`
+reads a camera shared by a frame's passes, `cameraData(camera)` in 128 bytes, and never writes it.
 
-`encode(encoder, target, { timestampWrites })` writes no buffer, so several encodes before one submit hold;
-`update(params, encoder, { timestampWrites })` times the one compute pass a rebuild records.
+`encode(encoder, target, { timestampWrites })` writes no buffer but after an `update`, so several encodes before one
+submit hold; its timestamps span the rebuild it records first, where it records one.
 `destroy()` is idempotent, any later call throws, and it takes the cube and aerial perspective passes made from the
 sky pass with it. Errors read `dunstkreis: <what was given>; <what is allowed>`. `memoryBytes`, on every pass and on
 the tables, is the GPU memory it owns, 0 once destroyed: 418 KiB for a sky pass on shared tables, 192 KiB more for
@@ -104,9 +106,9 @@ turns, less `exposureCompensation`, held
 within `autoExposureRange`, [4, 20] by default, whose floor keeps the night dark. A ramp over the day, darker towards
 the night, is a function of the Sun's altitude an application sets as `exposureCompensation`.
 
-`sky.lights` is a GPU buffer of 80 bytes laid out as `HzLights` in `wgsl.hz`, written by `update()` on the GPU and
-valid in the same frame, for an engine to bind as a uniform or read-only storage; `readLights()` reads it back, a
-frame late, as `lightsFromData` unpacks it:
+`sky.lights` is a GPU buffer of 80 bytes laid out as `HzLights` in `wgsl.hz`, written on the GPU by `encode` or
+`prepare()` and valid in the same frame after it, for an engine to bind as a uniform or read-only storage;
+`readLights()` reads it back, a frame late, as `lightsFromData` unpacks it:
 
 | | |
 |---|---|
@@ -298,7 +300,7 @@ The Sun and the sky light a scene apart, the usual split for image-based lightin
 - The Moon the same way with `moonlight`: its light through the air, in sunlight's color, some 0.3 lux at full Moon
   high up. The cube map holds the moonlit sky too.
 - The sky as a cube map, from a cube pass made once, `await sky.createCubePass()`, then `encode(encoder, cube)`
-  whenever `update()` returned true: the six faces of a square texture with six layers, in cd/m², linear, indexed by
+  whenever `prepare()` resolved to true: the six faces of a square texture with six layers, in cd/m², linear, indexed by
   ENU directions, so a y-up engine samples it with (x, -z, y). Without the Sun's disc by default: some 10^9 cd/m² in a
   few texels would outshine the whole sky in every filtered lookup. With `sunDisc: true`, for a background, it needs
   rgba32float, being far beyond what rgba16float holds. `samples` per texel, spread by the R2 sequence, smooth the
@@ -316,8 +318,8 @@ irradiance cube map (`createIrradiancePass`), its specular light as a cube map p
 
 Distant mountains fade into the sky and take its color: the air between the camera and a point adds its own light and
 lets only part of the point's through. `createSkyPass(device, { ..., aerialPerspective: true })` builds Hillaire's
-aerial perspective volume for that, whenever `update()` sees the camera, the Sun, the Moon or the observer move:
-froxels over the camera's frustum, 32x32 across the screen in 32 slices out to 32 km, or
+aerial perspective volume for that, whenever the camera, the Sun, the Moon or the observer moved since it was last
+resolved: froxels over the camera's frustum, 32x32 across the screen in 32 slices out to 32 km, or
 `{ width, height, depth, maxDistanceKm }`. Slice k lies `maxDistanceKm * ((k + 0.5) / depth)²` away, thin near the
 camera. One invocation per column of froxels marches its ray once through all slices, some 130 steps, rather than each
 froxel its own, in 0.17 ms on a desktop GPU. A column whose ray meets the ground marches on past it, along the ground:

@@ -257,7 +257,9 @@ interface SkyPass {
   readonly environmentScale: number;
   readonly aerialPerspective: AerialPerspectiveVolume | null;
   readonly debug: SkyPassDebug;
-  update(params?: Partial<SkyParams>, encoder?: GPUCommandEncoder, options?: SkyEncodeOptions): boolean;
+  update(params?: Partial<SkyParams>): void;
+  readonly dirty: boolean;
+  prepare(): Promise<boolean>;
   readLights(): Promise<Lights>;
   createCubePass(options?: SkyCubePassOptions): Promise<SkyCubePass>;
   createAerialPerspectivePass(options?: AerialPerspectivePassOptions): Promise<AerialPerspectivePass>;

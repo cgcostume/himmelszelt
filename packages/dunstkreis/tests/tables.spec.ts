@@ -71,7 +71,10 @@ test("the tables, the sky-view table, the meter and a few pixels of sky hold the
     const height = 1080;
     const params = { sunDirection, sunAngularDiameter: 0.533 };
     const view = { inverseViewProjection: camera(width / height), size: [width, height], ev100: 12 } as const;
-    expect(pass.update({ ...params, camera: cameraAt(10, view) })).toBe(true);
+    pass.update({ ...params, camera: cameraAt(10, view) });
+    expect(pass.dirty).toBe(true);
+    expect(await pass.prepare()).toBe(true);
+    expect(pass.dirty).toBe(false);
     const skyView = await readTexture(device, pass.debug.skyView);
     const sky = (x: number, y: number) => texel(skyView, x, y).map((v) => v / pass.environmentScale);
     // Towards the sun just above the horizon, away from it, and the ground just below it.

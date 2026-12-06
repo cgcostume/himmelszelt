@@ -315,6 +315,8 @@ export function skyFigure(root: HTMLElement) {
             exposureCompensation: exposureCompensation() + ramp.compensation,
             whiteBalance: tinted(skyWhite(sunDirection), ramp.tint),
         });
+        // Its tables rebuilt at once, drawn or not: the other figures read them.
+        void pass.prepare();
         const skyViewKey = `${state.jd},${state.latitude},${state.longitude},${air.height()}`;
         if (primary && (skyViewKey !== skyViewFor || pass !== notified)) {
             skyViewFor = skyViewKey;

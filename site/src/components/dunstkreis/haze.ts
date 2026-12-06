@@ -85,19 +85,16 @@ const draw = onDemand(() => {
     const height = Math.max(1, Math.round(canvas.clientHeight * dpr));
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
     const encoder = gpuDevice().createCommandEncoder();
-    shown.pass.update(
-        {
-            sunDirection,
-            sunAngularDiameter: sun.angularDiameter(julianEphemerisDay(time)),
-            camera: {
-                ...skyCamera({ forward, fovY: FOV_Y, aspect: width / height }),
-                size: [width, height],
-                originKm: [0, 0, heightM / 1000],
-            },
-            pixelRatio: dpr,
+    shown.pass.update({
+        sunDirection,
+        sunAngularDiameter: sun.angularDiameter(julianEphemerisDay(time)),
+        camera: {
+            ...skyCamera({ forward, fovY: FOV_Y, aspect: width / height }),
+            size: [width, height],
+            originKm: [0, 0, heightM / 1000],
         },
-        encoder,
-    );
+        pixelRatio: dpr,
+    });
     shown.pass.encode(encoder, context.getCurrentTexture());
     gpuDevice().queue.submit([encoder.finish()]);
     const [r, g, b] = lightThroughAir(shown.model, heightM, sunDirection);

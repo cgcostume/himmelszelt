@@ -422,20 +422,17 @@ function createLive() {
             const size = Math.max(1, Math.round(canvas.clientWidth * dpr));
             if (canvas.width !== size || canvas.height !== size) Object.assign(canvas, { width: size, height: size });
             const inverseViewProjection = [...right.map((c) => c * half), 0, ...up.map((c) => c * half), 0];
-            pass.update(
-                {
-                    sunDirection,
-                    sunAngularDiameter,
-                    camera: {
-                        inverseViewProjection: [...inverseViewProjection, 0, 0, 0, 1, 0, 0, 1, 0],
-                        projectionDistance: 1,
-                        size: [size, size],
-                        originKm: [0, 0, state.heightM / 1000],
-                        ev100: ev,
-                    },
+            pass.update({
+                sunDirection,
+                sunAngularDiameter,
+                camera: {
+                    inverseViewProjection: [...inverseViewProjection, 0, 0, 0, 1, 0, 0, 1, 0],
+                    projectionDistance: 1,
+                    size: [size, size],
+                    originKm: [0, 0, state.heightM / 1000],
+                    ev100: ev,
                 },
-                encoder,
-            );
+            });
             pass.encode(encoder, context.getCurrentTexture());
         });
         device.queue.submit([encoder.finish()]);
