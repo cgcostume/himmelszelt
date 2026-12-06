@@ -48,6 +48,11 @@ export interface DisplayEncodeOptions extends DisplayOptions {
      * or the camera's float on the GPU: needed by `nightVision` alone, which works on cd/m². 1 by default.
      */
     exposure?: number | GpuFloat;
+    /**
+     * The source holds cd/m² as they are, `FRAME.md`'s precise mode (R12): the pass multiplies it by `exposure` itself,
+     * the camera's exposure then. False by default, the source pre-exposed.
+     */
+    precise?: boolean;
     /** The frame's number, which moves the dither's grain along, so it averages out over frames. 0 by default. */
     frame?: number;
     /** Timestamps of the pass. */
@@ -56,7 +61,7 @@ export interface DisplayEncodeOptions extends DisplayOptions {
 
 /**
  * The finish of a frame, run once: pre-exposed scene-linear light in, as `FRAME.md`'s layer holds it (any float format,
- * read by `textureLoad`, 1 where it saturates), the display's pixels out, opaque. In this order:
+ * read by `textureLoad`, 1 where it saturates) or cd/m² with `precise`, the display's pixels out, opaque. In this order:
  *
  * 1. white balance, the eye's or the camera's adaptation to the light's color, and with `nightVision` the rods joining
  *    the cones at night, in one step: the cones' share balanced, the rods' not, which see the light as it is
@@ -184,6 +189,7 @@ export async function createDisplayPass(device: GPUDevice, options: DisplayPassO
                 whiteBalance = NO_WHITE_BALANCE,
                 nightVision = false,
                 exposure = 1,
+                precise = false,
                 frame = 0,
             } = display;
             if (target.format !== format)
@@ -212,6 +218,7 @@ export async function createDisplayPass(device: GPUDevice, options: DisplayPassO
             floats[18] = vision.lowLog10;
             floats[19] = vision.decades;
             words[20] = frame >>> 0;
+            words[21] = precise ? 1 : 0;
             const offset = slot * slotStride;
             slot = (slot + 1) % SLOTS;
             device.queue.writeBuffer(params, offset, values);

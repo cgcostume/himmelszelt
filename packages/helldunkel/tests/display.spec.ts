@@ -298,7 +298,17 @@ test("two encodes in one encoder each keep their options, and an exposure as a n
             expect(Math.abs((pixel[c] ?? 0) - (expected[c] ?? 0))).toBeLessThanOrEqual(0.6 / 255);
     });
     expect(byFloat).toEqual(byNumber);
-    for (const made of [light, camera, first, second, third]) made.destroy();
+    // The precise mode: the same light in cd/m² as it is, exposed by the pass.
+    const raw = source(device, night);
+    const fourth = target(device, "rgba8unorm");
+    const precise = device.createCommandEncoder();
+    pass.encode(precise, raw, fourth, { nightVision: "jensen", exposure, precise: true, dither: false });
+    device.queue.submit([precise.finish()]);
+    (await shown(device, fourth)).forEach((pixel, i) => {
+        for (let c = 0; c < 3; c++)
+            expect(Math.abs((pixel[c] ?? 0) - (byNumber[i]?.[c] ?? 0))).toBeLessThanOrEqual(1 / 255);
+    });
+    for (const made of [light, raw, camera, first, second, third, fourth]) made.destroy();
     pass.destroy();
 });
 
@@ -313,18 +323,22 @@ test("auto exposure keeps its target for a reading that is no number, and takes 
         device.queue.submit([encoder.finish()]);
         return pass.readExposure();
     };
-    expect(await step(Number.NaN)).toMatchObject({ ev100: 10, target: 10 });
+    expect(await step(Number.NaN)).toMatchObject({ ev100: 10, target: 10, pending: false });
     expect(await step(Number.POSITIVE_INFINITY)).toMatchObject({ ev100: 10, target: 10 });
     // Towards 12 for 1 s with 0.5 s towards brighter: 1 - e^-2 of the way; then a NaN holds 12 and keeps adapting.
     const towards = await step(12, { seconds: 1, adapt: { toBrighter: 0.5 } });
     expect(towards.ev100).toBeCloseTo(12 - 2 * Math.exp(-2), 4);
     expect(towards.exposure / exposureFromEV100(towards.ev100)).toBeCloseTo(1, 5);
+    expect(towards.pending).toBe(true);
     const held = await step(Number.NaN, { seconds: 1, adapt: { toBrighter: 0.5 } });
     expect(held.target).toBe(12);
     expect(held.ev100).toBeCloseTo(12 - 2 * Math.exp(-4), 4);
     // Towards darker the default, 1.5 s.
     const darker = await step(0, { seconds: 1.5 });
     expect(darker.ev100).toBeCloseTo(held.ev100 * Math.exp(-1), 4);
+    // Pending while more than 1/32 stop from the target, settled within.
+    expect(held.pending).toBe(true);
+    expect((await step(0, { seconds: 10 })).pending).toBe(false);
     pass.destroy();
 });
 

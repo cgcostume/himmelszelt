@@ -12,6 +12,8 @@ struct HdDisplayParams {
     dither: u32,
     nightVision: HdNightVision,
     frame: u32,
+    // 1 for a source in cd/m², the precise mode: the pass multiplies it by `exposure` itself.
+    exposes: u32,
 }
 
 @group(0) @binding(0) var<uniform> hdDisplayParams: HdDisplayParams;
@@ -23,12 +25,13 @@ fn hdDisplay(@builtin(global_invocation_id) id: vec3u) {
     if (any(id.xy >= textureDimensions(hdDisplayTarget))) {
         return;
     }
-    let stored = textureLoad(hdDisplaySource, id.xy, 0).rgb;
+    let exposure = max(hdDisplayParams.exposure, 1e-30);
+    let loaded = textureLoad(hdDisplaySource, id.xy, 0).rgb;
+    let stored = select(loaded, loaded * exposure, hdDisplayParams.exposes != 0u);
     var light: vec3f;
     // The rods see the light as it is, the cones as adapted to its color: both in one step, on cd/m².
     let vision = hdDisplayParams.nightVision;
     if (vision.model != HD_NIGHT_VISION_OFF) {
-        let exposure = max(hdDisplayParams.exposure, 1e-30);
         light = hdNightVisionBalanced(stored / exposure, hdDisplayParams.whiteBalance, exposure, vision) * exposure;
     } else {
         light = hdApplyWhiteBalance(stored, hdDisplayParams.whiteBalance);

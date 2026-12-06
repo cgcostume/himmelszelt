@@ -6,6 +6,8 @@ import * as wgsl from "./wgsl/internal.js";
 /** Steps that may be pending before a submit, each with its own slot of the parameters. */
 const SLOTS = 64;
 const PARAMS_BYTES = 32;
+/** How far the EV100 shown may lie from its target and the exposure count as settled: one bin of the meter. */
+const SETTLED_STOPS = 1 / 32;
 
 /** What an exposure pass starts from. */
 export interface ExposurePassOptions {
@@ -37,6 +39,11 @@ export interface ExposureState {
     target: number;
     /** The exposure of `ev100`, `exposureFromEV100(ev100)`, what `apply` copies. */
     exposure: number;
+    /**
+     * Still adapting: `ev100` more than 1/32 stop, a bin of the meter, from `target`. A renderer that draws on demand
+     * draws another frame while it holds (`FRAME.md` R11.3); a frame late, as the state is.
+     */
+    pending: boolean;
 }
 
 /**
@@ -178,7 +185,7 @@ export async function createExposurePass(device: GPUDevice, options: ExposurePas
             const [ev100 = 0, target = 0, exposure = 0] = new Float32Array(staging.getMappedRange().slice(0));
             staging.unmap();
             idle.push(staging);
-            return { ev100, target, exposure };
+            return { ev100, target, exposure, pending: Math.abs(ev100 - target) > SETTLED_STOPS };
         },
         destroy() {
             if (destroyed) return;

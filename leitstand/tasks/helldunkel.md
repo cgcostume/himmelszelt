@@ -61,8 +61,10 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
 - [ ] **hd-052** [P2] After 1.0, additive: dither levels for a 10-bit float target, gamut mapping off by default, GT7's curve, an HDR AgX once one exists (findings 2, 4, 6)
 - [x] **hd-053** [P1] The meter ignores `focus` on a 2d source and `mask` on a cube without a word: throw, as the family rule has it (found in hardening; a behavior change)
       Done 2026-11-29, one GPU test for both.
-- [ ] **hd-054** [P2] A named type for a focus in degrees, as `meterFocusFromFov` returns it (additive)
+- [x] **hd-054** [P2] A named type for a focus in degrees, as `meterFocusFromFov` returns it (additive)
+      Done 2026-12-05: `MeterFocus` is that type since `MeterFocusRadians` left; `meterFocusFromFov` now returns `MeterFocus` by name. Typecheck and dist-types test clean.
 - [ ] **hd-055** [P2] AgX's fit tops out at 0.9986, not white: Wrensch's polynomial as published, now pinned by a test; leave or correct
+      Recommended 2026-12-05: leave. White tops out at 0.99841, 0.99863, 0.99864 (codes 254.59 to 254.65), stored as 255 without dither; with dither some 36 to 41 % of saturated pixels show 254. Report `reviews/2026-12-05-helldunkel-fixes.md`.
 
 ## Quality
 
@@ -97,9 +99,10 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
       `meter.ts:246`.
       Recommended by the hardening pass: document "core only" for 1.0, a cube view as a later addition.
       Done 2026-12-05 as documented: `MeterPass.encode`'s JSDoc and the README's device requirements say it; a cube view stays a 1.x addition.
-- [ ] **hd-025** [P2] State the rule for inlined `hd` snippets when helldunkel and a bundling package differ in version (sec. 7)
+- [x] **hd-025** [P2] State the rule for inlined `hd` snippets when helldunkel and a bundling package differ in version (sec. 7)
       dunstkreis 1.0 ships helldunkel 1.0's curves; concatenating with helldunkel 1.1 duplicates `hd` definitions.
       Needs decision D7.
+      Done 2026-12-05: the README's "Units and conventions" states D7's rule (only helldunkel exports its snippets, the others inline them, one version for all).
 
 ## Scalable
 
@@ -118,8 +121,9 @@ From `reviews/2026-11-28-api-helldunkel.md`; the number in brackets at a task's 
       Done 2026-11-29 in the hardening pass (f237629).
 - [x] **hd-031** [P2] Test `hdVeil` against `veilingGlare` (sec. 9)
       Done 2026-11-29 in the hardening pass (f237629).
-- [ ] **hd-032** [P2] Pin the meter's cube face table and equirectangular layout to rundbild's `wgsl.cube` and `wgsl.panorama` (sec. 4)
+- [x] **hd-032** [P2] Pin the meter's cube face table and equirectangular layout to rundbild's `wgsl.cube` and `wgsl.panorama` (sec. 4)
       The cubified layout is pinned to rundbild's already; the face table and the equirectangular layout once rundbild exports them.
+      Done 2026-12-05: the panorama's direction moved into `hdMeterPanoramaDirection`, and a GPU test runs it and `hdMeterCubePoint` against rundbild's `rbPanoramaDirection(RB_EQUIRECTANGULAR, ...)` and `rbCubePointAt` at 66 points, within 1e-6. 74 GPU tests pass.
 
 ## Sources
 
@@ -217,7 +221,7 @@ there. Off by default: an application with its own exposure writes the float its
 - [x] **hd-046** [P0] dunstkreis, gewoelk and sternenheer stop re-exporting helldunkel's snippets; five site files import them from their owner
       Done 2026-11-29: the three packages keep the snippets in `wgsl/internal.ts`.
 - [ ] **hd-047** [P1] One floor for `ev100FromLuminance` in every package: 2^-32 cd/m² here, 1e-6 in nachtgestirn
-      helldunkel's side done (2^-32 in TypeScript and WGSL, pinned by `exposure.spec.ts`). Left: nachtgestirn's internal copy, `orientation.ts:232-233`, to take 2^-32 or bundle helldunkel's.
+      helldunkel's side done (2^-32 in TypeScript and WGSL, pinned by `exposure.spec.ts`). Left: nachtgestirn's internal copy, `orientation.ts:230-234`: delete it and import `ev100FromLuminance` from `@himmelszelt/helldunkel`, which nachtgestirn already bundles (`moon.ts`); its only caller is `orientation.ts:249`.
 - [x] **hd-048** [P1] `FRAME.md` R7.2 reworded: white balance with night vision as one step before the curve; R3.6: a strided reading is jittered per frame
       Done 2026-11-29 (Q-34): R7.2 says the order of the default finish and that both steps are options; R3.6 names the moving texel.
 - [ ] **hd-056** [P2] The veil with faint radial streaks, the eye's ciliary corona: the veil's light modulated by a fixed fine pattern over the angle around the source, barely discernible, off by default or very low; pictures at three strengths first (Daniel, 2026-11-29, with hd-041)
@@ -230,9 +234,12 @@ From `reviews/2026-12-05-helldunkel-row.md`.
       Done 2026-12-05. The blue noise stated as helldunkel's own in `LICENSE`, `bluenoise-data.ts` and the README (as-013).
 - [x] **hd-058** [P2] A test pins the README: every export named, the examples' imports exist, the WGSL example compiles
       Done 2026-12-05, `tests/readme.spec.ts`.
-- [ ] **hd-059** [P2] The exposure pass has no `pending` while it adapts (FRAME R11.3): a hint from the late readback, or documented as the caller's (additive)
-- [ ] **hd-060** [P2] The precise mode (FRAME R12.1): the finish must expose cd/m² itself; the display pass only takes pre-exposed light, an additive option would expose it
+- [x] **hd-059** [P2] The exposure pass has no `pending` while it adapts (FRAME R11.3): a hint from the late readback, or documented as the caller's (additive)
+      Done 2026-12-05: `ExposureState.pending`, the EV100 shown more than 1/32 stop (a meter bin) from its target, from `readExposure()`; pinned in `display.spec.ts`.
+- [x] **hd-060** [P2] The precise mode (FRAME R12.1): the finish must expose cd/m² itself; the display pass only takes pre-exposed light, an additive option would expose it
+      Done 2026-12-05: `DisplayEncodeOptions.precise`, the source in cd/m² multiplied by `exposure` in the pass; a GPU test shows it within one code of the pre-exposed path.
 - [ ] **hd-061** [P2] "bgra8unorm" without "bgra8unorm-storage" through a render pass (FRAME R7.3), or R7.3 reworded to what the pass does: it throws
+      Recommended 2026-12-05: reword R7.3 (the sentence in `reviews/2026-12-05-helldunkel-fixes.md`); every canvas takes "rgba8unorm" with storage usage, so a fragment pipeline would buy nothing a caller needs. Waits for the owner's edit of FRAME.md.
 - [x] **hd-062** [P2] `MeterFocusRadians`' JSDoc says it leaves the union once the site uses degrees: against the API freeze (nothing removed); keep it for 1.0 or remove it before the freeze, the owner's call
 - [x] **hd-063** [P2] The veil's pigment 1.2 for light blue eyes is unverified: CIE 146:2002's constants were checked through Bará and Bao-Varela 2023, which give 0, 0.5 and 1 only
 - [ ] **hd-064** [P1] hd-041's design questions to the owner (the report's section 5 lists them with a recommendation): camera binding, the sources' form, what stands in front, strength, Q-67's dimming

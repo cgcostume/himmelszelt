@@ -133,6 +133,7 @@ without a break:
 | `whiteBalance` | `NO_WHITE_BALANCE` | from `whiteBalance(white, degree)` |
 | `nightVision` | false | the eye at night: `true` for Wanat and Mantiuk's model, a model by name, or `{ model, strength, range }`; works on cd/m² and so needs `exposure` |
 | `exposure` | 1 | what the source holds cd/m² multiplied by: a number, or the camera's float on the GPU |
+| `precise` | false | the source holds cd/m² as they are, in `rgba32float` say, and the pass multiplies it by `exposure` itself |
 | `frame`, `timestampWrites` | 0, none | |
 
 The steps, in this order: white balance and night vision in one step, then the tone curve with its encoding and
@@ -184,7 +185,8 @@ exposure.encode(encoder, meter.ev100, { seconds, exposureCompensation });
 
 `encode` follows its source, an EV100 as a number or a float on the GPU, another package's analytic value for one;
 `exposureCompensation` in stops, `minEV100` and `maxEV100` (-29 and 35, the meter's range), `adapt` and `seconds` (0,
-at once). `readExposure()` reads the state back late, a hint for the CPU.
+at once). `readExposure()` reads the state back late, a hint for the CPU: `ev100`, `target`, `exposure`, and `pending`
+while the EV100 shown lies more than 1/32 stop from its target, so a renderer that draws on demand draws again.
 
 ### White balance
 
@@ -246,6 +248,9 @@ of view, the veil's angle in `veilingGlare` and `hdVeilingGlare`. "Exposed" ligh
 saturates; a pass that reads pre-exposed light takes the exposure it was drawn with as `exposure`. One float on the
 GPU is a `GpuFloat`, `{ buffer, offset }`, copied rather than bound, so the buffer needs `COPY_SRC` to be read and
 `COPY_DST` to be written. Every WGSL identifier is prefixed `hd`/`Hd`/`HD_`; `./wgsl` holds binding-free snippets only.
+Only helldunkel exports them: other `@himmelszelt/*` packages inline them into their own passes' shaders at build time
+and export none, so a shader of yours includes each once, from `@himmelszelt/helldunkel/wgsl`, and since every package
+is released at one version, the copies inside them are the same as yours.
 
 ## Quality and cost
 

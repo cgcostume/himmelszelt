@@ -149,7 +149,7 @@ export function meterFocusFromFov(
     direction: readonly [number, number, number],
     fov: number,
     metering: "center" | "spot",
-): Extract<MeterFocus, { innerRadius: number }> {
+): MeterFocus {
     const reach = (share: number) => Math.atan(share * Math.tan((fov / 2) * DEGREES)) / DEGREES;
     const innerRadius = reach(metering === "spot" ? 0.26 : 0.5);
     return { direction, innerRadius, outerRadius: metering === "spot" ? innerRadius * 1.1 : reach(2) };

@@ -61,17 +61,22 @@ fn hdMeterCell(cell: vec2u, face: u32) {
 }`
             : kind === "equirectangular"
               ? `${plane}
+// From the zenith down and from north through east, ENU, as rundbild lays a panorama out.
+fn hdMeterPanoramaDirection(uv: vec2f) -> vec3f {
+    let polar = uv.y * 3.141592653589793;
+    let azimuth = uv.x * 6.283185307179586;
+    return vec3f(sin(polar) * sin(azimuth), sin(polar) * cos(azimuth), cos(polar));
+}
 fn hdMeterCell(cell: vec2u, face: u32) {
     let texel = hdMeterTexel(cell, face);
     let size = textureDimensions(hdMeterSource);
     if (any(texel >= size)) {
         return;
     }
-    // From the zenith down and from north through east, ENU, as rundbild lays a panorama out.
-    let polar = (f32(texel.y) + 0.5) / f32(size.y) * 3.141592653589793;
-    let azimuth = (f32(texel.x) + 0.5) / f32(size.x) * 6.283185307179586;
-    let direction = vec3f(sin(polar) * sin(azimuth), sin(polar) * cos(azimuth), cos(polar));
-    hdMeterCount(textureLoad(hdMeterSource, texel, 0).rgb, sin(polar) * hdMeterFocus(direction) * hdMeterMasked(texel));
+    let uv = (vec2f(texel) + 0.5) / vec2f(size);
+    let solid = sin(uv.y * 3.141592653589793);
+    let direction = hdMeterPanoramaDirection(uv);
+    hdMeterCount(textureLoad(hdMeterSource, texel, 0).rgb, solid * hdMeterFocus(direction) * hdMeterMasked(texel));
 }`
               : `${plane}
 fn hdMeterCell(cell: vec2u, face: u32) {

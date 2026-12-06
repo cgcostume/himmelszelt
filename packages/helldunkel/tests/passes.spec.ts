@@ -11,7 +11,7 @@ import {
     meteredLuminance,
     meterFocusFromFov,
 } from "../dist/index.js";
-import { gpuDevice } from "./gpu.js";
+import { eachOnGpu, gpuDevice } from "./gpu.js";
 
 const SIZE = 64;
 
@@ -473,6 +473,33 @@ test("a cubified cube map counts by its own solid angles, laid out as rundbild's
     await expect(createMeterPass(device, { source: "2d", cubified: true })).rejects.toThrow(/only for "cube"/);
     plain.destroy();
     cubified.destroy();
+});
+
+test("the meter lays out cube faces and equirectangular panoramas as rundbild's wgsl.cube and wgsl.panorama", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+    const internal = read("../src/wgsl/internal.ts");
+    const fn = (name: string) => {
+        const from = internal.indexOf(`fn ${name}(`);
+        return internal.slice(from, internal.indexOf("\n}", from) + 2);
+    };
+    const code = `${read("../../rundbild/src/wgsl/cube.wgsl")}
+${read("../../rundbild/src/wgsl/panorama.wgsl")}
+${fn("hdMeterCubePoint")}
+${fn("hdMeterPanoramaDirection")}
+fn each(v: vec4f) -> vec4f {
+    if (v.w == 0.0) {
+        return vec4f(distance(hdMeterCubePoint(u32(v.x), v.yz * 2.0 - 1.0), rbCubePointAt(u32(v.x), v.yz, 1u)));
+    }
+    return vec4f(distance(hdMeterPanoramaDirection(v.yz), rbPanoramaDirection(RB_EQUIRECTANGULAR, v.yz, 0.0)));
+}`;
+    const inputs: number[][] = [];
+    for (let face = 0; face < 6; ++face)
+        for (const s of [0.1, 0.4, 0.75]) for (const t of [0.2, 0.55, 0.9]) inputs.push([face, s, t, 0]);
+    for (const u of [0.05, 0.3, 0.6, 0.85]) for (const v of [0.1, 0.5, 0.8]) inputs.push([0, u, v, 1]);
+    for (const [difference = 1] of await eachOnGpu(device, code, inputs)) expect(difference).toBeLessThan(1e-6);
 });
 
 test("pre-exposed light reads in cd/m² by its exposure, as a number or the camera's float on the GPU", async () => {
