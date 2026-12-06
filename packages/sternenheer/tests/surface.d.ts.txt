@@ -283,7 +283,9 @@ interface StarsReport {
 interface StarsPass {
   update(params: Partial<Omit<StarsParams, "constellations">> & {
     constellations?: Partial<ConstellationStyle> | false;
-  }, encoder?: GPUCommandEncoder): boolean;
+  }): void;
+  readonly dirty: boolean;
+  prepare(): Promise<boolean>;
   encode(encoder: GPUCommandEncoder, target: StarsTexture, options?: StarsEncodeOptions): void;
   setStars(stars: Stars | null): void;
   report(): StarsReport | null;
