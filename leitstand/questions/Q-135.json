@@ -1,0 +1,23 @@
+{
+    "id": "Q-135",
+    "title": "Dirty and prepare(): built in three packages, merge and six points of wording",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "The rule that options are only stored and resolved at the next draw or by `await pass.prepare()` is built in sternenheer, nachtgestirn and dunstkreis on a branch; helldunkel and rundbild needed nothing. All tests pass, no reference picture moved. Two things are yours. First, the merge: it removes the encoder argument from `update`, removes nachtgestirn's `onReady`, and the Moon's roughness noise now compiles at the first draw that needs it (one hitch) instead of in the background with frames drawn without it. Second, the rule's wording did not fit in six places; the proposals are listed below.",
+    "recommend": "Merge, and take proposals 1, 2, 3, 5 and 6 as worded. On 4: a uniform write counts as storing, since deferring it to encode would not help either (all encodes of one submit see the last write); the limit that different updates between encodes of one submit do not hold stays a filed task.",
+    "options": [
+        "Merge, wording as recommended (recommended)",
+        "Merge, but discuss the wording first",
+        "Not yet: show me the changed surface per package"
+    ],
+    "look": [
+        "1. A frame drawn before a faster variant of its pipeline is in may differ in the last bits: 'the same picture but for rounding until the variant is in'.",
+        "2. prepare() resolves true 'when it rebuilt state the pass keeps (tables, volumes, maps); passes without such state resolve false'. The stars' pass so always resolves false.",
+        "3. Passes sized by their target prepare 'for the camera's size, else the last target's'.",
+        "4. The ground grid, the shimmer and the sky still write their uniforms in update at once. Does that count as only storing?",
+        "5. A rebuild can no longer be recorded into the caller's encoder apart from a draw: 'outputs read on the GPU are valid after prepare() or the pass' encode'. The site's timer row for the air's tables now counts under the sky.",
+        "6. 'A pass derived from another resolves its parent first' (sky cube, aerial perspective).",
+        "After the merge: four call sites in gewoelk and its figure, then the hero's bench rows shift once.",
+        "Report: the agent's hand-back, branch work/fam-024, three commits."
+    ]
+}
