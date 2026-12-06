@@ -2,7 +2,7 @@
     "id": "Q-134",
     "title": "gewoelk: far puffs under a front, gray specks instead of blue patches",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "Under a deep front the far puffs used to fade to the clear sky's blue, which showed as blue patches against the gray deck. They now fade to the gray, shaded air the deck itself fades to. The blue is gone, but at the horizon the puffs now stand out as a row of small dark specks, coarse at 1:1. Without a deep layer nothing changes, all references bit for bit. Is this look right to commit, or should the specks be softened first?",
     "recommend": "Commit it: at the size of the figure the horizon reads calmer than with the blue patches, and the specks are the puffs' own coarse far shapes, a separate fault of resolution in the distance. File the specks as a task of their own.",
     "options": [
@@ -31,5 +31,6 @@
             "file": "Q-134/j1-refs-crop-1to1.png",
             "caption": "A reference view at 1:1: the wisp grain that moves"
         }
-    ]
+    ],
+    "answer": "No option fits (Daniel, 2026-12-06): before and after look nearly the same, and the fault is elsewhere. Puffs merged with large towers have another density, or miss that the light reaching them is shadowed by the 2.5D cloud. Wanted first: a synthetic set of clouds in the chapter with every case, alone, overlapping, shadowed, to debug shadow casting, occlusion and merging (gw-139)."
 }

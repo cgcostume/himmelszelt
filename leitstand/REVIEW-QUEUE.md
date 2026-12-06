@@ -25,7 +25,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-125** dunstkreis: `skyRequirements` or `dunstkreisRequirements`: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-125)
 - [ ] **Q-128** The hero on /moep/: how much to fix before the configurator replaces it: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-128)
 - [ ] **Q-132** gewoelk: one shadow on the ground for all cloud layers, and the puffs under the front lit from above (gw-134, gw-135): to look at, ready. [Card](http://localhost:4321/leitstand/#Q-132)
-- [ ] **Q-134** gewoelk: far puffs under a front, gray specks instead of blue patches: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-134)
 - [ ] **Q-137** gewoelk: overlapping clouds, one march in place of two: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-137)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
@@ -108,6 +107,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-130** gewoelk: the fix for softness' blocks at the horizon moves 13 references (gw-132). Take it, remake the 13 voxel references (2026-12-06). Committed as 2fd2b84; the rest at softness 1 stays open in gw-132.
 - [x] **Q-131** gewoelk: billows no longer tear the cloud; what the dial means above 0.25 (gw-133). As recommended (2026-12-06): `billows` redefined as a share of a billow's width, presets converted to draw as now.
 - [x] **Q-133** The two small fixes are built on a branch: merge and remake four references? (dk-056, dk-067). Merge, remake the four references (2026-12-06). Merged as b579f6f; gewoelk's one pixel rides on its next remake.
+- [x] **Q-134** gewoelk: far puffs under a front, gray specks instead of blue patches. No option fits (Daniel, 2026-12-06): before and after look nearly the same, and the fault is elsewhere. Puffs merged with large towers have another density, or miss that the light reaching them is shadowed by the 2.5D cloud. Wanted first: a synthetic set of clouds in the chapter with every case, alone, overlapping, shadowed, to debug shadow casting, occlusion and merging (gw-139).
 - [x] **Q-135** Dirty and prepare(): built in three packages, merge and six points of wording. Go (Daniel, 2026-12-06): merged, the wording as recommended, in API.md E1 and E2.
 - [x] **Q-136** gewoelk: blue noise and box filter on by default. Ok (Daniel, 2026-12-06): both on by default in the library and gw Fig. 14, the switches stay. In the tree with gewoelk's other fixes. At low sampling the box filter visibly evens the blocky far clouds; blue noise shows hardly a difference in these views.
 <!-- /questions -->
