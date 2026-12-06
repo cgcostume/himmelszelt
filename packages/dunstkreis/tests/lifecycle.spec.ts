@@ -6,9 +6,9 @@ import {
     createGroundGridPass,
     createShimmerPass,
     createSkyPass,
+    dunstkreisRequirements,
     precomputeAtmosphere,
     type SkyPass,
-    skyRequirements,
     TEXTURE_CONFIGS,
 } from "../dist/index.js";
 import { cameraAt, gpuDevice } from "./gpu.js";
@@ -217,7 +217,11 @@ test("the requirements name every limit the passes use, within WebGPU's defaults
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
-    const { requiredLimits } = skyRequirements({ format: "rgba8unorm", outputSize: 3840, aerialPerspective: true });
+    const { requiredLimits } = dunstkreisRequirements({
+        format: "rgba8unorm",
+        outputSize: 3840,
+        aerialPerspective: true,
+    });
     expect(requiredLimits.maxBindingsPerBindGroup).toBe(12);
     expect(requiredLimits.maxSampledTexturesPerShaderStage).toBe(6);
     expect(requiredLimits.maxStorageTexturesPerShaderStage).toBe(2);

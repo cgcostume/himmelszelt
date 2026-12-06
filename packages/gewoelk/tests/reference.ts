@@ -10,9 +10,9 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import {
     type AtmosphereLUTs,
     createSkyPass,
+    dunstkreisRequirements,
     precomputeAtmosphere,
     type SkyPass,
-    skyRequirements,
 } from "@himmelszelt/dunstkreis";
 import {
     type CloudParams,
@@ -130,7 +130,7 @@ export function referenceDevice(): Promise<GPUDevice | null> {
         instance = create(["disable-dawn-features=timestamp_quantization"]);
         const adapter = await instance.requestAdapter({ powerPreference: "high-performance" });
         if (!adapter) return null;
-        const needs = skyRequirements({ format: "rgba16float", outputSize: FIXED.bench.width }, adapter);
+        const needs = dunstkreisRequirements({ format: "rgba16float", outputSize: FIXED.bench.width }, adapter);
         const requiredFeatures = [...new Set([...needs.requiredFeatures, "timestamp-query" as GPUFeatureName])].filter(
             (f) => adapter.features.has(f),
         );

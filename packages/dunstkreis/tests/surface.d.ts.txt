@@ -181,7 +181,7 @@ interface DeviceRequirements {
   requiredFeatures: GPUFeatureName[];
   requiredLimits: Record<string, number>;
 }
-export declare function skyRequirements(options?: RequirementOptions, adapter?: GPUAdapter): DeviceRequirements;
+export declare function dunstkreisRequirements(options?: RequirementOptions, adapter?: GPUAdapter): DeviceRequirements;
 export declare function unmetRequirements(gpu: GPUAdapter | GPUDevice, options?: RequirementOptions): string[];
 interface AtmosphereLUTs {
   readonly memoryBytes: number;

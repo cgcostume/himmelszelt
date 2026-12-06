@@ -1,4 +1,4 @@
-import { skyRequirements, unmetRequirements } from "@himmelszelt/dunstkreis";
+import { dunstkreisRequirements, unmetRequirements } from "@himmelszelt/dunstkreis";
 
 /**
  * The page's one WebGPU check, shared by every figure that renders on the GPU: the adapter, the device with what the
@@ -66,7 +66,7 @@ async function acquire(): Promise<Gpu> {
         const unmet = unmetRequirements(adapter, { format: "rgba8unorm" });
         if (unmet.length > 0) return { error: `This GPU lacks what the figures need: ${unmet.join(", ")}.` };
         // With subgroups where the GPU has them, for the sums over a workgroup.
-        const requirements = skyRequirements({ format: "rgba8unorm" }, adapter);
+        const requirements = dunstkreisRequirements({ format: "rgba8unorm" }, adapter);
         // Timestamps around a pass, for the figures that show what a pass costs, where the GPU gives them.
         if (adapter.features.has("timestamp-query")) requirements.requiredFeatures.push("timestamp-query");
         // BC6H textures, decoded by the hardware, for the figure that compares what each format loses.

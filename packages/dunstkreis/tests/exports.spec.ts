@@ -8,11 +8,11 @@ import {
     createAirTexture,
     DEFAULT_ATMOSPHERE_MODEL,
     DEFAULT_AUREOLE,
+    dunstkreisRequirements,
     MAX_OBSERVER_HEIGHT_M,
     MIN_OBSERVER_HEIGHT_M,
     readTexture,
     shaderConstants,
-    skyRequirements,
     unmetRequirements,
     writeAirTexture,
 } from "../dist/index.js";
@@ -34,8 +34,8 @@ test("the constants are the WGSL's and the range the passes hold the observer wi
     expect([MIN_OBSERVER_HEIGHT_M, MAX_OBSERVER_HEIGHT_M]).toEqual([1, 408_000]);
 });
 
-test("unmetRequirements names what a device lacks, and nothing on a device made by skyRequirements", async () => {
-    const limits = skyRequirements({ format: "rgba8unorm", outputSize: 4096 }).requiredLimits;
+test("unmetRequirements names what a device lacks, and nothing on a device made by dunstkreisRequirements", async () => {
+    const limits = dunstkreisRequirements({ format: "rgba8unorm", outputSize: 4096 }).requiredLimits;
     const enough = { features: new Set<string>(), limits };
     expect(unmetRequirements(enough as never, { format: "rgba8unorm", outputSize: 4096 })).toEqual([]);
     const small = { features: new Set<string>(), limits: { ...limits, maxTextureDimension2D: 2048 } };

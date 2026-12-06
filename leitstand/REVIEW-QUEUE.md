@@ -22,7 +22,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-113** sternzeit's chapter is ready for your reading: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-113)
 - [ ] **Q-116** The sky editor as building blocks: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-116)
 - [ ] **Q-122** gewoelk at softness 0.3: the near heaps and the overcast deck: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-122)
-- [ ] **Q-125** dunstkreis: `skyRequirements` or `dunstkreisRequirements`: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-125)
 - [ ] **Q-128** The hero on /moep/: how much to fix before the configurator replaces it: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-128)
 - [ ] **Q-132** gewoelk: one shadow on the ground for all cloud layers, and the puffs under the front lit from above (gw-134, gw-135): to look at, ready. [Card](http://localhost:4321/leitstand/#Q-132)
 - [ ] **Q-137** gewoelk: overlapping clouds, one march in place of two: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-137)
@@ -101,6 +100,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-121** sternenheer: the deep stars judged twice by night vision (sh-109). Apply (2026-12-06). Applied in 35b33e3, references 14 and 15 remade.
 - [x] **Q-123** sternzeit: a subpath per namespace, against API.md A1. Keep the subpaths, A1 reworded (2026-12-06). The rules are guidelines; the README explains the subpaths without measured sizes.
 - [x] **Q-124** FRAME.md R7.3: bgra8unorm without a render-pass fallback. Reword as recommended (2026-12-06). FRAME.md R7.3 changed, hd-061 closed.
+- [x] **Q-125** dunstkreis: `skyRequirements` or `dunstkreisRequirements`. Go (Daniel, 2026-12-06): renamed to dunstkreisRequirements, outright.
 - [x] **Q-126** Two fixes that missed today's remakes of the references (dk-056, dk-067). Now, pictures first (2026-12-06): dk-056 and dk-067 in one pass with one more remake.
 - [x] **Q-127** sternenheer: compile the constellations' lines ahead (sh-056). Taken into Q-129 (2026-12-06): no prepareLines() of its own; the family's rule for dirty state and prepare() decides it.
 - [x] **Q-129** family: options mark, one rebuild at the next draw or on prepare() (takes in Q-127). The rule as recommended, in all six packages, and the name stays `dirty` (2026-12-06): `update` marks, `encode` resolves, `prepare()` resolves ahead, `dirty` reports. Built on branch work/fam-024 (fam-024).

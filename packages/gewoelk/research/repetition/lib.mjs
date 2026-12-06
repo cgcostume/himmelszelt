@@ -27,7 +27,7 @@ export const direction = (azimuth, altitude) => [
 
 export async function gpu() {
     const adapter = await instance.requestAdapter({ powerPreference: "high-performance" });
-    const needs = dk.skyRequirements({ format: "rgba16float", outputSize: 2560 }, adapter);
+    const needs = dk.dunstkreisRequirements({ format: "rgba16float", outputSize: 2560 }, adapter);
     const requiredFeatures = [...new Set([...needs.requiredFeatures, "timestamp-query"])].filter((f) =>
         adapter.features.has(f),
     );

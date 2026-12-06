@@ -581,7 +581,7 @@ experiments behind the four wavelengths, the table shapes and the rest are in [r
 ## Device requirements
 
 Everything stays within WebGPU's default limits; only bgra8unorm output needs a feature, "bgra8unorm-storage", for
-`getPreferredCanvasFormat()` on Windows and macOS (or configure the canvas as rgba8unorm). `skyRequirements(options)`
+`getPreferredCanvasFormat()` on Windows and macOS (or configure the canvas as rgba8unorm). `dunstkreisRequirements(options)`
 gives the features and limits to request a device with, `unmetRequirements(adapterOrDevice, options)` what one lacks,
 in words:
 
@@ -590,7 +590,7 @@ const options = { format: "rgba8unorm", outputSize: 4096, cube: {}, aerialPerspe
 const unmet = unmetRequirements(adapter, options);
 if (unmet.length) throw new Error(unmet.join("; "));
 // With the adapter, also "subgroups" and "float32-filterable" where it has them.
-const device = await adapter.requestDevice(skyRequirements(options, adapter));
+const device = await adapter.requestDevice(dunstkreisRequirements(options, adapter));
 ```
 
 The limits fit WebGPU's compatibility mode too. The passes that sum over a workgroup, the multiple-scattering table

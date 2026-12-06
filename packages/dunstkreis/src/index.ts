@@ -60,7 +60,7 @@ export { DEFAULT_AUREOLE, LENS_VEIL, shaderConstants } from "./quality.js";
 
 // What a device needs: the features and limits to request it with, and what one lacks.
 export type { DeviceRequirements, RequirementOptions } from "./requirements.js";
-export { skyRequirements, unmetRequirements } from "./requirements.js";
+export { dunstkreisRequirements, unmetRequirements } from "./requirements.js";
 
 // Precomputing the tables and rendering the sky with them.
 export type { PrecomputeOptions } from "./luts.js";
