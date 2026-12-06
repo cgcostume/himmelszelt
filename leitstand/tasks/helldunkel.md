@@ -238,8 +238,9 @@ From `reviews/2026-12-05-helldunkel-row.md`.
       Done 2026-12-05: `ExposureState.pending`, the EV100 shown more than 1/32 stop (a meter bin) from its target, from `readExposure()`; pinned in `display.spec.ts`.
 - [x] **hd-060** [P2] The precise mode (FRAME R12.1): the finish must expose cd/m² itself; the display pass only takes pre-exposed light, an additive option would expose it
       Done 2026-12-05: `DisplayEncodeOptions.precise`, the source in cd/m² multiplied by `exposure` in the pass; a GPU test shows it within one code of the pre-exposed path.
-- [ ] **hd-061** [P2] "bgra8unorm" without "bgra8unorm-storage" through a render pass (FRAME R7.3), or R7.3 reworded to what the pass does: it throws
+- [x] **hd-061** [P2] "bgra8unorm" without "bgra8unorm-storage" through a render pass (FRAME R7.3), or R7.3 reworded to what the pass does: it throws
       Recommended 2026-12-05: reword R7.3 (the sentence in `reviews/2026-12-05-helldunkel-fixes.md`); every canvas takes "rgba8unorm" with storage usage, so a fragment pipeline would buy nothing a caller needs. Waits for the owner's edit of FRAME.md.
+      Done 2026-12-06 (Q-124): R7.3 reworded, no render pass.
 - [x] **hd-062** [P2] `MeterFocusRadians`' JSDoc says it leaves the union once the site uses degrees: against the API freeze (nothing removed); keep it for 1.0 or remove it before the freeze, the owner's call
 - [x] **hd-063** [P2] The veil's pigment 1.2 for light blue eyes is unverified: CIE 146:2002's constants were checked through Bará and Bao-Varela 2023, which give 0, 0.5 and 1 only
 - [ ] **hd-064** [P1] hd-041's design questions to the owner (the report's section 5 lists them with a recommendation): camera binding, the sources' form, what stands in front, strength, Q-67's dimming

@@ -4,6 +4,7 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-12-06
 
+- Q-124: FRAME R7.3 reworded; `bgra8unorm` without "bgra8unorm-storage" throws, no render pass in helldunkel.
 - Q-130: gewoelk's longer empty steps in the soft fringe are taken (gw-132), the 13 voxel references remade.
 - Q-131: gewoelk's `billows` becomes a share of a billow's width, presets converted to draw as now (gw-133).
 - Q-126: dk-056 and dk-067 are done now, pictures first, with one more remake of the references.

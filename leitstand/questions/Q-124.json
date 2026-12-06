@@ -2,8 +2,9 @@
     "id": "Q-124",
     "title": "FRAME.md R7.3: bgra8unorm without a render-pass fallback",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "R7.3 promises a render pass for `bgra8unorm` where the device lacks \"bgra8unorm-storage\". helldunkel does not have one: it would be a second pipeline with a fragment shader, some 60 lines, against the compute-only rule, and every canvas takes `rgba8unorm` with storage usage anyway. Reword the rule?",
     "recommend": "Reword: \"Output: `rgba8unorm`, which every canvas takes with storage usage; `bgra8unorm` only on a device with \\\"bgra8unorm-storage\\\", else the pass throws; `rgba16float` configured `toneMapping: { mode: \\\"extended\\\" }` for a `headroom` above 1.\"",
-    "options": ["Reword as recommended", "Build the fallback (hd-061)"]
+    "options": ["Reword as recommended", "Build the fallback (hd-061)"],
+    "answer": "Reword as recommended (2026-12-06). FRAME.md R7.3 changed, hd-061 closed."
 }

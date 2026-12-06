@@ -192,7 +192,8 @@ Task: co-018, co-019, gw-052, gw-067, sh-032, ng-024, dk-031, dk-033.
    rods' blue too; tone curve with sRGB encoding
    and `headroom`; blue-noise dither; store. Both are options of the pass and off by default; this is the order of
    the default finish, and a renderer that wants another one calls the exported snippets itself.
-3. Output: `rgba8unorm`; `bgra8unorm` with "bgra8unorm-storage", else through a render pass; `rgba16float` configured
+3. Output: `rgba8unorm`, which every canvas takes with storage usage; `bgra8unorm` only on a device with
+   "bgra8unorm-storage", else the pass throws; `rgba16float` configured
    `toneMapping: { mode: "extended" }` for a `headroom` above 1.
 4. No other pass may white balance, tone map, dither or veil in scene output. There is no bloom: removed 2026-11-28,
    the veil is the glow of every known source, and glow on an engine's geometry is the engine's.
