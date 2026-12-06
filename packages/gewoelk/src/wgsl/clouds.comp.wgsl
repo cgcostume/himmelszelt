@@ -284,6 +284,11 @@ fn gwCloudscape(o: vec3f, v: vec3f, sun: vec3f, t0: f32, t1: f32, jitter: f32, u
             if ((sdf >= 0.0 || thinning.x <= 0.0) && (sdf2 >= 0.0 || thinning2.x <= 0.0)) {
                 within = false;
             }
+            // Where it is empty, a soft edge `edgeScale` times as wide is crossed in as many steps as the crispest:
+            // else its eroded fringes use up a far ray's steps, and the ray ends early, its rest drawn as a block.
+            if (sample.full <= 1e-4) {
+                step = max(step, adaptive * volume.edgeScale);
+            }
             if (sample.full > 1e-4) {
                 // The light grid's slices interpolated at the sun's elevation over this point.
                 let up = p / length(p);
