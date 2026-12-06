@@ -2,7 +2,7 @@
     "id": "Q-133",
     "title": "The two small fixes are built on a branch: merge and remake four references? (dk-056, dk-067)",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "Both are on the branch `work/dk-079`, not merged. The stable sine in the shared camera rays (dk-056): the old form was off by up to a quarter of a pixel near the view's axis at a 120° field, the new one holds to a thousandth of that. The ground-light gather spread over 32 workgroups (dk-067): a rebuild of dunstkreis' tables goes from 0.258 to 0.165 ms, the gathered light the same to 2e-7. Merge them and remake the four references that move?",
     "recommend": "Merge. I looked at the stars' crops: no star and no part of the Milky Way changes to the eye; the difference picture is scaled up to be seen at all.",
     "options": [
@@ -35,5 +35,6 @@
     "look": [
         "The stars' total light moves by 8e-8, the Milky Way's not at all.",
         "dunstkreis' metering buffer grows by 512 bytes."
-    ]
+    ],
+    "answer": "Merge, remake the four references (2026-12-06). Merged as b579f6f; gewoelk's one pixel rides on its next remake."
 }

@@ -163,7 +163,8 @@ From `reviews/2026-11-28-api-dunstkreis.md`; the number in brackets at a task's 
 
 - [ ] **dk-054** [P1] `meteredLuminance` takes in the Moon's sky once the hero's hand-tuned cloud light goes (decided by Claude; today it would darken moonlit nights by half a stop)
 - [ ] **dk-055** [P1] The veil leaves scene output once helldunkel draws it (hd-041); the option then throws there
-- [ ] **dk-056** [P1] The stable sine in `hz` with the next remake of the stars' references: it moves one pixel of picture 01
+- [x] **dk-056** [P1] The stable sine in `hz` with the next remake of the stars' references: it moves one pixel of picture 01
+      Done 2026-12-06 (b579f6f, Q-133).
 - [ ] **dk-057** [P2] `hzCameraRay` written as `(pixel + jitter) / size` shifts rays by a last bit at jitter 0: the sky adds the jitter in clip space; the other packages meet this when they adopt the camera
 - [x] **dk-058** [P1] Height tests for the cube and the moonlight from space, and the public snippets above 100 km
 - [ ] **dk-059** [P1] `rebuildTolerance: { degrees, heightRatio }` is the family's name and shape (decided by Claude): into `API.md`
@@ -187,7 +188,8 @@ Report: `reviews/2026-11-29-dunstkreis-sota.md`. At or ahead: four fitted wavele
       Done 2026-11-29. Report: `reviews/2026-11-29-dunstkreis-hardening.md`. No picture moved.
 - [x] **dk-066** [P1] `RequirementOptions.cube.format` changes nothing: drop it or make it count, before 1.0 (the surface changes)
       Done 2026-12-05: dropped, `cube?: { size? }`; neither format needs a feature or a limit. Surface snapshot follows; nobody passed it (grep).
-- [ ] **dk-067** [P2] The ground-light gather runs in one workgroup, 0.14 ms of a 0.23 ms rebuild: spread it out, with the next remake of the references
+- [x] **dk-067** [P2] The ground-light gather runs in one workgroup, 0.14 ms of a 0.23 ms rebuild: spread it out, with the next remake of the references
+      Done 2026-12-06 (b579f6f, Q-133).
 - [ ] **dk-068** [P1] `API.md` D5 names its exception: a per-frame parameter of a feature that is off stays silent (`moonIlluminance` without `moonlight`); creation options throw
 - [x] **dk-069** [P0] The aureole from a table, always (Q-40): 32 by 512 per light, 128 KiB, the march only in a solar eclipse and in tests; the sky pass at 1440p and a field of 10° from 1.61 to 0.26 ms, with moonlight 2.93 to 0.34; 121 cases within one display step
       Done 2026-11-29. Report: `reviews/2026-11-29-aureole-table-built.md`. The aerosol march's uneven steps below the horizontal were 36 % too bright in a thin band and are fixed. References of dunstkreis and gewoelk remade (one step in a few pixels).
@@ -210,6 +212,7 @@ Report: `reviews/2026-12-05-dunstkreis-row.md`.
 - [ ] **dk-077** [P2] README's 408 km costs (0.64, 0.92, 1.79 ms over the limb) measured 1.04, 1.80 and 3.43 ms (low, medium, high with moonlight) on a lower limb view, 1.97 to 5.59 looking at the lit planet: state the view, rerun on the freeze's view
 - [x] **dk-078** [P1] `memoryBytes` on the tables and every pass, API.md E8
       Done 2026-12-05: textures and buffers as made, the sky pass' own tables with it, 0 once destroyed; a test pins the bytes (418 KiB for a sky pass on shared tables).
-- [ ] **dk-079** [P1] dk-056 (the stable sine in `reisszeug/hz.wgsl:81-83`) and dk-067 (the ground-light gather spread out) were to ride on the next remake of the references; the remakes of 2026-12-06 (f3585b2, 273a171, 35b33e3) went without them. Do both in one pass with one more remake of dunstkreis', sternenheer's and gewoelk's references, or move them after 1.0: the owner's call
+- [x] **dk-079** [P1] dk-056 (the stable sine in `reisszeug/hz.wgsl:81-83`) and dk-067 (the ground-light gather spread out) were to ride on the next remake of the references; the remakes of 2026-12-06 (f3585b2, 273a171, 35b33e3) went without them. Do both in one pass with one more remake of dunstkreis', sternenheer's and gewoelk's references, or move them after 1.0: the owner's call
+      Done 2026-12-06 (b579f6f, Q-133).
 - [ ] **dk-080** [P2] dk-024 and rb-013 are unblocked: move the hashes and the spiral to `reisszeug/` in one cross-package pass; sternenheer follows at `bin.comp.wgsl:344` and `:442`
 - [ ] **dk-081** [P2] E11 names the function `<package>Requirements`; dunstkreis has `skyRequirements`. Rename the frozen export or record the exception: the owner's call
