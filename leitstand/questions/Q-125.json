@@ -1,0 +1,9 @@
+{
+    "id": "Q-125",
+    "title": "dunstkreis: `skyRequirements` or `dunstkreisRequirements`",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "API.md E11 names the function `<package>Requirements`; rundbild, nachtgestirn and sternenheer follow it, dunstkreis has `skyRequirements`, and helldunkel has none yet (hd-068). Rename dunstkreis' frozen export?",
+    "recommend": "Rename to `dunstkreisRequirements`, outright: nothing is published, the site has a handful of call sites, and one name across the family is what the rule is for.",
+    "options": ["Rename to dunstkreisRequirements", "Keep skyRequirements, record the exception in API.md"]
+}

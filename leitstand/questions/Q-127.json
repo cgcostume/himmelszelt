@@ -1,0 +1,9 @@
+{
+    "id": "Q-127",
+    "title": "sternenheer: compile the constellations' lines ahead (sh-056)",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "The lines' pipelines compile when lines are first switched on, a hitch of one frame; compiling them at creation would break the rule that a pass compiles only what it draws (sh-035). An option or a `prepareLines()` would let an application choose. Add one?",
+    "recommend": "Add `prepareLines()`: additive, no cost for who never draws lines, and the site's figure can call it when the panel opens.",
+    "options": ["Add prepareLines()", "An option at creation instead", "Leave the one-frame hitch"]
+}

@@ -22,6 +22,12 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-110** The veil in the display pass: its design before it is built: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-110)
 - [ ] **Q-113** sternzeit's chapter is ready for your reading: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-113)
 - [ ] **Q-116** The sky editor as building blocks: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-116)
+- [ ] **Q-122** gewoelk at softness 0.3: the near heaps and the overcast deck: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-122)
+- [ ] **Q-123** sternzeit: a subpath per namespace, against API.md A1: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-123)
+- [ ] **Q-124** FRAME.md R7.3: bgra8unorm without a render-pass fallback: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-124)
+- [ ] **Q-125** dunstkreis: `skyRequirements` or `dunstkreisRequirements`: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-125)
+- [ ] **Q-126** Two fixes that missed today's remakes of the references (dk-056, dk-067): to choose, ready. [Card](http://localhost:4321/leitstand/#Q-126)
+- [ ] **Q-127** sternenheer: compile the constellations' lines ahead (sh-056): to choose, ready. [Card](http://localhost:4321/leitstand/#Q-127)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.

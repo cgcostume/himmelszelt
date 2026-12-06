@@ -1,0 +1,30 @@
+{
+    "id": "Q-122",
+    "title": "gewoelk at softness 0.3: the near heaps and the overcast deck",
+    "kind": "look",
+    "state": "ready",
+    "ask": "The 0.3 set is on main as you chose (Q-97). Two things show in the pictures. The near layered heaps lose their inner texture too, not only their edges, and at 1:1 start to look out of focus. And the voxel overcast deck costs 53 % more (1.66 to 2.53 ms at 1440p), far over the rest's 9 to 25 %. Keep both as they are?",
+    "recommend": "Lower only the layered low layer to about 0.2, and hold the voxel overcast deck at 0.2 until the cheaper soft edge (gw-127) exists. A deck has few edges to soften, so it loses little; the heaps keep their texture.",
+    "options": [
+        "Both lowered as recommended",
+        "Keep the 0.3 set as it is",
+        "Only the layered heaps to 0.2",
+        "Only the voxel deck lower"
+    ],
+    "look": [
+        "The crops: before on the left (softness 0), after on the right (the 0.3 set), 1:1.",
+        "Fifth row, noon-fair-layered: the heaps' inner texture is gone. Third row, the voxel overcast deck.",
+        "Also seen: the mackerel puffs are not on the dial and stand out harder beside the softer heaps; the comb-like teeth under the voxel heap stay.",
+        "Detail: `leitstand/reviews/2026-12-06-gewoelk-softness-landing.md`."
+    ],
+    "pictures": [
+        {
+            "file": "Q-122/sheet-crops.png",
+            "caption": "Crops at 1:1: softness 0, the 0.3 set"
+        },
+        {
+            "file": "Q-122/sheet-noon.png",
+            "caption": "The noon pictures whole"
+        }
+    ]
+}
