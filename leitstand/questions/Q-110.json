@@ -2,7 +2,7 @@
     "id": "Q-110",
     "title": "The veil in the display pass: its design before it is built",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "hd-041, the display pass drawing the veil for a list of sources, is the one P0 left in helldunkel and what keeps its Composable cell from done. It was not built: five points of its design are open and would freeze with 1.0. The one that is yours: how strong the veil is by default, the eye's (1) or a camera lens' (0.005, dunstkreis' default in display output, which has no source). You asked that it behave the same everywhere, so dunstkreis' default follows the choice.",
     "recommend": "Changed after the pictures (2026-12-06): a lens' veil, 0.005, by default, the eye's as an option. At 1 the eye's veil hides the Sun's disc under a warm blob some 8° wide, grays the blue across the frame and lifts the ground; the meter does not offset it. It reads as haze, not as glare. The lens' is nearly invisible: it only softens the first 5° around the source. My earlier advice for the eye's was given without pictures and does not hold. The other four points as listed below, by Claude unless you object.",
     "options": [
@@ -67,5 +67,6 @@
         ["5°", "0.015", "3.0"],
         ["20°", "0.002", "0.39"],
         ["60°", "0.0008", "0.16"]
-    ]
+    ],
+    "answer": "A lens' veil, 0.005, by default; the eye's as an option (Daniel, 2026-12-06, after the pictures). The other four points as listed, by Claude."
 }

@@ -19,7 +19,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-93** Clouds at night in gw Fig. 1 and gw Fig. 11: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-93)
 - [ ] **Q-96** The assets repository has uncommitted changes: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-96)
 - [ ] **Q-99** The eclipsed Moon: your Q-90 choice puts the photographs two stops off: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-99)
-- [ ] **Q-110** The veil in the display pass: its design before it is built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-110)
 - [ ] **Q-113** sternzeit's chapter is ready for your reading: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-113)
 - [ ] **Q-116** The sky editor as building blocks: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-116)
 - [ ] **Q-122** gewoelk at softness 0.3: the near heaps and the overcast deck: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-122)
@@ -89,6 +88,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-107** The himmel config: seven smaller choices. All seven as listed (2026-12-06). And for now do not worry about old links: nothing is published, so a link needs no migration and no compatibility with earlier forms until 1.0.
 - [x] **Q-108** The umbrella package's name. Withdrawn: there is no umbrella package. Every library is configured by its own part, composing is the application's (Daniel, 2026-12-05; API.md D9).
 - [x] **Q-109** The stars' spread light, linear: the look at the default. As recommended (2026-12-06): the linear spread stays the default in the library and in the site's figures; `spreadKnee` 0.25 remains the dial for the old look, should a figure need it.
+- [x] **Q-110** The veil in the display pass: its design before it is built. A lens' veil, 0.005, by default; the eye's as an option (Daniel, 2026-12-06, after the pictures). The other four points as listed, by Claude.
 - [x] **Q-111** helldunkel: three small choices. All as listed, and built (Daniel, 2026-12-05)
 - [x] **Q-112** rundbild: what a quality level means for the specular light. As listed, and built (Daniel, 2026-12-05)
 - [x] **Q-114** The sky editor's layout: dock, pages, or both in one bar. A dismissed; B and C go on in Q-115 with workflows (Daniel, 2026-12-05)
