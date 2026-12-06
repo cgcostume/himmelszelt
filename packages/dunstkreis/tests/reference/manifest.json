@@ -1,6 +1,6 @@
 {
-    "made": "2026-12-06T16:36:57.238Z",
-    "dist": "d9e22aff50697853d735c53eade04d2f7a340c9043ceedf28b89929d0a13771c",
+    "made": "2026-12-06T18:59:16.465Z",
+    "dist": "aa2f5d247aed64acc44ea3f2c3d4c9b62689d63d9d06b33b59007c46ffc666bc",
     "size": [
         480,
         270
@@ -191,7 +191,7 @@
                 "heightM": 2,
                 "ev100": 12
             },
-            "sha256": "d5d96c9cc734783c37f1d391e912088bfe9d08916799e58d6872d05f5d53e2a7"
+            "sha256": "ed82599566dc858a203afbd46d61d85979f70ad1640541a9e5429a5c8b2b702d"
         },
         {
             "view": {

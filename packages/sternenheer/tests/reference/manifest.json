@@ -1,7 +1,7 @@
 {
-    "made": "2026-12-06T17:46:27.336Z",
-    "commit": "c61afdbacf4fab2ecf321ed7a67cb26af8d855e8",
-    "sourcesClean": false,
+    "made": "2026-12-06T19:00:53.029Z",
+    "commit": "b579f6fc08ae57acd76872e5d7117f9a9301f568",
+    "sourcesClean": true,
     "fixed": {
         "width": 1920,
         "height": 1080,
@@ -77,16 +77,16 @@
             "ev100": -6.5,
             "totals": {
                 "sum": {
-                    "luminance": 37.82270101187895,
-                    "lux": 0.00011546410321342518
+                    "luminance": 37.82270202292957,
+                    "lux": 0.000115464105512302
                 },
                 "stars": {
-                    "luminance": 25.149621710826587,
-                    "lux": 0.00007165399487279944
+                    "luminance": 25.149621710394577,
+                    "lux": 0.00007165399486894662
                 },
                 "milkyWay": {
-                    "luminance": 12.673079288951735,
-                    "lux": 0.00004381010837057615
+                    "luminance": 12.673080302193824,
+                    "lux": 0.00004381011068077021
                 }
             },
             "repeat": {
@@ -95,17 +95,17 @@
                     "mean": 3.2150205761316875e-7,
                     "beyond": 0,
                     "pixels": 2,
-                    "darker": 1
+                    "darker": 0
                 },
-                "totals": 6.981335711370949e-11,
-                "linear": 1.5340230669207745e-8
+                "totals": 8.08480503524935e-12,
+                "linear": 7.670115334603872e-9
             },
             "files": {
-                "png": "a0f0cfcbe959fdf0d878f149d618aa9a3d2d619961c644541523045685f85941",
-                "linear": "24eeac4319f5196d4826132976088b92e38bf6b40ab56f9cc06c06d23afe91d2",
-                "stars": "c4651e9bec82f4a001bbcd968a526b10770ea4cf4e875517293070b276277b0c",
-                "milkyWay": "979926a8379c2e318d1fec68a7370ad740b383c62f3c74ab25531cf5c11927e9",
-                "bright": "b73775f31e2065db53bcac438b2172f7f53b67439c491e481fe2aa0c8aa073f3"
+                "png": "a6feff3726c704c8f4161ac5135ebc217274a36530cf39d54f6240da952f7d78",
+                "linear": "ae44310fa8d0363db79362a2febb95e00e5fe082375526e9ca6e05e4c62dbcab",
+                "stars": "8a08bf24ba13f0bbf37525d8f4714c4b54573575d6c89653e7079def299ed2df",
+                "milkyWay": "19d01fea362574a5307e6dd45a313261e8088c8da711d4ac5b14fa0b8f45107c",
+                "bright": "b562d8906917ca972e71e296d147937c14d08db4dd253c48b3da220dddb64bd9"
             }
         },
         {
@@ -127,12 +127,12 @@
             "ev100": -6.5,
             "totals": {
                 "sum": {
-                    "luminance": 68.70098701427527,
-                    "lux": 0.00011947620374465916
+                    "luminance": 68.70098701433004,
+                    "lux": 0.00011947620374389272
                 },
                 "stars": {
-                    "luminance": 44.40472204629651,
-                    "lux": 0.00007293998418506831
+                    "luminance": 44.40472204559893,
+                    "lux": 0.00007293998418554766
                 },
                 "milkyWay": {
                     "luminance": 24.296264950665943,
@@ -142,20 +142,20 @@
             "repeat": {
                 "display": {
                     "max": 1,
-                    "mean": 6.430041152263375e-7,
+                    "mean": 4.822530864197531e-7,
                     "beyond": 0,
-                    "pixels": 4,
-                    "darker": 1
+                    "pixels": 3,
+                    "darker": 0
                 },
-                "totals": 3.512652127209211e-11,
-                "linear": 5.9875931322210975e-9
+                "totals": 3.871086017801576e-11,
+                "linear": 2.9937965661105487e-9
             },
             "files": {
-                "png": "3484342876df9c62dd429a9f7ad84f95408157af1d8deebd167169e93c587037",
-                "linear": "52ad31e392e487d53c6a649305564a564e6633b8f4b5be1f3e9b659465c464de",
-                "stars": "9c6cdd854e65c8efdb2b3bd9925593db152ea1c74bce74bc3411ecd15e6b30a4",
+                "png": "d2f042dacf7f9007d9e43deffdecd29b5b27065ed67c675a019e4fdd1c498c35",
+                "linear": "86b577356a455953ca25e2c9df1123993261eefd6bdef7f2183af5eb51061ec5",
+                "stars": "013feb834df96370bf69d28457fec283f22af0f195f736a0a90f3d05b0b2da22",
                 "milkyWay": "37adb1b6562cf1d0dacfa9c1bab51750c51adcdea73f033ee8ebb34c26c61800",
-                "bright": "38e470db68c528e6e27048f273a003b517ab5f7655bc79811ab5237d37664008"
+                "bright": "b2ec931cf038f10955cb79001ac14deed488045280db39b1db8aa5a72b88bd3f"
             }
         },
         {
@@ -177,12 +177,12 @@
             "ev100": -6.5,
             "totals": {
                 "sum": {
-                    "luminance": 82.29562648935504,
-                    "lux": 0.00006448711698391033
+                    "luminance": 82.29562648969875,
+                    "lux": 0.00006448711698405918
                 },
                 "stars": {
-                    "luminance": 50.94153058144154,
-                    "lux": 0.00004094868685916949
+                    "luminance": 50.941530584495624,
+                    "lux": 0.000040948686862598226
                 },
                 "milkyWay": {
                     "luminance": 31.35409590583373,
@@ -191,21 +191,21 @@
             },
             "repeat": {
                 "display": {
-                    "max": 0,
-                    "mean": 0,
+                    "max": 1,
+                    "mean": 1.6075102880658437e-7,
                     "beyond": 0,
-                    "pixels": 0,
-                    "darker": 0
+                    "pixels": 1,
+                    "darker": 1
                 },
-                "totals": 3.3618513301253884e-11,
-                "linear": 2.509448374262905e-9
+                "totals": 9.764187426103802e-11,
+                "linear": 1.2547241871314524e-9
             },
             "files": {
                 "png": "4a05100ee228f76d4029bae183cbc396af06141491a3f63e70cdae0ee0e743c1",
-                "linear": "4a20f51ffe4cddd2ee08703307aede51f3c1202dbc7ea6663be31260f21f8bbf",
-                "stars": "3a50442d6c8dc8fc106a5dab4152a0f030d141b8b375f0e29b4650dc0688fc4a",
+                "linear": "4364bc083083316c76af0e54d6e6fce5f46f340c7021e180a7c0ef9c439eff4c",
+                "stars": "e6254d348f91c7f40ac8d415bde93f41961e16f88b34fda0c8c096942699b9d5",
                 "milkyWay": "d9d7a10f27743463b1b37d07ab9323965ffcfece08e6104d1d69cda97f3279a1",
-                "bright": "635e51183f89c16af1ff1d72669c0a548450b424d922dffb224cd56e4d4d675d"
+                "bright": "1f2eb13a5e19404526f87efa53a58cd85d15cdbbabb5e74d71bce2b273426b0c"
             }
         },
         {
@@ -227,12 +227,12 @@
             "ev100": -6.5,
             "totals": {
                 "sum": {
-                    "luminance": 117.91263482043819,
-                    "lux": 0.0000430575708609741
+                    "luminance": 117.9126348200089,
+                    "lux": 0.000043057570860965525
                 },
                 "stars": {
-                    "luminance": 79.12597066246414,
-                    "lux": 0.00002928761894605268
+                    "luminance": 79.12597065908446,
+                    "lux": 0.0000292876189446206
                 },
                 "milkyWay": {
                     "luminance": 38.7866639975808,
@@ -247,15 +247,15 @@
                     "pixels": 0,
                     "darker": 0
                 },
-                "totals": 5.590088587698689e-12,
-                "linear": 9.956122333439809e-10
+                "totals": 1.49540359145121e-11,
+                "linear": 4.978061166719904e-10
             },
             "files": {
                 "png": "10f4d030af865de4a8f5cb8274029162cbe39ade0d2a1cc9116eacdc79922dc2",
-                "linear": "f09ef6b0e39a8fe63dab0b20a01312427d2f50bd5a1bb7915c3ea9565f7f0ae5",
-                "stars": "af6f0aefe655883757fca0b96ba730a9a99a45d776964ebbedfd20deafd0a4a3",
+                "linear": "abc28c4ff8e2a0492d81d8e7a99ecbffcbbed842bf97a232e4003f417213d2b5",
+                "stars": "eef297b5fac080cc5b9b22284077228361e9138c175d28500e09baa0bdde7fa7",
                 "milkyWay": "258f40c997c0f4ed6b23a763d5aad1c5229962e18a26e348cf8359723340380d",
-                "bright": "ca0a938253a5d8bc6878ac3fbc7259ee4749f32689545de941aa2b8e86ecc527"
+                "bright": "cd9450228741862c504ac38c6469607149cda8162eab56c6b37ffbb8331a105c"
             }
         },
         {
@@ -277,12 +277,12 @@
             "ev100": -6.5,
             "totals": {
                 "sum": {
-                    "luminance": 135.65822339416349,
-                    "lux": 0.000003523530141806777
+                    "luminance": 135.6582233950225,
+                    "lux": 0.0000035235301418287144
                 },
                 "stars": {
-                    "luminance": 111.864317141878,
-                    "lux": 0.0000029096023112365226
+                    "luminance": 111.86431714176159,
+                    "lux": 0.0000029096023112332132
                 },
                 "milkyWay": {
                     "luminance": 23.793906081918237,
@@ -297,13 +297,13 @@
                     "pixels": 0,
                     "darker": 0
                 },
-                "totals": 7.78886374636692e-12,
-                "linear": 9.203261977669971e-10
+                "totals": 9.886490934855983e-12,
+                "linear": 4.6016309888349854e-10
             },
             "files": {
                 "png": "c26279e6cc38d2b59d19bb55925229c71b5e946513eeb53d57125cd8c529c00f",
-                "linear": "782de8fe8c82f9524562137824b0dde04e766f0a41535e2b2c819c85b3caa1e0",
-                "stars": "6bb21ae28614536ee73e0422c784a8be1127ff6dabd4b3de010915ea980f0cf6",
+                "linear": "6fde2c864a5809965b4a9b31388d24428c028b38dcf4c523b46ad92780e6361e",
+                "stars": "6e630e70257d245be12ff6f8d1568b72b7035d21356cc0f47350c0af24b6a320",
                 "milkyWay": "629ec9f241326cbc358c1f9ac07b8ada6b1a8c596438d4fdce8e9f2ab3b2016c",
                 "bright": "9c88a1337f7512ed9aa30c3ffb2e6180d7e16cbce83e34fe6420a087446dbb7c"
             }
@@ -327,12 +327,12 @@
             "ev100": -6.5,
             "totals": {
                 "sum": {
-                    "luminance": 80.09231949996904,
-                    "lux": 0.000027803307089787984
+                    "luminance": 80.09231949895174,
+                    "lux": 0.000027803307089394374
                 },
                 "stars": {
-                    "luminance": 45.28444552907132,
-                    "lux": 0.00001594022524786453
+                    "luminance": 45.284445528197296,
+                    "lux": 0.000015940225247556707
                 },
                 "milkyWay": {
                     "luminance": 34.807873983887305,
@@ -347,15 +347,15 @@
                     "pixels": 1,
                     "darker": 1
                 },
-                "totals": 4.376312731688321e-11,
+                "totals": 3.25454457218555e-11,
                 "linear": 4.479096486689881e-9
             },
             "files": {
-                "png": "246beb8c2085420209d224ef9711416827d99d68272523d5e626f373804cb74a",
-                "linear": "85fcea5e5cac32638ec2f08fe31c80a5822ebbf38385f8ad0b63b2717c70171f",
-                "stars": "e474259f6faae3cffb878203ba3ba1b0920ad2e6c99d098157b97ec05c9cbc9b",
+                "png": "9cd22ec35708ca520f68df8c2d8d2aedce6611f91ebe5fef468ce9385f8e2c3a",
+                "linear": "8bd091638ee479a1089e7a1895ac7e0f925b166fa4f2309f6de1be428ee1588a",
+                "stars": "0308044bc98a28e5529b0284f2506e48a0449cdce286178fe904840174345a21",
                 "milkyWay": "e06cc247d2b2bd39bc3cd5ad3e6aaaae72cc8c5745c22b4c9ed0d177315d98ba",
-                "bright": "85f62fae274a197861a1270c87b529b7354e96bce54ab897d456844ada628fcd"
+                "bright": "fc1568291c5a481224a34eaf2f2154d55ce7d72b6500666f933a6306ab8b4ad6"
             }
         },
         {
@@ -377,12 +377,12 @@
             "ev100": -6.5,
             "totals": {
                 "sum": {
-                    "luminance": 43.73846525810626,
-                    "lux": 0.00003239667920291676
+                    "luminance": 43.73846525625032,
+                    "lux": 0.00003239667920148821
                 },
                 "stars": {
-                    "luminance": 27.49761666764583,
-                    "lux": 0.00001951970397454201
+                    "luminance": 27.497616668292025,
+                    "lux": 0.00001951970397486506
                 },
                 "milkyWay": {
                     "luminance": 16.24084869933469,
@@ -397,15 +397,15 @@
                     "pixels": 0,
                     "darker": 0
                 },
-                "totals": 4.829008566952862e-11,
-                "linear": 5.359833677414646e-10
+                "totals": 6.504537083334117e-11,
+                "linear": 2.1439334709658583e-9
             },
             "files": {
                 "png": "1437eb1cb59a7d2c86b5919c2405b27471629d801bf200c91dfc688d0a1e7dc1",
-                "linear": "b21c7b10b6451dc54cc89704c073b1412948586803f3d2cac13aecfe855f40b7",
-                "stars": "22c06d34d6f71efae85e7e303de392ad662ab96dd9c508565c953d3ce8064e66",
+                "linear": "cafe8cf27466e2ff4cf5697421d614e2d0b7f0eeef462c791ef567fc3e13884a",
+                "stars": "462112871e509ec016a9ce4ddce9be11fd31a7bc6992e1c51fa168cb6a003894",
                 "milkyWay": "ee52a666ad7d994e0ce27b8ff2f45eb4e7bd20be58530778d590afe2bf84bc16",
-                "bright": "13a5159f0327676e72c7b52325be0801be4d6b82e4a7bb80340a744af109c06d"
+                "bright": "eca10018c641dc9ee02dcc350f6456ae30e0a00c66b19a7a62aa9274ace1a95f"
             }
         },
         {
@@ -427,12 +427,12 @@
             "ev100": -6.5,
             "totals": {
                 "sum": {
-                    "luminance": 49.586731100123885,
-                    "lux": 0.00007072457130644957
+                    "luminance": 49.58673109751447,
+                    "lux": 0.00007072457130297128
                 },
                 "stars": {
-                    "luminance": 30.12238465576195,
-                    "lux": 0.000043991656422623187
+                    "luminance": 30.12238465581243,
+                    "lux": 0.00004399165642308607
                 },
                 "milkyWay": {
                     "luminance": 19.46434641372223,
@@ -445,17 +445,17 @@
                     "mean": 1.6075102880658437e-7,
                     "beyond": 0,
                     "pixels": 1,
-                    "darker": 0
+                    "darker": 1
                 },
-                "totals": 8.685107568830532e-11,
-                "linear": 2.9440637312074522e-9
+                "totals": 6.298325878167958e-11,
+                "linear": 1.4720318656037261e-9
             },
             "files": {
-                "png": "3edf000725b2ac4b0b02d2c45c2d4e3cb2fa6483a44e20142348a98defe395e7",
-                "linear": "a329ba217f52e5805178d444c913f0acc0f88c9368a60425042fccc137ac5c19",
-                "stars": "3d21e68682a9718f440bbc5e68795da4371f06e00535c7c2109adf664c74792f",
+                "png": "f41bbc62b5e8c1cf27506b6ba0f655713f872085913c84d1a16e4b7154ca84b6",
+                "linear": "30109d0d227cd795d76d6e6aa9026d3cb2eb8eddb9586c34485fe056c2e31cc9",
+                "stars": "b4baef3554ec5fb27ae1fbd41d57b01fc2b88ae11ae9ec6552f69b867660d6ad",
                 "milkyWay": "6f88051f2a046016f3e4ae8442acb2dcbf44ce834c71a534f2129fc8d886024a",
-                "bright": "74ede6a459975f215b833a5d9fdedd59681a2186e2eae17cb22db2b40b988206"
+                "bright": "c2665747ec595f4d8afdea28dbb209e55d0be804a74d427e667af9ce4049b0ca"
             }
         },
         {
@@ -477,12 +477,12 @@
             "ev100": -6.5,
             "totals": {
                 "sum": {
-                    "luminance": 63.591006399661524,
-                    "lux": 0.00004823227363307945
+                    "luminance": 63.591006400731416,
+                    "lux": 0.00004823227363409134
                 },
                 "stars": {
-                    "luminance": 39.5052499568187,
-                    "lux": 0.000031658556631130275
+                    "luminance": 39.50524995861859,
+                    "lux": 0.00003165855663247825
                 },
                 "milkyWay": {
                     "luminance": 24.085756431058854,
@@ -495,17 +495,17 @@
                     "mean": 1.6075102880658437e-7,
                     "beyond": 0,
                     "pixels": 1,
-                    "darker": 0
+                    "darker": 1
                 },
-                "totals": 5.935103166625862e-11,
-                "linear": 2.554078004402822e-9
+                "totals": 1.627664056870949e-11,
+                "linear": 1.277039002201411e-9
             },
             "files": {
-                "png": "2ba90773be12b0e34a107449ee5d7be16460443a22804776814e2ea1ebabcf5e",
-                "linear": "507e4aa25166e7ecdd2ef211b08fd859eab07ea4c5c723570bfcef695b9c3546",
-                "stars": "f58952f1c9d7b0917a4665af36a7426ca7397a37fe34351f612dfedaf9c11258",
+                "png": "8344e4da91c91a635d31be03e7ebd60c788227320bdf1ec42d2a0b31c2c02cd2",
+                "linear": "bce53c33029cc47d6a116666ae4af51aad6c8279a18109cc1a34e0586731a894",
+                "stars": "0505ffbad74246615bbc26e71b5d1f68decc36768fa2f6da83cda10bf0e4517e",
                 "milkyWay": "9f25a7e3a9648bb106e198a85c15110e51e8c6abdf2025f62f71e11013afa3f9",
-                "bright": "8b295c28b609f4f4e494b1c0d212a2bc56d7e276a647f1fbd32d023d99805f68"
+                "bright": "ce2c96fb3d8de965410fb28dfe16ad8832c675b6244a177495ad0af2d1fea7fe"
             }
         },
         {
@@ -527,12 +527,12 @@
             "ev100": -6.5,
             "totals": {
                 "sum": {
-                    "luminance": 94.21996810300612,
-                    "lux": 0.000019700189602215568
+                    "luminance": 94.21996810548868,
+                    "lux": 0.000019700189602754305
                 },
                 "stars": {
-                    "luminance": 76.4599578352427,
-                    "lux": 0.000015981643131541375
+                    "luminance": 76.45995783501988,
+                    "lux": 0.000015981643131533196
                 },
                 "milkyWay": {
                     "luminance": 17.760010129249054,
@@ -547,15 +547,15 @@
                     "pixels": 0,
                     "darker": 0
                 },
-                "totals": 1.2810964347118051e-11,
-                "linear": 2.706332711156825e-10
+                "totals": 1.7890148911905014e-11,
+                "linear": 1.3531663555784125e-10
             },
             "files": {
                 "png": "d196f7bbf0eac89ff8675389e1a81cb9318a147af913fe54db148213bcf87356",
-                "linear": "773f8206217c13f08736595a700d4c729716a41ee1ee522fead9eb055d56b0fc",
-                "stars": "bba8df546a879e2a6e40f05e0c578f03cda5c77dfe58f1da94f6753a0a88b489",
+                "linear": "22ce64050cb3cb00f89ae437036b91fc18d22e60b14ff9022bb1f104800992f3",
+                "stars": "78946d26276082191c78915df3471a78fd3b18290e6257e6315882c1c84af8b6",
                 "milkyWay": "eaba83e2954e8e062a640dba727584d30492fe388171d83ac483840085dc0b60",
-                "bright": "589a3c8237e23eeedd9f6b2b0ff870cd0b20854ca03866986870d87c62b26ef5"
+                "bright": "02e31fd01caea58bf3d3d48e819b179c1b6ae1909edb37362088699ddc2a20f6"
             }
         },
         {
@@ -577,12 +577,12 @@
             "ev100": -9,
             "totals": {
                 "sum": {
-                    "luminance": 34.77405416324285,
-                    "lux": 0.00007080146972202472
+                    "luminance": 34.77405416308699,
+                    "lux": 0.0000708014697214657
                 },
                 "stars": {
-                    "luminance": 14.778452291406403,
-                    "lux": 0.00002367274499166314
+                    "luminance": 14.778452290374467,
+                    "lux": 0.000023672744988466458
                 },
                 "milkyWay": {
                     "luminance": 19.995601872838378,
@@ -592,20 +592,20 @@
             "repeat": {
                 "display": {
                     "max": 1,
-                    "mean": 6.430041152263375e-7,
+                    "mean": 4.822530864197531e-7,
                     "beyond": 0,
-                    "pixels": 4,
+                    "pixels": 3,
                     "darker": 1
                 },
-                "totals": 3.972486348056632e-11,
+                "totals": 4.7473514673131695e-11,
                 "linear": 5.784376223974009e-9
             },
             "files": {
-                "png": "c267549cbad87e24bd6bfd4a35d08aca7adf535afefe3000a59d838c0340ccc9",
-                "linear": "adb5824b5e49e19a522ea5b79d130805d82b9cf60a4206a88924117df3c448aa",
-                "stars": "57707c1828191b03ec56716db5f6655928bf7538e7ffd6f39707f2e40009debe",
+                "png": "af47d0b20040be67d3a75aa4c383c7c2b8ecd5ac7bb2c99ea9084829b510ad06",
+                "linear": "34c7329d2f7dd9f4da725bd806c77f22a1352a9942d7c8cdf08e8e9d7c3045f5",
+                "stars": "e3a7fc13d7f08687a351022d895f8138c3eec726f621dd49fce783d723f9d5d5",
                 "milkyWay": "43fa574f9cdfd13be835ccabe8fc4927d35925e80a0fdd928fce83dcafd2027b",
-                "bright": "b267b99e2a9171e24d1bb605c7eadfc1d44fe8b07a2da9209becf2ad665a0575"
+                "bright": "88256708db9b9c2b1306978fb18fd7d7ae59a7b19803012f7872c2a43d40b484"
             }
         },
         {
@@ -627,12 +627,12 @@
             "ev100": -9,
             "totals": {
                 "sum": {
-                    "luminance": 44.8721392891956,
-                    "lux": 0.000037579075039353516
+                    "luminance": 44.872139289665185,
+                    "lux": 0.00003757907503968054
                 },
                 "stars": {
-                    "luminance": 14.04199091340455,
-                    "lux": 0.00001014430551920881
+                    "luminance": 14.041990913291205,
+                    "lux": 0.000010144305518912549
                 },
                 "milkyWay": {
                     "luminance": 30.83014837261062,
@@ -641,21 +641,21 @@
             },
             "repeat": {
                 "display": {
-                    "max": 1,
-                    "mean": 3.2150205761316875e-7,
+                    "max": 0,
+                    "mean": 0,
                     "beyond": 0,
-                    "pixels": 2,
+                    "pixels": 0,
                     "darker": 0
                 },
-                "totals": 1.6667742958294087e-12,
-                "linear": 7.579919181082512e-9
+                "totals": 2.404572899371434e-11,
+                "linear": 3.789959590541256e-9
             },
             "files": {
                 "png": "06b8ba75fc8c89070ce6d41c0aff65295afa5a407feae11ef32ec7026d34ddae",
-                "linear": "745060033d4ed9a48b4f58a920d1cddb4185401de9038d1d7930eb624d01d244",
-                "stars": "b6cbf7e5375489e16210caa9c6bc151440866ff5940b0097380c299cbebcf7ea",
+                "linear": "65a5bc46818947b158ad081b5a067ad3d02b46394eacd9d5034c5e16bbf3b9ba",
+                "stars": "8d6e4150bf43b2b09478611578b0b1c9977ff4417927d20aa83b7506ee5989f8",
                 "milkyWay": "89bcf7498c8efaedc89f63695ac6c00bf57ba6058f436f7bbf38a228e4507a7d",
-                "bright": "204f5cabb15b99827fd4f83d9271147f007581a5399a6bf3c50864a75e15a464"
+                "bright": "ab2860cc041edfba31b75bc94dc625943ca905f35c892cc1a320903e1a57f4c6"
             }
         },
         {
@@ -677,12 +677,12 @@
             "ev100": -9,
             "totals": {
                 "sum": {
-                    "luminance": 177.83784495889444,
-                    "lux": 0.00015124656666881518
+                    "luminance": 177.83784495941637,
+                    "lux": 0.00015124656666952674
                 },
                 "stars": {
-                    "luminance": 61.23021393900547,
-                    "lux": 0.0000461305649980861
+                    "luminance": 61.23021394587966,
+                    "lux": 0.00004613056500140232
                 },
                 "milkyWay": {
                     "luminance": 116.60763103075877,
@@ -692,20 +692,20 @@
             "repeat": {
                 "display": {
                     "max": 1,
-                    "mean": 8.037551440329218e-7,
+                    "mean": 0.000001286008230452675,
                     "beyond": 0,
-                    "pixels": 5,
+                    "pixels": 8,
                     "darker": 1
                 },
-                "totals": 6.681933073108533e-11,
-                "linear": 1.8859236469478512e-8
+                "totals": 7.152052404891749e-11,
+                "linear": 4.714809117369628e-9
             },
             "files": {
-                "png": "e8f73f1d5e8d9416f69525cba52023fe6cfa54729d9c92778e159ff12b272bb9",
-                "linear": "6123056ec54928605f8e2e11086e373ec600cf772d92baef7f263cceb5d169ee",
-                "stars": "7728b07c0378e145a0f1af6b3113b8c7f88b9f3436ae50dc1c326c36c043465d",
+                "png": "58620b89fb381082c9dcb994478be91825c983a22b47b9840d636940633abee2",
+                "linear": "5a52c03fb3789cbdb320c91262a3773b9310357aa1387d967722720b3271ef62",
+                "stars": "49909cc5786eebf37e4d4490b1ec48ac144a2b802619784b56ae1bac9dbb006c",
                 "milkyWay": "d3e7dad1ccdb3d1c4640c0b4c1eaa53aee87b1aa51da7095e404812c1b8191ca",
-                "bright": "fe74ccc3216419aa4b1064dcbbf05e800100ee0af158100f46082c178817333c"
+                "bright": "d3a00a57668e52bbd71f65aecdb66b56e4c5769a838d105fc71c001e5269592c"
             }
         },
         {
@@ -727,12 +727,12 @@
             "ev100": -9,
             "totals": {
                 "sum": {
-                    "luminance": 75.37118431584628,
-                    "lux": 0.000029411004134612734
+                    "luminance": 75.37118431614891,
+                    "lux": 0.000029411004134744972
                 },
                 "stars": {
-                    "luminance": 28.772988488486888,
-                    "lux": 0.000010666912148471491
+                    "luminance": 28.77298848830459,
+                    "lux": 0.000010666912148398684
                 },
                 "milkyWay": {
                     "luminance": 46.59819583168416,
@@ -747,15 +747,15 @@
                     "pixels": 0,
                     "darker": 0
                 },
-                "totals": 4.899050029072754e-11,
-                "linear": 1.0517944833968351e-8
+                "totals": 8.176936878159771e-12,
+                "linear": 5.258972416984176e-9
             },
             "files": {
                 "png": "2863735ee2248f6565cf001395ea26e12c192587c8a51aadbf6759cf5e41aab5",
-                "linear": "f098358f7db3926b6233c4ba75c86e8e390dbcace4ae37d9fea64ae2484990c0",
-                "stars": "ceae1f8c940dfb400f10ba50cf4914daa112ca06d0dcc14bdda316dae1b988c0",
+                "linear": "389e9554713de08d69541473c1a615ef801076a1f99a22176c896eb20b1905b6",
+                "stars": "b1ff427f8dce43bb46c6bea37fb15d15bdbfe5e1549ad50e4f33bf575ed161bb",
                 "milkyWay": "8cb57c4bafb9b7034e9aba9b191e6d9948f113375b72fee7c599f1e08f1ca0b9",
-                "bright": "39be2b081ab98598a60c823a771162c5921da05ea41f7f289d339cbd2175ad68"
+                "bright": "ae55979c95ce6e0a9a4d682c43d4c2718526e7c1362bf2d695326cda07c48577"
             }
         },
         {
@@ -777,12 +777,12 @@
             "ev100": -9,
             "totals": {
                 "sum": {
-                    "luminance": 184.1364254524257,
-                    "lux": 0.000004758320146438361
+                    "luminance": 184.1364254523041,
+                    "lux": 0.000004758320146435217
                 },
                 "stars": {
-                    "luminance": 37.923532500066926,
-                    "lux": 9.798835815714465e-7
+                    "luminance": 37.9235325001772,
+                    "lux": 9.79883581574257e-7
                 },
                 "milkyWay": {
                     "luminance": 146.21289294907015,
@@ -797,13 +797,13 @@
                     "pixels": 0,
                     "darker": 0
                 },
-                "totals": 8.84348448494811e-12,
+                "totals": 1.4659199705515428e-11,
                 "linear": 1.0305927415402683e-9
             },
             "files": {
                 "png": "7a0e42158beb4126b9746b306d4ca9063134fda01551bd28a002c95aef593cf2",
-                "linear": "c3096580757a13cfa137cae3f137b36c1bd38671e411662ec715580c5057a7d8",
-                "stars": "4f6f49e75b9e1fd288db4167e805976afad86fcbf99970ceb4a05c6aaef71fd5",
+                "linear": "4c11d0325d3be6faa6a236cfe78629c41d915de6063786f64fad4ef0920b5e27",
+                "stars": "fa90f303210083b5d8f131fc863cc4b584a85188d80044dd6d63977ffa23bf8d",
                 "milkyWay": "897820c56c6ccbe217c1c89e6a740dcf45baac032de508f044982c7b2b82a267",
                 "bright": "77187e487b9f5b27e734109ab123974b15bfdcea654ebbf384494a730d89d863"
             }
@@ -827,35 +827,35 @@
             "ev100": -9,
             "totals": {
                 "sum": {
-                    "luminance": 38.16911855340944,
-                    "lux": 0.00011686042676477223
+                    "luminance": 38.16911956313726,
+                    "lux": 0.00011686042905395988
                 },
                 "stars": {
-                    "luminance": 25.49603924048544,
-                    "lux": 0.00007305031832341072
+                    "luminance": 25.496039239688837,
+                    "lux": 0.0000730503183264545
                 },
                 "milkyWay": {
-                    "luminance": 12.673079288951735,
-                    "lux": 0.00004381010837057615
+                    "luminance": 12.673080302193824,
+                    "lux": 0.00004381011068077021
                 }
             },
             "repeat": {
                 "display": {
                     "max": 1,
-                    "mean": 0.0000020897633744855966,
+                    "mean": 0.0000028935185185185184,
                     "beyond": 0,
-                    "pixels": 13,
+                    "pixels": 18,
                     "darker": 1
                 },
-                "totals": 4.2730596529529943e-11,
+                "totals": 2.2340075712072225e-11,
                 "linear": 4.06635272688638e-9
             },
             "files": {
-                "png": "e2f4bbdceb2e640be17ba75f178a3df5697057da65e408465a8f04046c125708",
-                "linear": "34acb469b96bde51e5c37cdb06fabe8f0794b5be35b943379e0ed626ac871d0d",
-                "stars": "33c9f1d3055ca1fd11611980044cca04539ec4045e3f04b07f640f724ac05cc7",
-                "milkyWay": "979926a8379c2e318d1fec68a7370ad740b383c62f3c74ab25531cf5c11927e9",
-                "bright": "88d5a0dfa3b51bda0dc1121755c839a4f7145ac2eec6e7fdce6d2a594ba9ea28"
+                "png": "e1456a902972efd5f96fe2e873ecbc03c6d06ba53582ca0bb8569a770dea5bbd",
+                "linear": "c3dabc2b231f978c983378beb64fafbe13dceec448d05a6ba8f25d9d93e83b23",
+                "stars": "15626b9b960387dd2ec764c464176645dffa85e26f1181ff0740a492d837fbaf",
+                "milkyWay": "19d01fea362574a5307e6dd45a313261e8088c8da711d4ac5b14fa0b8f45107c",
+                "bright": "5f9628164d7bb13520a07ab169444247ba59d533c80c38958baa491d6dd7756c"
             }
         },
         {
@@ -877,12 +877,12 @@
             "ev100": -9,
             "totals": {
                 "sum": {
-                    "luminance": 69.06708798313781,
-                    "lux": 0.00012033959457623895
+                    "luminance": 69.06708798337561,
+                    "lux": 0.00012033959457664049
                 },
                 "stars": {
-                    "luminance": 44.77082304754686,
-                    "lux": 0.0000738033750518473
+                    "luminance": 44.770823047575625,
+                    "lux": 0.00007380337505066804
                 },
                 "milkyWay": {
                     "luminance": 24.296264950665943,
@@ -892,20 +892,20 @@
             "repeat": {
                 "display": {
                     "max": 1,
-                    "mean": 0.0000011252572016460906,
+                    "mean": 0.0000016075102880658436,
                     "beyond": 0,
-                    "pixels": 7,
+                    "pixels": 10,
                     "darker": 1
                 },
-                "totals": 3.7157670624318803e-11,
+                "totals": 2.341240505405585e-11,
                 "linear": 3.1115249190331433e-9
             },
             "files": {
-                "png": "ce64b8f0e06e041e7f51a1126788cb4d3b921e26674206fc52fe6ca0a6315dda",
-                "linear": "b919666562678f4df7fe2841476b1b2c9abffc335fd8f48a50cc5feaef425d49",
-                "stars": "c259add55abba5bf7c14328c37ef2332b69396915dade8aed6596b8e2deb9e04",
+                "png": "5431cfe634a1a71ab58141255f8833d7e3c711aeaf5482b28517f7f82c510b15",
+                "linear": "5e01ee97445dacb379be15b4d07a22e2869487ecca30bb1d0f3165b422c7ad02",
+                "stars": "1ed1039ee369135030c268ce1ff1e64fcbd77896342b0d5c05a8c6112d177cd7",
                 "milkyWay": "37adb1b6562cf1d0dacfa9c1bab51750c51adcdea73f033ee8ebb34c26c61800",
-                "bright": "7492ee34ca59e76f8a3ca9994e8f7cda4c4fb1241c7ff5cb69a7c747251c4b58"
+                "bright": "acedf9ba9cb072b2a39070c9dfc4d45a4c626e887ad1a748c7c70e30ca329c53"
             }
         },
         {
@@ -927,12 +927,12 @@
             "ev100": -9,
             "totals": {
                 "sum": {
-                    "luminance": 51.74442901705064,
-                    "lux": 0.00009187697051068682
+                    "luminance": 51.74442901718878,
+                    "lux": 0.00009187697051048136
                 },
                 "stars": {
-                    "luminance": 27.44816408519102,
-                    "lux": 0.00004534075099848745
+                    "luminance": 27.44816408556346,
+                    "lux": 0.00004534075099953136
                 },
                 "milkyWay": {
                     "luminance": 24.296264950665943,
@@ -947,15 +947,15 @@
                     "pixels": 0,
                     "darker": 0
                 },
-                "totals": 6.328783502585957e-12,
+                "totals": 2.9436801054330777e-12,
                 "linear": 3.1115249190331433e-9
             },
             "files": {
                 "png": "f28a82d893c12d8fa3951ad16f0bd7234bf172254cab379a3b1ab6a2e4e80db1",
-                "linear": "2ffd831f97977352099c7dbad93ce27a6b6b0138af537a255a67005f557d64ed",
-                "stars": "0774037be7399d8f6d18bcf39aed0fcd300e245c50fd96c98b89669a2946f86d",
+                "linear": "ca66248dd0073c57df2b96d9b1dd2e1e4028ef2d1ef73b2d39d4db3d53af75a0",
+                "stars": "f1d40fa38d64c9f322402bb830cfc4ed55465738530711e329e04f97c092eba4",
                 "milkyWay": "37adb1b6562cf1d0dacfa9c1bab51750c51adcdea73f033ee8ebb34c26c61800",
-                "bright": "1243468489bcdb0a3d0aa3f5fb4f412a049d52aeb278e47169bcfab0bbc1ce6d"
+                "bright": "ad8141e016cab2f1921c7c5dd5d714594853552b4101d0691f59fa17e3fe80b7"
             }
         },
         {
@@ -977,12 +977,12 @@
             "ev100": -2.5,
             "totals": {
                 "sum": {
-                    "luminance": 63.11017951955758,
-                    "lux": 0.00010717659402338954
+                    "luminance": 63.11017951964104,
+                    "lux": 0.00010717659402376935
                 },
                 "stars": {
-                    "luminance": 38.81391453656566,
-                    "lux": 0.00006064037439425859
+                    "luminance": 38.81391453634738,
+                    "lux": 0.00006064037439389511
                 },
                 "milkyWay": {
                     "luminance": 24.296264950665943,
@@ -997,15 +997,15 @@
                     "pixels": 0,
                     "darker": 0
                 },
-                "totals": 7.873213084648153e-12,
+                "totals": 5.248808723128286e-12,
                 "linear": 1.7720510631966145e-9
             },
             "files": {
                 "png": "48d291924b285d2d4a6e7c3774add1d210148940eac48e906f0ffe11890f54f1",
-                "linear": "3798d8ffbd7be77472d5e487016fef469b6888dd95e893be7afdf06fe755b865",
-                "stars": "bcd5a707b4e10a65705c4e2fb4a6495d528f13cfd25ae92a0b1d7e1bd44d5ccc",
+                "linear": "2b466464d9d78e876bccf6a74eebd02cfa2b698daf1853ff9cba893b9cc8c813",
+                "stars": "807d35cf76418c8701de914d8ddff455359823a05dd0b0e8d2fbf3a8c511b7ea",
                 "milkyWay": "37adb1b6562cf1d0dacfa9c1bab51750c51adcdea73f033ee8ebb34c26c61800",
-                "bright": "34310f4d27720127ef1f12ad55ff9eb525e34bbdcc447fa425285af5301d0f36"
+                "bright": "48bc3569f8f216c168021827ae5146a2d1cab235d228202e7bc929c4a9b68fc4"
             }
         },
         {
@@ -1027,12 +1027,12 @@
             "ev100": 0,
             "totals": {
                 "sum": {
-                    "luminance": 51.9702800336584,
-                    "lux": 0.00008747598408637693
+                    "luminance": 51.97028003361684,
+                    "lux": 0.00008747598408630393
                 },
                 "stars": {
-                    "luminance": 27.674015034135664,
-                    "lux": 0.000040939764462419774
+                    "luminance": 27.674015033670003,
+                    "lux": 0.00004093976446172824
                 },
                 "milkyWay": {
                     "luminance": 24.296264950665943,
@@ -1047,15 +1047,15 @@
                     "pixels": 0,
                     "darker": 0
                 },
-                "totals": 4.206665410976235e-12,
+                "totals": 4.206665411047019e-12,
                 "linear": 6.096993271182632e-10
             },
             "files": {
                 "png": "8ed8d2953994b64c03c18d43909280b5b159571a6b4b6a00d3636bf6d253dbde",
-                "linear": "ad672fd119d1baed8262799601dceeade78cee4187c6f7584a5f9675ac4c826e",
-                "stars": "cc544437b815f47c53d38942903b2fc472ca3f3842b5e2d627849e875fc46425",
+                "linear": "20d75e103210eb4b0684150ed859aa5d27433dd30a5cec38bf0c21e2d25a4e2d",
+                "stars": "671919bced0d59e08aa5e8c5b6cdb8dee72b15d40573589a01fddb45e08b1ed1",
                 "milkyWay": "37adb1b6562cf1d0dacfa9c1bab51750c51adcdea73f033ee8ebb34c26c61800",
-                "bright": "ddbd81a3b07d94c0f204017516c60553d5288c4e3cbc0a7a677fec1542576d88"
+                "bright": "4f3814ce4434df0ddfc31fc5447f8b4998c4aab0c810848065759fbbe7ea4542"
             }
         },
         {
@@ -1077,12 +1077,12 @@
             "ev100": 0,
             "totals": {
                 "sum": {
-                    "luminance": 37.236238492567885,
-                    "lux": 0.0000274489258493209
+                    "luminance": 37.236238492582125,
+                    "lux": 0.00002744892584933371
                 },
                 "stars": {
-                    "luminance": 20.995389774762316,
-                    "lux": 0.000014571950529968481
+                    "luminance": 20.99538977487873,
+                    "lux": 0.000014571950530088232
                 },
                 "milkyWay": {
                     "luminance": 16.24084869933469,
@@ -1097,15 +1097,15 @@
                     "pixels": 0,
                     "darker": 0
                 },
-                "totals": 2.820322905771048e-13,
+                "totals": 5.544804029607839e-12,
                 "linear": 8.260028335201201e-11
             },
             "files": {
                 "png": "741824e510a7200ac8bf64c5c3c6455f7fd94d6c4d73cfaab9e5efbb24b09ffd",
-                "linear": "b1b51b75881d131abe8493092f266524c0db3c934e29c92a8a0ab4aabbd2e384",
-                "stars": "2e7d6fbbc392835234234b53131f8002c1be054347059dbe2278dd9aee19b7a7",
+                "linear": "efe0d2e2ab9b87e4cf2cf0377f123059d31794eb1685cbe10a85b10dfe7933d0",
+                "stars": "016e619a49c74c69dc1ba11f4b8540ed6678b7324de9b052750b60029a259bb4",
                 "milkyWay": "ee52a666ad7d994e0ce27b8ff2f45eb4e7bd20be58530778d590afe2bf84bc16",
-                "bright": "b023e7683668c2521ef6d83b58cb2da728be1ffe34e2e6b3782d21fe199cd8af"
+                "bright": "e939d7c368610ca1cc25093a834e1b5328cd665c4d686f40318a6d705b4adffe"
             }
         }
     ]
