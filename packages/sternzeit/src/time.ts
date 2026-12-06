@@ -104,19 +104,26 @@ export function julianDay(time: AstronomicalTime | Date): JulianDay {
  * uniform time the ephemerides run on. About a minute today, hours in antiquity, and unpredictable in detail for the
  * future. Observed values from the IERS since 1962, before that the polynomials of Espenak & Meeus 2006, from the Five
  * Millennium Canon of Solar Eclipses (NASA TP-2006-214141), fitted to Morrison & Stephenson 2004. After the last
- * observed day, the trend of the five years before it blends into their extrapolation over a century.
- * https://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html
+ * observed day, the rate of the year before it, with the IERS' seasonal term, blends into their extrapolation over a
+ * century. https://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html
  */
 export function deltaT(jd: JulianDay): number {
     const y = 2000 + (jd - J2000) / 365.25;
     if (y < observedDeltaT.firstYear) return polynomialDeltaT(y);
-    const { last } = observedDeltaT;
+    const { last, yearBefore } = observedDeltaT;
     const lastYear = 2000 + (last.julianDay - J2000) / 365.25;
     if (y < lastYear) return observedAt(y);
     const years = y - lastYear;
-    const trend = last.deltaT + (years * (last.deltaT - observedAt(lastYear - 5))) / 5;
+    const rate = ((last.deltaT - yearBefore.deltaT) * 365.25) / (last.julianDay - yearBefore.julianDay);
+    const trend = last.deltaT + years * rate + seasonalDeltaT(jd) - seasonalDeltaT(last.julianDay);
     const w = Math.min(years / 100, 1);
     return (1 - w) * trend + w * polynomialDeltaT(y);
+}
+
+/** The seasonal part of ΔT, UT2 - UT1 of IERS Bulletin A, in seconds: the year's swing of Earth's turn by its winds. */
+function seasonalDeltaT(jd: JulianDay): number {
+    const a = 2 * Math.PI * ((jd - 2415020.31352) / 365.242198781);
+    return 0.022 * Math.sin(a) - 0.012 * Math.cos(a) - 0.006 * Math.sin(2 * a) + 0.007 * Math.cos(2 * a);
 }
 
 /** The IERS' ΔT at a decimal year from 1962 to the last observed day, linear between January 1 of each year and from

@@ -26,3 +26,18 @@ for (const [subpath, specifier] of Object.entries(entries)) {
         }).toThrow();
     });
 }
+
+// Each namespace on a subpath of its own, for bundlers that keep a namespace whole once an entry re-exports it.
+test("every namespace subpath is the very namespace its entry exports", async () => {
+    const { exports } = (await import("../package.json", { with: { type: "json" } })).default;
+    const namespaces = Object.keys(exports).filter((subpath) => subpath !== "." && subpath !== "./approx");
+    expect(namespaces).toHaveLength(26);
+    for (const subpath of namespaces) {
+        const [entry, ...path] = subpath.startsWith("./approx/")
+            ? ["./approx", ...subpath.slice(9).split("/")]
+            : [".", ...subpath.slice(2).split("/")];
+        let expected = await import(entry === "." ? "@himmelszelt/sternzeit" : "@himmelszelt/sternzeit/approx");
+        for (const name of path) expected = expected[name];
+        expect(await import(`@himmelszelt/sternzeit${subpath.slice(1)}`), subpath).toBe(expected);
+    }
+});

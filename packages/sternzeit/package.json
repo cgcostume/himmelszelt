@@ -30,6 +30,110 @@
         "./approx": {
             "types": "./dist/approx.d.ts",
             "import": "./dist/approx.js"
+        },
+        "./earth": {
+            "types": "./dist/precise/earth.d.ts",
+            "import": "./dist/precise/earth.js"
+        },
+        "./sun": {
+            "types": "./dist/precise/sun.d.ts",
+            "import": "./dist/precise/sun.js"
+        },
+        "./moon": {
+            "types": "./dist/precise/moon.d.ts",
+            "import": "./dist/precise/moon.js"
+        },
+        "./eclipse": {
+            "types": "./dist/precise/eclipse.d.ts",
+            "import": "./dist/precise/eclipse.js"
+        },
+        "./stars": {
+            "types": "./dist/precise/stars.d.ts",
+            "import": "./dist/precise/stars.js"
+        },
+        "./planets": {
+            "types": "./dist/precise/planets.d.ts",
+            "import": "./dist/precise/planets.js"
+        },
+        "./planets/mercury": {
+            "types": "./dist/precise/planets/mercury.d.ts",
+            "import": "./dist/precise/planets/mercury.js"
+        },
+        "./planets/venus": {
+            "types": "./dist/precise/planets/venus.d.ts",
+            "import": "./dist/precise/planets/venus.js"
+        },
+        "./planets/mars": {
+            "types": "./dist/precise/planets/mars.d.ts",
+            "import": "./dist/precise/planets/mars.js"
+        },
+        "./planets/jupiter": {
+            "types": "./dist/precise/planets/jupiter.d.ts",
+            "import": "./dist/precise/planets/jupiter.js"
+        },
+        "./planets/saturn": {
+            "types": "./dist/precise/planets/saturn.d.ts",
+            "import": "./dist/precise/planets/saturn.js"
+        },
+        "./planets/uranus": {
+            "types": "./dist/precise/planets/uranus.d.ts",
+            "import": "./dist/precise/planets/uranus.js"
+        },
+        "./planets/neptune": {
+            "types": "./dist/precise/planets/neptune.d.ts",
+            "import": "./dist/precise/planets/neptune.js"
+        },
+        "./approx/earth": {
+            "types": "./dist/approximate/earth.d.ts",
+            "import": "./dist/approximate/earth.js"
+        },
+        "./approx/sun": {
+            "types": "./dist/approximate/sun.d.ts",
+            "import": "./dist/approximate/sun.js"
+        },
+        "./approx/moon": {
+            "types": "./dist/approximate/moon.d.ts",
+            "import": "./dist/approximate/moon.js"
+        },
+        "./approx/eclipse": {
+            "types": "./dist/approximate/eclipse.d.ts",
+            "import": "./dist/approximate/eclipse.js"
+        },
+        "./approx/stars": {
+            "types": "./dist/approximate/stars.d.ts",
+            "import": "./dist/approximate/stars.js"
+        },
+        "./approx/planets": {
+            "types": "./dist/approximate/planets.d.ts",
+            "import": "./dist/approximate/planets.js"
+        },
+        "./approx/planets/mercury": {
+            "types": "./dist/approximate/planets/mercury.d.ts",
+            "import": "./dist/approximate/planets/mercury.js"
+        },
+        "./approx/planets/venus": {
+            "types": "./dist/approximate/planets/venus.d.ts",
+            "import": "./dist/approximate/planets/venus.js"
+        },
+        "./approx/planets/mars": {
+            "types": "./dist/approximate/planets/mars.d.ts",
+            "import": "./dist/approximate/planets/mars.js"
+        },
+        "./approx/planets/jupiter": {
+            "types": "./dist/approximate/planets/jupiter.d.ts",
+            "import": "./dist/approximate/planets/jupiter.js"
+        },
+        "./approx/planets/saturn": {
+            "types": "./dist/approximate/planets/saturn.d.ts",
+            "import": "./dist/approximate/planets/saturn.js"
+        },
+        "./approx/planets/uranus": {
+            "types": "./dist/approximate/planets/uranus.d.ts",
+            "import": "./dist/approximate/planets/uranus.js"
+        },
+        "./approx/planets/neptune": {
+            "types": "./dist/approximate/planets/neptune.d.ts",
+            "import": "./dist/approximate/planets/neptune.js"
         }
     },
     "files": [

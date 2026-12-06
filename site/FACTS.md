@@ -121,7 +121,7 @@ confirmed yet.
 | UTC within 0.9 seconds of Earth's turn until May 20, 2027, then continuous, up to an hour apart | Counting time | src, web | cgpm2026, read at bipm.org on 2026-11-29: "continuous UTC will become effective on 20 May 2027", "the maximum value for the difference \|UT1-UTC\| will be 3 600 seconds (1 hour)"; the 0.9 s in Resolution 4 of the 27th CGPM (2022), read at bipm.org on 2026-12-05: "is predicted to approach 0.9 seconds, a leap second is applied", and IERS Bulletin C 72 | ok | 2026-12-05 |
 | In 0.9 seconds the sky turns by less than a hundredth of the Moon's width | Counting time | derived | 0.9 s × 15.04″ = 13.5″ of 1,865″: a 138th | ok | 2026-11-29 |
 | Ephemeris time exactly 69.184 seconds ahead of UTC from that day | Counting time | src, web | 32.184 s + TAI - UTC of 37 s; IERS Bulletin C 72 (July 6, 2026): no leap second at the end of December 2026, the last date before the switch; JPL Horizons gives TDB - UT 69.185 s for 2027 to 2030 | ok | 2026-11-29 |
-| The forecast has UT and UTC about a second apart in 2035, five seconds in 2050 | Counting time | lib | 69.184 s - `deltaT`: -0.93 s at 2035.0, -5.34 s at 2050.0, with the IERS table to November 4, 2026 (`pnpm data:deltat` of 2026-12-05, working tree and dist alike); with the table to January 2026 it was -0.59 and -4.75 | fixed | 2026-12-05 |
+| The forecast has UT and UTC about two seconds apart in 2035, eight in 2050 | Counting time | lib | 69.184 s - `deltaT`: -2.16 s at 2035.0, -8.24 s at 2050.0, with the IERS table to November 5, 2026 and the forecast at the last year's rate (sz-073; `pnpm data:deltat` of 2026-12-05, dist); with the five-year trend it was -0.93 and -5.34 | fixed | 2026-12-05 |
 
 ## helldunkel
 

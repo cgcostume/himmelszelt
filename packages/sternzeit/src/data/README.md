@@ -15,9 +15,10 @@
   view), or within 0.5" of the whole series where that is further off: 1.6", 1.6", 1.4", 1.6", 1.5", 2.0" and 2.9"
   more than 2° from the Sun, against the whole series' 0.6", 1.3", 0.8", 0.6", 0.6", 1.6" and 2.6". Regenerate with
   `pnpm data:planets`, from IMCCE's files or a directory of local copies.
-- `deltat.json`: the observed ΔT on January 1 of each year since 1962 and on the last day observed, from the IERS'
-  EOP 20 C04 series (UT1 - UTC, https://hpiers.obspm.fr/iers/eop/eopc04/eopc04.1962-now) and the USNO's tai-utc.dat
-  (TAI - UTC, https://maia.usno.navy.mil/ser7/tai-utc.dat), fetched 2026-12-05. The IERS states no terms of use; the
+- `deltat.json`: the observed ΔT on January 1 of each year since 1962, on the last day observed and 365 days before it
+  (the forecast's rate), from the IERS' EOP 20 C04 series (UT1 - UTC,
+  https://hpiers.obspm.fr/iers/eop/eopc04/eopc04.1962-now) and the USNO's tai-utc.dat (TAI - UTC,
+  https://maia.usno.navy.mil/ser7/tai-utc.dat), fetched 2026-12-05. The IERS states no terms of use; the
   USNO's page says "Approved for public release: distribution unlimited". Regenerate with `pnpm data:deltat` every
   January and before each release.
 

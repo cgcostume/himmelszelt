@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import * as approx from "../src/approx.js";
+import observedDeltaT from "../src/data/deltat.json" with { type: "json" };
 import * as precise from "../src/index.js";
 import { apparentSiderealTime, meanSiderealTime } from "../src/siderealTime.js";
 import {
@@ -67,6 +68,10 @@ test("deltaT continues from the last observation and blends into the NASA extrap
     const last = 2026;
     expect(Math.abs(deltaT(year(last)) - deltaT(year(last - 1e-9)))).toBeLessThan(1e-6);
     expect(deltaT(year(2026.65))).toBeCloseTo(69.18, 0);
+    // The forecast starts from the last observed day without a jump.
+    const { last: day } = observedDeltaT;
+    expect(Math.abs(deltaT(day.julianDay) - deltaT(day.julianDay - 1e-6))).toBeLessThan(1e-6);
+    expect(deltaT(day.julianDay)).toBeCloseTo(day.deltaT, 9);
     const u = (2200 - 1820) / 100;
     expect(deltaT(year(2200))).toBeCloseTo(-20 + 32 * u * u, 6);
 });
@@ -273,9 +278,9 @@ test("before 20 May 2027 a moment is UT1 as it stands; from it on TT is 69.184 s
 
 test("at the switch UT1 steps by the package's own UT1 - UTC, near the IERS' forecast, and only by that step", () => {
     const step = (julianDay(new Date(SWITCH)) - dayCount(new Date(SWITCH))) * 86_400;
-    // IERS Bulletin A of 26 November 2026 predicts UT1 - UTC = -0.276 s for 20 May 2027; the table ends 4 November 2026.
-    expect(Math.abs(step)).toBeLessThan(0.15);
-    expect(Math.abs(step - -0.276)).toBeLessThan(0.25);
+    // IERS Bulletin A of 3 December 2026 predicts UT1 - UTC = -0.279 s for 20 May 2027; the table ends 5 November 2026.
+    expect(Math.abs(step)).toBeLessThan(0.4);
+    expect(Math.abs(step - -0.279)).toBeLessThan(0.08);
     // The sky turns on by that much and no more: 15.04" a second.
     const turn = apparentSiderealTime(new Date(SWITCH)) - apparentSiderealTime(new Date(SWITCH - 1));
     expect(Math.abs(turn * 3600 - 15.041 * (step + 0.001))).toBeLessThan(0.002);
@@ -299,8 +304,12 @@ test("at the switch UT1 steps by the package's own UT1 - UTC, near the IERS' for
 
 test("sidereal time and the Sun at Greenwich are JPL Horizons' on both sides of the switch, which takes UTC", () => {
     // Horizons, 2026-11-29: Sun (10) from 0° E, 51.4779° N, 0 km, airless apparent; azimuth, elevation in degrees and
-    // local apparent sidereal time in hours. Its UT1 - UTC is the IERS' forecast, held after February 2027.
+    // local apparent sidereal time in hours. Its UT1 - UTC is the IERS' forecast, held at -0.18 s after February 2027,
+    // where sternzeit's runs on (-0.93 s in June 2030): after the switch the two are compared at Horizons' UT1.
     const greenwich = { latitude: 51.4779, longitude: 0, heightM: 0 };
+    const ut1MinusUtc = (date: Date) => (julianDay(date) - dayCount(date)) * 86_400;
+    const atHorizonsUt1 = (date: Date) =>
+        date.getTime() < SWITCH ? date : new Date(date.getTime() + (-0.18 - ut1MinusUtc(date)) * 1000);
     for (const [iso, azimuth, altitude, siderealHours] of [
         ["2026-11-29T09:00:00Z", 140.964665322, 8.2463037, 13.5511620938],
         ["2027-05-19T09:00:00Z", 115.896923349, 43.251562346, 0.7875479733],
@@ -309,7 +318,7 @@ test("sidereal time and the Sun at Greenwich are JPL Horizons' on both sides of 
         ["2027-05-21T09:00:00Z", 115.525216149, 43.571220989, 0.9189702616],
         ["2030-06-01T15:00:00Z", 247.533984739, 44.326013967, 7.6762634709],
     ] as const) {
-        const date = new Date(iso);
+        const date = atHorizonsUt1(new Date(iso));
         for (const ns of [precise, approx]) {
             const within = ns === precise ? 1 : 12;
             // A quarter of a second of time, 3.8" of Earth's turn: the unknown UT1 - UTC on either side.

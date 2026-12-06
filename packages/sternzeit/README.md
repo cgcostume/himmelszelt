@@ -20,7 +20,19 @@ pnpm add @himmelszelt/sternzeit
 
 Each namespace (`moon`, `planets.mars`) is a module of its own in `dist`, so a bundler that shakes namespace imports,
 rolldown for one, keeps only the members used: `moon.eclipticalPosition` alone is 4 kB minified. esbuild keeps a whole
-namespace once it is imported (`moon`, 32 kB).
+namespace that an entry re-exports (`moon` 33 kB, one planet 109 kB with all seven), but not one imported from its own
+subpath, which every namespace has, the approximate ones under `/approx/`:
+
+```ts
+import * as mars from "@himmelszelt/sternzeit/planets/mars";
+import * as moon from "@himmelszelt/sternzeit/approx/moon";
+
+const place = moon.eclipticalPosition(2461000.5);
+const magnitude = mars.apparentMagnitude(2461000.5);
+```
+
+From a subpath the namespace is the same object as from the entry; esbuild then keeps 4.2 kB for
+`moon.eclipticalPosition` and 40 kB for `mars`.
 
 ## Quick start
 
@@ -86,6 +98,47 @@ JPL's Horizons take them, Saturn's rings in, within 0.017 of Horizons' (0.02
 from the approximate entry; each planet's docstrings give its own numbers). A planet's color is not a position's:
 it is [`@himmelszelt/sternenheer`](../sternenheer)'s.
 
+## API
+
+Both entries export these names with the same signatures; each docstring gives the units, the range and the source.
+
+- Time: `julianDay`, `julianDayFromDate`, `julianDay0UT`, `julianEphemerisDay`, `modifiedJulianDay`, `fromDate`,
+  `fromJulianDay`, `toDate`, `toUTC`, `dateFromJulianDay`, `deltaT`, `J2000`; types `AstronomicalTime`, `JulianDay`,
+  `JulianEphemerisDay`, `JulianCenturies`.
+- Sidereal time: `siderealTime` (mean), `apparentSiderealTime`.
+- Coordinates: `eclipticalToEquatorial`, `equatorialToHorizontal`, `equatorialToTopocentric`, `horizontalToDirection`,
+  `equatorialToVector`, `vectorToEquatorial`, `equatorialToHorizontalMatrix`; types `EclipticalCoords`,
+  `EquatorialCoords`, `HorizontalCoords`, `Observer`, `Direction`, `Vector3`, `Matrix3`.
+- Angles: `angularSeparation`, `positionAngle`, `normalizeDegrees`, `DEG_TO_RAD`, `RAD_TO_DEG`, `ASTRONOMICAL_UNIT_KM`.
+- `earth`: `EQUATORIAL_RADIUS_KM`, `MEAN_RADIUS_KM`, `GEOMETRIC_ALBEDO`, `orbitEccentricity`, `meanObliquity`,
+  `trueObliquity`, `longitudeNutation`, `obliquityNutation`, `airDensityRatio`, `atmosphericRefraction`,
+  `atmosphericRefractionFromApparent`, `apparentAltitude`, `altitudeAboveVisibleHorizon`, `visibleHorizonTrueAltitude`,
+  `horizonDip`, `refractedHorizonDip`; type `RefractionConditions`.
+- `sun`: `MEAN_RADIUS_KM`, `meanLongitude`, `meanAnomaly`, `equationOfCenter`, `trueLongitude`, `trueAnomaly`,
+  `apparentLongitude`, `apparentEclipticalPosition`, `apparentPosition`, `distance`, `angularDiameter`,
+  `equatorialHorizontalParallax`, `topocentricPosition`, `horizontalPosition`, `direction`, `rising`, `setting`,
+  `transit`, `altitudeCrossing`, `CIVIL_TWILIGHT`, `NAUTICAL_TWILIGHT`, `ASTRONOMICAL_TWILIGHT`.
+- `moon`: `MEAN_RADIUS_KM`, `MEAN_SYNODIC_MONTH`, `MEAN_NEW_MOON`, `meanLongitude`, `meanElongation`, `meanAnomaly`,
+  `meanArgumentOfLatitude`, `meanAscendingNodeLongitude`, `eclipticalPosition`, `apparentEclipticalPosition`,
+  `apparentPosition`, `distance`, `angularDiameter`, `topocentricAngularDiameter`, `equatorialHorizontalParallax`,
+  `topocentricPosition`, `horizontalPosition`, `direction`, `geocentricDirection`, `opticalLibrations`, `librations`,
+  `topocentricLibrations`, `positionAngleOfAxis`, `topocentricPositionAngleOfAxis`, `parallacticAngle`,
+  `brightLimbAngle`, `sunDirection`, `phaseAngle`, `illuminatedFraction`, `elongation`, `elongationInLongitude`,
+  `earthshineRatio`, `earthshineRatioOf`, `rising`, `setting`, `transit`, `altitudeCrossing`, `nextPhase`, `lunation`;
+  type `MoonLibration`.
+- `eclipse`: `solar`, `lunar`, `nextSolar`, `previousSolar`, `nextLunar`, `previousLunar`; types `SolarEclipseState`,
+  `LunarEclipseState`, `SolarEclipse`, `SolarEclipseKind`, `LunarEclipse`, `LunarEclipseKind`,
+  `EclipseSearchOptions`.
+- `stars`: `properMotion`, `precessionAngles`, `precessionMatrix`, `meanPosition`, `apparentPosition`, `aberration`,
+  `horizontalPosition`, `horizontalMatrix`, `applyMatrix3`; type `CatalogStar`.
+- `planets`: `mercury`, `venus`, `mars`, `jupiter`, `saturn`, `uranus`, `neptune` (`planets.mars`), each:
+  `EQUATORIAL_RADIUS_KM`, `POLAR_RADIUS_KM`, `apparentEclipticalPosition`, `apparentPosition`, `distance`,
+  `angularDiameter`, `equatorialHorizontalParallax`, `phaseAngle`, `illuminatedFraction`, `elongation`,
+  `elongationInLongitude`, `apparentMagnitude`, `topocentricPosition`, `horizontalPosition`, `direction`, `rising`,
+  `setting`, `transit`, `altitudeCrossing`.
+- Events, for the `rising`, `nextPhase` and `nextLunar` above: types `RiseSetOptions`, `CrossingDirection`,
+  `MoonPhase`, `Lunation`.
+
 ## Units and conventions
 
 - Angles are in degrees, everywhere: inputs, results and fields. Each function's docstring gives the range of what it
@@ -117,11 +170,11 @@ it is [`@himmelszelt/sternenheer`](../sternenheer)'s.
   20 May 2027 it is read as UT1, which UTC keeps within 0.9 s of until then: 13.5" of Earth's turn, half an arc second
   of the Moon. From that day on UTC runs without leap seconds (CGPM Resolution 5, 2026), and the moment is read as UTC:
   TT is exactly 69.184 s ahead of it, and UT1 is TT less `deltaT`, as good as its forecast, which has UT1 - UTC at
-  -0.9 s in 2035, -5 s in 2050 and -97 s in 2100 (with the IERS' values to 4 November 2026). Moments before that day, back to antiquity, are read as before.
-  A bare Julian Day is
-  ephemeris time (TT, a `JulianEphemerisDay`, named `jde`), except in the time conversions (`deltaT`,
-  `julianEphemerisDay`, `fromJulianDay`, `dateFromJulianDay`), which take one in UT. `julianEphemerisDay` converts
-  either to TT. Events return a `Date`.
+  -0.22 s on that day (the IERS' Bulletin A of 3 December 2026: -0.28 s), -2.2 s in 2035, -8 s in 2050 and -101 s in
+  2100, with the IERS' values to 5 November 2026. Moments before that day, back to antiquity, are read as before.
+  A bare Julian Day is ephemeris time (TT, a `JulianEphemerisDay`, named `jde`), except in the time conversions
+  (`deltaT`, `julianEphemerisDay`, `fromJulianDay`, `dateFromJulianDay`), which take one in UT. `julianEphemerisDay`
+  converts either to TT. Events return a `Date`.
 - Impossible input throws a `RangeError` that names the function and the value: a latitude beyond ±90°, a search
   window (`withinDays`, `withinYears`) that is infinite or negative. A NaN is a missing value, not a wrong one, and
   gives NaN, an invalid `Date` or null, without a throw. Longitudes of any size wrap.
@@ -171,12 +224,15 @@ chapter 53 and `Meeus table 22.A` a table of the 2nd edition; `Jensen et al. 200
   enlarged shadow in `eclipse.lunar`; with the solar catalog and the phase tables, what the tests check against.
 - J. Laskar (Astronomy and Astrophysics 157, 1986): the mean obliquity, by way of Meeus 22.3.
 - F. Espenak, J. Meeus, [*Five Millennium Canon of Solar Eclipses*](https://eclipse.gsfc.nasa.gov/SEpubs/5MCSE.html)
-  (NASA TP-2006-214141), fitted to L. V. Morrison, F. R. Stephenson (2004): ΔT before 1962 and after the last
-  observation.
+  (NASA TP-2006-214141), fitted to L. V. Morrison, F. R. Stephenson (2004): ΔT before 1962, and where the forecast
+  heads over the century after the last observation.
 - IERS Earth Orientation Center (Paris Observatory), [EOP 20 C04](https://hpiers.obspm.fr/eoppc/eop/eopc04/), UT1 - UTC
   daily since 1962, and the U.S. Naval Observatory's [tai-utc.dat](https://maia.usno.navy.mil/ser7/tai-utc.dat):
-  the observed ΔT since 1962, on January 1 of each year and on the last observed day (`src/data/deltat.json`,
-  `pnpm data:deltat`).
+  the observed ΔT since 1962, on January 1 of each year, on the last observed day and on the day a year before it
+  (`src/data/deltat.json`, `pnpm data:deltat`). The forecast runs on at that year's rate with the seasonal term
+  UT2 - UT1 of the IERS' [Bulletin A](https://maia.usno.navy.mil/ser7/ser7.dat): over the 365 days Bulletin A of
+  3 December 2026 predicts, within 0.07 s of it (0.21 s with the five years' rate it replaced); in hindcasts from every
+  week since 1980, 0.04 s RMS half a year ahead and 0.09 s a year ahead, against 0.09 s and 0.18 s.
 - General Conference on Weights and Measures, [Resolution 5 of the 28th CGPM](https://doi.org/10.59161/CGPM2026RES5E)
   (2026), "On the technical actions needed to ensure the continuity of UTC": continuous UTC from 20 May 2027 and
   |UT1 - UTC| up to 3,600 s, from when a moment is read as UTC. TAI - UTC = 37 s until then by the IERS'
