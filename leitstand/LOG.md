@@ -85,7 +85,8 @@ we do.
 To resume:
 
 - **First, by Daniel's word**: fam-026, code complexity library by library: metrics first (McCabe, nesting, bindings
-  a shader, options a pass), then reduce, the settled libraries before gewoelk.
+  a shader, options a pass), to find outliers and smells, no rules;
+  before 1.0 only the very obvious is mended, the rest waits for 1.1. The settled libraries before gewoelk.
 - **The assets repository** has one local commit, not pushed: the manifest with every file, README, LICENSES.md,
   notices, scripts. Daniel's word is needed for the push and, apart from it, for publishing four releases (the four
   star tiers, the Milky Way's maps with the cells, Tycho-2's supplement, the Yale catalog). Unchecked: whether the
