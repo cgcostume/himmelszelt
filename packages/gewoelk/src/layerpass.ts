@@ -2,6 +2,7 @@ import { blueNoiseTexture } from "@himmelszelt/helldunkel";
 import type { CloudLayer, LayeredParams } from "./layers.js";
 import { drift, evolutionAt, steppedS } from "./params.js";
 import { rainbowTable, rainExtinction } from "./rainbow.js";
+import { checkSoftness, edgeScale } from "./softness.js";
 import * as wgsl from "./wgsl/internal.js";
 import layermap from "./wgsl/layermap.comp.wgsl";
 import layers from "./wgsl/layers.comp.wgsl";
@@ -114,6 +115,7 @@ const LAYER_OFFSET = 80;
 const LAYER_SIZE = 64;
 // How fast each layer drifts, as a share of the wind: the deep clouds slower, the middle ones faster.
 const WIND_SHARE = [1, 0.6, 1.8] as const;
+const PLACES = ["low", "deep", "middle"] as const;
 // How far rain lags behind its cloud per km it falls, in km for each m/s of wind: the air below is slower by some 0.3
 // of the wind, and a drop of half a millimeter falls at 6.5 m/s.
 const RAIN_LAG = 0.3 / 6.5;
@@ -273,6 +275,7 @@ export async function createLayerMarch(device: GPUDevice, options: LayerMarchOpt
             settings = { ...settings, ...changed };
             observer = observerKm ?? observer;
             const { sky, wind, timeS } = params;
+            for (const place of PLACES) checkSoftness(sky[place].softness, `${place} layer`);
             const speed = Math.hypot(wind[0], wind[1]);
             // Where the wind blows to. Without one the clouds stand upright and the anvils spread evenly.
             const along = speed > 0 ? ([wind[0] / speed, wind[1] / speed] as const) : ([0, 0] as const);
@@ -316,6 +319,7 @@ export async function createLayerMarch(device: GPUDevice, options: LayerMarchOpt
                 u.set([enabled ? 1 : 0, kind], at);
                 f.set([baseKm, depthKm, tileKm, sizeKm, extinction, detail, bulge], at + 2);
                 if (front) f.set([frontKm - moved, frontDepthKm], at + 9);
+                f[at + 11] = edgeScale("layered", layer.softness);
                 f.set([...drifted, ...heading], at + 12);
                 if (!enabled) return;
 

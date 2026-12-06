@@ -13,6 +13,20 @@ override GW_READINGS: u32 = 1u;
 const GW_SECOND_SCALE: f32 = 1.37;
 const GW_SECOND_SHIFT: vec2f = vec2f(0.37, 0.61);
 
+// A soft edge `edgeScale` times as wide as the crispest: how far it reaches out beyond a cloud's surface, as a share of
+// its width, `GW_SOFT_GROWTH` of what it adds, so a softer cloud keeps its size; and the power its rise from the
+// outside in takes, `GW_SOFT_CURVE` more for every doubling, so the fringe stays thin in sight over more of it.
+const GW_SOFT_GROWTH: f32 = 0.4;
+const GW_SOFT_CURVE: f32 = 0.25;
+
+fn gwSoftGrowth(edgeScale: f32) -> f32 {
+    return GW_SOFT_GROWTH * (1.0 - 1.0 / max(edgeScale, 1.0));
+}
+
+fn gwSoftCurve(edgeScale: f32) -> f32 {
+    return 1.0 + GW_SOFT_CURVE * log2(max(edgeScale, 1.0));
+}
+
 struct GwCloudscape {
     // Where the volume's origin has drifted to with the wind, in km.
     drift: vec2f,
@@ -37,6 +51,8 @@ struct GwCloudscape {
     enabled: u32,
     // How far the detail noise erodes the profile, 0 for the profile alone, 1 for Nubis3's full erosion.
     detail: f32,
+    // How many times as wide as the crispest the profile's soft edge is: `profileDepth` holds its width.
+    edgeScale: f32,
     // The sun's elevations above the local horizon the light grid's four slices hold, the first and the last, radians.
     lightElevations: vec2f,
     // How far over the ground the clouds reach before they have cleared away, in km, 0 for no end, and how far they

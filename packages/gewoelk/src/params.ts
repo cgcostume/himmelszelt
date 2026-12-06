@@ -2,6 +2,7 @@ import { NO_WHITE_BALANCE, type WhiteBalance } from "@himmelszelt/helldunkel";
 import type { Contrail } from "./contrails.js";
 import { type Corona, DEFAULT_CORONA } from "./corona.js";
 import type { DeepLayer, HighSheet } from "./layers.js";
+import { edgeScale, PROFILE_KM } from "./softness.js";
 
 /**
  * What the clouds are made of and lit by, as plain numbers: a cloudscape of low clouds in a voxel volume, the layered
@@ -19,6 +20,11 @@ export interface CloudscapeParams {
     baseKm: number;
     heightKm: number;
     coverage: number;
+    /** How soft the clouds' edges are, 0 to 1: the crispest edge the march resolves to the softest that still reads as a
+     *  cloud, the same in both models, whose edges are about as wide at the same softness and distance. */
+    softness: number;
+    /** How steeply the clouds rise from their outlines, 0 to 1: flat, spread clouds to steep walls, a shape, not the
+     *  edge's width. */
     sharpness: number;
     /** The share of the height the bottoms dip below the base level, 0 to 0.9: a quarter keeps them flat. */
     offset: number;
@@ -37,9 +43,7 @@ export interface CloudscapeParams {
     albedo: number;
     /** One tile of the detail noise, in km. */
     noiseScaleKm: number;
-    /** How far inside a cloud the dimensional profile reaches 1, and how far outside the distance field reaches, at most
-     *  a quarter of the extent. */
-    profileDepthKm: number;
+    /** How far outside a cloud the distance field reaches, at most a quarter of the extent. */
     sdfRangeKm: number;
     /** The smallest step inside a cloud, in km, and the growth of steps with the square root of the distance. */
     stepMinKm: number;
@@ -50,7 +54,8 @@ export interface CloudscapeParams {
     forwardG: number;
     backwardG: number;
     multiScatter: number;
-    /** How far the detail noise erodes the profile: 0 leaves the voxels' shape, 1 is Nubis3's full erosion. */
+    /** How far the detail noise erodes the profile: 0 leaves the voxels' shape, 1 is Nubis3's full erosion. Small
+     *  structure, not the edge's width. */
     detail: number;
     /** Where the clouds have cleared away, in km over the ground from the observer: a clear horizon, under which a low
      *  sun lights them. 0 lets them reach the horizon. Within `clearingFromKm` they are all there, half of
@@ -110,24 +115,41 @@ const COVERED: readonly number[] = [
 /** The slab's height, in km: the ordinary clouds' layer, times the towers' scale. Of a cloudscape already sized. */
 export const slabHeightKm = (c: CloudscapeParams) => c.heightKm * Math.max(1, c.towerScale ?? 1);
 
+/** A cloudscape as the passes take it: sized, and its softness as the profile's soft edge, `edgeScale` times as wide as
+ *  the crispest, `profileDepthKm`. */
+export interface SizedCloudscape extends CloudscapeParams {
+    edgeScale: number;
+    profileDepthKm: number;
+}
+
+// The cloudscapes `sizedCloudscape` made, handed back as they are when sized again.
+const SIZED = new WeakSet<object>();
+
 /** The cloudscape with every length of its clouds times its `size`, its base and the distances in sight kept, and
  *  its extinction divided by it, so each cloud lets as much light through as before. */
-export function sizedCloudscape(c: CloudscapeParams): CloudscapeParams {
+export function sizedCloudscape(c: CloudscapeParams | SizedCloudscape): SizedCloudscape {
+    if (SIZED.has(c)) return c as SizedCloudscape;
     const s = c.size ?? 1;
-    if (s === 1) return c;
-    return {
-        ...c,
-        size: 1,
-        extentKm: c.extentKm * s,
-        cellKm: c.cellKm * s,
-        heightKm: c.heightKm * s,
-        noiseScaleKm: c.noiseScaleKm * s,
-        profileDepthKm: c.profileDepthKm * s,
-        sdfRangeKm: c.sdfRangeKm * s,
-        stepMinKm: c.stepMinKm * s,
-        billowKm: (c.billowKm ?? 0.5) * s,
-        extinction: c.extinction / s,
-    };
+    const scale = edgeScale("voxel", c.softness);
+    const soft = { edgeScale: scale, profileDepthKm: PROFILE_KM * scale * s };
+    const sized: SizedCloudscape =
+        s === 1
+            ? { ...c, ...soft }
+            : {
+                  ...c,
+                  ...soft,
+                  size: 1,
+                  extentKm: c.extentKm * s,
+                  cellKm: c.cellKm * s,
+                  heightKm: c.heightKm * s,
+                  noiseScaleKm: c.noiseScaleKm * s,
+                  sdfRangeKm: c.sdfRangeKm * s,
+                  stepMinKm: c.stepMinKm * s,
+                  billowKm: (c.billowKm ?? 0.5) * s,
+                  extinction: c.extinction / s,
+              };
+    SIZED.add(sized);
+    return sized;
 }
 
 type Rgb = readonly [number, number, number];
@@ -204,6 +226,7 @@ export const DEFAULT_CLOUDSCAPE: CloudscapeParams = {
     baseKm: 1.2,
     heightKm: 2.4,
     coverage: 0.42,
+    softness: 0.4,
     sharpness: 0.35,
     offset: 0.25,
     wind: [8, 2],
@@ -214,7 +237,6 @@ export const DEFAULT_CLOUDSCAPE: CloudscapeParams = {
     extinction: 32,
     albedo: 0.97,
     noiseScaleKm: 0.6,
-    profileDepthKm: 0.15,
     sdfRangeKm: 2,
     stepMinKm: 0.015,
     stepGrowth: 0.01,
@@ -407,6 +429,7 @@ export function cloudscapeData(
     f.set([c.sdfRangeKm, c.stepMinKm, c.stepGrowth, c.forwardG, c.backwardG, c.multiScatter], 9);
     u[15] = c.enabled ? 1 : 0;
     f[16] = c.detail;
+    f[17] = c.edgeScale;
     f.set(lightElevations, 18);
     const clearing = c.clearingKm ?? 0;
     f.set([clearing, Math.min(c.clearingFromKm ?? clearing / 2, clearing)], 20);

@@ -18,9 +18,13 @@ export interface CloudLayer {
     tileKm: number;
     /** Extinction per km at full density. */
     extinction: number;
-    /** How far the detail noise's billows heap the surface out, 0 to 1. */
+    /** How soft the clouds' edges are, 0 to 1: the crispest edge the march resolves to the softest that still reads as a
+     *  cloud, the same in both models, whose edges are about as wide at the same softness and distance. */
+    softness: number;
+    /** How far the detail noise's billows heap the surface out, 0 to 1: small structure, not the edge's width. */
     detail: number;
-    /** How hard the map's edges are, 0 to 1. */
+    /** How steeply the clouds rise from their outlines, 0 to 1: flat, spread clouds to steep walls, a shape, not the
+     *  edge's width. */
     sharpness: number;
     /** How deep the cells on top cut, 0 to 1: the turrets of a heap or a tower, the pillows of a deck. */
     lumps: number;
@@ -109,6 +113,7 @@ export const DEFAULT_LOW_LAYER: CloudLayer = {
     sizeKm: 2.5,
     tileKm: 24,
     extinction: 40,
+    softness: 0.5,
     detail: 0.6,
     sharpness: 0.4,
     lumps: 0.5,
@@ -123,6 +128,7 @@ export const DEFAULT_DEEP_LAYER: DeepLayer = {
     sizeKm: 14,
     tileKm: 112,
     extinction: 25,
+    softness: 0.3,
     detail: 0.5,
     sharpness: 0.3,
     lumps: 0.7,
@@ -141,6 +147,7 @@ export const DEFAULT_MIDDLE_LAYER: CloudLayer = {
     sizeKm: 1.6,
     tileKm: 28,
     extinction: 10,
+    softness: 0.5,
     detail: 0.5,
     sharpness: 0.3,
     lumps: 0.6,
@@ -201,13 +208,22 @@ export const CLOUD_TYPES = {
         /** Swelling cumulus, as between towers on a summer afternoon. */
         heaps: { coverage: 0.42, depthKm: 1.4, sizeKm: 3, extinction: 40, lumps: 0.5 },
         /** A closed deck of stratocumulus, pillows on top. */
-        deck: { coverage: 0.9, depthKm: 1.2, sizeKm: 3, extinction: 50, lumps: 0.4 },
+        deck: { coverage: 0.9, depthKm: 1.2, sizeKm: 3, extinction: 50, lumps: 0.4, softness: 0.6 },
     },
     deep: {
         /** Towering cumulus and cumulonimbus, the tallest with anvils. */
         towers: { kind: "towers", coverage: 0.3, depthKm: 9, sizeKm: 14, extinction: 25, rain: 4 },
         /** Showers: towers close together with little anvil, rain under each, and gaps the sun shines through. */
-        showers: { kind: "towers", coverage: 0.45, depthKm: 6, sizeKm: 7, extinction: 25, anvil: 0.15, rain: 6 },
+        showers: {
+            kind: "towers",
+            coverage: 0.45,
+            depthKm: 6,
+            sizeKm: 7,
+            extinction: 25,
+            anvil: 0.15,
+            rain: 6,
+            softness: 0.4,
+        },
         /** Towering cumulus that has not reached its ceiling: no anvils yet. */
         congestus: { kind: "towers", coverage: 0.35, depthKm: 6, sizeKm: 4, extinction: 30, anvil: 0 },
         /** Thunderstorms, far apart, under wide anvils. */
@@ -231,6 +247,7 @@ export const CLOUD_TYPES = {
             frontKm: 12,
             frontDepthKm: 160,
             rain: 4,
+            softness: 0.4,
         },
         /** The same front overhead: its shield from horizon to horizon. */
         frontOverhead: {
@@ -242,6 +259,7 @@ export const CLOUD_TYPES = {
             frontKm: -50,
             frontDepthKm: 220,
             rain: 4,
+            softness: 0.4,
         },
     },
     middle: {
@@ -254,7 +272,7 @@ export const CLOUD_TYPES = {
         /** A sky of altocumulus, small cells apart. */
         altocumulus: { coverage: 0.62, sizeKm: 0.9, lumps: 0.8 },
         /** A closed deck of altostratus. */
-        deck: { coverage: 0.8, sizeKm: 3, lumps: 0.6 },
+        deck: { coverage: 0.8, sizeKm: 3, lumps: 0.6, softness: 0.7 },
     },
     high: {
         /** A mackerel sky: cirrocumulus, puffs in rows. */

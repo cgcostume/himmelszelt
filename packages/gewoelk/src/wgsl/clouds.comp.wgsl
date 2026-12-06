@@ -62,8 +62,11 @@ fn gwDeepOutside(p: vec3f) -> f32 {
     let value = clamp((m.r - thinned) / max(1.0 - thinned, 1e-3), 0.0, 1.0);
     let span = gwLayerSpan(l.depth, value);
     let h = (altitude - l.base) / l.depth;
-    let inside = min(h - span.x, span.y - h) * l.depth * step(1e-3, value);
-    return 1.0 - clamp(inside / clamp(0.1 * l.depth, 0.15, 0.6), 0.0, 1.0);
+    // As that layer's density comes in: its soft edge, reaching out beyond its surface, and the edge's curve.
+    let edge = gwLayerEdge(l.depth, l.edgeScale);
+    let grow = min(gwSoftGrowth(l.edgeScale) * edge, min(span.y - span.x, min(h, 1.0 - h)) * l.depth);
+    let inside = (min(h - span.x, span.y - h) * l.depth + grow) * step(1e-3, value);
+    return 1.0 - pow(clamp(inside / edge, 0.0, 1.0), gwSoftCurve(l.edgeScale));
 }
 
 // How much of the cloudscape's coverage a front leaves over `p`, all of it without one: none under its closed cloud,

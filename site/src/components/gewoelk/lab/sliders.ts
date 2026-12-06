@@ -219,18 +219,31 @@ const layer = (i: number, v: number[], what: string, lumps: string, is: Physical
         v[5] ?? 0,
         `Extinction per km of full density: ${is.density[2]}`,
     ],
+    [`l${i}.soft`, "softness", 0, 1, 0.05, v[10] ?? 0, "How soft the clouds' edges are, the same in both models"],
     [`l${i}.detail`, "detail", 0, 1, 0.05, v[6] ?? 0, "How far the detail noise's billows heap the surface out"],
-    [`l${i}.sharp`, "sharpness", 0, 1, 0.05, v[7] ?? 0, "How hard the map's edges are"],
+    [`l${i}.sharp`, "sharpness", 0, 1, 0.05, v[7] ?? 0, "How steeply the clouds rise from their outlines"],
     [`l${i}.lumps`, "lumps", 0, 1, 0.05, v[8] ?? 0, lumps],
     [`l${i}.warp`, "bulge", 0, 1, 0.05, v[9] ?? 0, "How far the flanks bulge in and out as they rise"],
 ];
 const CELLS = "How deep the cells on top cut: the turrets of a heap, the pillows of a deck, apart at 1";
 const TURRETS = "How deep the turrets on a tower's top cut";
-export const FORMATION_LOW = layer(0, [0.36, 1.2, 1.4, 2.5, 24, 40, 0.6, 0.4, 0.5, 0.4], "the low clouds", CELLS, LOW);
-export const FORMATION_DEEP = layer(1, [0, 1.2, 9, 14, 112, 25, 0.5, 0.3, 0.7, 0.6], "the deep clouds", TURRETS, DEEP);
+export const FORMATION_LOW = layer(
+    0,
+    [0.36, 1.2, 1.4, 2.5, 24, 40, 0.6, 0.4, 0.5, 0.4, 0.5],
+    "the low clouds",
+    CELLS,
+    LOW,
+);
+export const FORMATION_DEEP = layer(
+    1,
+    [0, 1.2, 9, 14, 112, 25, 0.5, 0.3, 0.7, 0.6, 0.3],
+    "the deep clouds",
+    TURRETS,
+    DEEP,
+);
 export const FORMATION_MIDDLE = layer(
     2,
-    [0.25, 4.5, 0.7, 1.6, 28, 10, 0.5, 0.3, 0.6, 0.2],
+    [0.25, 4.5, 0.7, 1.6, 28, 10, 0.5, 0.3, 0.6, 0.2, 0.5],
     "the middle clouds",
     CELLS,
     MIDDLE,
@@ -303,7 +316,8 @@ export const FORMATION_MARCH: LabSlider[] = [
 // The sliders of the voxel cloudscape's designer.
 export const VOXEL: LabSlider[] = [
     ["v.coverage", "coverage", 0, 1, 0.01, 0.42, "How much of the sky the clouds cover"],
-    ["v.sharpness", "sharpness", 0, 0.9, 0.01, 0.35, "How hard the cloud map's edges are"],
+    ["v.softness", "softness", 0, 1, 0.01, 0.4, "How soft the clouds' edges are, the same in both models"],
+    ["v.sharpness", "sharpness", 0, 0.9, 0.01, 0.35, "How steeply the clouds rise from their outlines"],
     [
         "v.size",
         "size",

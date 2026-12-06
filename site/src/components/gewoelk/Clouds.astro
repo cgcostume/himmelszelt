@@ -30,7 +30,8 @@ const {
 type Slider = [param: string, label: string, min: number, max: number, step: number, value: number, title: string];
 const CLOUDSCAPE: Slider[] = [
     ["cloudscape.coverage", "coverage", 0, 1, 0.01, 0.42, "How much of the sky the low clouds cover"],
-    ["cloudscape.sharpness", "sharpness", 0, 0.9, 0.01, 0.35, "How hard their edges are"],
+    ["cloudscape.softness", "softness", 0, 1, 0.01, 0.4, "How soft their edges are"],
+    ["cloudscape.sharpness", "sharpness", 0, 0.9, 0.01, 0.35, "How steeply they rise from their outlines"],
     [
         "cloudscape.size",
         "size",

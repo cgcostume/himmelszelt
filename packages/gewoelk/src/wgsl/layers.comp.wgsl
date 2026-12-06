@@ -190,8 +190,11 @@ fn gwLayerDensity(p: vec3f, detailed: bool, only: u32) -> vec2f {
         let span = gwLayerSpan(depth, value);
         // How far inside the cloud, in km: over its bottom, and under its top by that top's slope.
         let slope = depth * m.a / max(1.0 - thinned, 1e-3);
-        let inside = min(h - span.x, (span.y - h) / sqrt(1.0 + slope * slope)) * depth;
-        let edge = clamp(0.1 * depth, 0.15, 0.6);
+        let edge = gwLayerEdge(depth, l.edgeScale);
+        // A soft edge reaches out beyond the surface, never farther than the cloud is thick or the layer leaves room, so
+        // no outline is cut off.
+        let grow = min(gwSoftGrowth(l.edgeScale) * edge, min(span.y - span.x, min(h, 1.0 - h)) * depth);
+        let inside = min(h - span.x, (span.y - h) / sqrt(1.0 + slope * slope)) * depth + grow;
         let shape = clamp(inside / edge, 0.0, 1.0) * step(1e-3, value);
         var density = shape;
         // Billows heap the surface out where the noise is up, by as much as they are wide, and leave creases between
@@ -205,6 +208,7 @@ fn gwLayerDensity(p: vec3f, detailed: bool, only: u32) -> vec2f {
             let heaped = inside - give + heap * mix(noise.b, noise.a, 0.4);
             density = clamp(heaped / (edge * mix(1.0, GW_LAYER_CRISP, erosion)), 0.0, 1.0) * step(1e-3, value);
         }
+        density = pow(density, gwSoftCurve(l.edgeScale));
         var over = 0.6 * shape * max(base + span.y * depth - altitude, 0.0);
         // An anvil: where a tall tower nears the top of its layer it spreads out over its skirt, in thin ice.
         if (l.kind >= 2u && m.g > 0.0) {

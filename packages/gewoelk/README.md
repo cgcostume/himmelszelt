@@ -13,13 +13,13 @@ and its light in lux, the sky's light as irradiance; where they come from is the
 A **cloudscape** of low clouds lives in a voxel volume: a slab `heightKm` tall from `baseKm` up, repeating every
 `extentKm` east and north, so it reaches the horizon. Nubis3 models its volumes offline, in Houdini; here the volume is
 built on the GPU from a two-dimensional **cloud map**, the thesis' trick: octaves of tileable noise shaped by a coverage
-and a sharpness, each value read as a height, the bottoms dipping a little below a base level and the tops rising by
-the rest, so the clouds are flat below and billow above. From that volume, three passes make what Nubis3 stores per
-voxel:
+and a sharpness, which steepens the flanks, each value read as a height, the bottoms dipping a little below a base level
+and the tops rising by the rest, so the clouds are flat below and billow above. From that volume, three passes make what
+Nubis3 stores per voxel:
 
 - the **modeling data** (rgba8unorm, 256 x 256 x 32 by default): the dimensional profile, a gradient from the surface
-  into the cloud; the detail type, wispy to billowy; a density scale; and the signed distance outside, from a jump
-  flood over the grid, over 8 bits rounded down so a step never overshoots;
+  into the cloud, as deep as the `softness` asks; the detail type, wispy to billowy; a density scale; and the signed
+  distance outside, from a jump flood over the grid, over 8 bits rounded down so a step never overshoots;
 - the **summed light** (rgba16float): per voxel the density summed to the sun, once per sun instead of per pixel and
   step;
 - the **ambient light** (rgba16float, half the voxels east and north): per voxel how much of the sky's light and the
@@ -130,6 +130,15 @@ const clouds = await createCloudPass(device, { format: "rgba8unorm", high: true,
 const cloudscape = { ...DEFAULT_CLOUD_PARAMS.cloudscape, ...CLOUDSCAPE_TYPES.congestus.shape, ...quality.clearing };
 clouds.update({ ...frame, cloudscape });
 ```
+
+How soft the clouds' edges are is one dial for both models, `softness` from 0 to 1 on the cloudscape and on every layer
+of the layered model's sky: the same number gives edges about as wide in degrees at the same distance, for fair heaps
+seen 10 km off some 0.15° at 0, the crispest edge the march resolves, to 0.37° at 1, the softest that still reads as
+a cloud. A softer edge reaches out past the surface as well as in, so a cloud keeps about its size. Outside 0 to 1 an
+`update` throws a `RangeError`. `sharpness` is the clouds' shape, how steeply they rise from their outlines, and
+`detail` their small structure, neither the edge's width. The presets sit at 0.5 for heaps, 0.6 to 0.7 for decks and
+0.3 to 0.4 for towers and fronts, which keep their hard tops. A soft edge costs march time, as a ray steps through
+more thin cloud: the presets' clouds take a fifth to three fifths longer than they did at the crispest edges.
 
 `cloudQuality` turns three dials of four levels each, `"low"` to `"ultra"`, into what the passes are made and updated
 with: `reach`, how far the clouds are seen, `sampling`, the share of the frame, a ray's steps, the sizes of the
