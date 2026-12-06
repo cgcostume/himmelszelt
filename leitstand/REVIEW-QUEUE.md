@@ -15,9 +15,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 <!-- questions -->
 - [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-61)
 - [ ] **Q-71** rb Fig. 2: how to show the spherical harmonics: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-71)
-- [ ] **Q-87** The cloud tile as built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-87)
 - [ ] **Q-93** Clouds at night in gw Fig. 1 and gw Fig. 11: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-93)
-- [ ] **Q-96** The assets repository has uncommitted changes: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-96)
 - [ ] **Q-99** The eclipsed Moon: your Q-90 choice puts the photographs two stops off: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-99)
 - [ ] **Q-113** sternzeit's chapter is ready for your reading: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-113)
 - [ ] **Q-116** The sky editor as building blocks: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-116)
@@ -70,12 +68,14 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-84** sternenheer is frozen: the stars under night vision. Go: the right side is right, remake the 18 display references once (sh-091) (2026-11-29).
 - [x] **Q-85** The Milky Way is too faint: its light was counted wrong. As recommended, go (2026-11-29).
 - [x] **Q-86** NASA's Milky Way map in the MIT package. Move it to the assets repository: a meaningful night sky needs the fetched stars anyway, so the Milky Way's map can come the same way (2026-11-29).
+- [x] **Q-87** The cloud tile as built. Ok, keep for now; it can change later (Daniel, 2026-12-06).
 - [x] **Q-88** The Moon's disc is a fifth too dark. Go as recommended; it is built and on main (2026-11-29).
 - [x] **Q-89** Earthshine: Earth's albedo again (Q-28). 0.24, by the measurement, and the story documented: where 0.434 came from and why it is wrong (2026-11-29).
 - [x] **Q-90** How dark is the eclipsed Moon by default. Two stops darker, as recommended, and one default in place of two (2026-11-29).
 - [x] **Q-91** sternenheer's freeze: two defaults. As recommended: medium by default, the core stays 0.7 pixels until judged in motion (Daniel, 2026-12-05)
 - [x] **Q-92** nachtgestirn is frozen: the Moon's shimmer now by dunstkreis. Fine: one shimmer for all (Daniel, 2026-12-04). dunstkreis' pass serves the Sun, the Moon and the stars; no tuning for the Moon.
 - [x] **Q-95** Your idea: the landing page as a sky compositor. As recommended: the core now, as Example 1 of M3; the order editor, chapters, release. The exports for other engines are skipped. In their place: one full himmel config with a section per module, from which every library initializes (Daniel, 2026-12-05).
+- [x] **Q-96** The assets repository has uncommitted changes. Go (Daniel, 2026-12-06): read, update, show the diff. Done in the work tree of himmelszelt-assets, nothing committed or pushed; the diff is his to approve.
 - [x] **Q-97** The softness dial is built: softer clouds cost a fifth to a half more. As recommended (2026-12-06): the presets at 0.3. `work/gw-softness` lands on main with them, and gewoelk's references are remade.
 - [x] **Q-98** The Milky Way's ledger: fixed. Looks right, as suggested (2026-12-06).
 - [x] **Q-100** Stars off the middle of the view were too dim: fixed. Fine, it looks right (Daniel, 2026-12-05).
