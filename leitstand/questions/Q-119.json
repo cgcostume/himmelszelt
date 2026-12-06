@@ -7,6 +7,7 @@
     "recommend": "Keep it: it is the physics, and the umbra's edge reads softer and warmer, as in photographs.",
     "options": ["Keep", "Take it out again"],
     "look": [
+        "Rendered at 256 px, the reference's size; the crops are enlarged, not rendered larger.",
         "Before left, after right: the partial eclipse's reference picture.",
         "Open the eclipse figures on http://localhost:4321/nachtgestirn/ (the eclipse row, the photo comparison).",
         "Two reference pictures moved and were remade by the agent, beyond its task: eclipse-partial (18 % of pixels, up to 54 steps) and eclipse-total (1 step in 3 % of pixels). Taking the change out means remaking them back.",
@@ -14,6 +15,14 @@
         "Detail: `leitstand/reviews/2026-12-05-nachtgestirn-row.md`."
     ],
     "pictures": [
+        {
+            "file": "edge-4x.png",
+            "caption": "The umbra's edge 4 times enlarged: before, after, difference times 4. After, the edge is softer and the first strip outside it warmer"
+        },
+        {
+            "file": "edge-profile.png",
+            "caption": "Display values along the middle row: only pixels 147 to 165 move, green and blue lowered just outside the umbra"
+        },
         {
             "file": "eclipse-partial-before-after.png",
             "caption": "Partial eclipse: before, after"

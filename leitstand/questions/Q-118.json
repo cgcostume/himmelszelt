@@ -7,6 +7,7 @@
     "recommend": "Apply it: against 4096 steps the worst error from 1 m falls from 7.2 to 1.1 %, the mean from 0.74 to 0.18 %, at no cost. By eye nothing changes: one or two rows at the horizon, 4 steps of 255 at most. Then dunstkreis' 9 references are remade, and gewoelk's and sternenheer's with their next remake.",
     "options": ["Apply and remake the references", "Leave it"],
     "look": [
+        "The enlarged crops come first: at this size before and after cannot be told apart by eye, which is the point. The case for the fix is the numbers, not the look.",
         "Each picture: before, after, and the difference times 16. The difference is the thin line at the horizon.",
         "9 of dunstkreis' 12 references move, the three from orbit do not. gewoelk's and sternenheer's references draw this sky and move too.",
         "The patch lies beside the pictures: `site/public/leitstand/Q-118/dk-070.patch`.",
@@ -20,6 +21,18 @@
         ["10 km", "0.22 % / -10.5 %", "0.10 % / -0.8 %"]
     ],
     "pictures": [
+        {
+            "file": "horizon-sunset.png",
+            "caption": "Sunset, the horizon 6 times enlarged: before, after, difference times 16. Rows 161 and 162 move, by 4 steps of 255 at most"
+        },
+        {
+            "file": "horizon-civil.png",
+            "caption": "Civil twilight, the same crop: one row, 1 step"
+        },
+        {
+            "file": "horizon-noon.png",
+            "caption": "Noon: one row, 1 step"
+        },
         {
             "file": "dk070-sunset.png",
             "caption": "Sunset, a 20° field: before, after, difference times 16"
