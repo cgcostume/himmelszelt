@@ -52,6 +52,8 @@ The API frozen for 1.0: one stars pass under the family's frame contract. Breaki
 
 ### Fixed
 
+- The brightest stars' square white centers: the innermost share of a star's spread light is drawn per star, round.
+- Display output with night vision judged the deep stars' light twice; once now, so their faint field is darker there.
 - The Milky Way's ledger. NASA's map holds Gaia's stars from G 11.5 on and none of Tycho-2's; the cells had counted
   it as holding Tycho-2's from about 8 to 11.5, so the tiers took their light out of a map that never had it. The
   sky's starlight is now 100 S10 with any tiers, was 75; no cell goes black, were half with tiers 1 to 3;

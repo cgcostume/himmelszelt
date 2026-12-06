@@ -419,3 +419,5 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
 - [x] **sh-109** [P3] Display output with night vision judges the deep stars' light twice (older than sh-108); scene output, which the site uses, is not affected
       2026-12-06 (sh-row): cause found, the deep sums count into the rest the pixel's eye judges again (`compose.comp.wgsl`, `stars` lacks `deep`); the one-line fix moves references 14 and 15 (up to 12,473 of 65,535 steps darker, 785k and 384k pixels): before and after in the scratch folder `sh-row/sh109/`. Not applied, for the owner's look.
 - [ ] **sh-110** [P2] The site's picture of the spread grid's levels (`site/src/components/sternenheer/passes.ts`) lacks the finest level's share since sh-108: draw it from the stars or say so in the caption
+- [ ] **sh-111** [P1] `data/README.md` ships in npm and still describes `brightstars.*` with `loadCatalog` and `loadFaintStars`, both removed: rewrite it for what ships and what is made
+- [ ] **sh-112** [P3] Reflow of some 50 lines over 120 columns in `src`, the reason `quality` stays wip

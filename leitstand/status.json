@@ -1,5 +1,5 @@
 {
-    "updated": "2026-12-05",
+    "updated": "2026-12-06",
     "goal": "1.0.0 of every @himmelszelt/* library, and every chapter published",
     "states": ["todo", "wip", "check", "ok", "n/a"],
     "criteria": [
@@ -160,7 +160,7 @@
         "helldunkel": {
             "api": {
                 "state": "check",
-                "note": "Freeze pass done (66c6416): one middle gray, the display pass, the exposure step, the fast meter. Left: the veil in the display pass, and the site's adoption (hd-045). To be frozen with Daniel's look."
+                "note": "Freeze pass done (66c6416): one middle gray, the display pass, the exposure step, the fast meter. Left: the veil in the display pass (hd-041, Q-110). To be frozen with Daniel's look."
             },
             "quality": {
                 "state": "check",
@@ -176,7 +176,7 @@
             },
             "compose": {
                 "state": "wip",
-                "note": "`FRAME.md` adopted point by point (`reviews/2026-12-05-helldunkel-row.md`) but for the veil in the display pass (hd-041, its design is Q-110), `pending` on the exposure pass (hd-059), the precise mode (hd-060) and a fallback for bgra8unorm without the storage feature (hd-061)."
+                "note": "`FRAME.md` adopted: `pending` from the exposure pass (R11.3) and the precise mode in the display pass (R12.1) built 2026-12-05 (`reviews/2026-12-05-helldunkel-fixes.md`); open only the veil in the display pass (hd-041, Q-110) and R7.3's wording for bgra8unorm (hd-061)."
             },
             "scale": {
                 "state": "check",
@@ -184,11 +184,11 @@
             },
             "tests": {
                 "state": "check",
-                "note": "73 GPU tests against independent references, the README pinned (2026-12-05). Not covered: the bgra8unorm target. GPU tests run nowhere in CI."
+                "note": "74 tests with the GPU; the meter's cube faces, cubified mapping and equirectangular layout pinned to rundbild's snippets (2026-12-05). GPU tests run nowhere in CI."
             },
             "sources": {
                 "state": "check",
-                "note": "Audited file by file 2026-12-05 (`reviews/2026-12-05-helldunkel-row.md`): citations carry title or standard number. Unverified: the veil's pigment value 1.2 and Lam 1985 (hd-063, Q-111)."
+                "note": "Audited file by file 2026-12-05 (`reviews/2026-12-05-helldunkel-row.md`): citations carry title or standard number. The veil's pigment 1.2 is no longer named (Q-111); Lam 1985 unverified."
             },
             "docs": {
                 "state": "check",
@@ -234,11 +234,11 @@
         "rundbild": {
             "api": {
                 "state": "check",
-                "note": "Frozen 2026-11-29 (0a531bb). Added after it: multiple scattering as an option, an irradiance cube map beside the coefficients, and roughness levels that halve towards the mirror (Q-56). Left: the site's adoption (rb-038), the chapter's passage (rbc-011)."
+                "note": "Frozen 2026-11-29 (0a531bb). Added after it: multiple scattering as an option, an irradiance cube map beside the coefficients, and roughness levels that halve towards the mirror (Q-56). The specular pass' quality levels since (Q-112)."
             },
             "quality": {
                 "state": "check",
-                "note": "Hardened 2026-11-29 (`reviews/2026-11-29-rundbild-hardening.md`): the mip pass for odd levels, the split-sum table's edge, silent failures throw."
+                "note": "Hardened 2026-11-29. Specular error measured on six HDRIs 2026-12-05: 0.04 to 0.27 stops mean with a Sun at the default, the between-level blend the largest part (rb-047, after 1.0)."
             },
             "sota": {
                 "state": "check",
@@ -250,15 +250,15 @@
             },
             "compose": {
                 "state": "check",
-                "note": "`FRAME.md` checked point by point (`reviews/2026-12-05-rundbild-row.md`): `rundbildRequirements`, every pass throws after `destroy`. Its side is done; the two examples are M3. Open: rgba16float outputs can overflow to infinity (rb-052)."
+                "note": "Against FRAME point by point 2026-12-05 (`reviews/2026-12-05-rundbild-fixes.md`): R1, R3.4 (finite stores, `rbFinite` at every rgba16float store, tested), R7, R9, R11, R12 adopted; `rundbildRequirements`, throwing after destroy and the quality level built."
             },
             "scale": {
                 "state": "check",
-                "note": "Sparse, the coefficients alone: 0.045 ms (0.021 with the GPU busy). Full, specular at 512 with BC6H \"high\": 4.6 ms (2.5), nine tenths of it BC6H (`reviews/2026-12-05-rundbild-row.md`). Measured with the desktop at 11 to 15 %: provisional, to rerun idle."
+                "note": "Sparse 0.046 ms, full 4.6 ms idled, 0.021 and 2.5 ms busy; rerun 2026-12-05 within 3 % idled, still with the desktop in use (rb-053's idle rerun left)."
             },
             "tests": {
                 "state": "check",
-                "note": "86 GPU tests (2026-12-05), a surface snapshot, the README's quick start as a test; dunstkreis' 152 pass with the touched mip pass."
+                "note": "87 GPU tests (2026-12-05), a surface snapshot, the README's quick start as a test; dunstkreis' 152 pass with the touched mip pass."
             },
             "sources": {
                 "state": "check",
@@ -320,7 +320,7 @@
             },
             "correct": {
                 "state": "check",
-                "note": "Stated accuracies measured against JPL Horizons and corrected; `angularSeparation` without NaN, star matrices in double precision."
+                "note": "Stated accuracies measured against JPL Horizons and corrected; `angularSeparation` without NaN, star matrices in double precision. The ΔT forecast runs at the last year's rate with Bulletin A's seasonal term, within 0.06 s of the IERS' own year of predictions (0.21 s before; 2026-12-05)."
             },
             "compose": {
                 "state": "check",
@@ -332,15 +332,15 @@
             },
             "tests": {
                 "state": "check",
-                "note": "186 tests: JPL Horizons, NASA's catalogs, IMCCE, Meeus' examples, the README's examples, invalid input."
+                "note": "259 tests: JPL Horizons, NASA's catalogs, IMCCE, Meeus' examples, the README's examples, invalid input."
             },
             "sources": {
                 "state": "check",
                 "note": "Audited again 2026-12-05 (`reviews/2026-12-05-sternzeit-row.md`): every algorithm cites its source where it is used."
             },
             "docs": {
-                "state": "wip",
-                "note": "README matches the code; namespace docs reach the declarations since 2026-12-05. No API reference exists."
+                "state": "check",
+                "note": "The README names every export and type, pinned by a test; its examples run and typecheck against `dist` (2026-12-05). The generated API reference is the site's."
             },
             "license": {
                 "state": "check",
@@ -348,7 +348,7 @@
             },
             "npm": {
                 "state": "wip",
-                "note": "From dist a one-function import is as small as from source with rolldown (`moon.eclipticalPosition` 4.1 kB, 32.4 before), pinned by a test; esbuild still keeps a namespace whole (sz-074). Publish dry run ok. No changelog (rel-022)."
+                "note": "A one-namespace import from `dist` is as small as from the source with rolldown, and with esbuild from the namespace's own subpath (`moon` 4.2 kB, 32.7 before). No changelog (rel-022)."
             },
             "figures": {
                 "state": "check",
@@ -382,43 +382,43 @@
         "dunstkreis": {
             "api": {
                 "state": "check",
-                "note": "Frozen 2026-11-29 (`reviews/2026-11-29-dunstkreis-freeze.md`): scene and display output, the frame's camera and lights, the view's meter on the GPU, quality levels, the sky grid; `.` 115 to 110 names with 35 gone, a surface snapshot. Open with Daniel: Q-40, Q-48, Q-68."
+                "note": "Frozen 2026-11-29 (`reviews/2026-11-29-dunstkreis-freeze.md`): scene and display output, the frame's camera and lights, the view's meter on the GPU, quality levels, the sky grid; `.` 115 to 110 names with 35 gone, a surface snapshot. `update` takes timestamps and the passes report `memoryBytes` since (2026-12-05)."
             },
             "quality": {
                 "state": "check",
                 "note": "Hardened 2026-11-29 (`reviews/2026-11-29-dunstkreis-hardening.md`): dead options throw, a one-function import 1.1 KB, resources destroyed."
             },
             "sota": {
-                "state": "wip",
-                "note": "Checked 2026-11-29 (`reviews/2026-11-29-dunstkreis-sota.md`): at or ahead in most; deep twilight too dark by stops (dk-060, Q-69), the default air nearly without haze (dk-061, Q-70)."
+                "state": "check",
+                "note": "The 2026-11-29 findings walked 2026-12-05 (`reviews/2026-12-05-dunstkreis-row.md`): twilight, the default haze and the aureole's cost fixed. Left: airglow and zodiacal light (dk-062, owner), the Rayleigh column and the horizon's refraction (dk-063), the march from space over budget, shadowed air."
             },
             "correct": {
                 "state": "wip",
-                "note": "Energy checks against closed forms, Kasten-Young and Erbs et al. hold by day; twilight is open (dk-060)."
+                "note": "Twilight right at every height, energy checks hold, heights from 1 m to 408 km pinned on the GPU; the march just below the horizontal within 1.1 % of 4096 steps since 2026-12-06 (dk-070, Q-118). Open: dk-063's two constants."
             },
             "compose": {
                 "state": "wip",
-                "note": "The sky adopted FRAME R2, R3, R4, R7 and R8; the veil stays in scene output until helldunkel draws it (hd-041)."
+                "note": "FRAME point by point (`reviews/2026-12-05-dunstkreis-row.md`): R1 to R6, R8, R11, R12 adopted, `update` takes `timestampWrites` (E4), `memoryBytes` (E8). Partly: the veil in scene output (dk-055, waits on hd-041) and the cube's six faces per call (dk-075)."
             },
             "scale": {
-                "state": "wip",
-                "note": "Cheapest about 0.11 ms a frame at 1440p, full about 1.1 ms; aureole march is two thirds of the sky pass."
+                "state": "check",
+                "note": "Measured idle 2026-12-05: sparse 0.13 ms at 1080p and 0.23 ms at 1440p, full with the aerial apply 0.28 and 0.48 ms, a rebuild 0.23 to 0.66 ms; about 1.5 MiB. From 408 km 1 to 5.6 ms, over budget above \"low\"; the README's orbit numbers name no view (dk-077)."
             },
             "tests": {
                 "state": "check",
-                "note": "145 GPU tests locally, 12 reference pictures, a surface snapshot, heights from 0 m to 408 km; GPU tests run nowhere in CI."
+                "note": "158 GPU tests locally, 12 reference pictures, a surface snapshot, heights from 0 m to 408 km; GPU tests run nowhere in CI."
             },
             "sources": {
-                "state": "wip",
-                "note": "Audit 2026-11-28: gaps."
+                "state": "check",
+                "note": "Audited file by file 2026-12-05, 13 sources checked on the web, seven added to the README. Baumbach's eclipse years to settle (dk-076); three citations recalled, not verified."
             },
             "docs": {
-                "state": "wip",
-                "note": "README has gaps; no API reference exists."
+                "state": "check",
+                "note": "The README names every export, pinned by a test; every export has JSDoc; the quick start runs as a test. The generated API reference is the site's."
             },
             "license": {
-                "state": "todo",
-                "note": "Third-party notices missing where they ship."
+                "state": "check",
+                "note": "`LICENSE` carries Bruneton's BSD-3-Clause notice for the spectral tables and helldunkel's bundled notices (Wrensch's AgX, Khronos, Filament, Apache-2.0) since 2026-12-05."
             },
             "npm": {
                 "state": "todo",
@@ -449,45 +449,46 @@
                 "note": "Waits for the chapter to be ready."
             },
             "assets": {
-                "state": "todo",
-                "note": "Bruneton's spectral tables inlined: terms to check (as-013)."
+                "state": "check",
+                "note": "No data files ship. Inlined: Bruneton's spectral tables (credited in `LICENSE`, as-013), Wyman et al.'s fitted curves, the package's own color matrix and helldunkel's blue noise."
             }
         },
         "nachtgestirn": {
             "api": {
                 "state": "check",
-                "note": "Frozen 2026-11-29 (`reviews/2026-11-29-nachtgestirn-freeze.md`): the frame's camera, the air as dunstkreis' table, light per channel, scene and display output, `background` and `behind` as encode inputs, the disc's box, quality levels, one default umbra; `.` 56 to 74 names with the `hz` source, `./wgsl` 4 to 3, a surface snapshot. Q-89 built (0.242). Open with Daniel: the shimmer's look (Q-92), the umbra's default again (Q-99)."
+                "note": "Frozen 2026-11-29 (`reviews/2026-11-29-nachtgestirn-freeze.md`): the frame's camera, the air as dunstkreis' table, light per channel, scene and display output, `background` and `behind` as encode inputs, the disc's box, quality levels, one default umbra; `.` 56 to 74 names with the `hz` source, `./wgsl` 4 to 3, a surface snapshot. Q-89 built (0.242). `sunDirectionFromMoon` (Q-106). Open with Daniel: the umbra's default again (Q-99)."
             },
             "quality": {
-                "state": "todo"
+                "state": "wip",
+                "note": "2026-12-05 (`reviews/2026-12-05-nachtgestirn-row.md`): dead overrides and aliases gone, no uniform copies (RADV scratch 0), loaders close images on every path, `memoryBytes`; left a reflow of some 40 lines over 120 columns."
             },
             "sota": {
-                "state": "wip",
-                "note": "Checked 2026-11-29 (`reviews/2026-11-29-nachtgestirn-sota.md`)."
+                "state": "check",
+                "note": "2026-12-05: the 2026-11-29 findings walked, the penumbra's limb darkening built (Q-119); left the umbra's level (Q-99) and the color map's contrast after 1.0."
             },
             "correct": {
                 "state": "wip",
-                "note": "Checked 2026-11-29: the law's constants, color, orientation and air hold from 0 to 408 km; the disc is 22 % dark (ng-047), sky and disc follow two laws (ng-048), earthshine and the umbra are open (Q-89, Q-90)."
+                "note": "Earthshine and the meter settled; the penumbra limb-darkened (Hestroffer & Magnan, Q-119, accepted); open the umbra's level (Q-99) and its table's even Sun."
             },
             "compose": {
                 "state": "check",
                 "note": "`FRAME.md` adopted in the freeze (co-009): the camera's exposure, the layer with what the disc leaves in alpha, over(background, over(moon, behind)), the box alone where nothing lies around it (co-012). The site's frames still expose in the Moon's pass, behind the entry, until hd-041. Left: depth input, `ngMoonAt` (M3)."
             },
             "scale": {
-                "state": "wip",
-                "note": "Measured 2026-11-29 after the freeze: a Moon in a sky 0.011 ms at any target size by its box (0.07 before at 2160p), 0.019 to 0.06 ms more over a layer; four levels from 0.009 to 4.2 ms at 1440p; the CPU 0.010 ms for an unchanged frame. The 1,303 px disc still 0.38 ms (ng-028)."
+                "state": "check",
+                "note": "Measured 2026-12-05 at 1440p, 8 px to 2,607 px, four levels: 0.009 to 3.9 ms, 0.16 to 24 MiB; the 1,024 px step is displacement's limb march (ng-028, owner)."
             },
             "tests": {
-                "state": "wip",
-                "note": "72 tests, 69 run with the GPU: 15 reference views, the contract (alpha, composition, the box, two encodes, the air against the refraction table to 408 km, the display finish), the shadow plan, the maps' encodings, the surface lock. Five references moved on purpose and wait for a remake (ng-055). GPU tests run nowhere in CI."
+                "state": "check",
+                "note": "82 tests, 81 on the GPU: umbra values, penumbra, fixed against generic pipelines, `memoryBytes`, mips, map loading; left BC1, squeeze, shimmer, roughness (ng-032); no GPU test in CI."
             },
             "sources": {
-                "state": "wip",
-                "note": "Audit 2026-11-28: gaps."
+                "state": "check",
+                "note": "Audited 2026-12-05, every citation checked on the web; Hestroffer & Magnan added."
             },
             "docs": {
-                "state": "wip",
-                "note": "README rewritten in the family's order with Install, a Quick start on defaults and measured costs (freeze); JSDoc on every export and field. The chapter's code and API names follow; its prose is not reviewed."
+                "state": "check",
+                "note": "Every export named in the README, its examples import what exists; no compile test of them."
             },
             "license": {
                 "state": "check",
@@ -522,8 +523,8 @@
                 "note": "Waits for the chapter to be ready."
             },
             "assets": {
-                "state": "todo",
-                "note": "NASA maps; the whole maps to 4K and the roughness maps wait for the mirror (ng-056); mirror manifest uncommitted (assets.md)."
+                "state": "wip",
+                "note": "Four maps ship (696 kB), sources, terms and credits in `maps/LICENSE.md`; the mirror's uploads open (ng-042, ng-056), local heights and roughness do not match `assets.json`'s hashes."
             }
         },
         "sternenheer": {
@@ -532,7 +533,8 @@
                 "note": "Frozen 2026-11-29 (`reviews/2026-11-29-sternenheer-freeze.md`): one `stars` option, the frame's camera, scene and display output, points for planets, quality levels, lines by place; `.` 88 to 73 names, `./wgsl` 3 to 1, a surface snapshot. Q-84 answered: the display references remade (sh-091). Hardened 2026-11-29: `memoryBytes` added, no export changed."
             },
             "quality": {
-                "state": "todo"
+                "state": "wip",
+                "note": "2026-12-06 (`reviews/2026-12-06-sternenheer-row.md`): no scratch in any of 21 pipelines, bind groups kept between frames, loaders close what they open; left a reflow of about 50 lines over 120 columns."
             },
             "sota": {
                 "state": "wip",
@@ -540,27 +542,27 @@
             },
             "correct": {
                 "state": "wip",
-                "note": "Hardened 2026-11-29 (`reviews/2026-11-29-sternenheer-hardening.md`): Yale's 27 variables at their usual light, the air's numbers recomputed, the tiers' counts within 3 to 4 % of Gaia's to V 11 (a pin). The Milky Way's ledger corrected (`reviews/2026-11-29-milkyway-ledger.md`): the sky 100 S10 against 104 by Gaia's counts, no black cell. A star's light off the view's axis conserved since 2026-11-29 (`reviews/2026-11-29-stars-light.md`, Q-100). Open: the spread's curve takes light at long exposures (sh-106, Q-101)."
+                "note": "Square centers fixed (sh-108, Q-117) and the deep stars judged once by night vision (sh-109, Q-121), references remade; open sh-104 and sh-070's source."
             },
             "compose": {
                 "state": "check",
                 "note": "`FRAME.md` adopted in the freeze (co-008): the camera's exposure, the layer with alpha 1, the background an encode input, the Moon hiding the stars by coverage. Left: depth input, `shStarsAt` (M3)."
             },
             "scale": {
-                "state": "wip",
-                "note": "Studies 2026-11-29: a floor of 0.33 ms whatever the stars' number; quads checked against the 21 pictures do not hold at long exposures and 4K, a tile-free compute path is not faster; the deep stars' cost is 88 % atomic adds, the next lever (sh-077). Q-35 open."
+                "state": "check",
+                "note": "Measured 2026-12-06 at 1440p: sparse (low, tier 1) 0.16 to 0.19 ms, 5.1 MiB; full (ultra, tiers 1 to 4) 0.67 to 1.06 ms, 101 MiB; CPU 0.15 ms a frame once bind groups are kept. The deep stars' cost (sh-077) open."
             },
             "tests": {
-                "state": "wip",
-                "note": "94 tests with the GPU, 89 pass, 5 skip; memoryBytes against allocations, the deep sums' limit at default limits, a count pin from outside; the sky's total prepared, skipped until sh-086. On llvmpipe 67 pass, the references fail (sh-093); CI runs none yet."
+                "state": "check",
+                "note": "105 tests: display output against helldunkel's display pass within one 8-bit step for every tone curve, the README's quick start drawn, kept bind groups pinned; no GPU test in CI."
             },
             "sources": {
                 "state": "wip",
-                "note": "Credits as asked: \"Gaia DR2: ESA/Gaia/DPAC\" for the map, the IAU's charts for the lines (`reviews/2026-11-29-sternenheer-hardening.md`). Masana's reading waits for sh-086."
+                "note": "Audited 2026-12-06 (`reviews/2026-12-06-sternenheer-row.md`); Kang, pbrt-v4 and Abramowitz & Stegun added; the colors by spectral type still lack a source (sh-070)."
             },
             "docs": {
-                "state": "wip",
-                "note": "README and chapter on the tiers, the frozen API and today's air; the calibration's three paragraphs wait for sh-086, the Sizes, colors and costs figures still show the old catalogs (sh-099). No API reference."
+                "state": "check",
+                "note": "The README names every export, pinned by a test (2026-12-06)."
             },
             "license": {
                 "state": "wip",
@@ -568,7 +570,7 @@
             },
             "npm": {
                 "state": "wip",
-                "note": "CHANGELOG in the tarball; the pack ships Yale's original (a nested .gitignore had kept it out), 33 files, 5.5 MB; Yale not fetched by assets (sh-097)."
+                "note": "28 files, 743 kB, no ESA data; `data/README.md` still names removed loaders and the changelog needs its 1.0 pass; the mirror and a pack CI job (sh-054) open."
             },
             "figures": {
                 "state": "wip",
@@ -596,7 +598,7 @@
             },
             "assets": {
                 "state": "wip",
-                "note": "Three tiers built from the unaltered Tycho-2, its supplement and Hipparcos: 0.4, 1.6 and 5.6 MB, outside the MIT package under ESA's terms; Yale parsed from its original as the fallback for commercial use. Uncommitted and unpublished; the site still loads the old files."
+                "note": "Every local file matches `assets.json`; no ESA data in npm; the mirror's uploads open (sh-083, Q-96)."
             }
         },
         "gewoelk": {

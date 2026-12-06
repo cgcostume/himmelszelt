@@ -97,3 +97,6 @@ decided once, written into `API.md` (co-005), and then applied by the task named
       TS7016 for strict consumers without `skipLibCheck`. Found by the release audit and the sternenheer review.
 - [ ] **fam-015** [P1] Module-level work made lazy or pure, so one small import tree-shakes: 85 kB in gewoelk, 25 kB in nachtgestirn
 - [ ] **fam-016** [P2] Strip WGSL comments at build time: 16 to 29 % of each dist
+- [ ] **fam-021** [P1] `API.md` and `FRAME.md` describe the state before the freezes in their "Today:" lines; A1 still allows sternzeit only `.` and `./approx` (sz-074 gave it a subpath per namespace), D5 and F2 lack the wording dk-068 and dk-059 prepared, R7.3 is not reworded (hd-061). Bring both files to today; A1 and R7.3 need the owner's word (`reviews/2026-12-06-library-sync-audit.md`)
+- [ ] **fam-022** [P1] The configurator's work tree (`work/configurator`, 45 behind main) still passes `sunDirection` to the Moon pass (`site/src/lib/himmel/himmel.ts:323`): rename to `sunDirectionFromMoon` when it is rebased (Q-106)
+- [ ] **fam-023** [P2] fam-003 to fam-009 carry "Today" notes about the six frozen libraries that no longer hold; reword them to what is left, gewoelk

@@ -235,3 +235,5 @@ State of the art check: `reviews/2026-11-29-sternzeit-sota.md`. Hardening report
 - [ ] **sz-076** [P1] No CHANGELOG yet: waits for rel-022 (changesets), then the 1.0.0 entry
 - [x] **sz-077** [P2] Each precise planet ran its whole VSOP87D series twice, once only for the light time: the first distance now comes from the terms of 1e-5 and up (`LIGHT_TIME_FLOOR`, 747 of 3,076), within 0.003" of the whole series' over 1000 to 3000 (`tests/lighttime.spec.ts`); the seven planets 118 to 81 µs in Chromium (Daniel, 2026-12-05: not after 1.0, right away)
 - [ ] **sz-078** [P3] sz Fig. 9 (a): the lines of azimuth are an odd choice (Daniel, 2026-12-06). Draw N, E, S and W, and the 45° between them muted.
+- [ ] **sz-079** [P2] `scripts/deltat-check.mjs`: the ΔT forecast against the IERS' own year of predictions, to run with `pnpm data:deltat` (sz-071); the comparison lives only in the scratchpad today
+- [ ] **sz-080** [P3] The hardening's item on proper motion near the poles was never filed: read it there and fix or close (`reviews/2026-12-06-library-sync-audit.md`, A14)

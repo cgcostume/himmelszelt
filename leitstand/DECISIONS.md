@@ -2,6 +2,26 @@
 
 Decided by Daniel, newest first, with the date and the reason. A lasting rule moves on into `CLAUDE.md`.
 
+## 2026-12-06
+
+- **The himmel config's seven smaller choices stand as recommended** (Daniel, 2026-12-06, Q-107): `frameAt` the only
+  piece on sternzeit, sections read at update, a link holding only the difference from the defaults, the form a
+  typechecked list in the site. Old links need no care for now: nothing is published, so no migration until 1.0.
+- **The sky's march takes growing steps for every ray that leaves the air** (Daniel, 2026-12-06, Q-118): also just below
+  the horizontal; dunstkreis' references remade, gewoelk's and sternenheer's follow with their next remake.
+- **The penumbra is lit by a limb-darkened Sun** (Daniel, 2026-12-06, Q-119): 0.66 stops darker and 5 % redder 200 km
+  outside the umbra; whether the umbra's table takes the same Sun stays with Q-99.
+- **A bright star's innermost spread light is drawn round, per star** (Daniel, 2026-12-06, Q-117): the grid keeps only
+  the wider shares; the square centers are gone.
+- **The stars' spread light stays linear by default** (Daniel, 2026-12-06, Q-109): in the library and the site's figures;
+  `spreadKnee` 0.25 is the dial for the old look.
+- **The deep stars are judged once by night vision** (Daniel, 2026-12-06, Q-121): the faint field loses the veil the
+  second judgment gave it, in display output only.
+- **helldunkel's chromaticity diagram is dropped** (Daniel, 2026-12-06, Q-120): a gamut figure returns with Display P3.
+- **The Milky Way's ledger stands** (Daniel, 2026-12-06, Q-98).
+- **gewoelk's presets take softness 0.3** (Daniel, 2026-12-06, Q-97): 7 to 24 % dearer; softness 0 stays today's
+  crisp, cheap cloud.
+
 ## 2026-12-05
 
 - **Q-95**: the landing page becomes the sky's configurator, its core built now as Example 1 of M3; then the editor's
@@ -16,6 +36,23 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
   display (sh-106).
 - **Q-63**: gewoelk's freeze, its sixteen API choices: all as recommended (`questions/Q-63.json`).
 - **Q-92**: one shimmer for all: dunstkreis' pass serves the Sun, the Moon and the stars (2026-12-04).
+- **Configured in parts, no single config, no umbrella package** (Daniel, 2026-12-05, on Q-104 and Q-108): every
+  library takes plain, partial config objects that read from JSON or YAML; the moment and the place are the
+  application's and in no library's part; composing the parts is the application's. The rule is `API.md` D9. Q-108, the
+  umbrella's name, is withdrawn.
+- **sternzeit's planets run their series once** (Daniel, 2026-12-05: "why after 1.0? lets fix right away"): the light's
+  first travel time from the largest terms, within 0.003" of before (sz-077).
+- **Commits and pushes once in a while** (Daniel, 2026-12-05): at stopping points, by area, after tests and lint.
+- **sternenheer's defaults** (Daniel, 2026-12-05, Q-91): quality `medium`, a star's core 0.7 pixels wide until it has
+  been judged in motion.
+- **helldunkel's three small choices** (Daniel, 2026-12-05, Q-111): `MeterFocusRadians` removed, the veil's pigment 1.2
+  no longer named, the meter's `lowLight` on by default, the eye's convention.
+- **rundbild's quality level** (Daniel, 2026-12-05, Q-112): the specular pass' `quality` means 16, 32, 64, 128 samples,
+  `samples` by hand wins; BC6H takes "low" for "fast".
+- **The config's parts are named after what they draw** (Daniel, 2026-12-05, Q-105): sky, stars, moon, clouds, display,
+  environment, one to one with the libraries; the export's comment names the library.
+- **nachtgestirn's `sunDirection` is `sunDirectionFromMoon`** (Daniel, 2026-12-05, Q-106): renamed outright, and no
+  name is kept as deprecated before anything is published.
 
 ## 2026-11-29
 
@@ -277,37 +314,3 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
   landing page is redesigned later and moep removed.
 - **The libraries scale both ways**: a sparse tier (air, one cloud layer plus cirrus, stars, a small Moon) hoped for
   under a millisecond at 1440p, and a full simulation from the same packages.
-- **Configured in parts, no single config, no umbrella package** (Daniel, 2026-12-05, on Q-104 and Q-108): every
-  library takes plain, partial config objects that read from JSON or YAML; the moment and the place are the
-  application's and in no library's part; composing the parts is the application's. The rule is `API.md` D9. Q-108, the
-  umbrella's name, is withdrawn.
-- **sternzeit's planets run their series once** (Daniel, 2026-12-05: "why after 1.0? lets fix right away"): the light's
-  first travel time from the largest terms, within 0.003" of before (sz-077).
-- **Commits and pushes once in a while** (Daniel, 2026-12-05): at stopping points, by area, after tests and lint.
-- **sternenheer's defaults** (Daniel, 2026-12-05, Q-91): quality `medium`, a star's core 0.7 pixels wide until it has
-  been judged in motion.
-- **helldunkel's three small choices** (Daniel, 2026-12-05, Q-111): `MeterFocusRadians` removed, the veil's pigment 1.2
-  no longer named, the meter's `lowLight` on by default, the eye's convention.
-- **rundbild's quality level** (Daniel, 2026-12-05, Q-112): the specular pass' `quality` means 16, 32, 64, 128 samples,
-  `samples` by hand wins; BC6H takes "low" for "fast".
-- **The config's parts are named after what they draw** (Daniel, 2026-12-05, Q-105): sky, stars, moon, clouds, display,
-  environment, one to one with the libraries; the export's comment names the library.
-- **nachtgestirn's `sunDirection` is `sunDirectionFromMoon`** (Daniel, 2026-12-05, Q-106): renamed outright, and no
-  name is kept as deprecated before anything is published.
-- **The himmel config's seven smaller choices stand as recommended** (Daniel, 2026-12-06, Q-107): `frameAt` the only
-  piece on sternzeit, sections read at update, a link holding only the difference from the defaults, the form a
-  typechecked list in the site. Old links need no care for now: nothing is published, so no migration until 1.0.
-- **The sky's march takes growing steps for every ray that leaves the air** (Daniel, 2026-12-06, Q-118): also just below
-  the horizontal; dunstkreis' references remade, gewoelk's and sternenheer's follow with their next remake.
-- **The penumbra is lit by a limb-darkened Sun** (Daniel, 2026-12-06, Q-119): 0.66 stops darker and 5 % redder 200 km
-  outside the umbra; whether the umbra's table takes the same Sun stays with Q-99.
-- **A bright star's innermost spread light is drawn round, per star** (Daniel, 2026-12-06, Q-117): the grid keeps only
-  the wider shares; the square centers are gone.
-- **The stars' spread light stays linear by default** (Daniel, 2026-12-06, Q-109): in the library and the site's figures;
-  `spreadKnee` 0.25 is the dial for the old look.
-- **The deep stars are judged once by night vision** (Daniel, 2026-12-06, Q-121): the faint field loses the veil the
-  second judgment gave it, in display output only.
-- **helldunkel's chromaticity diagram is dropped** (Daniel, 2026-12-06, Q-120): a gamut figure returns with Display P3.
-- **The Milky Way's ledger stands** (Daniel, 2026-12-06, Q-98).
-- **gewoelk's presets take softness 0.3** (Daniel, 2026-12-06, Q-97): 7 to 24 % dearer; softness 0 stays today's
-  crisp, cheap cloud.
