@@ -174,6 +174,16 @@ export async function weatherFigure(root: HTMLElement) {
         ...(time && { speed: time.speed }),
     });
     if (!lab) return;
+    // The whole sky's play, in the bar: a designer's is bound with its time.
+    if (!design) {
+        const play = root.querySelector<HTMLElement>('[data-field="animate"]');
+        play?.addEventListener("click", () => {
+            const on = play.getAttribute("aria-pressed") !== "true";
+            play.setAttribute("aria-pressed", String(on));
+            play.setAttribute("aria-label", on ? "Pause" : "Play");
+            lab.request();
+        });
+    }
     const { device } = lab;
     const compose = await labPipeline(device, "weatherCompose", shader, "weatherCompose");
     if (!compose) return;

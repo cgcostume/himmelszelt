@@ -347,8 +347,8 @@ export const VOXEL: LabSlider[] = [
         0,
         1,
         0.01,
-        0.12,
-        "How deep billows heap up the voxels' surface, as a share of the height",
+        0.48,
+        "How deep billows heap up the voxels' surface, of the deepest heap, 1.2 billows wide",
     ],
     ["v.detail", "detail", 0, 1, 0.05, 0.55, "How far the detail noise erodes the voxels' shape, at every step"],
 ];

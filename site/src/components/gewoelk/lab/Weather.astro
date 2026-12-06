@@ -6,6 +6,7 @@ import Choice from "../../dunstkreis/Choice.astro";
 import Hdr from "../../dunstkreis/Hdr.astro";
 import OptionGroup from "../../dunstkreis/OptionGroup.astro";
 import SkyFrame from "../../dunstkreis/SkyFrame.astro";
+import Icon from "../../Icon.astro";
 import StarGroups from "../../sternenheer/StarGroups.astro";
 import Quality from "../Quality.astro";
 import LabSliders from "./LabSliders.astro";
@@ -110,12 +111,15 @@ const SPEED = choice(
 ---
 
 <figure class="fig scene-frame wide" id={id} data-weather-lab>
-    <SkyFrame fly ownHeight grid={false} locked={false} hint="Drag to look around, scroll to zoom. The sky is dunstkreis', at the page's moment and place.">
+    <SkyFrame fly ownHeight ownPlay grid={false} locked={false} hint="Drag to look around, scroll to zoom. The sky is dunstkreis', at the page's moment and place.">
         <canvas data-field="canvas" aria-label="The research's clouds over a real sky"></canvas>
         <div class="cloud-textures" data-field="textures"></div>
         <div class="sky-compass" data-field="compassLabels"></div>
         <Fragment slot="bar">
             <StarGroups catalog={null} />
+        </Fragment>
+        <Fragment slot="play">
+            <button type="button" class="view-icon" data-field="animate" aria-pressed="false" title="Play: the figure's own clock runs, the layers drift, the billows creep and the maps change, baked again every frame" aria-label="Play"><Icon name="play" /></button>
         </Fragment>
         <Fragment slot="options">
             <OptionGroup name="weather">
@@ -133,13 +137,12 @@ const SPEED = choice(
                 <LabSliders sliders={all.CONTRAIL} />
             </OptionGroup>
             <OptionGroup name="time">
-                <button type="button" class="view-toggle" data-field="animate" aria-pressed="false" title="Runs the figure's clock: the layers drift, the billows creep and the maps change, baked again every frame">animate</button>
                 <Choice figure={id} {...SPEED} heading="speed" />
             </OptionGroup>
             <Quality figure={id} reads="layered" dials={["reach", "sampling", "motion"]} combo />
             <OptionGroup name="render">
-                <button type="button" class="view-toggle" data-field="noise.blue" aria-pressed="false" title="Jitters the rays by blue noise, the same every frame, not by interleaved gradient noise: grain without a lattice where a few steps decide what a ray sees">blue noise</button>
-                <button type="button" class="view-toggle" data-field="filter.box" aria-pressed="false" title="Brings the marched layers to the frame's size by a box of three of their texels at every pixel: the grain of the rays' jitter evens out, where four plain taps leave a raster of dots at half and at quarter scale">box filter</button>
+                <button type="button" class="view-toggle" data-field="noise.blue" aria-pressed="true" title="Jitters the rays by blue noise, the same every frame, not by interleaved gradient noise: grain without a lattice where a few steps decide what a ray sees">blue noise</button>
+                <button type="button" class="view-toggle" data-field="filter.box" aria-pressed="true" title="Brings the marched layers to the frame's size by a box of three of their texels at every pixel: the grain of the rays' jitter evens out, where four plain taps leave a raster of dots at half and at quarter scale">box filter</button>
                 <button type="button" class="view-toggle" data-field="textures.on" aria-pressed="false" title="The textures the figure renders from, down the left of the view: hover one for what it is for">textures</button>
                 <button type="button" class="view-toggle" data-field="ground.grid" aria-pressed="true" title="A grid on the ground, for orientation, speed and height: thin lines every 10 km, 1 km, 100 m and on down to 1 mm, each level showing once its cells are a few pixels across">grid</button>
             </OptionGroup>
