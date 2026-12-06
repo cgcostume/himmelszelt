@@ -1,0 +1,39 @@
+{
+    "id": "Q-133",
+    "title": "The two small fixes are built on a branch: merge and remake four references? (dk-056, dk-067)",
+    "kind": "look",
+    "state": "ready",
+    "ask": "Both are on the branch `work/dk-079`, not merged. The stable sine in the shared camera rays (dk-056): the old form was off by up to a quarter of a pixel near the view's axis at a 120° field, the new one holds to a thousandth of that. The ground-light gather spread over 32 workgroups (dk-067): a rebuild of dunstkreis' tables goes from 0.258 to 0.165 ms, the gathered light the same to 2e-7. Merge them and remake the four references that move?",
+    "recommend": "Merge. I looked at the stars' crops: no star and no part of the Milky Way changes to the eye; the difference picture is scaled up to be seen at all.",
+    "options": [
+        "Merge, remake the four references",
+        "Only the gather (dk-067), the stars stay as they are",
+        "Leave both until after 1.0"
+    ],
+    "numbers": [
+        ["picture", "moves by", "from"],
+        ["sternenheer 01, the figure's default at 120°", "40 pixels by 1 step of 255", "dk-056"],
+        ["sternenheer 16, manual exposure at 120°", "626 pixels by 1 step of 255", "dk-056"],
+        ["dunstkreis sunset-scene", "half-float output only, the 8-bit picture equal", "dk-067"],
+        ["gewoelk noon-fair-layered", "1 pixel by 1 step", "dk-067"],
+        ["all others, nachtgestirn included", "equal to the bit, or within repeat noise", ""]
+    ],
+    "pictures": [
+        {
+            "file": "Q-133/16-manual-figure120-crop.png",
+            "caption": "sternenheer 16: before, after, difference scaled to its maximum; 1:1 on top, four times below"
+        },
+        {
+            "file": "Q-133/01-figure-default120-crop.png",
+            "caption": "sternenheer 01, the same"
+        },
+        {
+            "file": "Q-133/noon-fair-layered-crop.png",
+            "caption": "gewoelk noon-fair-layered, the one pixel"
+        }
+    ],
+    "look": [
+        "The stars' total light moves by 8e-8, the Milky Way's not at all.",
+        "dunstkreis' metering buffer grows by 512 bytes."
+    ]
+}
