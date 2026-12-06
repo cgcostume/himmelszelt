@@ -2,7 +2,7 @@
     "id": "Q-118",
     "title": "dunstkreis: the sky's march below the horizontal, one line",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "A ray just below the horizontal that still leaves the air got even steps of 40 km across haze that lies within a few: the sky is up to 7 % off in a thin band there (10 % from 10 km). The fix is one line, steps that grow with the square of the distance for such rays too. Prepared, not in the tree, because it moves reference pictures. Apply it?",
     "recommend": "Apply it: against 4096 steps the worst error from 1 m falls from 7.2 to 1.1 %, the mean from 0.74 to 0.18 %, at no cost. By eye nothing changes: one or two rows at the horizon, 4 steps of 255 at most. Then dunstkreis' 9 references are remade, and gewoelk's and sternenheer's with their next remake.",
     "options": ["Apply and remake the references", "Leave it"],
@@ -45,5 +45,6 @@
             "file": "Q-118/dk070-civil.png",
             "caption": "Civil twilight"
         }
-    ]
+    ],
+    "answer": "Apply and remake the references (2026-12-06). Applied: `raymarch.wgsl`, the sky-view golden value towards the low Sun (1 to 4.6 % lower) and dunstkreis' references remade, 158 GPU tests pass. gewoelk's and sternenheer's references follow with their next remake."
 }

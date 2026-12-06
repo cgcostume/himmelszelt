@@ -26,8 +26,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-113** sternzeit's chapter is ready for your reading: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-113)
 - [ ] **Q-116** The sky editor as building blocks: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-116)
 - [ ] **Q-117** The stars' square centers: round now: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-117)
-- [ ] **Q-118** dunstkreis: the sky's march below the horizontal, one line: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-118)
-- [ ] **Q-119** nachtgestirn: the Sun's limb darkening in the penumbra: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-119)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
@@ -92,6 +90,8 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-112** rundbild: what a quality level means for the specular light. As listed, and built (Daniel, 2026-12-05)
 - [x] **Q-114** The sky editor's layout: dock, pages, or both in one bar. A dismissed; B and C go on in Q-115 with workflows (Daniel, 2026-12-05)
 - [x] **Q-115** The sky editor's workflow: by task, by lens, or by goal, on layout B or C. None of the six: steps, lenses and goals are dropped for an editor of building blocks, which goes on in Q-116 (Daniel, 2026-12-05)
+- [x] **Q-118** dunstkreis: the sky's march below the horizontal, one line. Apply and remake the references (2026-12-06). Applied: `raymarch.wgsl`, the sky-view golden value towards the low Sun (1 to 4.6 % lower) and dunstkreis' references remade, 158 GPU tests pass. gewoelk's and sternenheer's references follow with their next remake.
+- [x] **Q-119** nachtgestirn: the Sun's limb darkening in the penumbra. Keep the limb darkening in the penumbra (2026-12-06). The two eclipse references the agent remade stand.
 <!-- /questions -->
 
 

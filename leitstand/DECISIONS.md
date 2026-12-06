@@ -297,3 +297,7 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 - **The himmel config's seven smaller choices stand as recommended** (Daniel, 2026-12-06, Q-107): `frameAt` the only
   piece on sternzeit, sections read at update, a link holding only the difference from the defaults, the form a
   typechecked list in the site. Old links need no care for now: nothing is published, so no migration until 1.0.
+- **The sky's march takes growing steps for every ray that leaves the air** (Daniel, 2026-12-06, Q-118): also just below
+  the horizontal; dunstkreis' references remade, gewoelk's and sternenheer's follow with their next remake.
+- **The penumbra is lit by a limb-darkened Sun** (Daniel, 2026-12-06, Q-119): 0.66 stops darker and 5 % redder 200 km
+  outside the umbra; whether the umbra's table takes the same Sun stays with Q-99.
