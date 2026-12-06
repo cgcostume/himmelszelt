@@ -4,6 +4,7 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-12-06
 
+- **gewoelk: the visible faults come before the API is settled** (Daniel, 2026-12-06): shadows, the light of clouds under clouds, softness, billows, the dark patches and the afterglow first, then the freeze's passes 3 to 6. What the fixes need of the surface (one shadow term, lights) shapes it.
 - Q-124: FRAME R7.3 reworded; `bgra8unorm` without "bgra8unorm-storage" throws, no render pass in helldunkel.
 - Q-130: gewoelk's longer empty steps in the soft fringe are taken (gw-132), the 13 voxel references remade.
 - Q-131: gewoelk's `billows` becomes a share of a billow's width, presets converted to draw as now (gw-133).
