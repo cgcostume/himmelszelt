@@ -1,0 +1,27 @@
+{
+    "id": "Q-128",
+    "title": "The hero on /moep/: how much to fix before the configurator replaces it",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "You saw the horizon stripes on /moep/. The hero is the oldest compositing on the site: no aerial perspective, far clouds fading to a fixed pale blue, clouds unlit by dunstkreis, so dark at dusk. gw Fig. 1 does all of it right. The configurator is to take the hero's place (Q-107). How much to put into the hero now?",
+    "recommend": "Only the small fix: the horizon's light from the environment, about 10 lines, which ends the blue stripes. The whole fix (clouds lit by dunstkreis, the aerial volume; co-003, co-045) goes into the configurator's renderer, built on gw Fig. 1's way, not into a page that is to go.",
+    "options": [
+        "The small fix now, the rest in the configurator",
+        "The whole fix in the hero now (60 to 80 lines, the clouds' brightness changes)",
+        "Nothing: the hero goes anyway"
+    ],
+    "look": [
+        "Both crops at the same moment, the Sun 2.6° down. The hero: blue-grey stripes above the ground line, dark clouds. gw Fig. 1: the far clouds sink into the warm band, undersides lit.",
+        "Detail: `leitstand/reviews/2026-12-06-gewoelk-figures-compositing.md`."
+    ],
+    "pictures": [
+        {
+            "file": "Q-128/dusk-moep-horizon-zoom.png",
+            "caption": "The hero on /moep/ at dusk, the horizon enlarged"
+        },
+        {
+            "file": "Q-128/dusk-gewoelk-horizon-zoom.png",
+            "caption": "gw Fig. 1 at the same moment"
+        }
+    ]
+}
