@@ -222,7 +222,7 @@ function projectRay(m: ArrayLike<number>, x: number, y: number, d: number): Vec3
     if (rho < 1e-7) return center;
     const k = rho / (d + 1);
     const cosTheta = (Math.sqrt(1 + k * k * (1 - d * d)) - k * k * d) / (1 + k * k);
-    const sinTheta = Math.sqrt(Math.max(1 - cosTheta * cosTheta, 0));
+    const sinTheta = k * (d + cosTheta);
     return v3((i) => (center[i] ?? 0) * cosTheta + ((offset[i] ?? 0) / length) * sinTheta);
 }
 
