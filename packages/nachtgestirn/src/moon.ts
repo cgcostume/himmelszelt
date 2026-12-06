@@ -82,9 +82,6 @@ export interface MoonPassOptions
      *  the level's: `samples`, `terminatorSamples`, `shadowsFrom`, `displacementFrom`, `softShadowsFrom`,
      *  `shadowMapTexels`. */
     quality?: QualityLevel;
-    /** Called when what the pass makes only once a frame asks for it is ready, the roughness' noise: a frame to draw
-     *  again. Until then it draws without. */
-    onReady?: () => void;
 }
 
 /** How the maps are filtered, for the site's comparison: "nearest" and "bilinear" read the full size alone,
@@ -232,13 +229,18 @@ export interface MoonEncodeOptions {
  */
 export interface MoonPass {
     /**
-     * Takes the frame's parameters, any part of them, and holds them for every `encode` until the next; `null` clears
-     * an optional input. Throws on a value that cannot take effect. With an `encoder` and a camera that has its size,
-     * the relief's shadow map is remade here if the view or the Sun moved past what it holds, recorded into the
-     * encoder, and `update` returns true; else `encode` records that itself, before the Moon, and `update` returns
-     * false.
+     * Takes the frame's parameters, any part of them, any number of times, and holds them for every `encode` until the
+     * next; `null` clears an optional input. It only stores them: the relief's shadow map, remade where the view or the
+     * Sun moved past what it holds, and the roughness' noise, made once, come in `prepare` or the next `encode`.
+     * Throws on a value that cannot take effect.
      */
-    update(params: Partial<MoonParams>, encoder?: GPUCommandEncoder): boolean;
+    update(params: Partial<MoonParams>): void;
+    /** True while the next `encode` would first remake the shadow map or make the noise, or a pipeline fitted to the
+     *  frame's flags is still compiling. The size is the camera's, or else the last target's. */
+    readonly dirty: boolean;
+    /** Does ahead what the next `encode` would: compiles without blocking, the pipeline fitted to the frame's flags
+     *  too, and submits the shadow map and noise itself. Resolves to true when it made either anew. */
+    prepare(): Promise<boolean>;
     /**
      * Records the Moon into `target`, of the pass' format with `STORAGE_BINDING` usage and the camera's size. In scene
      * output without `background` and `behind` it writes the disc's `box` alone and leaves the rest of the target as it
@@ -259,7 +261,7 @@ export interface MoonPass {
 
 /** A pass made by `createMoonPassWith`. */
 export interface MoonPassWith extends MoonPass {
-    update(params: Partial<MoonParams & MoonInternalParams>, encoder?: GPUCommandEncoder): boolean;
+    update(params: Partial<MoonParams & MoonInternalParams>): void;
 }
 
 const DEG = Math.PI / 180;
@@ -567,7 +569,8 @@ export function discBox(camera: Camera, center: Vec3, radius: number): [number, 
 }
 
 /** Makes a Moon pass, its pipelines compiled without blocking. Pipelines fitted to what a frame draws are made in the
- *  background as frames ask for them; until one is ready, the pipeline for every frame draws the same picture. */
+ *  background as frames ask for them; until one is ready, the pipeline for every frame draws the same picture, but
+ *  for the last bits. */
 export function createMoonPass(device: GPUDevice, options: MoonPassOptions = {}): Promise<MoonPass> {
     return createMoonPassWith(device, options);
 }
@@ -772,39 +775,32 @@ export async function createMoonPassWith(
     // Pipelines fixed to a frame's flags, what they leave out left out of the shader, made in the background the first
     // time a frame asks for them; until one is ready, the pipeline for every frame draws.
     const fixed = new Map<number, GPUComputePipeline | null>();
+    const compiling = new Set<Promise<unknown>>();
     const fixedFor = (flags: number) => {
         if (!fixed.has(flags)) {
             fixed.set(flags, null);
-            pipelineOf(format, shared, "ngCompose", "nachtgestirn:moon", { NG_FIXED: 1, NG_FIXED_FLAGS: flags }).then(
-                (made) => {
-                    if (!destroyed) fixed.set(flags, made);
+            const made = pipelineOf(format, shared, "ngCompose", "nachtgestirn:moon", {
+                NG_FIXED: 1,
+                NG_FIXED_FLAGS: flags,
+            }).then(
+                (pipeline) => {
+                    if (!destroyed) fixed.set(flags, pipeline);
                 },
                 () => {},
             );
+            compiling.add(made);
+            made.finally(() => compiling.delete(made));
         }
         return fixed.get(flags) ?? null;
     };
-    // The roughness' noise, made on the GPU the first time a frame has a roughness map to draw with, and kept; until it
-    // is made, the frame draws without the roughness.
+    // The roughness' noise, made on the GPU the first time a frame has a roughness map to draw with, and kept.
     let noise: GPUTexture | null = null;
     let noisePass: GPUComputePipeline | null = null;
-    let noiseAsked = false;
-    const askNoise = () => {
-        if (noiseAsked) return;
-        noiseAsked = true;
-        device
-            .createComputePipelineAsync({
-                label: "nachtgestirn:noise",
-                layout: "auto",
-                compute: { module: device.createShaderModule({ label: "nachtgestirn:noise", code: wgsl.noise }) },
-            })
-            .then((pipeline) => {
-                if (destroyed) return;
-                noisePass = pipeline;
-                version++;
-                options.onReady?.();
-            });
-    };
+    const noiseDescriptor = (): GPUComputePipelineDescriptor => ({
+        label: "nachtgestirn:noise",
+        layout: "auto",
+        compute: { module: device.createShaderModule({ label: "nachtgestirn:noise", code: wgsl.noise }) },
+    });
     const makeNoise = (encoder: GPUCommandEncoder, noisePass: GPUComputePipeline) => {
         noise = device.createTexture({
             label: "nachtgestirn:noise",
@@ -948,13 +944,19 @@ export async function createMoonPassWith(
         return boxed;
     }
 
-    // A frame as planned from the view: the disc's box, and what the relief takes, its shadow map remade where the one
-    // held no longer serves, recorded into the frame's encoder, before the Moon that reads it.
-    type Planned = { key: string; camera: Camera; box: [number, number, number, number] | null; detail: MoonDetail };
+    // A frame as planned from the view, on the CPU: the disc's box, and the shadow map's window the relief takes.
+    type Planned = {
+        key: string;
+        camera: Camera;
+        box: [number, number, number, number] | null;
+        window: ShadowWindow | null;
+        displace: boolean;
+        roughness: boolean;
+    };
     let planned: Planned | null = null;
-    function plan(width: number, height: number, encoder: GPUCommandEncoder): { frame: Planned; remade: boolean } {
+    function plan(width: number, height: number): Planned {
         const { key, camera, box, discPixels } = boxFor(width, height);
-        if (planned?.key === key) return { frame: planned, remade: false };
+        if (planned?.key === key) return planned;
         const { air, refraction } = params;
         const wanted = relief !== null && params.relief;
         // The view is cast over the disc only where it may be large enough for shadows or displacement: at half the
@@ -982,57 +984,84 @@ export async function createMoonPassWith(
                       softShadowsFrom,
                   )
                 : null;
-        if (wanted && params.roughnessMap && !noise) {
-            if (noisePass) makeNoise(encoder, noisePass);
-            else askNoise();
-        }
-        const window = shadowPass && params.shadows ? (shadows?.window ?? null) : null;
-        const remake = window !== null && !shadowsHold(made, window);
-        if (remake && shadowPass) {
-            made = window;
-            if (!shadowMap || shadowMap.width < window.width || shadowMap.height < window.height) {
-                // Frames recorded and not yet submitted may still read the one before: freed once they are through.
-                const before = shadowMap;
-                if (before) device.queue.onSubmittedWorkDone().then(() => before.destroy());
-                shadowMap = device.createTexture({
-                    label: "nachtgestirn:shadowMap",
-                    // Rounded up, so a window that grows a little does not make it anew.
-                    size: [Math.ceil(window.width / 256) * 256, Math.ceil(window.height / 64) * 64],
-                    format: SHADOW_FORMAT,
-                    usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
-                });
-            }
-            // The shadow map's own pass writes it, so binds the blank in its place.
-            const slot = write(
-                camera,
-                { shadows: window, displace: false, roughness: false },
-                { box: [0, 0, 0, 0], origin: [0, 0], background: false, behind: false, boxOnly: false },
-            );
-            const pass = encoder.beginComputePass({ label: "nachtgestirn:shadows" });
-            pass.setPipeline(shadowPass);
-            pass.setBindGroup(0, groupWith(blank, noLayer, noLayer, blank, noLayer), offsetsOf(slot));
-            pass.setBindGroup(1, targetGroup(shadowMap, SHADOW_FORMAT));
-            pass.dispatchWorkgroups(Math.ceil(window.width / 8), Math.ceil(window.height / 8));
-            pass.end();
-        }
         planned = {
             key,
             camera,
             box,
-            detail: {
-                shadows: window ? made : null,
-                displace: Boolean(wanted && shadows && shadows.discPixels >= displacementFrom),
-                roughness: Boolean(wanted && params.roughnessMap && noise),
-            },
+            window: shadowPass && params.shadows ? (shadows?.window ?? null) : null,
+            displace: Boolean(wanted && shadows && shadows.discPixels >= displacementFrom),
+            roughness: Boolean(wanted && params.roughnessMap),
         };
-        return { frame: planned, remade: remake };
+        return planned;
+    }
+    const remakes = (frame: Planned) => frame.window !== null && !shadowsHold(made, frame.window);
+    const needsNoise = () => relief !== null && params.relief && params.roughnessMap !== null && noise === null;
+    /** The size a frame is planned at: the camera's, else the last target's. */
+    let lastSize: [number, number] = [0, 0];
+    const sizeOf = (): [number, number] | null => {
+        const [width, height] = params.camera.size[0] > 0 ? params.camera.size : lastSize;
+        return width > 0 && height > 0 ? [width, height] : null;
+    };
+    /** Records what `frame` needs before the Moon into `encoder`: the noise, and the shadow map where it no longer
+     *  serves. True when it made either. */
+    function resolve(frame: Planned, encoder: GPUCommandEncoder): boolean {
+        let changed = false;
+        if (frame.roughness && needsNoise()) {
+            noisePass ??= device.createComputePipeline(noiseDescriptor());
+            makeNoise(encoder, noisePass);
+            changed = true;
+        }
+        const window = frame.window;
+        if (!window || !remakes(frame) || !shadowPass) return changed;
+        made = window;
+        if (!shadowMap || shadowMap.width < window.width || shadowMap.height < window.height) {
+            // Frames recorded and not yet submitted may still read the one before: freed once they are through.
+            const before = shadowMap;
+            if (before) device.queue.onSubmittedWorkDone().then(() => before.destroy());
+            shadowMap = device.createTexture({
+                label: "nachtgestirn:shadowMap",
+                // Rounded up, so a window that grows a little does not make it anew.
+                size: [Math.ceil(window.width / 256) * 256, Math.ceil(window.height / 64) * 64],
+                format: SHADOW_FORMAT,
+                usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+            });
+        }
+        // The shadow map's own pass writes it, so binds the blank in its place.
+        const slot = write(
+            frame.camera,
+            { shadows: window, displace: false, roughness: false },
+            { box: [0, 0, 0, 0], origin: [0, 0], background: false, behind: false, boxOnly: false },
+        );
+        const pass = encoder.beginComputePass({ label: "nachtgestirn:shadows" });
+        pass.setPipeline(shadowPass);
+        pass.setBindGroup(0, groupWith(blank, noLayer, noLayer, blank, noLayer), offsetsOf(slot));
+        pass.setBindGroup(1, targetGroup(shadowMap, SHADOW_FORMAT));
+        pass.dispatchWorkgroups(Math.ceil(window.width / 8), Math.ceil(window.height / 8));
+        pass.end();
+        return true;
+    }
+    const detailOf = (frame: Planned): MoonDetail => ({
+        shadows: frame.window ? made : null,
+        displace: frame.displace,
+        roughness: frame.roughness && noise !== null,
+    });
+    // What the last encode read besides the target, by which `prepare` foresees the frame's flags.
+    let lastShape = { background: false, behind: false, boxOnly: scene };
+    const flagsData = new ArrayBuffer(PARAMS_SIZE);
+    /** The flags of the next frame at `size`, read as the last encode did. */
+    function flagsAt(size: [number, number]): number {
+        const frame = plan(...size);
+        const detail = { shadows: frame.window, displace: frame.displace, roughness: frame.roughness };
+        const slot = { ...lastShape, box: [0, 0, 0, 0] as const, origin: [0, 0] as const };
+        paramsData(params, maps, detail, slot, flagsData);
+        return new Uint32Array(flagsData)[44] ?? 0;
     }
 
     // A frame's slot, written once for its plan and what its encode reads.
     let slotted: { key: string; slot: number; flags: number } | null = null;
 
     return {
-        update(patch, encoder) {
+        update(patch) {
             alive();
             const rest = { ...patch };
             for (const [name, value] of Object.entries(rest))
@@ -1066,8 +1095,41 @@ export async function createMoonPassWith(
                 throw new Error("nachtgestirn: `air` and `refraction` together; one air, the other null");
             Object.assign(params, rest);
             version++;
-            const [width, height] = params.camera.size;
-            return encoder && width > 0 && height > 0 ? plan(width, height, encoder).remade : false;
+        },
+        get dirty() {
+            if (destroyed) return false;
+            if (compiling.size > 0 || needsNoise()) return true;
+            const size = sizeOf();
+            return size !== null && (remakes(plan(...size)) || !fixed.has(flagsAt(size)));
+        },
+        async prepare() {
+            alive();
+            let changed = false;
+            for (;;) {
+                if (destroyed) return changed;
+                const size = sizeOf();
+                if (size) fixedFor(flagsAt(size));
+                if (needsNoise() && !noisePass) {
+                    const made = device.createComputePipelineAsync(noiseDescriptor()).then((pipeline) => {
+                        noisePass ??= pipeline;
+                    });
+                    compiling.add(made);
+                    made.finally(() => compiling.delete(made));
+                }
+                if (compiling.size > 0) {
+                    await Promise.all(compiling);
+                    continue;
+                }
+                const frame = size ? plan(...size) : null;
+                if (!needsNoise() && !(frame && remakes(frame))) return changed;
+                const encoder = device.createCommandEncoder({ label: "nachtgestirn:prepare" });
+                if (frame) changed = resolve(frame, encoder) || changed;
+                else if (noisePass) {
+                    makeNoise(encoder, noisePass);
+                    changed = true;
+                }
+                device.queue.submit([encoder.finish()]);
+            }
         },
         encode(encoder, target, encodeOptions = {}) {
             alive();
@@ -1085,7 +1147,15 @@ export async function createMoonPassWith(
                     throw new Error(
                         `nachtgestirn: a ${name} of ${layer.width} by ${layer.height}; the target's ${width} by ${height}`,
                     );
-            const { frame } = plan(width, height, encoder);
+            lastSize = [width, height];
+            lastShape = {
+                background: Boolean(background),
+                behind: Boolean(behind),
+                boxOnly: scene && !background && !behind,
+            };
+            const frame = plan(width, height);
+            resolve(frame, encoder);
+            const detail = detailOf(frame);
             // The box alone where nothing lies around the disc that the pass would have to write.
             const boxOnly = scene && !background && !behind;
             const [x0, y0, x1, y1] = frame.box ?? [0, 0, 0, 0];
@@ -1097,7 +1167,7 @@ export async function createMoonPassWith(
             }
             const key = `${frame.key} ${Boolean(background)} ${Boolean(behind)}`;
             if (slotted?.key !== key) {
-                const slot = write(frame.camera, frame.detail, {
+                const slot = write(frame.camera, detail, {
                     box: [x0, y0, x1, y1],
                     origin: boxOnly ? [x0, y0] : [0, 0],
                     background: Boolean(background),
@@ -1107,8 +1177,8 @@ export async function createMoonPassWith(
                 const flags = new Uint32Array(scratch, SLOT.params, PARAMS_SIZE / 4)[44] ?? 0;
                 slotted = { key, slot, flags };
             }
-            const shadows = frame.detail.shadows && shadowMap ? shadowMap : blank;
-            const roughness = frame.detail.roughness && params.roughnessMap ? params.roughnessMap : blank;
+            const shadows = detail.shadows && shadowMap ? shadowMap : blank;
+            const roughness = detail.roughness && params.roughnessMap ? params.roughnessMap : blank;
             const pass = encoder.beginComputePass({ label: "nachtgestirn:moon", ...stamps });
             pass.setPipeline(fixedFor(slotted.flags) ?? compose);
             pass.setBindGroup(

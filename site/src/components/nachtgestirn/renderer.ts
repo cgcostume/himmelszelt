@@ -469,9 +469,6 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
     let maps: MoonMaps | null = null;
     // The pair bound, and the one on its way or bound.
     let mapsBound = "";
-    // How often a pass finished what it makes only once asked, the roughness' noise or the shimmer: a tile drawn before
-    // is stale then, though its frame is the same.
-    let readied = 0;
     let mapsWanted = "";
     let mapsSet = "";
     let background: GPUTexture | null = null;
@@ -526,10 +523,6 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
                 ...Object.fromEntries(
                     dials.flatMap((dial) => (frame[dial] === undefined ? [] : [[dial, frame[dial]]])),
                 ),
-                onReady: () => {
-                    readied++;
-                    requestRender();
-                },
             },
             // The sky comes in cd/m², its pass' exposure at 1: the Moon's pass exposes.
             { reflectance: LAW_WGSL[frame.law], filter: frame.filter ?? "anisotropic", unexposedInputs: !alone },
@@ -863,9 +856,8 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
     }
 
     return {
-        /** What the drawings depend on besides the frame: the maps bound, seen or whole, the roughness maps loaded, and what
-         *  the passes made since. */
-        bound: () => `${mapsBound} ${mapsSet} ${roughnessLoaded.size} ${readied}`,
+        /** What the drawings depend on besides the frame: the maps bound, seen or whole, and the roughness maps in. */
+        bound: () => `${mapsBound} ${mapsSet} ${roughnessLoaded.size}`,
         /** Draws `frame` into `target`; null while a pass is still being made, which calls `requestRender` when done. */
         draw(target: GPUTexture, frame: MoonFrame) {
             if (!frame.compare) return render(target, frame, false);
