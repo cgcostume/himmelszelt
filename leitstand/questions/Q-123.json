@@ -2,8 +2,9 @@
     "id": "Q-123",
     "title": "sternzeit: a subpath per namespace, against API.md A1",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "sternzeit now exports 26 subpaths, one per namespace (`@himmelszelt/sternzeit/moon` and so on, sz-074): an import of one namespace is 4.2 kB instead of 32.7 with bundlers that do not shake namespaces. `API.md` A1 still allows it only `.` and `./approx`. Keep the subpaths and change the rule?",
     "recommend": "Keep them and reword A1: a package of pure functions may export one subpath per namespace, each the same object as the root's. They are built, tested and committed (a06fa12).",
-    "options": ["Keep the subpaths, reword A1", "Take them out again, A1 stands"]
+    "options": ["Keep the subpaths, reword A1", "Take them out again, A1 stands"],
+    "answer": "Keep the subpaths, A1 reworded (2026-12-06). The rules are guidelines; the README explains the subpaths without measured sizes."
 }

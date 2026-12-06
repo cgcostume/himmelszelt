@@ -4,6 +4,8 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-12-06
 
+- **The family's rules are guidelines** (Daniel, 2026-12-06, Q-123): where one does not fit, a package departs, says why, and the rule is reworded. sternzeit keeps its subpath per namespace.
+- **Docs carry no exact measurements** (Daniel, 2026-12-06): READMEs speak in orders of magnitude and rough ratios, so they need no remeasuring after every small change. Exact figures live in tests, reviews and tasks (fam-025).
 - **Dirty state and `prepare()` are one rule in all packages** (Daniel, 2026-12-06, Q-129): `update(partial)` only stores and marks, any number of times; `encode` resolves what is dirty, synchronously; `await pass.prepare()` resolves it ahead without a hitch; `pass.dirty` reports. The name is `dirty`, considered against `pending`, `ready`, `stale`. No `prepareLines()`, no `onReady`.
 - Q-133: dk-056 and dk-067 merged, their references remade.
 - **gewoelk: the visible faults come before the API is settled** (Daniel, 2026-12-06): shadows, the light of clouds under clouds, softness, billows, the dark patches and the afterglow first, then the freeze's passes 3 to 6. What the fixes need of the surface (one shadow term, lights) shapes it.

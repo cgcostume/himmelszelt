@@ -9,7 +9,8 @@ review disagree, the code is quoted. "Proposed here" marks a rule no review aske
 
 The packages grew apart: one option has several names and defaults, lifecycles differ, internals are public. This
 fixes one convention per question, so that learning one package teaches the others and each freezes its 1.0 surface
-against a written rule. The rules follow from:
+against a written rule. The rules are guidelines (Daniel, 2026-12-06): where one does not fit a package, the package
+departs from it, says why, and the rule is reworded; none is closed to reconsidering. The rules follow from:
 
 1. **Independent packages.** Plain inputs (numbers, vectors, matrices, textures), no runtime dependency between
    packages; a piece another package owns is inlined at build time, never imported at runtime (CLAUDE.md).
@@ -29,8 +30,9 @@ ng nachtgestirn.
 ### A. Packaging
 
 - **A1. Entry points.** A GPU package must export `.` (TypeScript API: factories, CPU functions, types, constants) and
-  `./wgsl` (WGSL snippets as strings); sz exports `.` and `./approx`. No other subpath without an owner's decision (open
-  choice 1). Today: `./wgsl` exists in dk, hd, rb; gw, sh, ng have none (package.json `exports`). Task: fam-002.
+  `./wgsl` (WGSL snippets as strings); a package of pure functions (sz) may export one subpath per namespace, each the same
+  object as the entry's, so one namespace stays small with every bundler (Q-123). No other subpath without an owner's
+  decision (open choice 1). Today: `./wgsl` exists in dk, hd, rb; gw, sh, ng have none (package.json `exports`). Task: fam-002.
 - **A2. No WGSL on the main entry.** `.` must not re-export the `wgsl` namespace. Today: all six GPU packages do (dk
   index.ts:152, hd :66, rb :32, gw :106, sh :93, ng :56). family.md says only dk exports both; hd and rb do too. Task:
   fam-002, dk-002.

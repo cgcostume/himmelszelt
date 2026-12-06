@@ -18,10 +18,10 @@ New to terms like nutation, obliquity, or libration? The [himmelszelt site](http
 pnpm add @himmelszelt/sternzeit
 ```
 
-Each namespace (`moon`, `planets.mars`) is a module of its own in `dist`, so a bundler that shakes namespace imports,
-rolldown for one, keeps only the members used: `moon.eclipticalPosition` alone is 4 kB minified. esbuild keeps a whole
-namespace that an entry re-exports (`moon` 33 kB, one planet 109 kB with all seven), but not one imported from its own
-subpath, which every namespace has, the approximate ones under `/approx/`:
+Each namespace (`moon`, `planets.mars`) is a module of its own in `dist`. A bundler that shakes namespace imports,
+rolldown for one, keeps only the members used whichever way you import. Others, esbuild for one, keep a whole namespace
+that the entry re-exports, several times what one function needs. Importing a namespace from its own subpath is small
+with every bundler; each has one, the approximate ones under `/approx/`:
 
 ```ts
 import * as mars from "@himmelszelt/sternzeit/planets/mars";
@@ -31,8 +31,7 @@ const place = moon.eclipticalPosition(2461000.5);
 const magnitude = mars.apparentMagnitude(2461000.5);
 ```
 
-From a subpath the namespace is the same object as from the entry; esbuild then keeps 4.2 kB for
-`moon.eclipticalPosition` and 40 kB for `mars`.
+From a subpath the namespace is the same object as from the entry.
 
 ## Quick start
 

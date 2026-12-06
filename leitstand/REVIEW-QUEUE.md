@@ -23,7 +23,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-113** sternzeit's chapter is ready for your reading: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-113)
 - [ ] **Q-116** The sky editor as building blocks: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-116)
 - [ ] **Q-122** gewoelk at softness 0.3: the near heaps and the overcast deck: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-122)
-- [ ] **Q-123** sternzeit: a subpath per namespace, against API.md A1: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-123)
 - [ ] **Q-125** dunstkreis: `skyRequirements` or `dunstkreisRequirements`: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-125)
 - [ ] **Q-128** The hero on /moep/: how much to fix before the configurator replaces it: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-128)
 - [ ] **Q-132** gewoelk: one shadow on the ground for all cloud layers, and the puffs under the front lit from above (gw-134, gw-135): to look at, ready. [Card](http://localhost:4321/leitstand/#Q-132)
@@ -99,6 +98,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-119** nachtgestirn: the Sun's limb darkening in the penumbra. Keep the limb darkening in the penumbra (2026-12-06). The two eclipse references the agent remade stand.
 - [x] **Q-120** helldunkel: drop the chromaticity diagram (hd Fig. 8)?. Drop it (2026-12-06). hd Fig. 8 and its component are removed, the paragraph cut to the gamut's part; a gamut figure returns with Display P3.
 - [x] **Q-121** sternenheer: the deep stars judged twice by night vision (sh-109). Apply (2026-12-06). Applied in 35b33e3, references 14 and 15 remade.
+- [x] **Q-123** sternzeit: a subpath per namespace, against API.md A1. Keep the subpaths, A1 reworded (2026-12-06). The rules are guidelines; the README explains the subpaths without measured sizes.
 - [x] **Q-124** FRAME.md R7.3: bgra8unorm without a render-pass fallback. Reword as recommended (2026-12-06). FRAME.md R7.3 changed, hd-061 closed.
 - [x] **Q-126** Two fixes that missed today's remakes of the references (dk-056, dk-067). Now, pictures first (2026-12-06): dk-056 and dk-067 in one pass with one more remake.
 - [x] **Q-127** sternenheer: compile the constellations' lines ahead (sh-056). Taken into Q-129 (2026-12-06): no prepareLines() of its own; the family's rule for dirty state and prepare() decides it.
