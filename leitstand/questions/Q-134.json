@@ -1,0 +1,35 @@
+{
+    "id": "Q-134",
+    "title": "gewoelk: far puffs under a front, gray specks instead of blue patches",
+    "kind": "look",
+    "state": "ready",
+    "ask": "Under a deep front the far puffs used to fade to the clear sky's blue, which showed as blue patches against the gray deck. They now fade to the gray, shaded air the deck itself fades to. The blue is gone, but at the horizon the puffs now stand out as a row of small dark specks, coarse at 1:1. Without a deep layer nothing changes, all references bit for bit. Is this look right to commit, or should the specks be softened first?",
+    "recommend": "Commit it: at the size of the figure the horizon reads calmer than with the blue patches, and the specks are the puffs' own coarse far shapes, a separate fault of resolution in the distance. File the specks as a task of their own.",
+    "options": [
+        "Commit, file the specks as a task (recommended)",
+        "Soften the specks first, then show again",
+        "Back to the blue fade"
+    ],
+    "look": [
+        "Left before, right after. Rows: three views under the front, the same in both pictures.",
+        "The second pair of pictures is the softness fix at the horizon after its accuracy was restored: the blocks stay gone, both broken tests pass again. Cost: about a tenth more time in the horizon view, a few percent elsewhere. 13 voxel references move by wisp grain only."
+    ],
+    "pictures": [
+        {
+            "file": "Q-134/j3-front-aerial-before-after.png",
+            "caption": "Under the front, three views: before, after"
+        },
+        {
+            "file": "Q-134/j3-front-aerial-horizon-1to1.png",
+            "caption": "The horizon at 1:1: blue patches before, gray specks after"
+        },
+        {
+            "file": "Q-134/j1-owner-horizon-crop-1to1.png",
+            "caption": "Softness at the horizon, 1:1: before and after the accuracy fix, no blocks"
+        },
+        {
+            "file": "Q-134/j1-refs-crop-1to1.png",
+            "caption": "A reference view at 1:1: the wisp grain that moves"
+        }
+    ]
+}
