@@ -31,7 +31,6 @@ references:
     - ulichney1988
     - wanat2014
     - wrensch2023
-    - wyman2013
 ---
 
 import Cite from "../../components/Cite.astro";
@@ -43,7 +42,6 @@ import Sky from "../../components/dunstkreis/Sky.astro";
 import Environments from "../../components/environment/Environments.astro";
 import Stages from "../../components/dunstkreis/Stages.astro";
 import Banding from "../../components/helldunkel/Banding.astro";
-import Chromaticity from "../../components/helldunkel/Chromaticity.astro";
 import Hdri from "../../components/helldunkel/Hdri.astro";
 import Ramps from "../../components/helldunkel/Ramps.astro";
 import Range from "../../components/helldunkel/Range.astro";
@@ -380,17 +378,12 @@ shows values above white up to the display's headroom, a few times SDR white on 
 curve takes that headroom as its ceiling, so the Sun's glow and a bright horizon stay bright instead of compressed to
 white. The HDR choice in <Fig id="hdri" /> and <Fig id="sky" /> switches to it, for every figure of the page, where the browser and the screen offer it.
 
-A display can also show more colors. Three numbers say nothing until a color space says what they mean: three primaries,
-the corners of a triangle of all the colors the eye can tell apart, and a white point, the color all three at full make
-together (<Fig id="chromaticity" />). sRGB's white point is D65, the color of noon daylight at about 6500 K
-<Cite id="iec1999" />, and Display P3 and Rec. 2020 share it while reaching further out. The spectrum's edge comes from
-Wyman's fit of the color matching functions <Cite id="wyman2013" />. A canvas in Display P3 would show the saturated reds
-an sRGB screen gives up, with the matrix fitted for P3 instead; whether enough of a sunset leaves sRGB to be worth it is
+A display can also show more colors. Display P3 and Rec. 2020 share sRGB's white point, D65, the color of noon daylight
+at about 6500 K <Cite id="iec1999" />, and reach further out. A canvas in Display P3 would show the saturated reds an
+sRGB screen gives up, with the matrix fitted for P3 instead; whether enough of a sunset leaves sRGB to be worth it is
 being measured. Either way a color still outside the display's range is cut off per channel today, which shifts its hue;
 reducing its chroma at the same lightness and hue, as CSS does since Color 4, keeps it, and is the next option of the tone
 map.
-
-<Chromaticity />
 
 ## What it costs
 

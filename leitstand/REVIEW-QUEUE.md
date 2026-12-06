@@ -18,14 +18,10 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-87** The cloud tile as built: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-87)
 - [ ] **Q-93** Clouds at night in gw Fig. 1 and gw Fig. 11: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-93)
 - [ ] **Q-96** The assets repository has uncommitted changes: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-96)
-- [ ] **Q-97** The softness dial is built: softer clouds cost a fifth to a half more: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-97)
-- [ ] **Q-98** The Milky Way's ledger: fixed: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-98)
 - [ ] **Q-99** The eclipsed Moon: your Q-90 choice puts the photographs two stops off: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-99)
 - [ ] **Q-110** The veil in the display pass: its design before it is built: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-110)
 - [ ] **Q-113** sternzeit's chapter is ready for your reading: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-113)
 - [ ] **Q-116** The sky editor as building blocks: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-116)
-- [ ] **Q-120** helldunkel: drop the chromaticity diagram (hd Fig. 8)?: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-120)
-- [ ] **Q-121** sternenheer: the deep stars judged twice by night vision (sh-109): to look at, ready. [Card](http://localhost:4321/leitstand/#Q-121)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
@@ -77,6 +73,8 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-91** sternenheer's freeze: two defaults. As recommended: medium by default, the core stays 0.7 pixels until judged in motion (Daniel, 2026-12-05)
 - [x] **Q-92** nachtgestirn is frozen: the Moon's shimmer now by dunstkreis. Fine: one shimmer for all (Daniel, 2026-12-04). dunstkreis' pass serves the Sun, the Moon and the stars; no tuning for the Moon.
 - [x] **Q-95** Your idea: the landing page as a sky compositor. As recommended: the core now, as Example 1 of M3; the order editor, chapters, release. The exports for other engines are skipped. In their place: one full himmel config with a section per module, from which every library initializes (Daniel, 2026-12-05).
+- [x] **Q-97** The softness dial is built: softer clouds cost a fifth to a half more. As recommended (2026-12-06): the presets at 0.3. `work/gw-softness` lands on main with them, and gewoelk's references are remade.
+- [x] **Q-98** The Milky Way's ledger: fixed. Looks right, as suggested (2026-12-06).
 - [x] **Q-100** Stars off the middle of the view were too dim: fixed. Fine, it looks right (Daniel, 2026-12-05).
 - [x] **Q-101** Bright stars lose light in a display curve: move it out of the light?. As recommended (Daniel, 2026-12-05).
 - [x] **Q-102** sternzeit ships Meeus' tables under MIT: is a credit enough?. As recommended: ship Meeus' tables with the credit as it stands (Daniel, 2026-12-05).
@@ -94,6 +92,8 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-117** The stars' square centers: round now. Keep it round (2026-12-06). The 20 reference pictures are remade, over dunstkreis' sky with Q-118's march; 98 GPU tests pass.
 - [x] **Q-118** dunstkreis: the sky's march below the horizontal, one line. Apply and remake the references (2026-12-06). Applied: `raymarch.wgsl`, the sky-view golden value towards the low Sun (1 to 4.6 % lower) and dunstkreis' references remade, 158 GPU tests pass. gewoelk's and sternenheer's references follow with their next remake.
 - [x] **Q-119** nachtgestirn: the Sun's limb darkening in the penumbra. Keep the limb darkening in the penumbra (2026-12-06). The two eclipse references the agent remade stand.
+- [x] **Q-120** helldunkel: drop the chromaticity diagram (hd Fig. 8)?. Drop it (2026-12-06). hd Fig. 8 and its component are removed, the paragraph cut to the gamut's part; a gamut figure returns with Display P3.
+- [x] **Q-121** sternenheer: the deep stars judged twice by night vision (sh-109). Apply (2026-12-06). Applied in 35b33e3, references 14 and 15 remade.
 <!-- /questions -->
 
 

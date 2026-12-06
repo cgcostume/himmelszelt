@@ -2,7 +2,7 @@
     "id": "Q-98",
     "title": "The Milky Way's ledger: fixed",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "The Milky Way's light is counted right now and on main, as you approved in Q-85. Each picture: before on the left, after on the right, with the frame's light and the share of black patches under it. Please look at sh Fig. 1 with the tiers on: does the band look right to you?",
     "recommend": "It should. No patch of sky goes black any more (514 of 1,024 before with tiers 1 to 3, 709 with all four), and the whole sky sums to 100 units of starlight against 104 by Gaia's counts and 75 before. Cost unchanged, none of the 21 reference pictures moved.",
     "options": ["Looks right", "Not yet: say what looks off"],
@@ -43,5 +43,6 @@
             "caption": "The pole, tier 1"
         }
     ],
-    "report": "leitstand/reviews/2026-11-29-milkyway-ledger.md"
+    "report": "leitstand/reviews/2026-11-29-milkyway-ledger.md",
+    "answer": "Looks right, as suggested (2026-12-06)."
 }

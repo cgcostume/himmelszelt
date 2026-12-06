@@ -2,7 +2,7 @@
     "id": "Q-97",
     "title": "The softness dial is built: softer clouds cost a fifth to a half more",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "One softness, 0 to 1, now sets the cloud's edge in both models. It is built and not on main, because softer costs: a soft fringe is thin cloud the march must step through. The new sheet shows every weather three ways: today, the presets at 0.3, the presets at 0.5. How soft should the presets be?",
     "recommend": "The 0.3 set. On the sheet most of the softening is already there at 0.3, and it costs 7 to 24 % where 0.5 costs 20 to 64 %. At softness 0 both models cost and look as today, so whoever wants the crisp, cheap cloud keeps it. A cheaper soft edge for the voxel model looks possible, by softening where the detail is added instead of in the march; that would be its own task.",
     "options": [
@@ -46,5 +46,6 @@
             "file": "Q-97/references.png",
             "caption": "Against your references 1, 2 and 7, at the 0.5 set (local only)"
         }
-    ]
+    ],
+    "answer": "As recommended (2026-12-06): the presets at 0.3. `work/gw-softness` lands on main with them, and gewoelk's references are remade."
 }

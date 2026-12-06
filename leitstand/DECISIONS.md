@@ -305,3 +305,9 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
   the wider shares; the square centers are gone.
 - **The stars' spread light stays linear by default** (Daniel, 2026-12-06, Q-109): in the library and the site's figures;
   `spreadKnee` 0.25 is the dial for the old look.
+- **The deep stars are judged once by night vision** (Daniel, 2026-12-06, Q-121): the faint field loses the veil the
+  second judgment gave it, in display output only.
+- **helldunkel's chromaticity diagram is dropped** (Daniel, 2026-12-06, Q-120): a gamut figure returns with Display P3.
+- **The Milky Way's ledger stands** (Daniel, 2026-12-06, Q-98).
+- **gewoelk's presets take softness 0.3** (Daniel, 2026-12-06, Q-97): 7 to 24 % dearer; softness 0 stays today's
+  crisp, cheap cloud.
