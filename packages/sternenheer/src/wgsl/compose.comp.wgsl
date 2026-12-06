@@ -187,8 +187,8 @@ fn shSkyLight(pixel: vec2u) -> ShSkyLight {
     if (sky) {
         if ((shParams.flags & SH_FLAG_STARS) != 0u) {
             let near = shStarsAt(center, shTileOf(pixel));
-            stars = near.stars;
-            color = color + stars + deep;
+            stars = near.stars + deep;
+            color = color + stars;
             if (shParams.spread > 0.0) {
                 let spread = shSpreadAt(center, near.spread);
                 stars = stars + spread;
