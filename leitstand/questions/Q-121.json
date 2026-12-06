@@ -1,0 +1,24 @@
+{
+    "id": "Q-121",
+    "title": "sternenheer: the deep stars judged twice by night vision (sh-109)",
+    "kind": "look",
+    "state": "ready",
+    "ask": "In display output with night vision, the deep stars (Tycho-2, Hipparcos) are judged twice: once per star in the bin pass and once more with the pixel's rest in compose. The fix is one line. It takes away a blue-grey veil over the faint field: the field of deep stars comes out darker and sparser, bright stars and the Milky Way stay. Scene output, which every figure of the site draws, is not affected. Apply it?",
+    "recommend": "Apply it: judging the same light twice is an error, and the site's figures do not change. But the faint field does look thinner afterwards, and the rule is that the stars never look worse, so look at both pictures first. References 14 and 15 are then remade.",
+    "options": ["Apply and remake references 14 and 15", "Leave it: the fuller field stays"],
+    "look": [
+        "Each picture: before on the left, after on the right. Look at the faint stars between the bright ones, away from the Milky Way.",
+        "Reference 14 (40° field): up to 11,980 of 65,535 steps darker, 784,880 pixels move. Reference 15 (10° field): up to 12,473 steps, 384,008 pixels. The light totals do not move.",
+        "Detail: `leitstand/reviews/2026-12-06-sternenheer-row.md`, sh-109."
+    ],
+    "pictures": [
+        {
+            "file": "Q-121/14-manual-gc40-summer-tycho.before-after.png",
+            "caption": "Reference 14, a 40° field with Tycho-2: before, after"
+        },
+        {
+            "file": "Q-121/15-manual-gc10-summer-tycho.before-after.png",
+            "caption": "Reference 15, a 10° field: before, after"
+        }
+    ]
+}
