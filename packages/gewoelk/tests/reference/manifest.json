@@ -1,7 +1,7 @@
 {
-    "made": "2026-12-06T17:52:23.438Z",
-    "commit": "1b31172528ff1ad391a323e365c838b1a7b78299",
-    "sourcesClean": false,
+    "made": "2026-12-06T17:58:01.130Z",
+    "commit": "7751720279b7d00b8e5c81271ffc53365a57c9d3",
+    "sourcesClean": true,
     "dist": {
         "gewoelk": "9e83dfb533e8c8391b0f7c8ba29c499c91544800316783ca160ae14268ea685a",
         "dunstkreis": "d9e22aff50697853d735c53eade04d2f7a340c9043ceedf28b89929d0a13771c",
