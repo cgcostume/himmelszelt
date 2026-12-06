@@ -290,6 +290,7 @@ test("the aerial perspective volume agrees with the raymarch at its froxels, and
     expect(volume?.maxDistanceKm).toBe(32);
     if (!volume) return;
     pass.update({ sunDirection: sun, camera });
+    await pass.prepare();
     await compareFroxels(device, luts, volume, { direction: sun, share: 1 });
     // The luminance's exponent undoes the sky-view table's scale.
     const exponent = (await readTexture(device, volume.luminance, 0)).data[3];
@@ -314,6 +315,7 @@ test("a reach a half float does not hold is rounded to one, and the volume is fi
     expect(volume?.maxDistanceKm).toBe(123.4375);
     if (!volume) return;
     pass.update({ sunDirection: sun, camera });
+    await pass.prepare();
     await compareFroxels(device, luts, volume, { direction: sun, share: 1 });
 
     pass.destroy();
@@ -340,6 +342,7 @@ test("by night the volume holds the Moon's light in the air, and next to nothing
     const moonIlluminance = 0.25;
     const frame = { sunDirection: night, camera };
     pass.update({ ...frame, moonDirection: moon, moonIlluminance });
+    await pass.prepare();
     const share = moonIlluminance / luts.model.solarIlluminance;
     await compareFroxels(device, luts, volume, { direction: moon, share });
     const last = volume.luminance.depthOrArrayLayers - 1;
@@ -355,10 +358,12 @@ test("by night the volume holds the Moon's light in the air, and next to nothing
 
     // The Moon gone, the volume is rebuilt, with the last of the Sun's twilight alone.
     pass.update({ ...frame, moonIlluminance: 0 });
+    expect(await pass.prepare()).toBe(true);
     expect(await green()).toBeLessThan(moonlit / 1000);
     // And a pass made without moonlight ignores the Moon.
     const sunOnly = await createSkyPass(device, options);
     sunOnly.update({ ...frame, moonDirection: moon, moonIlluminance });
+    await sunOnly.prepare();
     const { data } = await readTexture(device, sunOnly.aerialPerspective?.luminance as GPUTexture, last);
     expect((data[center + 1] as number) * 2 ** (data[center + 3] as number)).toBeLessThan(moonlit / 1000);
 
@@ -391,6 +396,7 @@ test("a far point just over the horizon reads the volume smoothly as the camera'
         const up = [0, Math.sin(degrees(p)), Math.cos(degrees(p))];
         const matrix = new Float32Array([-sx, 0, 0, 0, ...up.map((c) => c * sy), 0, 0, 0, 0, 1, ...forward, 0]);
         sky.update({ sunDirection: dusk, camera: cameraAt(1, { inverseViewProjection: matrix }) });
+        await sky.prepare();
         const queries = points.map((d) => {
             const along = dot(d, forward);
             const uv = [(1 - (d[0] as number) / along / sx) / 2, (1 - dot(d, up) / along / sy) / 2] as const;
@@ -531,6 +537,7 @@ test("the volume holds from the ground to the station's orbit: light and transmi
     const transmitted: number[] = [];
     for (const heightM of [0, 1, 2000, 20_000, 99_000, 101_000, 408_000]) {
         pass.update({ sunDirection: sun, camera: cameraAt(heightM, { inverseViewProjection }) });
+        await pass.prepare();
         const [light, through] = await Promise.all([
             readTexture(device, volume.luminance, last),
             readTexture(device, volume.transmittance, last),

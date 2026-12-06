@@ -476,11 +476,12 @@ async function showAerial(sky: Sky) {
         [2 * Math.cos(yaw), -2 * Math.sin(yaw), 0],
     ];
     const inverseViewProjection = [...right, 0, 0, 0, 1, 0, 0, 0, 0, 1, ...forward, 0];
+    pass.update({
+        sunDirection: sky.sunDirection,
+        camera: skyCameraAt(sky.observerHeightM, { inverseViewProjection }),
+    });
+    await pass.prepare();
     const encoder = device.createCommandEncoder({ label: "sternwarte:clocksAerial" });
-    pass.update(
-        { sunDirection: sky.sunDirection, camera: skyCameraAt(sky.observerHeightM, { inverseViewProjection }) },
-        encoder,
-    );
     // One row of 32 texels of four half floats is 256 bytes, as a copy's rows must be.
     const sliceBytes = FROXELS * FROXELS * 8;
     const readback = device.createBuffer({
@@ -593,6 +594,41 @@ function encoding(device: GPUDevice, encode: (encoder: GPUCommandEncoder, call: 
     };
 }
 
+/** A device whose queue holds back what is submitted while `held` is set, for the rebuilds `prepare()` submits. */
+let held: GPUCommandBuffer[] | null = null;
+function holding(device: GPUDevice): GPUDevice {
+    const queue = new Proxy(device.queue, {
+        get: (target, name) => {
+            if (name === "submit")
+                return (more: GPUCommandBuffer[]) => (held ? held.push(...more) : target.submit(more));
+            const value = Reflect.get(target, name, target);
+            return typeof value === "function" ? value.bind(target) : value;
+        },
+    });
+    return new Proxy(device, {
+        get: (target, name) => {
+            if (name === "queue") return queue;
+            const value = Reflect.get(target, name, target);
+            return typeof value === "function" ? value.bind(target) : value;
+        },
+    });
+}
+
+/** `change` then the rebuilds it asks for n times over, counted across calls, held back to be submitted at once. */
+function preparing(pass: SkyPass, change: (call: number) => void): Recorder {
+    let calls = 0;
+    return async (n) => {
+        held = [];
+        for (let i = 0; i < n; ++i) {
+            change(calls++);
+            await pass.prepare();
+        }
+        const buffers = held;
+        held = null;
+        return { buffers };
+    };
+}
+
 /** The tables' precomputation n times over, its submissions held back by a device that only collects them. */
 function precomputing(device: GPUDevice, luts: AtmosphereLUTs): Recorder {
     return async (n) => {
@@ -650,12 +686,12 @@ async function measure() {
 
         // Exact rebuilds, so every update here rebuilds what it times.
         const exact = { rebuildTolerance: { degrees: 0, heightRatio: 0 } };
-        const sky: SkyPass = await createSkyPass(device, { luts, autoExposure: true, ...exact });
+        const sky: SkyPass = await createSkyPass(holding(device), { luts, autoExposure: true, ...exact });
         passes.push(sky);
         const view = skyCameraAt(10, { size: [...FULL_HD] });
         costs.skyView = await timeGpu(
             device,
-            encoding(device, (encoder, i) => sky.update({ sunDirection: sunAt(i), camera: view }, encoder)),
+            preparing(sky, (i) => sky.update({ sunDirection: sunAt(i), camera: view })),
         );
         requestRender();
 
@@ -689,13 +725,13 @@ async function measure() {
         );
         requestRender();
 
-        const aerial = await createSkyPass(device, { luts, aerialPerspective: true, ...exact });
+        const aerial = await createSkyPass(holding(device), { luts, aerialPerspective: true, ...exact });
         passes.push(aerial);
         aerial.update({ sunDirection: sunAt(0), camera: skyCameraAt(10) });
         costs.aerial = await timeGpu(
             device,
-            encoding(device, (encoder, i) =>
-                aerial.update({ camera: skyCameraAt(10, { inverseViewProjection: cameraAt(i + 1) }) }, encoder),
+            preparing(aerial, (i) =>
+                aerial.update({ camera: skyCameraAt(10, { inverseViewProjection: cameraAt(i + 1) }) }),
             ),
         );
     } finally {

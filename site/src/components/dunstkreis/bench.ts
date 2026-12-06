@@ -92,14 +92,17 @@ export async function bench(options: BenchOptions): Promise<CostsResult & { code
 
     const frames: Record<CostKey, (i: number) => void | Promise<void>> = {
         tables: async () => (await precomputeAtmosphere(device, { model, config })).destroy(),
-        skyView: (i) => send((encoder) => sky.update({ sunDirection: sunAt(i) }, encoder)),
+        skyView: async (i) => {
+            sky.update({ sunDirection: sunAt(i) });
+            await sky.prepare();
+        },
         sky1080: () => send((encoder) => sky.encode(encoder, hd)),
         sky2160: () => send((encoder) => sky.encode(encoder, uhd)),
         skyBare: () => send((encoder) => bare.encode(encoder, hd)),
         cube: () => send((encoder) => cubePass.encode(encoder, cube)),
         aerial: (i) =>
             send((encoder) => {
-                aerial.update({ camera: view(i + 1) }, encoder);
+                aerial.update({ camera: view(i + 1) });
                 apply.encode(encoder, lit, scene);
             }),
     };

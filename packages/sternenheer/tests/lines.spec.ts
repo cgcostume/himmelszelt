@@ -175,3 +175,58 @@ test("switched off, the lines make no buffer and no pipeline, and the compose pa
     pass.destroy();
     plain.destroy();
 });
+
+test("updates only mark: prepare() compiles the lines ahead, once, and encode without it draws the same", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const [catalog, constellations] = [await loadCatalog(), await loadConstellations()];
+    const set = { catalog, faint: null, deep: null, depth: null };
+    const options = { output: "scene", format: "rgba32float", constellations } as const;
+    device.pushErrorScope("validation");
+    const ahead = recording(device);
+    const behind = recording(device);
+    const prepared = await createStarsPassWith(ahead.counting, options, { set });
+    const lazy = await createStarsPassWith(behind.counting, options, { set });
+    const lines = (made: ReturnType<typeof recording>) => made.pipelines.filter((label) => /line/i.test(label)).length;
+    for (const pass of [prepared, lazy]) {
+        pass.update(orion());
+        expect(pass.dirty).toBe(false);
+        for (const opacity of [0.2, 0.4, 0.5]) pass.update({ constellations: { names: ["Ori"], opacity } });
+        expect(pass.dirty).toBe(true);
+    }
+    expect(lines(ahead) + lines(behind)).toBe(0);
+
+    // An update while prepare() runs is not lost: the later state wins, and it stays dirty until resolved.
+    const running = prepared.prepare();
+    prepared.update({ constellations: { names: null } });
+    expect(prepared.dirty).toBe(true);
+    expect(await running).toBe(false);
+    expect(prepared.dirty).toBe(false);
+    expect(await prepared.prepare()).toBe(false);
+    expect(lines(ahead)).toBe(2);
+    for (const pass of [prepared, lazy]) pass.update({ constellations: { names: ["Ori"] } });
+    const [a, b] = [await frame(device, prepared), await frame(device, lazy)];
+    expect(lines(ahead)).toBe(2);
+    expect(lines(behind)).toBe(2);
+    expect(lazy.dirty).toBe(false);
+    // Not bit for bit: the lines' pieces of a tile are blended in the order atomics give, so even two frames of one
+    // pass differ where pieces overlap, a few dozen values here; without the lines only the last bit moves.
+    const moved = (x: Float32Array, y: Float32Array) => x.filter((v, i) => v !== y[i]).length;
+    expect(moved(a.pixels, b.pixels)).toBeLessThan(200);
+    prepared.update({ constellations: false });
+    lazy.update({ constellations: false });
+    expect(apart((await frame(device, prepared)).pixels, (await frame(device, lazy)).pixels)).toBeLessThan(1e-5);
+
+    // A pass destroyed while it prepares does not throw later.
+    const late = await createStarsPassWith(device, options, { set });
+    late.update({ ...orion(), constellations: { names: ["Ori"], opacity: 0.5 } });
+    const pending = late.prepare();
+    late.destroy();
+    expect(await pending).toBe(false);
+    expect(late.dirty).toBe(false);
+    await device.queue.onSubmittedWorkDone();
+    expect(await device.popErrorScope()).toBeNull();
+    prepared.destroy();
+    lazy.destroy();
+});

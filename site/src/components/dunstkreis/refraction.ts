@@ -400,12 +400,12 @@ const draw = onDemand(() => {
         [0, sky],
     ] as const) {
         const drawn = gpuDevice().createCommandEncoder();
-        pass.lit.update({ ...params, sunDiscCeiling }, drawn);
+        pass.lit.update({ ...params, sunDiscCeiling });
         pass.lit.encode(drawn, into);
         gpuDevice().queue.submit([drawn.finish()]);
     }
     const encoder = gpuDevice().createCommandEncoder();
-    pass.clear.update(params, encoder);
+    pass.clear.update(params);
     pass.clear.encode(encoder, clear);
     encodeGlow(encoder, target);
     gpuDevice().queue.submit([encoder.finish()]);

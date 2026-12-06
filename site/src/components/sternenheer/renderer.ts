@@ -601,22 +601,19 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             const { timer } = frame;
             const encoder = device.createCommandEncoder({ label: "sternwarte:stars" });
             timer?.mark(encoder, "air tables");
-            sky.pass.update(
-                {
-                    camera,
-                    sunDirection: s.sunDirection,
-                    sunAngularDiameter: s.sunAngularDiameter,
-                    // The disc's edge stays smooth through the display's tone curve: twice what it shows as white.
-                    sunDiscCeiling: 2 * frame.headroom * 1.2 * 2 ** ev100,
-                    pixelRatio: frame.pixelRatio,
-                    // The grid in an eighth of what the Moon pass exposes as white, as nachtgestirn's Moon figure draws it.
-                    skyGridInk: (1.2 * 2 ** ev100) / 8,
-                    moonDirection: s.moonDirection,
-                    moonIlluminance: frame.moon ? s.moonIlluminance : 0,
-                    moonAngularDiameter: frame.moon ? s.moonAngularDiameter : 0,
-                },
-                timer && encoder,
-            );
+            sky.pass.update({
+                camera,
+                sunDirection: s.sunDirection,
+                sunAngularDiameter: s.sunAngularDiameter,
+                // The disc's edge stays smooth through the display's tone curve: twice what it shows as white.
+                sunDiscCeiling: 2 * frame.headroom * 1.2 * 2 ** ev100,
+                pixelRatio: frame.pixelRatio,
+                // The grid in an eighth of what the Moon pass exposes as white, as nachtgestirn's Moon figure draws it.
+                skyGridInk: (1.2 * 2 ** ev100) / 8,
+                moonDirection: s.moonDirection,
+                moonIlluminance: frame.moon ? s.moonIlluminance : 0,
+                moonAngularDiameter: frame.moon ? s.moonAngularDiameter : 0,
+            });
             // The stars pass writes cd/m² for the Moon pass to expose; its cut-off, knee and spread follow the display's.
             starsPass.pass.update({
                 camera,

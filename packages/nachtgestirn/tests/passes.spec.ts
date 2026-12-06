@@ -381,7 +381,7 @@ test("a config part with null for never survives JSON and draws as Infinity does
         });
         const encoder = device.createCommandEncoder();
         const camera = { inverseViewProjection, size: [size, size] as [number, number], ev100: -Math.log2(1.2) };
-        pass.update({ direction: [0, 1, 0], angularDiameter: 0.5, sunDirectionFromMoon: [1, 0, 0], camera }, encoder);
+        pass.update({ direction: [0, 1, 0], angularDiameter: 0.5, sunDirectionFromMoon: [1, 0, 0], camera });
         pass.encode(encoder, target);
         encoder.copyTextureToBuffer({ texture: target }, { buffer: staging, bytesPerRow: size * 16 }, [size, size]);
         device.queue.submit([encoder.finish()]);

@@ -230,14 +230,19 @@ export interface StarsReport {
  */
 export interface StarsPass {
     /**
-     * Takes the frame's parameters, any part of them, and holds them for every `encode` until the next. Nested
-     * `constellations` merge one level deep; arrays are replaced. Throws on a value that cannot take effect. It
-     * records nothing into `encoder` and always returns false: the stars keep no table an output depends on.
+     * Takes the frame's parameters, any part of them, any number of times, and holds them for every `encode` until the
+     * next. Nested `constellations` merge one level deep; arrays are replaced. It only stores: the lines' pipelines,
+     * when the params first draw lines, compile in `prepare` or the next `encode`. Throws on a value that cannot take
+     * effect.
      */
     update(
         params: Partial<Omit<StarsParams, "constellations">> & { constellations?: Partial<ConstellationStyle> | false },
-        encoder?: GPUCommandEncoder,
-    ): boolean;
+    ): void;
+    /** True while the next `encode` would first compile the constellations' lines' pipelines. */
+    readonly dirty: boolean;
+    /** Compiles ahead, without blocking, what the next `encode` would compile; resolves to false, as the stars keep no
+     *  table or volume an output depends on. */
+    prepare(): Promise<boolean>;
     /**
      * Records the stars into `target`, of the pass' format with `STORAGE_BINDING` usage and the camera's size. Several
      * calls before one submit each keep their own parameters, up to 64 different ones: the pass writes no buffer it
@@ -1024,7 +1029,43 @@ export async function createStarsPassWith(
     }
     // The constellations' lines, made when a frame first draws them: their pipelines, kept once compiled, and their
     // buffers and tiles, freed when a frame draws none. Off, nothing of theirs exists, nor any of their code in compose.
-    let linePipelines: { pieces: GPUComputePipeline; compose: GPUComputePipeline } | null = null;
+    type LinePipelines = { pieces: GPUComputePipeline; compose: GPUComputePipeline };
+    let linePipelines: LinePipelines | null = null;
+    let linesCompiling: Promise<void> | null = null;
+    function lineDescriptors(): [GPUComputePipelineDescriptor, GPUComputePipelineDescriptor] {
+        const piecesModule = device.createShaderModule({
+            label: "sternenheer:lines",
+            code: [...shared, wgsl.lineParams, wgsl.lines, wgsl.stars].join("\n"),
+        });
+        const composeLinesModule = device.createShaderModule({
+            label: "sternenheer:composeLines",
+            code: [...composeCode, wgsl.lineParams, wgsl.composeLines].join("\n"),
+        });
+        return [
+            {
+                label: "sternenheer:lines",
+                layout: "auto",
+                compute: { module: piecesModule, entryPoint: "shLinePieces", constants: layouts },
+            },
+            {
+                label: "sternenheer:composeLines",
+                layout: "auto",
+                compute: { module: composeLinesModule, entryPoint: "shComposeLines", constants: composeConstants },
+            },
+        ];
+    }
+    /** Whether the params draw lines, whatever the target. */
+    function wantsLines(): boolean {
+        const style = params.constellations;
+        return (
+            held.catalog !== null &&
+            matched !== null &&
+            matched.count > 0 &&
+            style !== false &&
+            style.opacity > 0 &&
+            (style.names === null || style.names.length > 0)
+        );
+    }
     type Lines = {
         data: GPUBuffer;
         pieces: GPUBuffer;
@@ -1043,26 +1084,8 @@ export async function createStarsPassWith(
         if (lines && lines.width === width && lines.height === height) return lines;
         freeLines();
         if (!linePipelines) {
-            const piecesModule = device.createShaderModule({
-                label: "sternenheer:lines",
-                code: [...shared, wgsl.lineParams, wgsl.lines, wgsl.stars].join("\n"),
-            });
-            const composeLinesModule = device.createShaderModule({
-                label: "sternenheer:composeLines",
-                code: [...composeCode, wgsl.lineParams, wgsl.composeLines].join("\n"),
-            });
-            linePipelines = {
-                pieces: device.createComputePipeline({
-                    label: "sternenheer:lines",
-                    layout: "auto",
-                    compute: { module: piecesModule, entryPoint: "shLinePieces", constants: layouts },
-                }),
-                compose: device.createComputePipeline({
-                    label: "sternenheer:composeLines",
-                    layout: "auto",
-                    compute: { module: composeLinesModule, entryPoint: "shComposeLines", constants: composeConstants },
-                }),
-            };
+            const [pieces, compose] = lineDescriptors().map((d) => device.createComputePipeline(d));
+            linePipelines = { pieces: pieces as GPUComputePipeline, compose: compose as GPUComputePipeline };
         }
         const n = Math.ceil(width / tileSize) * Math.ceil(height / tileSize);
         const buffer = (label: string, size: number, usage: number) => device.createBuffer({ label, size, usage });
@@ -1358,14 +1381,7 @@ export async function createStarsPassWith(
         }
         const bytes = pointCount > 0 ? SLOT.points + pointCount * POINT_SIZE : SLOT.points;
         device.queue.writeBuffer(ring, slot * SLOT.size, scratch, 0, bytes);
-        const style = params.constellations;
-        const drawsLines =
-            catalog !== null &&
-            matched !== null &&
-            matched.count > 0 &&
-            style !== false &&
-            style.opacity > 0 &&
-            (style.names === null || style.names.length > 0);
+        const drawsLines = wantsLines();
         if (depth)
             lastReport = {
                 counts: {
@@ -1455,6 +1471,22 @@ export async function createStarsPassWith(
                     style === false ? false : { ...(params.constellations || DEFAULT_LINES), ...style };
             }
             version++;
+        },
+        get dirty() {
+            return !destroyed && linePipelines === null && wantsLines();
+        },
+        async prepare() {
+            alive();
+            while (!destroyed && linePipelines === null && wantsLines()) {
+                linesCompiling ??= Promise.all(lineDescriptors().map((d) => device.createComputePipelineAsync(d)))
+                    .then(([pieces, compose]) => {
+                        if (pieces && compose) linePipelines ??= { pieces, compose };
+                    })
+                    .finally(() => {
+                        linesCompiling = null;
+                    });
+                await linesCompiling;
+            }
             return false;
         },
         report: () => {

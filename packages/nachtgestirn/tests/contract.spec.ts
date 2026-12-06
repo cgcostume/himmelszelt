@@ -472,37 +472,129 @@ test("dunstkreis' air table and the refraction table made from it draw the same 
     pass.destroy();
 });
 
-test("with an encoder update remakes the relief's shadow map and says so; a view that holds it does not", async () => {
+/** The device, counting the compute passes recorded and the pipelines made by label, its encoders' too. */
+function counting(device: GPUDevice) {
+    const passes: string[] = [];
+    const pipelines: string[] = [];
+    const encoders = { made: 0 };
+    const watch = (encoder: GPUCommandEncoder) =>
+        new Proxy(encoder, {
+            get(target, property) {
+                if (property === "beginComputePass")
+                    return (descriptor: GPUComputePassDescriptor) => {
+                        passes.push(descriptor.label ?? "");
+                        return target.beginComputePass(descriptor);
+                    };
+                const value = Reflect.get(target, property, target);
+                return typeof value === "function" ? value.bind(target) : value;
+            },
+        });
+    const proxy = new Proxy(device, {
+        get(target, property) {
+            if (property === "createCommandEncoder")
+                return (descriptor?: GPUCommandEncoderDescriptor) => {
+                    encoders.made++;
+                    return watch(target.createCommandEncoder(descriptor));
+                };
+            if (property === "createComputePipeline" || property === "createComputePipelineAsync")
+                return (descriptor: GPUComputePipelineDescriptor) => {
+                    pipelines.push(descriptor.label ?? "");
+                    return (target[property] as (d: unknown) => unknown).call(target, descriptor);
+                };
+            const value = Reflect.get(target, property, target);
+            return typeof value === "function" ? value.bind(target) : value;
+        },
+    });
+    const count = (list: string[], label: string) => list.filter((l) => l === label).length;
+    return { proxy, watch, passes, pipelines, encoders, count };
+}
+
+test("update only marks; prepare() makes the shadow map and noise once, ahead, says so; encode alone too", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
     const size = 256;
-    const pass = await createMoonPass(device, { output: "scene", maps: await mapsOf(device, "512") });
-    const camera = cameraAt(NORTH, 0.6, 12, size);
-    const quarter = { direction: NORTH, angularDiameter: 0.5, sunDirectionFromMoon: [1, 0, 0] } as const;
-    const target = textureOf(device, TARGET, "rgba16float", size);
-    const frame = (params: Parameters<MoonPass["update"]>[0], withEncoder = true) => {
-        const encoder = device.createCommandEncoder();
-        const remade = pass.update(params, withEncoder ? encoder : undefined);
-        pass.encode(encoder, target);
-        device.queue.submit([encoder.finish()]);
-        return remade;
-    };
+    const maps = await mapsOf(device, "512");
+    const roughnessMap = textureOf(device, GPUTextureUsage.TEXTURE_BINDING, "rgba8unorm");
+    const options = { output: "scene", format: "rgba32float", maps } as const;
+    const [ahead, behind] = [counting(device), counting(device)];
     device.pushErrorScope("validation");
-    // A disc of 213 pixels casts shadows: the first frame makes the map; the same again holds it.
-    expect(frame({ ...quarter, camera })).toBe(true);
-    expect(frame({ ...quarter, camera })).toBe(false);
-    // The Sun moved by a degree: remade. Without an encoder the encode remakes it, and update says false.
+    const prepared = await createMoonPass(ahead.proxy, options);
+    const lazy = await createMoonPass(behind.proxy, options);
+    const camera = cameraAt(NORTH, 0.6, 12, size);
+    const quarter = { direction: NORTH, angularDiameter: 0.5, sunDirectionFromMoon: [1, 0, 0], roughnessMap } as const;
     const moved = [Math.cos(DEG), Math.sin(DEG), 0] as const;
-    expect(frame({ sunDirectionFromMoon: moved })).toBe(true);
-    expect(frame({ sunDirectionFromMoon: [1, 0, 0] }, false)).toBe(false);
-    // A camera at the target's own size: planned by the encode.
-    expect(frame({ camera: { ...camera, size: [0, 0] }, sunDirectionFromMoon: moved })).toBe(false);
-    // Too small for shadows: none.
-    expect(frame({ camera: cameraAt(NORTH, 5, 12, size), sunDirectionFromMoon: [0, 0, 1] })).toBe(false);
+    const frame = async (pass: MoonPass, made: ReturnType<typeof counting>) => {
+        const target = textureOf(device, TARGET, "rgba32float", size);
+        const encoder = made.watch(device.createCommandEncoder());
+        pass.encode(encoder, target);
+        const [pixels] = await pixelsOf(device, encoder, [target], size);
+        target.destroy();
+        return pixels as Float32Array;
+    };
+    // A disc of 213 pixels casts shadows. Several updates, nothing made until it is resolved.
+    for (const pass of [prepared, lazy]) {
+        expect(pass.dirty).toBe(false);
+        pass.update({ ...quarter, camera });
+        pass.update({ sunDirectionFromMoon: moved });
+        pass.update({ sunDirectionFromMoon: [1, 0, 0] });
+        expect(pass.dirty).toBe(true);
+    }
+    for (const made of [ahead, behind]) {
+        expect(made.passes).toEqual([]);
+        expect(made.encoders.made).toBe(0);
+        expect(made.count(made.pipelines, "nachtgestirn:noise")).toBe(0);
+    }
+    // An update while prepare() runs is not lost: the later state wins.
+    const running = prepared.prepare();
+    prepared.update({ sunDirectionFromMoon: moved });
+    expect(prepared.dirty).toBe(true);
+    expect(await running).toBe(true);
+    expect(prepared.dirty).toBe(false);
+    expect(await prepared.prepare()).toBe(false);
+    expect(ahead.count(ahead.passes, "nachtgestirn:shadows")).toBe(1);
+    expect(ahead.count(ahead.passes, "nachtgestirn:noise")).toBe(1);
+    const first = await frame(prepared, ahead);
+    expect(ahead.count(ahead.passes, "nachtgestirn:shadows")).toBe(1);
+    expect(prepared.dirty).toBe(false);
+
+    // Without prepare() the encode makes both itself, once; the pipeline fitted to the frame's flags comes later.
+    lazy.update({ sunDirectionFromMoon: moved });
+    const unsettled = await frame(lazy, behind);
+    expect(behind.count(behind.passes, "nachtgestirn:shadows")).toBe(1);
+    expect(behind.count(behind.passes, "nachtgestirn:noise")).toBe(1);
+    expect(behind.count(behind.pipelines, "nachtgestirn:noise")).toBe(1);
+    expect(await lazy.prepare()).toBe(false);
+    expect(lazy.dirty).toBe(false);
+    expect(await frame(lazy, behind)).toEqual(first);
+    // The pipeline for every frame rounds a little differently from the fitted one, in the last bits.
+    expect(unsettled.filter((v, i) => Math.abs(v - (first[i] ?? 0)) > 1e-3 * Math.abs(v)).length).toBeLessThan(100);
+    expect(behind.count(behind.passes, "nachtgestirn:shadows")).toBe(1);
+
+    // The Sun back by a degree: remade. The same again holds it, and too small a disc casts none.
+    prepared.update({ sunDirectionFromMoon: [1, 0, 0] });
+    expect(prepared.dirty).toBe(true);
+    expect(await prepared.prepare()).toBe(true);
+    prepared.update({ sunDirectionFromMoon: [1, 0, 0] });
+    expect(await prepared.prepare()).toBe(false);
+    prepared.update({ camera: cameraAt(NORTH, 5, 12, size), sunDirectionFromMoon: [0, 0, 1] });
+    expect(await prepared.prepare()).toBe(false);
+    // A camera without its size plans at the last target's.
+    prepared.update({ camera: { ...camera, size: [0, 0] }, sunDirectionFromMoon: moved });
+    expect(prepared.dirty).toBe(true);
+    expect(await prepared.prepare()).toBe(true);
+
+    // Destroyed while it prepares: no throw later.
+    const late = await createMoonPass(device, options);
+    late.update({ ...quarter, camera });
+    const pending = late.prepare();
+    late.destroy();
+    await pending;
+    expect(late.dirty).toBe(false);
+    await device.queue.onSubmittedWorkDone();
     expect(await device.popErrorScope()).toBeNull();
-    target.destroy();
-    pass.destroy();
+    for (const pass of [prepared, lazy]) pass.destroy();
+    roughnessMap.destroy();
 });
 
 test("the requirements are within WebGPU's defaults, and the tests' device has no more than those", async () => {

@@ -84,14 +84,15 @@ const pass = await createMoonPass(device, {
 });
 ```
 
-Everything is optional. `update(params, encoder?)` takes any part of the frame's parameters and holds them for every
-`encode` until the next; `encode(encoder, target, { background, behind, timestampWrites })` records the pass into your
-encoder, the target a texture or a view with its size; `destroy()` frees what the pass made, and `memoryBytes` counts
-it. Several encodes before one submit each keep their own parameters. The pass is up to three compute passes: the
+Everything is optional. `update(params)` takes any part of the frame's parameters, any number of times, and holds them
+for every `encode` until the next; `encode(encoder, target, { background, behind, timestampWrites })` records the pass
+into your encoder, the target a texture or a view with its size; `destroy()` frees what the pass made, and `memoryBytes`
+counts it. Several encodes before one submit each keep their own parameters. The pass is up to three compute passes: the
 Moon, and, only when needed, the relief's shadow map, remade when the Sun or the view has moved past what it holds, and
-once the roughness' noise.
-`update` returns true when it remade the shadow map, which it does with an `encoder` and a camera that has its size;
-`onReady` calls back when the roughness' noise, compiled the first time a frame asks for it, is there to draw with.
+once the roughness' noise. `update` only stores; the next `encode` makes what is due, blocking where it compiles the
+noise's pipeline. `await pass.prepare()` does it ahead: compiles without blocking, also the Moon's pipeline fitted to
+the frame's flags, which otherwise comes in the background, and submits the shadow map and the noise itself; it resolves
+to true when it remade either. `pass.dirty` is true while there is such work left.
 
 ### The Moon tonight
 

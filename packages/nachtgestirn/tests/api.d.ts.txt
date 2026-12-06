@@ -195,7 +195,6 @@ interface MoonPassOptions extends Partial<Omit<MoonQuality, "shadowsFrom" | "dis
   camera?: GPUBuffer;
   maps?: MoonMaps | null;
   quality?: QualityLevel;
-  onReady?: () => void;
 }
 interface EarthShadow {
   axis: Vec3;
@@ -235,7 +234,9 @@ interface MoonEncodeOptions {
   timestampWrites?: GPUComputePassTimestampWrites;
 }
 interface MoonPass {
-  update(params: Partial<MoonParams>, encoder?: GPUCommandEncoder): boolean;
+  update(params: Partial<MoonParams>): void;
+  readonly dirty: boolean;
+  prepare(): Promise<boolean>;
   encode(encoder: GPUCommandEncoder, target: MoonTexture, options?: MoonEncodeOptions): void;
   readonly box: readonly [x: number, y: number, width: number, height: number] | null;
   readonly memoryBytes: number;

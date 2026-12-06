@@ -110,7 +110,8 @@ for files an application serves itself, which is the usual way: `STAR_FILES` res
 | `quality` | `"medium"` | `STARS_QUALITY`: `"low"`, `"medium"`, `"high"`, `"ultra"` |
 | `tileSize`, `capacity`, `threshold` | the level's | advanced: the tiles in pixels, the stars a tile holds, the cut-off in display white |
 
-`pass.update(params)` takes any part of the frame's parameters and holds them for every `encode` until the next:
+`pass.update(params)` takes any part of the frame's parameters, any number of times, and holds them for every
+`encode` until the next. It only stores them:
 
 | Param | Default | |
 |---|---|---|
@@ -138,8 +139,10 @@ for files an application serves itself, which is the usual way: `STAR_FILES` res
 `pass.encode(encoder, target, { background, timestampWrites })` records the frame. The target is a texture of the
 pass' format with `STORAGE_BINDING` usage, or `{ view, width, height }` for a cube map's face. With a `background`,
 the frame's layer behind the stars as a sky pass in scene output writes it, the pass writes the stars over it. Several
-encodes before one submit each keep their own parameters, 64 different ones at most. `update` returns false always:
-the stars keep no table. `pass.memoryBytes` is what it holds on the GPU now, its buffers and textures, 0 once
+encodes before one submit each keep their own parameters, 64 different ones at most. The constellations' lines compile
+their pipelines when params first draw them: `pass.dirty` is true until then, and `await pass.prepare()` compiles them
+ahead without blocking, where the next `encode` would compile them blocking, a hitch of one frame. `prepare()` resolves
+to false: the stars keep no table. `pass.memoryBytes` is what it holds on the GPU now, its buffers and textures, 0 once
 destroyed. `pass.destroy()` is idempotent, and every later call throws.
 
 ### A frame of several passes

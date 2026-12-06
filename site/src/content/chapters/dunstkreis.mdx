@@ -524,7 +524,7 @@ const air = await sky.createAerialPerspectivePass();
 // A reversed depth buffer is cleared to 0; the scene counts in meters.
 const camera = { inverseViewProjection, size, clearDepth: 0, metersPerUnit: 1 };
 const encoder = device.createCommandEncoder();
-sky.update({ sunDirection, camera }, encoder);
+sky.update({ sunDirection, camera });
 sky.encode(encoder, skyTexture);
 drawScene(encoder, { background: skyTexture, color, depth });
 air.encode(encoder, target, { color, depth });
