@@ -143,7 +143,7 @@
             "tag": "cds-yale-bsc5-2026-11-29",
             "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/cds-yale-bsc5-2026-11-29/catalog.gz",
             "original": "https://vizier.cfa.harvard.edu/ftp/cats/5/50/catalog.gz",
-            "license": "Unaltered, as the CDS distributes it; terms unclear: the ADC called its data public domain, HEASARC says Yale or the authors may hold the copyright, Debian's reading asks for no altered copies",
+            "license": "No stated license; redistributed unaltered, with credit",
             "credit": "Hoffleit, D., Warren Jr., W. H. (1991), The Bright Star Catalogue, 5th revised ed., Yale University Observatory; CDS V/50",
             "size": 573921,
             "sha256": "3dc44b1e90be8fbe5bcc7656032560f51275f985c7e3f783c9028e1838ec7bed"
@@ -154,7 +154,7 @@
             "tag": "cds-yale-bsc5-2026-11-29",
             "url": "https://github.com/cgcostume/himmelszelt-assets/releases/download/cds-yale-bsc5-2026-11-29/ReadMe",
             "original": "https://vizier.cfa.harvard.edu/ftp/cats/5/50/ReadMe",
-            "license": "Unaltered, as the CDS distributes it; terms unclear: the ADC called its data public domain, HEASARC says Yale or the authors may hold the copyright, Debian's reading asks for no altered copies",
+            "license": "No stated license; redistributed unaltered, with credit",
             "credit": "Hoffleit, D., Warren Jr., W. H. (1991), The Bright Star Catalogue, 5th revised ed., Yale University Observatory; CDS V/50",
             "size": 11571,
             "sha256": "44fd9c73e2eecad0beb47bdfa3f01c60fd43f93d6964198e31fcd48732de5b33"
