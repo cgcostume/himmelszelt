@@ -1,0 +1,23 @@
+{
+    "id": "Q-138",
+    "title": "gewoelk: black stripe at the horizon, the clouds need the horizon the air lifts",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "The black stripe at the horizon in gw Fig. 1 is reproduced and explained. dunstkreis' sky pass draws the ground up to the horizon as the air's bending lifts it. gewoelk's last pass decides ground or sky by a straight ray, so its horizon lies a little lower. In the thin band between the two, the picture behind is ground, but gewoelk treats it as sky and takes the deck's shadow on the air out of it over an endless path: what is left is black. With refraction off the stripe is gone. It is a few hundredths of a degree, so it shows only zoomed in or on a large canvas. gewoelk has no way to know the lifted horizon today: that takes a new input on its public surface.",
+    "recommend": "One new optional input on gewoelk's air: the sine of the horizon's apparent elevation at the observer, the straight one by default. dunstkreis exposes the value it already computes, the site hands it over. Small, and the same input serves anyone with their own sky. The alternative, reading the share of sky from the background's alpha, ties gewoelk to a background that carries it and does nothing without one.",
+    "options": [
+        "A horizon input on gewoelk's air, dunstkreis exposes its value (recommended)",
+        "Read sky or ground from the background's alpha",
+        "Leave it for after 1.0"
+    ],
+    "pictures": [
+        {
+            "file": "Q-138/stripe-refraction.png",
+            "caption": "The horizon zoomed in and brightened: refraction on above, off below"
+        }
+    ],
+    "look": [
+        "`packages/gewoelk/src/wgsl/compose.comp.wgsl`: `grounded` from `gwSphere`, the else branch subtracts the air at 1e9 km.",
+        "`packages/dunstkreis/src/wgsl/common.wgsl`: `dkHorizonMu`, the lifted horizon."
+    ]
+}
