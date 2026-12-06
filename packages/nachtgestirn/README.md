@@ -53,9 +53,9 @@ device.queue.submit([encoder.finish()]);
 - **Earthshine**, Earth's illuminance at the Moon, on its night side: by default from the Moon's phase and distance,
   `earthshineIlluminance`, some 8.5 lux for a full Earth, a little bluer than sunlight: Earth's geometric albedo in
   visible light, `EARTH_GEOMETRIC_ALBEDO`, is 0.242 (Robinson 2026), not the fact sheets' 0.434.
-- **Earth's shadow**, a lunar eclipse: per point of the surface, the share of the Sun's disc Earth leaves uncovered,
-  which is the penumbra, plus the sunlight Earth's atmosphere bends into the umbra, deep red in the middle and brighter
-  towards the rim, from a table over the shadow's radius. The shadow's edges fall where the radii you give put them,
+- **Earth's shadow**, a lunar eclipse: per point of the surface, the share of the Sun's light Earth leaves uncovered,
+  its limb darker and redder (Hestroffer & Magnan 1998), which is the penumbra, plus the sunlight Earth's atmosphere
+  bends into the umbra, deep red in the middle and brighter towards the rim, from a table over the shadow's radius. The shadow's edges fall where the radii you give put them,
   as `eclipse.lunar` of sternzeit computes them.
 - **The air**: every ray is turned down by the air's bend before it meets the Moon, and dimmed and reddened by what
   the air lets through, from dunstkreis' air table: the disc shows lifted and squeezed near the horizon, to some four
@@ -86,9 +86,10 @@ const pass = await createMoonPass(device, {
 
 Everything is optional. `update(params, encoder?)` takes any part of the frame's parameters and holds them for every
 `encode` until the next; `encode(encoder, target, { background, behind, timestampWrites })` records the pass into your
-encoder, the target a texture or a view with its size; `destroy()` frees what the pass made. Several encodes before
-one submit each keep their own parameters. The pass is up to three compute passes: the Moon, and, only when needed,
-the relief's shadow map, remade when the Sun or the view has moved past what it holds, and once the roughness' noise.
+encoder, the target a texture or a view with its size; `destroy()` frees what the pass made, and `memoryBytes` counts
+it. Several encodes before one submit each keep their own parameters. The pass is up to three compute passes: the
+Moon, and, only when needed, the relief's shadow map, remade when the Sun or the view has moved past what it holds, and
+once the roughness' noise.
 `update` returns true when it remade the shadow map, which it does with an `encoder` and a camera that has its size;
 `onReady` calls back when the roughness' noise, compiled the first time a frame asks for it, is there to draw with.
 
@@ -277,6 +278,8 @@ names, layout and encodings are part of the package's API: a set of your own lai
 - Robinson, T. D. (2026). Inferring and interpreting the visual geometric albedo and phase function of Earth. Planetary
   Science Journal 7, 12: Earth's geometric albedo, 0.242.
 - Link, F. (1969). *Eclipse Phenomena in Astronomy*. Springer: the refracted light in Earth's shadow.
+- Hestroffer, D. & Magnan, C. (1998). Wavelength dependency of the Solar limb darkening. Astronomy & Astrophysics
+  333, 338: the Sun's limb in the penumbra.
 - Danjon, A. (1951). Les éclipses de Lune par la pénombre en 1951. L'Astronomie 65, 51: the shadow's enlargement.
 - NASA's Scientific Visualization Studio, [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720) (SVS 4720).
 

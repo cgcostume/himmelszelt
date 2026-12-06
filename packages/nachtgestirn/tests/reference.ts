@@ -15,6 +15,7 @@ import {
     MOON_MAPS,
     type MoonMaps,
     type MoonPass,
+    type MoonPassOptions,
     moonOrientation,
     refractedSunlight,
     refractionTable,
@@ -136,7 +137,7 @@ const refracted = () =>
     });
 
 // Dawn has no images to copy from: a decoded image is its bytes, written as they are.
-function shimImages(device: GPUDevice) {
+export function shimImages(device: GPUDevice) {
     const queue = device.queue as GPUQueue & { shimmed?: boolean };
     if (queue.shimmed) return;
     queue.shimmed = true;
@@ -151,7 +152,7 @@ function shimImages(device: GPUDevice) {
         );
     };
 }
-async function decoded(url: string | URL): Promise<ImageBitmap> {
+export async function decoded(url: string | URL): Promise<ImageBitmap> {
     const { data, info } = await sharp(fileURLToPath(url)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const bytes = new Uint8Array(data.buffer, data.byteOffset, data.length);
     return { width: info.width, height: info.height, data: bytes } as unknown as ImageBitmap;
@@ -176,17 +177,22 @@ export function mapsOf(device: GPUDevice, size: "512" | "1k") {
     return made;
 }
 
+/** A pass for a view: its output, undithered in display output, its maps, every other option its default. */
+export async function passOf(device: GPUDevice, v: View, options: MoonPassOptions = {}): Promise<MoonPass> {
+    return createMoonPass(device, {
+        maps: v.maps ? await mapsOf(device, v.maps) : null,
+        ...(v.output === "display" ? { display: { dither: false } } : { output: "scene" }),
+        ...options,
+    });
+}
+
 // One pass per output, maps and background, every other option its default.
 const passes = new Map<string, Promise<MoonPass>>();
 function passFor(device: GPUDevice, v: View) {
     const key = `${v.output} ${v.maps} ${Boolean(v.background)}`;
     let made = passes.get(key);
     if (!made) {
-        made = (async () =>
-            createMoonPass(device, {
-                maps: v.maps ? await mapsOf(device, v.maps) : null,
-                ...(v.output === "display" ? { display: { dither: false } } : { output: "scene" }),
-            }))();
+        made = passOf(device, v);
         passes.set(key, made);
     }
     return made;
@@ -237,9 +243,10 @@ function backgroundOf(device: GPUDevice, { top, bottom }: NonNullable<View["back
     return texture;
 }
 
-/** The view as the pass writes it: rgba8unorm bytes in display output, rgba16float's halves in linear output. */
-export async function render(device: GPUDevice, v: View): Promise<Uint8Array> {
-    const pass = await passFor(device, v);
+/** The view as the pass writes it: rgba8unorm bytes in display output, rgba16float's halves in linear output. By the
+ *  pass for the view's output, maps and background, or by `own`, made with the same. */
+export async function render(device: GPUDevice, v: View, own?: MoonPass): Promise<Uint8Array> {
+    const pass = own ?? (await passFor(device, v));
     const [width, height] = SIZE;
     // The Moon in the west, at its true altitude through the air or 30° up without it, and the frame it is seen in.
     const altitude = (v.air ?? 30) * DEG;
@@ -331,11 +338,11 @@ export async function render(device: GPUDevice, v: View): Promise<Uint8Array> {
  * The view once the pass draws it alike twice in a row: its first frames come from the pipeline for every frame, the
  * later ones from one fixed to the frame's flags, made in the background, and the two round differently.
  */
-export async function settled(device: GPUDevice, v: View): Promise<Uint8Array> {
-    let bytes = await render(device, v);
+export async function settled(device: GPUDevice, v: View, own?: MoonPass): Promise<Uint8Array> {
+    let bytes = await render(device, v, own);
     for (let tries = 0; tries < 40; tries++) {
         await new Promise((resolve) => setTimeout(resolve, 50));
-        const again = await render(device, v);
+        const again = await render(device, v, own);
         const same = sha256(bytes) === sha256(again);
         bytes = again;
         if (tries >= 4 && same) break;

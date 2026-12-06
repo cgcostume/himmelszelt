@@ -26,7 +26,8 @@ export const reflectance: string = reflectanceSource;
 /**
  * The Moon's surface: `ngSelenographic` and `ngMapUv`, where a point of the unit sphere in the Moon's frame lies on
  * the Moon and in its equirectangular maps; `ngLocal` and `ngUvStep`, the directions along the surface there and a
- * step's size in the maps; the sRGB curves `ngSrgbToLinear` and `ngLinearToSrgb`; and `ngLens`, the area two discs
- * share, as Earth's covers the Sun's. Angles in radians.
+ * step's size in the maps; the sRGB curves `ngSrgbToLinear` and `ngLinearToSrgb`; `ngLens`, the area two discs
+ * share; and `ngSunUncovered`, the share of the Sun's light a disc in front of it leaves per channel, the Sun's limb
+ * darker and redder, as Earth's shadow on the Moon has it. Angles in radians.
  */
 export const surface: string = surfaceSource;

@@ -62,7 +62,8 @@ From `reviews/2026-11-28-api-nachtgestirn.md`; the number in brackets at a task'
 
 ## Quality
 
-- [ ] **ng-017** [P2] Move `cross3`, `dot3`, `normalize3` out of orientation.ts:309 into a private util module (10.P2.12)
+- [x] **ng-017** [P2] Move `cross3`, `dot3`, `normalize3` out of orientation.ts:309 into a private util module (10.P2.12)
+      Done 2026-12-05: `src/vec.ts`, private; orientation, shadows and surface import it, the aliases gone; typecheck and tests clean.
 - [x] **ng-018** [P2] Default `whiteBalance` to helldunkel's `NO_WHITE_BALANCE` instead of a literal identity (3)
       moon.ts:293.
       Done 2026-11-29 (freeze).
@@ -100,19 +101,23 @@ From `reviews/2026-11-28-api-nachtgestirn.md`; the number in brackets at a task'
 - [x] **ng-027** [P2] Cache bind groups by resource identity instead of up to three per `encode` (10.P2.10)
       moon.ts:775-794.
       Done 2026-11-29 (freeze): bind groups by what they bind; an unchanged frame encodes in 0.010 ms.
-- [ ] **ng-028** [P2] Rerun the bench and explain the 1303 px anomaly before quoting 1.0 numbers (10.P2.13)
+- [x] **ng-028** [P2] Rerun the bench and explain the 1303 px anomaly before quoting 1.0 numbers (10.P2.13)
       Defaults 0.424 ms, slower than everything on and than the 2607 px disc; displacement starts at 1,024 px.
       2026-11-29 (freeze): rerun on an idle GPU; the 1,303 px disc 0.55 ms before, 0.38 to 0.40 after, not explained.
+      Done 2026-12-05 (explained): the jump at 1,024 px is `displacementFrom`, the displaced limb marched by up to 4 rays (1,303 px 0.645 ms, one ray 0.260, no displacement 0.285); the 2,600 px disc is cheap only because its limb leaves a 1080p view. Any saving moves pixels: Q for the owner. Numbers in reviews/2026-12-05-nachtgestirn-row.md.
 
 ## Tests
 
 - [x] **ng-029** [P1] Unit test `planShadows` and `shadowsHold`: window size, budget, reuse (10.P1.11)
       shadows.ts:119, 240: pure CPU, untested, they decide shadow map size and reuse.
       Done 2026-11-29 (freeze): `tests/shadows.spec.ts`.
-- [ ] **ng-030** [P2] Add value tests for `refractedSunlight` and `typicalUmbra` (9)
-- [ ] **ng-031** [P2] Add GPU contract tests: premultiplied alpha, specialized vs generic pipelines, two encodes, `destroy` (9)
+- [x] **ng-030** [P2] Add value tests for `refractedSunlight` and `typicalUmbra` (9)
+      Done 2026-12-05: `tests/eclipse.spec.ts`, `refractedSunlight` against a brute force sum within 3 %, the defaults, dark and unbent air, the shipped table against `pnpm data:umbra`'s.
+- [x] **ng-031** [P2] Add GPU contract tests: premultiplied alpha, specialized vs generic pipelines, two encodes, `destroy` (9)
       2026-11-29 (freeze): alpha, two encodes, the box, `destroy`, the composition, the shared camera, the air against the refraction table, the display finish: `tests/contract.spec.ts`. Left: specialized against generic pipelines.
+      Done 2026-12-05: `tests/lifecycle.spec.ts`, the fixed pipelines against the first frames' at four views (8 steps, under 1 % of the values), and `memoryBytes` fresh, with a shadow map, after `destroy`.
 - [ ] **ng-032** [P2] Add GPU tests for map loading, mips, BC1, the detail strip, eclipse, refraction squeeze, shimmer, roughness (9)
+      2026-12-05: map loading (progress, images closed, a missing file), mips (light averaged, peaks kept) and the penumbra in `tests/lifecycle.spec.ts` and `tests/eclipse.spec.ts`. Left: BC1 (Dawn's test device has no BC feature asked), the refraction squeeze, shimmer and roughness drawn.
 
 ## Docs
 
@@ -190,9 +195,11 @@ From `reviews/2026-11-28-api-nachtgestirn.md`; the number in brackets at a task'
 - [ ] **ng-051** [P1] Eclipses: the umbra sits at the bright end of what is observed, `typicalUmbra` is 2.7 stops under the integral, two default umbras where one is wanted, no limb darkening of the Sun in the penumbra (Q-90)
       2026-11-29: one default since the freeze; `UMBRA_LIGHT` 0.25 by Q-90, which puts the 2008 photographs two stops off (Q-99). The fault is the falloff with depth: clear air fits the shallow eclipse, deep ones 1.3 to 2 stops bright; one cloud height (8.5 km) mends the level and yellows the copper. To model: a cloud-free share of the limb rising with height. Limb darkening in the penumbra still open
       2026-11-29 (freeze): one default umbra, the integral over the default air, baked; Earth and the Sun from the radii, `topKm` with them. Left: the level (Q-90, `UMBRA_CLOUDS_KM` or `UMBRA_LIGHT`), the Sun's limb darkening.
+      2026-12-05: the Sun's limb darkening in the penumbra, `ngSunUncovered`, Hestroffer and Magnan's power law as dunstkreis has it: 0.66 stops darker and 5 % redder 200 km outside the umbra, nothing past 6,400 km; reference `eclipse-partial` moves (18 % of pixels, up to 54 steps), `eclipse-total` by 1 step in 3 % (the old area share's rounding inside the umbra). Left: the level (Q-99), the umbra table still from an even Sun.
 - [x] **ng-052** [P0] No reference pictures, no test with maps, shadows, displacement, eclipse or background; CI runs no GPU test: done in part: 15 reference views, the shader's law against a CPU copy at 14 angles, the disc's light golden at five phases; CI still runs no GPU test
 - [ ] **ng-053** [P1] Cost and bytes: the pass dispatches the whole target (0.07 to 0.12 ms at 2160p against 0.013 ms for the disc's box), a disc of 1303 px costs 0.55 ms (an anomaly), `encode` takes 0.12 to 0.16 ms of CPU every frame, the README's `refractionTable` recipe 2.6 to 3.0 ms a call; the tarball is 1.43 MB, 645 KB of it roughness maps (out of npm unless used by default); `phaseLaw` alone bundles to 26 KB
       2026-11-29 (freeze): the box built, `encode` 0.010 ms unchanged and 0.04 to 0.15 with a moving camera, the air by dunstkreis' table, the roughness out of the tarball (808 kB), `phaseLaw` alone 2.5 KB. Left: the 1,303 px disc.
+      2026-12-05: the 1,303 px disc explained under ng-028; the whole-target dispatch is the display output's, which writes every pixel, the scene output dispatches the box. Left only what moves pixels: owner's.
 - [x] **ng-054** [P1] For the freeze plan, four additions from the check (its section 5): the values and meanings of `MOON_GEOMETRIC_ALBEDO`, `createMoonMaps`' `geometricAlbedo`, `EARTH_GEOMETRIC_ALBEDO` and what the meter follows, settled before earthshine becomes a default; the effective radius equal to `refractedSunlight`'s `topKm`, else the air's ring is counted twice; one default umbra; whether roughness ships, before file names freeze
       Done 2026-11-29 (freeze): see the report, section 2.
 
@@ -204,6 +211,9 @@ From `reviews/2026-11-29-nachtgestirn-freeze.md`, section 6.
       Done 2026-11-29: three views moved (earthshine, the two eclipses), all 15 remade, `MOVED` gone, alpha compared
 - [ ] **ng-056** [P1] Upload the whole maps to 4K and the roughness maps to the mirror and list them in `assets.json` (ng-042, with what left the tarball)
 - [ ] **ng-057** [P2] `memoryBytes` and `report()` (fam-018), `timestampWrites` in `update`, a dials object for `quality`, the shadow map's tolerances as options, `CHANGELOG.md`
+      2026-12-05: `MoonPass.memoryBytes` built (ring, shadow map, noise, placeholders; 0 after destroy). Left for the owner: `report()` (fam-018 not approved), `timestampWrites` in `update`, a dials object, tolerances as options, `CHANGELOG.md`.
 - [ ] **ng-058** [P2] The site's Moon and stars frames on the contract's order, sky and stars pre-exposed and the finish with night vision in helldunkel's display pass, once hd-041 is built; then `unexposedInputs` and the internal `nightVision` go
-- [ ] **ng-059** [P2] `relief.comp.wgsl`'s three strip overrides, dead since the detail strip left: remove with the next change to the maps' pipeline
-- [ ] **ng-060** [P2] The Orientale figure and one eclipse tile differ by up to 4 steps in under 0.2 % of their pixels after the freeze: find why
+- [x] **ng-059** [P2] `relief.comp.wgsl`'s three strip overrides, dead since the detail strip left: remove with the next change to the maps' pipeline
+      Done 2026-12-05: the three overrides removed, the strip's wrap and span folded in; all reference pictures with maps bit for bit.
+- [x] **ng-060** [P2] The Orientale figure and one eclipse tile differ by up to 4 steps in under 0.2 % of their pixels after the freeze: find why
+      Done 2026-12-05 (explained, no fault found): the fixed and generic pipelines and repeated draws are bit-identical under Dawn, on the dev server Orientale differs in 0 pixels between two loads; one ulp of the camera matrix moves 3.5 % of a textured view by up to 12 steps, so the freeze's switch to hz' camera rays covers 4 steps in 0.2 %. The pre-freeze code no longer builds against today's packages, so not proved.

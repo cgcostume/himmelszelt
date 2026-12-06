@@ -1,6 +1,6 @@
 {
-    "made": "2026-11-29T20:58:22.194Z",
-    "dist": "48da9fec03f2402f0bb5210e665b249e092b33763f153a294a9dbe77619e6090",
+    "made": "2026-12-05T17:34:43.038Z",
+    "dist": "a33dd29301d57b9e657fac2af5609969a7cc07c3b3de45477111b27b1ff272f4",
     "size": [
         256,
         256
@@ -122,7 +122,7 @@
                     "umbra": "refracted"
                 }
             },
-            "sha256": "b992ea9147792f722f9160dd65c000e8c0b8d9a13481d15aa2c3dce479920b89"
+            "sha256": "5acf403f0394c8e3735e25ffa8bc352d2772d0992b531cada6d2bec8e058dddc"
         },
         {
             "view": {
@@ -137,7 +137,7 @@
                     "umbra": "typical"
                 }
             },
-            "sha256": "83704c7de23eab018388219543c392fc2b45920c8c9a6cfa71a5df024e5405f9"
+            "sha256": "21b53f95de4b9747b8332ccccacb6387d4c7c86b74e154a3e9bec166d9652ae3"
         },
         {
             "view": {

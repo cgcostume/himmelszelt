@@ -249,7 +249,11 @@ export interface MoonPass {
     /** The pixels of the target the disc may reach, [x, y, width, height]: for the parameters as `update` left them
      *  where the camera has its size, else as the last `encode` found them. Null where the Moon is out of view. */
     readonly box: readonly [x: number, y: number, width: number, height: number] | null;
-    /** Frees what the pass made; idempotent. Every other call throws after it. */
+    /** The GPU bytes the pass owns now: its uniforms' ring of 160 KiB, the shadow map while the relief casts shadows,
+     *  up to 16 MiB by the default budget, and the roughness' noise, 1 MiB, once made. Not the maps, layers, air or
+     *  blue noise, which are the caller's. 0 after `destroy`. */
+    readonly memoryBytes: number;
+    /** Frees what the pass made; idempotent. Every other call but `memoryBytes` throws after it. */
     destroy(): void;
 }
 
@@ -1116,6 +1120,15 @@ export async function createMoonPassWith(
             if (boxOnly) pass.dispatchWorkgroups(Math.ceil((x1 - x0) / 8), Math.ceil((y1 - y0) / 8));
             else pass.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
             pass.end();
+        },
+        get memoryBytes() {
+            if (destroyed) return 0;
+            const textures = [blank, blank3d, noLayer, noise, shadowMap].filter((t) => t !== null);
+            const texel = (format: GPUTextureFormat) => (format === "rgba16float" ? 8 : 4);
+            return textures.reduce(
+                (sum, t) => sum + t.width * t.height * t.depthOrArrayLayers * texel(t.format),
+                ring.size,
+            );
         },
         get box() {
             alive();

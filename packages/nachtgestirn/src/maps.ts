@@ -319,20 +319,25 @@ export async function loadMoonMaps(
         }
         return createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
     };
-    const [color, heights] = await Promise.all(urls.map(decode));
-    if (!color) throw new Error("nachtgestirn: no color map; a set of maps with `color`");
-    const meanReflectance = rest.meanReflectance ?? files.meanReflectance;
-    const meanColor = rest.meanColor === undefined ? files.meanColor : rest.meanColor;
-    const maps = createMoonMaps(device, {
-        color,
-        ...(heights ? { heights } : {}),
-        ...rest,
-        ...(meanReflectance === undefined ? {} : { meanReflectance }),
-        ...(meanColor === undefined ? {} : { meanColor }),
-    });
-    color.close();
-    heights?.close();
-    return maps;
+    // Each image closed whatever fails: a file that does not come, or the upload.
+    const decoded = await Promise.allSettled(urls.map(decode));
+    const [color, heights] = decoded.map((d) => (d.status === "fulfilled" ? d.value : null));
+    try {
+        for (const d of decoded) if (d.status === "rejected") throw d.reason;
+        if (!color) throw new Error("nachtgestirn: no color map; a set of maps with `color`");
+        const meanReflectance = rest.meanReflectance ?? files.meanReflectance;
+        const meanColor = rest.meanColor === undefined ? files.meanColor : rest.meanColor;
+        return createMoonMaps(device, {
+            color,
+            ...(heights ? { heights } : {}),
+            ...rest,
+            ...(meanReflectance === undefined ? {} : { meanReflectance }),
+            ...(meanColor === undefined ? {} : { meanColor }),
+        });
+    } finally {
+        color?.close();
+        heights?.close();
+    }
 }
 
 const pipelines = new WeakMap<GPUDevice, Map<string, GPUComputePipeline>>();
@@ -527,7 +532,9 @@ export async function loadMoonRoughness(device: GPUDevice, from: string | URL): 
         colorSpaceConversion: "none",
         premultiplyAlpha: "none",
     });
-    const texture = createMoonRoughness(device, image);
-    image.close();
-    return texture;
+    try {
+        return createMoonRoughness(device, image);
+    } finally {
+        image.close();
+    }
 }

@@ -1,5 +1,5 @@
 // How the Moon reflects sunlight, binding-free: `ngReflectance`, the one function the Moon pass calls for it. Another
-// law takes its place by a snippet of its own that defines the same function, `MoonPassOptions.reflectance`.
+// law takes its place by a snippet of its own that defines the same function, as the site's comparison of laws does.
 //
 // Hapke's model as his 2012 book has it, with Sato et al.'s 2014 parameters for the Moon from LRO's wide angle camera,
 // the near side's medians at 566 nm: the single scattering albedo w, a two-lobed Henyey-Greenstein phase function

@@ -1,5 +1,6 @@
 import { type Camera, cameraRay } from "../../../reisszeug/hz.js";
-import { cross3 as cross, dot3 as dot, normalize3 as normalize, toSelenographic, type Vec3 } from "./orientation.js";
+import { toSelenographic, type Vec3 } from "./orientation.js";
+import { cross, dot, normalize } from "./vec.js";
 
 /** The band the shadow map covers, as angles from the subsolar point: NG_BAND_FROM and NG_BAND_TO in moon.comp.wgsl. */
 const BAND_FROM = Math.PI / 2 - 0.45;

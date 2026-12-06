@@ -238,6 +238,7 @@ interface MoonPass {
   update(params: Partial<MoonParams>, encoder?: GPUCommandEncoder): boolean;
   encode(encoder: GPUCommandEncoder, target: MoonTexture, options?: MoonEncodeOptions): void;
   readonly box: readonly [x: number, y: number, width: number, height: number] | null;
+  readonly memoryBytes: number;
   destroy(): void;
 }
 export declare function createMoonPass(device: GPUDevice, options?: MoonPassOptions): Promise<MoonPass>;

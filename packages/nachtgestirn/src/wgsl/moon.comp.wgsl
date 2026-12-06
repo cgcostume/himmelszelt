@@ -303,18 +303,17 @@ fn ngThroughAir(view: vec3f) -> NgThroughAir {
 
 // Earth's shadow ------------------------------------------------------------------------------------------------------
 
-// What of the sunlight reaches a point of the Moon through Earth's shadow, per channel: the share of the Sun's disc
-// Earth leaves uncovered, seen from that point, plus what its atmosphere bends into the umbra, red in the middle, with
-// the turquoise rim ozone leaves where the light passed the stratosphere. `pointKm` from Earth's center.
+// What of the sunlight reaches a point of the Moon through Earth's shadow, per channel: the share of the Sun's light
+// Earth leaves uncovered, seen from that point, the limb darker and redder, plus what its atmosphere bends into the
+// umbra, red in the middle, with the turquoise rim ozone leaves where the light passed the stratosphere. `pointKm` from
+// Earth's center.
 fn ngEarthShadow(pointKm: vec3f) -> vec3f {
     // The Sun's and Earth's discs as that point sees them, and the angle between their centers.
     let distanceKm = length(pointKm);
     let toEarth = -pointKm / distanceKm;
     let earthRadius = asin(min(ngParams.earthRadiusKm / distanceKm, 1.0));
-    let sunRadius = ngParams.shadowSunRadius;
     let separation = acos(clamp(dot(toEarth, -ngParams.shadowAxis), -1.0, 1.0));
-    let covered = ngLens(earthRadius, sunRadius, separation) / (NG_PI * sunRadius * sunRadius);
-    let direct = vec3f(1.0 - covered);
+    let direct = ngSunUncovered(earthRadius, ngParams.shadowSunRadius, separation);
 
     // What the air adds, from the table over the distance from the axis, the axis to the penumbra's edge.
     let axis = ngParams.shadowAxis;

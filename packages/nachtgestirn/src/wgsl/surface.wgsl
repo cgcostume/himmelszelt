@@ -1,5 +1,6 @@
 // The Moon's surface, binding-free: where a point of the disc lies on the Moon and in its maps, the directions along
-// the surface there, the sRGB curves, and how much of one disc another covers, as Earth covers the Sun's.
+// the surface there, the sRGB curves, and how much of one disc another covers, as Earth covers the Sun's, by area and
+// by the Sun's light.
 
 const NG_PI: f32 = 3.141592653589793;
 
@@ -63,4 +64,34 @@ fn ngLens(a: f32, b: f32, d: f32) -> f32 {
     let x = (d * d + a * a - b * b) / (2.0 * d);
     let y = sqrt(max(a * a - x * x, 0.0));
     return a * a * acos(clamp(x / a, -1.0, 1.0)) + b * b * acos(clamp((d - x) / b, -1.0, 1.0)) - d * y;
+}
+
+// The Sun's limb darkening as dunstkreis' `dkSunLimbDarkening` has it: Hestroffer and Magnan's power law (1998),
+// mu^alpha with alpha = -0.023 + 0.292 / wavelength in micrometers, at 610, 550 and 465 nm, mu the cosine on the Sun.
+const NG_SUN_LIMB_ALPHA = vec3f(0.4557, 0.5079, 0.6050);
+// Rings of equal area the Sun's disc is summed over.
+const NG_SUN_RINGS: u32 = 32u;
+
+// The share of the Sun's light a disc of angular radius `earthRadius`, its center `separation` from the Sun's, leaves
+// uncovered, per channel: the Sun's disc in rings of equal area, each as bright as its limb darkening makes it, by the
+// share of its circle outside Earth's. Just outside the umbra only the dark red limb shows.
+fn ngSunUncovered(earthRadius: f32, sunRadius: f32, separation: f32) -> vec3f {
+    if (separation >= earthRadius + sunRadius) {
+        return vec3f(1.0);
+    }
+    if (separation <= earthRadius - sunRadius) {
+        return vec3f(0.0);
+    }
+    var open = vec3f(0.0);
+    var whole = vec3f(0.0);
+    for (var i = 0u; i < NG_SUN_RINGS; i = i + 1u) {
+        // A ring at u, its radius squared over the Sun's, where mu is sqrt(1 - u).
+        let u = (f32(i) + 0.5) / f32(NG_SUN_RINGS);
+        let r = sqrt(u) * sunRadius;
+        let c = (separation * separation + r * r - earthRadius * earthRadius) / (2.0 * separation * r);
+        let bright = pow(vec3f(1.0 - u), 0.5 * NG_SUN_LIMB_ALPHA);
+        open = open + bright * (1.0 - acos(clamp(c, -1.0, 1.0)) / NG_PI);
+        whole = whole + bright;
+    }
+    return open / whole;
 }

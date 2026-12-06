@@ -3,9 +3,9 @@
 
 import type { MoonParams } from "./moon.js";
 import { MOON_RADIUS_KM, type Vec3 } from "./orientation.js";
+import { dot } from "./vec.js";
 
 const DEG = Math.PI / 180;
-const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /** A point on the Moon's unit sphere in its own frame, from selenographic longitude, east positive, and latitude, in degrees. */
 export function selenographicPoint(longitude: number, latitude: number): Vec3 {

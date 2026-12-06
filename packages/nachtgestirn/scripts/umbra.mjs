@@ -16,19 +16,24 @@ const [umbraKm, penumbraKm] = [-1, 1].map(
 );
 
 const model = DEFAULT_ATMOSPHERE_MODEL;
-const table = refractedSunlight({
-    // A ray grazing the ground `heightKm` up, in and out again: twice the horizon's bend there, through twice the air.
-    deflection: (heightKm) => 2 * (refractionAngle(model, heightKm * 1000, 0) ?? 0),
-    transmittance: (heightKm) => airTransmittance(model, heightKm * 1000, 0, 2) ?? [1, 1, 1],
-    umbraKm,
-    penumbraKm,
-    distanceKm: DISTANCE_KM,
-});
+/** The default umbra's table, as this script writes it into `src/umbratable.ts`. */
+export const umbraTable = () =>
+    refractedSunlight({
+        // A ray grazing the ground `heightKm` up, in and out again: twice the horizon's bend there, through twice the air.
+        deflection: (heightKm) => 2 * (refractionAngle(model, heightKm * 1000, 0) ?? 0),
+        transmittance: (heightKm) => airTransmittance(model, heightKm * 1000, 0, 2) ?? [1, 1, 1],
+        umbraKm,
+        penumbraKm,
+        distanceKm: DISTANCE_KM,
+    });
 
-const rows = [];
-for (let i = 0; i < table.length; i += 4)
-    rows.push(`    ${[...table.subarray(i, i + 4)].map((v) => Number(v.toPrecision(6))).join(", ")},`);
-const source = `// The umbra's light over dunstkreis' default air, made by \`pnpm data:umbra\` (scripts/umbra.mjs): not edited by hand.
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+    const table = umbraTable();
+
+    const rows = [];
+    for (let i = 0; i < table.length; i += 4)
+        rows.push(`    ${[...table.subarray(i, i + 4)].map((v) => Number(v.toPrecision(6))).join(", ")},`);
+    const source = `// The umbra's light over dunstkreis' default air, made by \`pnpm data:umbra\` (scripts/umbra.mjs): not edited by hand.
 
 /**
  * The sunlight Earth's air bends into its shadow, as a share of the sunlight above the air per channel of linear sRGB,
@@ -40,7 +45,8 @@ export const DEFAULT_UMBRA: readonly number[] = [
 ${rows.join("\n")}
 ];
 `;
-writeFileSync(fileURLToPath(new URL("../src/umbratable.ts", import.meta.url)), source);
-console.log(
-    `umbra ${umbraKm.toFixed(1)} km, penumbra ${penumbraKm.toFixed(1)} km; the axis ${[...table.subarray(0, 3)].map((v) => v.toExponential(2)).join(", ")}`,
-);
+    writeFileSync(fileURLToPath(new URL("../src/umbratable.ts", import.meta.url)), source);
+    console.log(
+        `umbra ${umbraKm.toFixed(1)} km, penumbra ${penumbraKm.toFixed(1)} km; the axis ${[...table.subarray(0, 3)].map((v) => v.toExponential(2)).join(", ")}`,
+    );
+}

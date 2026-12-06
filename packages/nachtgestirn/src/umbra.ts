@@ -67,14 +67,14 @@ export interface RefractedSunlightOptions {
 }
 
 /**
- * What Earth's air adds to the sunlight in its shadow, as a share of the sunlight above the air, per channel, at
- * 64 distances from the shadow's axis, from the axis to the penumbra's edge, as the Moon pass' `EarthShadow.refracted`
- * takes it: four floats an entry, the table's layout the package's own. A ray grazing the ground `h` up at one azimuth of the limb is turned towards the
- * axis by the deflection and lands `distance` times that nearer it, dimmed by the transmittance; a point of the shadow
- * adds up the light of every ring of air and azimuth whose landed ray came from somewhere on the Sun's disc, and gives
- * back what the pass' direct term counted for that ring as if there were no air. Near sea level the air bends the light
- * past the axis to the shadow's far side, dimmed to a red glow; from 10 km up it lands near the umbra's edge, where the
- * ozone of the stratosphere takes the orange out and leaves the rim turquoise.
+ * What Earth's air adds to the sunlight in its shadow, as a share of the sunlight above the air, per channel, at 64
+ * distances from the shadow's axis, from the axis to the penumbra's edge, as the Moon pass' `EarthShadow.refracted`
+ * takes it: four floats an entry, the table's layout the package's own. A ray grazing the ground `h` up at one azimuth
+ * of the limb is turned towards the axis by the deflection and lands `distance` times that nearer it, dimmed by the
+ * transmittance; a point of the shadow adds up the light of every ring of air and azimuth whose landed ray came from
+ * somewhere on the Sun's disc. The rings end at `topKm`, where the pass' direct term starts, so each is counted once.
+ * Near sea level the air bends the light past the axis to the shadow's far side, dimmed to a red glow; from 10 km up it
+ * lands near the umbra's edge, where the ozone of the stratosphere takes the orange out and leaves the rim turquoise.
  */
 export function refractedSunlight(options: RefractedSunlightOptions): Float32Array {
     const { deflection, transmittance, umbraKm, penumbraKm, distanceKm } = options;

@@ -5,20 +5,11 @@
 
 import type { Rgb, Vec3 } from "../../../reisszeug/hz.js";
 import { DISC_LAW_ANGLES, DISC_LAW_STOPS } from "./disclaw.js";
+import { cross, normalize } from "./vec.js";
 
 export type { Rgb, Vec3 };
 
 const DEG = Math.PI / 180;
-const cross = (a: Vec3, b: Vec3): Vec3 => [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-];
-const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const normalize = (a: Vec3): Vec3 => {
-    const length = Math.hypot(a[0], a[1], a[2]);
-    return [a[0] / length, a[1] / length, a[2] / length];
-};
 
 /** What turns the Moon's face: the libration, the position angle of its axis and the parallactic angle, in degrees. */
 export interface MoonOrientationInput {
@@ -394,5 +385,3 @@ export function horizonZ(heightM: number, radiusKm = EARTH_RADIUS_KM): number {
     const r = radiusKm / (radiusKm + heightM / 1000);
     return -Math.sqrt(Math.max(1 - r * r, 0));
 }
-
-export { cross as cross3, dot as dot3, normalize as normalize3 };
