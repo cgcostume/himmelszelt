@@ -22,27 +22,27 @@
     ],
     "pictures": [
         {
-            "file": "horizon-sunset.png",
+            "file": "Q-118/horizon-sunset.png",
             "caption": "Sunset, the horizon 6 times enlarged: before, after, difference times 16. Rows 161 and 162 move, by 4 steps of 255 at most"
         },
         {
-            "file": "horizon-civil.png",
+            "file": "Q-118/horizon-civil.png",
             "caption": "Civil twilight, the same crop: one row, 1 step"
         },
         {
-            "file": "horizon-noon.png",
+            "file": "Q-118/horizon-noon.png",
             "caption": "Noon: one row, 1 step"
         },
         {
-            "file": "dk070-sunset.png",
+            "file": "Q-118/dk070-sunset.png",
             "caption": "Sunset, a 20° field: before, after, difference times 16"
         },
         {
-            "file": "dk070-noon.png",
+            "file": "Q-118/dk070-noon.png",
             "caption": "Noon"
         },
         {
-            "file": "dk070-civil.png",
+            "file": "Q-118/dk070-civil.png",
             "caption": "Civil twilight"
         }
     ]

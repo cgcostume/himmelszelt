@@ -16,15 +16,15 @@
     ],
     "pictures": [
         {
-            "file": "edge-4x.png",
+            "file": "Q-119/edge-4x.png",
             "caption": "The umbra's edge 4 times enlarged: before, after, difference times 4. After, the edge is softer and the first strip outside it warmer"
         },
         {
-            "file": "edge-profile.png",
+            "file": "Q-119/edge-profile.png",
             "caption": "Display values along the middle row: only pixels 147 to 165 move, green and blue lowered just outside the umbra"
         },
         {
-            "file": "eclipse-partial-before-after.png",
+            "file": "Q-119/eclipse-partial-before-after.png",
             "caption": "Partial eclipse: before, after"
         }
     ]

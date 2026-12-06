@@ -21,19 +21,19 @@
     ],
     "pictures": [
         {
-            "file": "belt-10-ev-9-crops.png",
+            "file": "Q-117/belt-10-ev-9-crops.png",
             "caption": "Orion's belt at 10°, EV100 -9: before above, after below, 6x"
         },
         {
-            "file": "orion-60-ev-6.5-crops.png",
+            "file": "Q-117/orion-60-ev-6.5-crops.png",
             "caption": "Orion at 60°, EV100 -6.5: before above, after below, 6x"
         },
         {
-            "file": "belt-10-ev-9-before.png",
+            "file": "Q-117/belt-10-ev-9-before.png",
             "caption": "The belt before, 1:1"
         },
         {
-            "file": "belt-10-ev-9-after.png",
+            "file": "Q-117/belt-10-ev-9-after.png",
             "caption": "The belt after, 1:1"
         }
     ]
