@@ -1,0 +1,40 @@
+{
+    "id": "Q-129",
+    "title": "family: options mark, one rebuild at the next draw or on prepare() (takes in Q-127)",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "You want to change several options, one by one and repeatedly, without each change compiling or rebuilding at once: a pass tracks what is dirty and resolves it once, at the next draw or when you ask. This is the dirty flag pattern with lazy evaluation. Today `update(params)` compares and rebuilds at once (API.md E2), so two updates in a frame may build twice; shader variants compile on first use, blocking in sternenheer's lines (the hitch of Q-127) and dunstkreis' ground grid; nachtgestirn has `onReady`, gewoelk `stale`, `pending` and `ready`. One rule for all six packages, before gewoelk's freeze?",
+    "recommend": "Yes, as rules E1 and E2 reworded. (1) `update(partial)` only stores and marks what the change touches: a shader variant, tables, volumes or uniforms alone. Any number of calls, nothing built. (2) `encode` resolves what is dirty, synchronously: this is the sync variant, it always draws the current state and may hitch for a frame when a pipeline is missing. (3) `await pass.prepare()` resolves the same ahead of time without a hitch, by `createComputePipelineAsync`, and resolves to whether an output changed, which `update` returned until now. (4) `pass.dirty` says whether anything is outstanding. No second sync API: an `await` on something already resolved costs one microtask, well under a microsecond; what costs is the compile itself, which async moves off the frame and sync does not. `onReady`, gewoelk's `ready` and a `prepareLines()` go.",
+    "options": [
+        "The rule as recommended, in all six packages",
+        "As recommended, but encode never blocks: it draws the last resolved state until prepare() is done",
+        "Only prepare() added; update() keeps rebuilding at once",
+        "Leave it, only prepareLines() for sternenheer (Q-127 as it was)"
+    ],
+    "numbers": [
+        ["package", "today", "work"],
+        ["sternzeit", "no passes", "none"],
+        ["helldunkel", "no update; options per encode", "prepare() and dirty for the display's variants, small"],
+        ["rundbild", "no update; passes per call", "prepare() where a pass compiles lazily, small"],
+        [
+            "dunstkreis",
+            "update builds tables at once, ground grid compiles blocking",
+            "update marks, tables at encode or prepare; medium"
+        ],
+        ["nachtgestirn", "writes at once, onReady for specialized variants", "onReady to prepare() and dirty; small"],
+        [
+            "sternenheer",
+            "update assigns, encode writes; lines compile blocking",
+            "nearly there: prepare() and dirty; small"
+        ],
+        [
+            "gewoelk",
+            "update rebuilds the volume, stale/pending/ready",
+            "with freeze pass 4 (upkeep), where pacing is reworked anyway"
+        ]
+    ],
+    "look": [
+        "The five frozen libraries change their surface once more: `update` no longer returns a boolean, `prepare()` and `dirty` come, `onReady` goes. Nothing is published, so no aliases.",
+        "Option 2 never hitches but may show a stale picture for some frames; the recommended form shows the truth and leaves the hitch to who did not call prepare()."
+    ]
+}
