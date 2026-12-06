@@ -82,9 +82,11 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 - [x] **sh-022** [P2] Warn when `deepStars` or `faintStars` are given without a `catalog` (4)
       Freeze, 2026-11-29: obsolete with the one `stars` option.
       Silently dropped today (stars.ts:587, 636).
-- [ ] **sh-023** [P2] Load constellations through the gzip byte-plane container like every other loader (3)
+- [x] **sh-023** [P2] Load constellations through the gzip byte-plane container like every other loader (3)
+      Done 2026-12-06 (sh-row) in part: `loadConstellations` takes a `FileSource` and reads through `bytesOf` and the same gunzip as `loadStars`, so a missing file or an HTML fallback throws by name and a gzipped file reads; the shipped 12.6 KB file stays plain (a byte-plane container would save some 6 KB). README test and surface snapshot.
       `loadConstellations` fetches a raw `.bin` (constellations.ts:137-141).
-- [ ] **sh-024** [P2] Confirm zero scratch in the passes with RADV's shader stats, then update the stale uniform-copy memory note (4)
+- [x] **sh-024** [P2] Confirm zero scratch in the passes with RADV's shader stats, then update the stale uniform-copy memory note (4)
+      Done 2026-12-06 (sh-row): RADV shader stats of all 21 pipelines (bin, prepare, place, deep, spread down and up, cells, compose and both line pipelines, scene and display with night vision): scratch 0 in every one, VGPRs 12 to 60, 24 to 32 subgroups per SIMD. The memory note already says so.
       No whole-struct copy of `shParams` remains in `src/wgsl/`.
 
 ## Correctness
@@ -137,7 +139,9 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       Built 2026-11-29, uncommitted: under dev the figure and the hero load tier 1, then the next when the camera's limit plus 0.5 mag passes its cut (7.5, 9.5); published builds keep today's catalogs. At night every view ends with all three tiers, drawn to V 11.5: the hero's stars 0.65 ms against 0.30, 11.7 MiB against 6.7. Tier 1 goes through the tiles, tiers 2 and 3 through the deep path.
       Committed 2026-11-29 (21da3ac), dev only. Left: publishing the files (Q-37), then `STAR_TIERS` on and the build guard out.
 - [ ] **sh-070** [P1] A cited source for the B-V a spectral type stands for, used for Yale's 310 stars without one
-- [ ] **sh-071** [P1] The override list: Betelgeuse's color, Canopus' magnitude and four stars' motions from Yale, where Tycho-2 is saturated or silent; to decide
+      2026-12-06 (sh-row): not FitzGerald 1970 (A0 -0.01, F0 0.32 there against -0.02, 0.30 here). The values at F0, F5, F8, G0, K0, K5 and the giants' G5 to K5 agree with Schmidt-Kaler 1982 (Landolt-Börnstein VI/2b) as recalled, unverified: a look in the book or Allen's settles it.
+- [x] **sh-071** [P1] The override list: Betelgeuse's color, Canopus' magnitude and four stars' motions from Yale, where Tycho-2 is saturated or silent; to decide
+      Closed 2026-12-06: Q-36 decided it as built, without an override list.
       Decided 2026-11-29 (Q-36): as built, with the tiers' three other choices: tier 2 drawn as tiles, Yale's original checked in, stars without a known motion placed for 2030.
 
 - [x] **sh-072** [P0] The stars' cost has a floor of some 0.33 ms at 2560x1440 whatever their number: find where it goes, and a structure that costs by the stars drawn
@@ -229,15 +233,19 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 - [ ] **sh-055** [P1] Constellation lines dimmed and colored by the air, as the stars are: today they are bent but not attenuated
       Decided 2026-11-28 (Q-08): the lines are light in the sky. Changes the pictures with lines on.
 - [ ] **sh-056** [P2] Compile the lines' pipelines ahead where the caller knows lines will come: an option or `prepareLines()`
+      2026-12-06 (sh-row): compiling ahead when `constellations` is given would break sh-035's rule (no line pipeline until a frame draws lines); needs an option or `prepareLines()`, the owner's.
       Today the first frame that draws lines compiles two pipelines synchronously.
 - [ ] **sh-036** [P1] Rerun the bench so `bench.json` holds every row of `BUDGET_ROWS`, before quoting 1.0 numbers (10.P1.12)
       Missing: `halo`, `faint`, `milkyway`, `twinkle`, `lines`, `1440p`.
-- [ ] **sh-037** [P2] Close the decoded `ImageBitmap` in `loadMilkyWay` after upload (10.P2.5)
+- [x] **sh-037** [P2] Close the decoded `ImageBitmap` in `loadMilkyWay` after upload (10.P2.5)
+      Done 2026-12-06 (sh-row): closed in `finally`; the README test counts the close.
       milkyway.ts:295-299.
-- [ ] **sh-038** [P2] Cache bind groups by resource identity instead of creating them per pass and halo level each frame (10.P2.6)
+- [x] **sh-038** [P2] Cache bind groups by resource identity instead of creating them per pass and halo level each frame (10.P2.6)
+      Done 2026-12-06 (sh-row): bind groups kept by what they bind, views one per texture; under Dawn at 2560x1440 medium, update and encode 0.30 to 0.15 ms once the ring's 64 slots come round (A/B interleaved), GPU equal, references unmoved. A test pins it.
       Check of 2026-11-29 (finding 17): `update` and `encode` take 0.20 to 0.29 ms of the CPU under Dawn, as long as the GPU's floor at 1080p.
       stars.ts:865, 1151, 1202, 1236, 1255.
-- [ ] **sh-039** [P2] Skip the deep pass after `setCatalog(null)` (10.P2.12)
+- [x] **sh-039** [P2] Skip the deep pass after `setCatalog(null)` (10.P2.12)
+      Checked 2026-12-06 (sh-row): already so, `setStars(null)` frees the deep stars and `encode` runs the deep pass only with them.
       stars.ts:1207-1228; compose discards its sums.
 - [ ] **sh-040** [P2] Keep tile buffers across alternating target sizes instead of reallocating on every change (6)
       stars.ts:903-932.
@@ -251,7 +259,8 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       Daniel, 2026-11-29: good while the stars are worked on, out of proportion to keep. In git the tests are 3,519 lines beside 3,511 of source, like sternzeit's. After the freeze (M5).
 - [x] **sh-043** [P2] Add GPU contract tests: `background: false` alpha 0, `occluder`, two encodes, size changes, `destroy` (9)
       Freeze, 2026-11-29: `tests/contract.spec.ts`.
-- [ ] **sh-044** [P2] Add GPU tests for constellation lines, tone curves, `setCatalog` and `debug` timings (9)
+- [x] **sh-044** [P2] Add GPU tests for constellation lines, tone curves, `setCatalog` and `debug` timings (9)
+      Done 2026-12-06 (sh-row): `tests/finish.spec.ts`: display output against helldunkel's display pass for every tone curve, with and without a white balance, within one 8-bit step; `timings()` and `inspect().milliseconds` name the passes that ran, null without "timestamp-query". Lines and `setStars` were covered (lines.spec.ts, contract.spec.ts).
 
 ## Sources
 
@@ -268,7 +277,8 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
       Freeze, 2026-11-29: README rewritten.
 - [x] **sh-048** [P2] Add the `ev100: UNIT_EV100, displayEV100: ev100` pairing to the README for a renderer that exposes later (5)
       Freeze, 2026-11-29: README, "Use", `displayEV100`.
-- [ ] **sh-049** [P2] Write JSDoc for `createStarsPass`, `StarsPassOptions`, `EncodeOptions`, `Rgb`, `SUN_MAGNITUDE`, `wgsl`, `capacity` (10.P2.1)
+- [x] **sh-049** [P2] Write JSDoc for `createStarsPass`, `StarsPassOptions`, `EncodeOptions`, `Rgb`, `SUN_MAGNITUDE`, `wgsl`, `capacity` (10.P2.1)
+      Checked 2026-12-06 (sh-row): every declaration of `dist/index.d.ts` has JSDoc but `Rgb`, which is reisszeug's `hz.ts`.
       Also fix `update`'s doc (stars.ts:206): it takes the parameters over, `encode` writes them.
 
 ## Licenses
@@ -392,17 +402,20 @@ Decided 2026-11-28 (Q-11): the original goes out unaltered and everything else i
 - [x] **sh-097** [P1] Yale's files ship only where `data/yale/` exists when packing, and `pnpm assets` does not fetch them: onto the mirror with sh-083 and into `assets`, or a pack check that fails without them. S
       Done 2026-11-29: a `prepack` check fails without `data/yale/`; the fetch by `pnpm assets` goes with sh-083, once the mirror holds Yale's release
 - [ ] **sh-098** [P2] `sternenheerRequirements` sizes the deep sums for a 16:9 target of `outputSize`; a square or tall one needs more: say so, or take width and height. S
+      2026-12-06 (sh-row): said so in `outputSize`'s JSDoc. Taking width and height changes the family's shape of `outputSize` (owner).
 - [ ] **sh-099** [P2] The Sizes table, the colors' bars and the costs figure still measure the old catalogs: onto the tiers, with their text and FACTS rows. M
 - [x] **sh-102** [P1] The `air` input is `{ texture, horizon }` here and `{ texture, table }` in nachtgestirn since its freeze: take the table too and read `table.horizon`, so one object serves both passes
       Done 2026-11-29: `air` is `{ texture, table }`, `AirTable` re-exported from dunstkreis; the GPU gets the same values
 - [x] **sh-103** [P1] A whole-sky frame shows 13.1 S10 of star light at EV100 -9 where tier 1 holds 23.9 (19.3 at EV100 -2): find where the stars' drawing loses light (the knee, the spread, the cut-off) and whether it is wanted
       Done 2026-11-29 (`reviews/2026-11-29-stars-light.md`): the budget measured stage by stage. A defect, fixed: a star off the axis showed the cosine of its light (the pixel's solid angle), 15 % over the sky; a conservation test holds one star within 1 %; all 21 references remade (Q-100). Wanted: the limit's fade, 7 %, which the map carries. Open: the spread's curve (sh-106, Q-101)
 - [ ] **sh-104** [P2] The map's unit against the counts: 4 % low (18 % high to 10 % low by region), 19 % low by its own stars' photometry; look again once the references are remade on the tiers
-- [ ] **sh-105** [P2] `STAR_FILES` is typed `any` in the declarations: one line, moves the surface snapshot
+- [x] **sh-105** [P2] `STAR_FILES` is typed `any` in the declarations: one line, moves the surface snapshot
+      Done 2026-12-06 (sh-row): typed `{ readonly [tier in StarTier | "yale"]: URL }`; surface snapshot taken over.
 - [x] **sh-106** [P1] The spread's log curve takes 28 % of the stars' light over the sky at EV100 -9 (14 % at -6.5, 1 % at -2; 45 to 89 % in 10° fields): linear in scene output and the curve a named dial for the display, then the spread store's clamp at 6e4 for the brightest stars (Q-101)
       Done 2026-12-05 (`reviews/2026-12-05-stars-curve.md`, Q-109): the spread light linear in both outputs, the curve the param `spreadKnee` (Infinity by default, 0.25 today's look, within one 8-bit step); the grid stores each level at its own scale, a point up to 6.7e7 times display white. Tier 1 keeps 99.9 % of its drawn light over the sky and in Orion's belt at EV100 -9, -6.5 and -2 (was 61, 81, 98 % and 6, 17, 60 %); GPU time unchanged within 2 %; all 21 references remade. Open: the site's `starpatch.ts` and `passes.ts` still undo or redo the old curve on the CPU
 - [ ] **sh-107** [P1] Two site files still hold the old 0.25 curve of the spread (sh-106): `site/src/components/sternenheer/starpatch.ts` undoes it and so over-counts the light it reports, `passes.ts` draws the spread grid darker than the frame; both take `spreadKnee` from the params
 - [x] **sh-108** [P1] Bright stars show square white centers: the spread grid's finest level has texels of 2 pixels. Try drawing the innermost spread per star in the compose pass instead; before and after pictures and the pass' time on a card (stars may never look worse). The 2 by 2 blocks of the cores, 0.6 pixels wide, are a second question: a wider core dims faint stars
       2026-12-05: the square centers fixed, not committed, waits for Q-117 (`reviews/2026-12-05-star-squares.md`); then the 20 references are remade. The cores' 2 by 2 blocks stay open.
-- [ ] **sh-109** [P3] Display output with night vision judges the deep stars' light twice (older than sh-108); scene output, which the site uses, is not affected
+- [x] **sh-109** [P3] Display output with night vision judges the deep stars' light twice (older than sh-108); scene output, which the site uses, is not affected
+      2026-12-06 (sh-row): cause found, the deep sums count into the rest the pixel's eye judges again (`compose.comp.wgsl`, `stars` lacks `deep`); the one-line fix moves references 14 and 15 (up to 12,473 of 65,535 steps darker, 785k and 384k pixels): before and after in the scratch folder `sh-row/sh109/`. Not applied, for the owner's look.
 - [ ] **sh-110** [P2] The site's picture of the spread grid's levels (`site/src/components/sternenheer/passes.ts`) lacks the finest level's share since sh-108: draw it from the stars or say so in the caption

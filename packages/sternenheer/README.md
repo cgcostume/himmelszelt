@@ -172,6 +172,26 @@ A point takes the true direction, which the pass lifts by the air, and does not 
 `@himmelszelt/sternenheer/wgsl` holds `hz`, the frame's camera and lights, the same snippet in every himmelszelt
 package. The stars have no snippet of their own yet.
 
+### Every export
+
+- The pass: `createStarsPass`, `StarsPass`, `StarsPassOptions`, `StarsParams`, `StarsEncodeOptions`, `StarsReport`,
+  `StarsTexture`, `StarPoint`, `ConstellationStyle`, `STARS_QUALITY`, `StarsQuality`, `QualityLevel`.
+- The stars: `loadStars`, `STAR_FILES`, `starTierFor`, `starsFromBuffer`, `starsFromList`, `starsFromYale`, `Stars`,
+  `StarTier`, `Star`, `YaleStar`.
+- Light and color: `illuminanceFromMagnitude`, `magnitudeFromIlluminance`, `MAGNITUDE_ZERO_ILLUMINANCE`,
+  `cutoffMagnitude`, `StarView`, `luminanceFromSurfaceBrightness`, `surfaceBrightnessFromLuminance`, `S10_LUMINANCE`,
+  `colorFromColorIndex`, `colorFromColorIndexApprox`, `temperatureFromColorIndex`, `temperatureFromColorIndexApprox`,
+  `planckianLocus`, `linearSrgbFromChromaticity`.
+- The constellations: `loadConstellations`, `constellationsFromBuffer`, `CONSTELLATION_LINES`, `CONSTELLATIONS`,
+  `ZODIAC`, `ConstellationLines`.
+- The Milky Way: `loadMilkyWay`, `createMilkyWay`, `MILKY_WAY_MAPS`, `MILKY_WAY_CELLS`, `MILKY_WAY_LUMINANCE`,
+  `MILKY_WAY_STOPS`, `MilkyWay`, `MilkyWayImage`, `MilkyWayOptions`.
+- The device: `sternenheerRequirements`, `DeviceRequirements`, `StarsRequirementOptions`.
+- The frame's camera and lights, the family's one source: `Camera`, `cameraData`, `cameraRay`, `projectDirection`,
+  `skyCamera`, `SkyView`, `CAMERA_SIZE`, `CAMERA_OFFSETS`, `Lights`, `lightsData`, `lightsFromData`, `LIGHTS_SIZE`,
+  `LIGHTS_OFFSETS`, `Rgb`, `Vec3`; and the types the options name, dunstkreis' `AirTable` and `Seeing`, helldunkel's
+  `DisplayFormat` and `DisplayOptions`.
+
 ## Units and conventions
 
 Directions are unit vectors in ENU: x east, y north, z up; azimuths are compass azimuths. A y-up engine converts with
@@ -231,17 +251,22 @@ version 1.
 
 ## References
 
+- Abramowitz, M. and Stegun, I. A. (1964). *Handbook of Mathematical Functions*, 7.1.26, the error function.
 - Ballesteros, F. J. (2012). New insights into black bodies. *EPL* 97, 34008.
 - ESA (1997). *The Hipparcos and Tycho Catalogues*. ESA SP-1200.
 - Høg, E. et al. (2000). The Tycho-2 catalogue of the 2.5 million brightest stars. *A&A* 355, L27.
 - Hoffleit, D. and Warren, W. H. (1991). *The Bright Star Catalogue*, 5th revised edition.
 - Jensen, H. W. et al. (2001). A physically-based night sky model. *SIGGRAPH 2001*.
+- Kang, B. et al. (2002). Design of advanced color temperature control system for HDTV applications. *Journal of the
+  Korean Physical Society* 41, 865.
 - Kleijn, H. (2023). Counting stars: the number of stars down to a magnitude, Gaia EDR3 with Tycho-2.
   hnsky.org/star_count.htm.
 - Masana, E. et al. (2021). A multiband map of the natural night sky brightness. *MNRAS* 501, 5443. Its zenith
   starlight of 75 nW/m²/sr is under the air, aerosol optical depth 0.2: a check here, not the calibration.
 - Moffat, A. F. J. (1969). A theoretical investigation of focal stellar images in the photographic emulsion. *A&A*
   3, 455.
+- Pharr, M., Jakob, W. and Humphreys, G. (2023). *Physically Based Rendering*, 4th edition: the octahedral equal-area
+  square of the Milky Way's cells.
 - Vos, J. J. (1984). Disability glare, a state of the art report. *CIE Journal* 3, 39.
 
 ## License

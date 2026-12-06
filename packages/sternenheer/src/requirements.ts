@@ -2,7 +2,8 @@
 export interface StarsRequirementOptions {
     /** The pass' target format; "bgra8unorm" needs a feature. */
     format?: GPUTextureFormat;
-    /** The largest target, in pixels along either edge, and the widest Milky Way map, 8192 for "8k". */
+    /** The largest target, in pixels along either edge, and the widest Milky Way map, 8192 for "8k". The deep stars'
+     *  sums are sized for a 16:9 target of that long edge: a squarer one needs width × height × 12 bytes a binding. */
     outputSize?: number;
     milkyWayWidth?: number;
 }

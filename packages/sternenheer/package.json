@@ -41,6 +41,7 @@
         "dist",
         "CHANGELOG.md",
         "scripts",
+        "!scripts/catalog.mjs",
         "assets.json",
         "data/constellations.bin",
         "data/constellations.csv",

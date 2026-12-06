@@ -42,6 +42,7 @@ The API frozen for 1.0: one stars pass under the family's frame contract. Breaki
 - `spreadKnee`: the spread light's logarithmic curve as a named look, the exposed luminance in display white it rises
   towards, in either output. Infinity by default, linear; 0.25 brings back the look of before.
 - `encode` throws, naming the limit, where a target's deep sums pass the device's `maxStorageBufferBindingSize`.
+- `loadConstellations` takes a response too, and a gzipped file, as `loadStars` does, and names a missing file.
 
 ### Removed
 
@@ -73,3 +74,7 @@ The API frozen for 1.0: one stars pass under the family's frame contract. Breaki
 - The Yale catalog's unaltered file ships as `files` meant: `data/.gitignore` had kept it out of the tarball. Packing
   without it fails.
 - Credits: "Gaia DR2: ESA/Gaia/DPAC" for the Milky Way's map, the IAU's charts for the constellations' lines.
+- `STAR_FILES` typed as URLs, was `any` in the declarations.
+- `loadMilkyWay` closes the decoded bitmap after its upload.
+- `encode` keeps its bind groups: a frame like one of the last 64 makes none, half the CPU's time per frame.
+- `scripts/catalog.mjs` and the CLI's `data catalog` no longer ship: they made the old catalogs from a file that left.

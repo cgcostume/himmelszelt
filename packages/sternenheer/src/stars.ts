@@ -692,7 +692,14 @@ function milkyWayTable(depth: StarDepth, cells: MilkyWayCells): Float32Array {
     return table;
 }
 
-const texture = (t: StarsTexture) => ("view" in t ? t : { view: t.createView(), width: t.width, height: t.height });
+/** One view per texture, so the bind groups that name it can be kept. */
+const views = new WeakMap<GPUTexture, GPUTextureView>();
+function viewOf(t: GPUTexture): GPUTextureView {
+    const view = views.get(t) ?? t.createView();
+    views.set(t, view);
+    return view;
+}
+const texture = (t: StarsTexture) => ("view" in t ? t : { view: viewOf(t), width: t.width, height: t.height });
 
 /** Makes a stars pass: see `StarsPass`. Resolves once it can draw, its pipelines compiled without blocking. */
 export function createStarsPass(device: GPUDevice, options: StarsPassOptions = {}): Promise<StarsPass> {
@@ -750,6 +757,30 @@ export async function createStarsPassWith(
     const blueNoise = options.blueNoise ?? blueNoiseTexture(device);
     // With `debug`, what the passes leave between them can be copied out.
     const readable = debug ? GPUBufferUsage.COPY_SRC : 0;
+    // Bind groups by what they bind: a frame's are mostly those of 64 frames before, as the ring's slots come round.
+    const ids = new WeakMap<object, number>();
+    let lastId = 0;
+    function idOf(o: object): number {
+        const id = ids.get(o) ?? ++lastId;
+        ids.set(o, id);
+        return id;
+    }
+    const groups = new Map<string, GPUBindGroup>();
+    function bindGroup(pipeline: GPUComputePipeline, entries: GPUBindGroupEntry[], index = 0): GPUBindGroup {
+        let key = `${idOf(pipeline)} ${index}`;
+        for (const { binding, resource } of entries)
+            key +=
+                "buffer" in resource
+                    ? ` ${binding}:${idOf(resource.buffer)}:${resource.offset ?? 0}:${resource.size ?? 0}`
+                    : ` ${binding}:${idOf(resource)}`;
+        let group = groups.get(key);
+        if (!group) {
+            if (groups.size >= 4096) groups.clear();
+            group = device.createBindGroup({ layout: pipeline.getBindGroupLayout(index), entries });
+            groups.set(key, group);
+        }
+        return group;
+    }
     const shared = [wgsl.air, wgsl.seeing, wgsl.params, wgsl.hz, wgsl.frame, wgsl.glare];
     const binModule = device.createShaderModule({
         label: "sternenheer:bin",
@@ -1163,8 +1194,7 @@ export async function createStarsPassWith(
         const run = (pipeline: GPUComputePipeline, entries: GPUBindGroupEntry[], target: GPUTexture, at: number) => {
             pass.setPipeline(pipeline);
             const step = { binding: 6, resource: { buffer: h.steps, offset: STEP * at, size: 16 } };
-            const layout = pipeline.getBindGroupLayout(0);
-            pass.setBindGroup(0, device.createBindGroup({ layout, entries: [...entries, step] }));
+            pass.setBindGroup(0, bindGroup(pipeline, [...entries, step]));
             pass.dispatchWorkgroups(Math.ceil(target.width / 8), Math.ceil(target.height / 8));
         };
         const common = [
@@ -1177,8 +1207,8 @@ export async function createStarsPassWith(
                 spreadDown,
                 [
                     ...common,
-                    { binding: 2, resource: target.createView() },
-                    { binding: 3, resource: (h.down[at - 1] ?? noBackground).createView() },
+                    { binding: 2, resource: viewOf(target) },
+                    { binding: 3, resource: viewOf(h.down[at - 1] ?? noBackground) },
                 ],
                 target,
                 at,
@@ -1190,9 +1220,9 @@ export async function createStarsPassWith(
                 spreadUp,
                 [
                     { binding: 0, resource: paramsOf(slot) },
-                    { binding: 2, resource: target.createView() },
-                    { binding: 3, resource: (h.down[at] ?? noBackground).createView() },
-                    { binding: 4, resource: (h.up[at + 1] ?? noBackground).createView() },
+                    { binding: 2, resource: viewOf(target) },
+                    { binding: 3, resource: viewOf(h.down[at] ?? noBackground) },
+                    { binding: 4, resource: viewOf(h.up[at + 1] ?? noBackground) },
                     { binding: 5, resource: spreadSampler },
                 ],
                 target,
@@ -1633,7 +1663,7 @@ export async function createStarsPassWith(
             };
             const uniform = paramsOf(slot);
             const camera = { binding: 19, resource: cameraOf(slot) };
-            const air = { binding: 15, resource: (params.air?.texture ?? noAir).createView() };
+            const air = { binding: 15, resource: viewOf(params.air?.texture ?? noAir) };
             const stars = catalogBuffer as GPUBuffer;
             const faint = faintBuffer as GPUBuffer;
             const splatBuffer = splats as GPUBuffer;
@@ -1642,21 +1672,18 @@ export async function createStarsPassWith(
             if (!l) freeLines();
             if (l && linePipelines) {
                 encoder.clearBuffer(l.counts);
-                const bind = device.createBindGroup({
-                    layout: linePipelines.pieces.getBindGroupLayout(0),
-                    entries: [
-                        { binding: 0, resource: uniform },
-                        { binding: 1, resource: { buffer: stars } },
-                        { binding: 2, resource: { buffer: l.data } },
-                        { binding: 3, resource: { buffer: l.pieces } },
-                        { binding: 4, resource: { buffer: l.counts } },
-                        { binding: 5, resource: { buffer: l.entries } },
-                        { binding: 6, resource: { buffer: faint } },
-                        air,
-                        { binding: 17, resource: lineParams },
-                        camera,
-                    ],
-                });
+                const bind = bindGroup(linePipelines.pieces, [
+                    { binding: 0, resource: uniform },
+                    { binding: 1, resource: { buffer: stars } },
+                    { binding: 2, resource: { buffer: l.data } },
+                    { binding: 3, resource: { buffer: l.pieces } },
+                    { binding: 4, resource: { buffer: l.counts } },
+                    { binding: 5, resource: { buffer: l.entries } },
+                    { binding: 6, resource: { buffer: faint } },
+                    air,
+                    { binding: 17, resource: lineParams },
+                    camera,
+                ]);
                 const pass = begin("lines");
                 pass.setPipeline(linePipelines.pieces);
                 pass.setBindGroup(0, bind);
@@ -1697,8 +1724,7 @@ export async function createStarsPassWith(
                 const pass = begin("bin");
                 for (const [pipeline, bound, n] of steps) {
                     pass.setPipeline(pipeline);
-                    const layout = pipeline.getBindGroupLayout(0);
-                    pass.setBindGroup(0, device.createBindGroup({ layout, entries: bound }));
+                    pass.setBindGroup(0, bindGroup(pipeline, bound));
                     pass.dispatchWorkgroups(Math.ceil(n / 64));
                 }
                 pass.end();
@@ -1706,27 +1732,24 @@ export async function createStarsPassWith(
             if (deep && frame.deepCount > 0) {
                 // The compose pass empties the sums as it reads them: nothing to clear.
                 const deepSums = sumsFor(width, height);
-                const bind = device.createBindGroup({
-                    layout: deepPipeline.getBindGroupLayout(0),
-                    entries: [
-                        { binding: 0, resource: uniform },
-                        { binding: 5, resource: { buffer: spreadSums } },
-                        { binding: 7, resource: { buffer: faintColors } },
-                        { binding: 8, resource: { buffer: ring, offset: slot * SLOT.size + SLOT.deep, size: 16 } },
-                        { binding: 9, resource: { buffer: deep.stars } },
-                        {
-                            binding: 10,
-                            resource: {
-                                buffer: deep.blocks,
-                                offset: frame.deepFirst * 4,
-                                size: Math.ceil(frame.deepCount / 64) * 256,
-                            },
+                const bind = bindGroup(deepPipeline, [
+                    { binding: 0, resource: uniform },
+                    { binding: 5, resource: { buffer: spreadSums } },
+                    { binding: 7, resource: { buffer: faintColors } },
+                    { binding: 8, resource: { buffer: ring, offset: slot * SLOT.size + SLOT.deep, size: 16 } },
+                    { binding: 9, resource: { buffer: deep.stars } },
+                    {
+                        binding: 10,
+                        resource: {
+                            buffer: deep.blocks,
+                            offset: frame.deepFirst * 4,
+                            size: Math.ceil(frame.deepCount / 64) * 256,
                         },
-                        { binding: 11, resource: { buffer: deepSums } },
-                        air,
-                        camera,
-                    ],
-                });
+                    },
+                    { binding: 11, resource: { buffer: deepSums } },
+                    air,
+                    camera,
+                ]);
                 const pass = begin("deep");
                 pass.setPipeline(deepPipeline);
                 pass.setBindGroup(0, bind);
@@ -1747,16 +1770,13 @@ export async function createStarsPassWith(
                 pass.setPipeline(cellPass.pipeline);
                 pass.setBindGroup(
                     0,
-                    device.createBindGroup({
-                        layout: cellPass.pipeline.getBindGroupLayout(0),
-                        entries: [
-                            { binding: 0, resource: { buffer: cellPass.params } },
-                            { binding: 1, resource: { buffer: cellPass.table } },
-                            { binding: 2, resource: cellPass.factors.createView() },
-                            { binding: 3, resource: uniform },
-                            { binding: 4, resource: cameraOf(slot) },
-                        ],
-                    }),
+                    bindGroup(cellPass.pipeline, [
+                        { binding: 0, resource: { buffer: cellPass.params } },
+                        { binding: 1, resource: { buffer: cellPass.table } },
+                        { binding: 2, resource: viewOf(cellPass.factors) },
+                        { binding: 3, resource: uniform },
+                        { binding: 4, resource: cameraOf(slot) },
+                    ]),
                 );
                 pass.dispatchWorkgroups(Math.ceil((CELLS + 2) / 8), Math.ceil((CELLS + 2) / 8));
                 pass.end();
@@ -1771,29 +1791,23 @@ export async function createStarsPassWith(
                       { binding: 17, resource: lineParams },
                   ]
                 : [];
-            const bind = device.createBindGroup({
-                layout: compose.getBindGroupLayout(0),
-                entries: [
-                    { binding: 0, resource: uniform },
-                    { binding: 2, resource: { buffer: splatBuffer } },
-                    { binding: 3, resource: { buffer: t.counts } },
-                    { binding: 4, resource: { buffer: t.entries } },
-                    { binding: 5, resource: (milkyWay?.texture ?? blank).createView() },
-                    { binding: 6, resource: sampler },
-                    { binding: 7, resource: background?.view ?? noBackground.createView() },
-                    { binding: 8, resource: (h ? (h.up[0] as GPUTexture) : noBackground).createView() },
-                    ...lineEntries,
-                    { binding: 14, resource: { buffer: frame.deepCount > 0 && sums ? sums.buffer : noSums } },
-                    air,
-                    { binding: 16, resource: blueNoise.createView() },
-                    { binding: 18, resource: factors.createView() },
-                    camera,
-                ],
-            });
-            const out = device.createBindGroup({
-                layout: compose.getBindGroupLayout(1),
-                entries: [{ binding: 0, resource: targetView }],
-            });
+            const bind = bindGroup(compose, [
+                { binding: 0, resource: uniform },
+                { binding: 2, resource: { buffer: splatBuffer } },
+                { binding: 3, resource: { buffer: t.counts } },
+                { binding: 4, resource: { buffer: t.entries } },
+                { binding: 5, resource: viewOf(milkyWay?.texture ?? blank) },
+                { binding: 6, resource: sampler },
+                { binding: 7, resource: background?.view ?? viewOf(noBackground) },
+                { binding: 8, resource: viewOf(h ? (h.up[0] as GPUTexture) : noBackground) },
+                ...lineEntries,
+                { binding: 14, resource: { buffer: frame.deepCount > 0 && sums ? sums.buffer : noSums } },
+                air,
+                { binding: 16, resource: viewOf(blueNoise) },
+                { binding: 18, resource: viewOf(factors) },
+                camera,
+            ]);
+            const out = bindGroup(compose, [{ binding: 0, resource: targetView }], 1);
             const pass = begin("compose");
             pass.setPipeline(compose);
             pass.setBindGroup(0, bind);
@@ -1819,6 +1833,7 @@ export async function createStarsPassWith(
             for (const resource of [...buffers, ...textures]) resource.destroy();
             lines = null;
             pyramid = null;
+            groups.clear();
             clock?.queries.destroy();
         },
     };

@@ -1,6 +1,7 @@
 // The constellations' lines, by the places of the stars each joins, for the pass to draw between the stars it holds
 // there, and the 88 constellations' names to choose among them by.
 import { type StarCatalog, starAt } from "./catalog.js";
+import { bytesOf, type FileSource, unzipped } from "./fetched.js";
 
 /** The 88 constellations, their IAU abbreviations and Latin names, in the order the lines' data numbers them. */
 export const CONSTELLATIONS: readonly (readonly [abbreviation: string, name: string])[] = [
@@ -143,15 +144,11 @@ export function constellationsFromBuffer(buffer: ArrayBuffer): ConstellationLine
  */
 export const CONSTELLATION_LINES: URL = /* @__PURE__ */ new URL("../data/constellations.bin", import.meta.url);
 
-/** Fetches a set of lines, the shipped one by default. They fit any stars that hold the stars they end on: Tycho-2's
- *  first tier, the Yale catalog. */
-export async function loadConstellations(
-    from: string | URL | ArrayBuffer = CONSTELLATION_LINES,
-): Promise<ConstellationLines> {
-    if (from instanceof ArrayBuffer) return constellationsFromBuffer(from);
-    const response = await fetch(from);
-    if (!response.ok) throw new Error(`sternenheer: ${response.status} fetching ${from}; a set of constellation lines`);
-    return constellationsFromBuffer(await response.arrayBuffer());
+/** Fetches a set of lines, the shipped one by default, or takes a response or bytes, gzip compressed or not; throws
+ *  where the file is missing, as `loadStars` does. They fit any stars that hold the stars they end on: Tycho-2's first
+ *  tier, the Yale catalog. */
+export async function loadConstellations(from: FileSource = CONSTELLATION_LINES): Promise<ConstellationLines> {
+    return constellationsFromBuffer(await unzipped(await bytesOf(from, "a set of constellation lines")));
 }
 
 /** Which constellations to draw as the bits the pass takes, 128 of them: all for null, else the abbreviations given. */

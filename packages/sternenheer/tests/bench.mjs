@@ -1,5 +1,6 @@
 // The stars pass timed at 2560x1440 under Dawn: `node tests/bench.mjs [dist] [--old] [--quality]`, GPU milliseconds
-// between two empty passes around the stars' own and the CPU's time for `update` and `encode` with the camera turning.
+// between two empty passes around the stars' own, the CPU's time for `update` and `encode` with the camera turning,
+// and the memory the pass holds.
 // `--old` drives a build from before the freeze; `--quality` times the four levels, each with the tiers it stops at.
 // Run under the GPU lock, after `pnpm build`.
 import { readFileSync } from "node:fs";
@@ -100,9 +101,10 @@ async function run(name, stars, fov, ev100, quality = "high") {
         staging.unmap();
         if (frame >= 8) gpuMs.push(Number(ns[1] - ns[0]) / 1e6);
     }
+    const mib = old ? "" : `  ${(pass.memoryBytes / 2 ** 20).toFixed(1)} MiB`;
     pass.destroy();
     console.log(
-        `${name.padEnd(8)} fov ${String(fov).padStart(2)} EV100 ${String(ev100).padStart(4)}  gpu ${median(gpuMs).toFixed(3)} ms  cpu ${median(cpuMs.slice(8)).toFixed(3)} ms`,
+        `${name.padEnd(8)} fov ${String(fov).padStart(2)} EV100 ${String(ev100).padStart(4)}  gpu ${median(gpuMs).toFixed(3)} ms  cpu ${median(cpuMs.slice(8)).toFixed(3)} ms${mib}`,
     );
 }
 

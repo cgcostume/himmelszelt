@@ -145,13 +145,7 @@ interface Stars {
 export declare function starsFromBuffer(buffer: ArrayBuffer): Stars;
 export declare function starsFromList(list: readonly Star[], source?: "yale" | "custom"): Stars;
 export declare function starsFromYale(bytes: ArrayBuffer | Uint8Array): Promise<Stars>;
-export declare const STAR_FILES: {
-  readonly 1: any;
-  readonly 2: any;
-  readonly 3: any;
-  readonly 4: any;
-  readonly yale: any;
-};
+export declare const STAR_FILES: { readonly [tier in StarTier | "yale"]: URL; };
 export declare function loadStars(options?: {
   tier?: StarTier;
   catalog?: "tycho2" | "yale";
@@ -165,6 +159,7 @@ interface YaleStar extends Star {
   hr: number;
   measuredColor: boolean;
 }
+type FileSource = string | URL | ArrayBuffer | Response;
 export declare const CONSTELLATIONS: readonly (readonly [abbreviation: string, name: string])[];
 export declare const ZODIAC: readonly string[];
 interface ConstellationLines {
@@ -174,7 +169,7 @@ interface ConstellationLines {
 }
 export declare function constellationsFromBuffer(buffer: ArrayBuffer): ConstellationLines;
 export declare const CONSTELLATION_LINES: URL;
-export declare function loadConstellations(from?: string | URL | ArrayBuffer): Promise<ConstellationLines>;
+export declare function loadConstellations(from?: FileSource): Promise<ConstellationLines>;
 export declare const MILKY_WAY_LUMINANCE = 0.0011554;
 export declare const MILKY_WAY_STOPS = 12;
 export declare const MILKY_WAY_CELLS: URL;

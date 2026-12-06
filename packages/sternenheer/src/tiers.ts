@@ -12,7 +12,7 @@ import {
     type StarCatalog,
 } from "./catalog.js";
 import { colorFromColorIndex } from "./color.js";
-import { bytesOf } from "./fetched.js";
+import { bytesOf, unzipped } from "./fetched.js";
 import { cutoffMagnitude, illuminanceFromMagnitude, type StarView } from "./light.js";
 import { CELL_FROM, CELL_LEVELS, CELL_STEP, CELL_TO, equalAreaCell, mapShare, CELLS as SKY_CELLS } from "./milkyway.js";
 import { type QualityLevel, STARS_QUALITY, type StarTier } from "./quality.js";
@@ -235,20 +235,13 @@ export async function starsFromYale(bytes: ArrayBuffer | Uint8Array): Promise<St
     return starsFromList(atUsualBrightness(parseYale(new TextDecoder("latin1").decode(raw))), "yale");
 }
 
-async function unzipped(bytes: ArrayBuffer | Uint8Array): Promise<ArrayBuffer> {
-    const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-    if (view[0] !== 0x1f || view[1] !== 0x8b) return view.slice().buffer;
-    const stream = new Blob([view.slice()]).stream().pipeThrough(new DecompressionStream("gzip"));
-    return new Response(stream).arrayBuffer();
-}
-
 /**
  * The files `loadStars` fetches by default, resolved next to the package's own files. The tiers are not shipped, ESA's,
  * CC BY-NC 3.0 IGO, made or fetched by `npx @himmelszelt/sternenheer data stars`; the Yale catalog ships, the unaltered
  * file of CDS V/50, fetched anew by `npx @himmelszelt/sternenheer data yale`. An application serves them from where it
  * likes and passes `from`.
  */
-export const STAR_FILES = {
+export const STAR_FILES: { readonly [tier in StarTier | "yale"]: URL } = {
     1: /* @__PURE__ */ new URL("../data/stars-1.bin.gz", import.meta.url),
     2: /* @__PURE__ */ new URL("../data/stars-2.bin.gz", import.meta.url),
     3: /* @__PURE__ */ new URL("../data/stars-3.bin.gz", import.meta.url),

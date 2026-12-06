@@ -209,5 +209,9 @@ export async function loadMilkyWay(
         cells === null ? null : bytesOf(cells, "the Milky Way's cells"),
     ]);
     const image = await createImageBitmap(new Blob([map]), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
-    return createMilkyWay(device, image, { ...encoding, cells: table });
+    try {
+        return createMilkyWay(device, image, { ...encoding, cells: table });
+    } finally {
+        image.close();
+    }
 }

@@ -11,7 +11,6 @@ import { ASSETS, DATA, notice } from "./common.mjs";
 import { fetchBuilt, fetchSource } from "./mirror.mjs";
 
 const SCRIPTS = {
-    catalog: "the Yale Bright Star Catalogue, brightstars-compact.bin.gz and brightstars.bin.gz, shipped",
     constellations: "the constellations' lines, constellations.bin, shipped",
     milkyway:
         "the Milky Way's maps, 2K and 4K (4.8 MB), milkyway.json, its cells and milkyway-LICENSE.txt, NASA, credit Gaia DR2: ESA/Gaia/DPAC, the cells ESA's, CC BY-NC 3.0 IGO; from the mirror, or made with sharp from a 35 MB download and the star tiers to 3; --size 8k, 19 MB, from the mirror or made with sharp from a 137 MB download",

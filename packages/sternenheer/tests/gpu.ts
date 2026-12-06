@@ -21,3 +21,11 @@ export async function compileWgsl(device: GPUDevice, code: string): Promise<stri
     const info = await module.getCompilationInfo();
     return info.messages.filter((m) => m.type === "error").map((m) => `${m.lineNum}: ${m.message}`);
 }
+
+/** A second device from the same adapter with "timestamp-query", for the passes' own timings; null without it. */
+export async function timedDevice(): Promise<GPUDevice | null> {
+    if (!(await gpuDevice()) || !instance) return null;
+    const adapter = await instance.requestAdapter();
+    if (!adapter?.features.has("timestamp-query")) return null;
+    return adapter.requestDevice({ requiredFeatures: ["timestamp-query"] });
+}
