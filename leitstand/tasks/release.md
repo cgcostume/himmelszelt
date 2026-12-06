@@ -4,8 +4,8 @@ Sources: reviews/2026-11-28-release-readiness.md (release N: section 11, item N)
 
 ## Licenses
 
-- [ ] **rel-001** [P0] Decide whether sternenheer may ship the Yale BSC's derived csv and bin, and record it in `packages/sternenheer/data/LICENSE.md`
-      The ADC terms quoted ask that the files not be redistributed altered; sh ships derived files. See decision 1.
+- [x] **rel-001** [P0] Decide whether sternenheer may ship the Yale BSC's derived csv and bin, and record it in `packages/sternenheer/data/LICENSE.md`
+      Closed 2026-12-06: decided by Q-11, no derived file ships, the unaltered catalog is read at load (sh-057). What is left in git is as-008.
       Source: release 1, section 5.
 - [ ] **rel-002** [P0] Verify the terms of Khronos PBR Neutral, Wrensch's AgX fit, Narkowicz's ACES fit and Bruneton's spectral tables
       PBR Neutral reference code is Apache-2.0 (check whether hd's is a port); AgX matrices are verbatim; the ACES blog

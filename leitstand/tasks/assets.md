@@ -21,9 +21,10 @@ license before 1.0, asked for by Daniel on 2026-11-28. First look of that day, n
 
 - [ ] **as-007** [P0] Read each source's terms again at the source and record the date, the URL and the wording in `LICENSES.md`
       NASA SVS 4720 and 4851, NASA PDS (LOLA roughness), HEASARC's Hipparcos and Tycho-2 (ESA, CC BY-NC 3.0 IGO).
-- [ ] **as-008** [P0] The Yale Bright Star Catalogue: its distribution asks that files not be redistributed altered, and sternenheer ships derived files
-      `packages/sternenheer/data/LICENSE.md` already names the conflict. Decide: ship the catalog unaltered and
-      derive at load, build it by command like the ESA catalogs, or take another bright catalog. Needs Daniel.
+- [ ] **as-008** [P0] The Yale Bright Star Catalogue's derived files are still checked in to the public repository
+      Narrowed 2026-12-06: npm and the assets releases are settled by Q-11, the catalog goes out unaltered and is read
+      at load (sh-057). Left: `brightstars.csv` and its two bins are tracked in `packages/sternenheer/data`, and the
+      Hipparcos and Tycho scripts and the data README read the csv. Take them out of git or decide they may stay.
 - [ ] **as-009** [P0] Confirm that no ESA data reaches npm or the published site without its terms: tarballs, `site/dist`, the mirror's notices
       The release audit found no Hipparcos or Tycho-2 data in sternenheer's tarball; the site hosts them with credit.
 - [ ] **as-010** [P1] d3-celestial's constellation figures (BSD 3-Clause): the notice ships with the data and is credited on the site

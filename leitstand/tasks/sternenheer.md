@@ -285,8 +285,8 @@ From `reviews/2026-11-28-api-sternenheer.md`; the number in brackets at a task's
 
 - [ ] **sh-050** [P1] Settle `data/hipparcos.csv` in the public repo and the built ESA files on the mirror (CC BY-NC 3.0 IGO) (8)
       Allowed non-commercially with credit; `data/LICENSE.md` states the terms. Needs decision D6.
-- [ ] **sh-051** [P1] Settle the Yale BSC's "not redistributed altered" against the compact file and the 310 filled-in B-V values (8)
-      Or ship `catalog.dat`-faithful data plus a converter. Needs decision D7.
+- [x] **sh-051** [P1] Settle the Yale BSC's "not redistributed altered" against the compact file and the 310 filled-in B-V values (8)
+      Closed 2026-12-06: decided by Q-11, the unaltered catalog ships and is read at load (sh-057); the files left in git are as-008.
 
 ## npm
 
