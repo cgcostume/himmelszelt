@@ -4,6 +4,9 @@ Decided by Daniel, newest first, with the date and the reason. A lasting rule mo
 
 ## 2026-12-06
 
+- Q-130: gewoelk's longer empty steps in the soft fringe are taken (gw-132), the 13 voxel references remade.
+- Q-131: gewoelk's `billows` becomes a share of a billow's width, presets converted to draw as now (gw-133).
+- Q-126: dk-056 and dk-067 are done now, pictures first, with one more remake of the references.
 - **The himmel config's seven smaller choices stand as recommended** (Daniel, 2026-12-06, Q-107): `frameAt` the only
   piece on sternzeit, sections read at update, a link holding only the difference from the defaults, the form a
   typechecked list in the site. Old links need no care for now: nothing is published, so no migration until 1.0.

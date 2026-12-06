@@ -2,8 +2,9 @@
     "id": "Q-126",
     "title": "Two fixes that missed today's remakes of the references (dk-056, dk-067)",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "Two small fixes were planned to ride on the next remake of the reference pictures: the stable sine in the shared camera chunk (dk-056) and the ground-light gather spread out (dk-067). Today's remakes for Q-117, Q-118 and Q-121 went without them: my miss. Both move pixels slightly, in dunstkreis', sternenheer's and gewoelk's references. Do them now with one more remake, or after 1.0?",
     "recommend": "Now, in one pass before the freeze, with before and after pictures shown first: after the freeze each remake is dearer, and both are known faults.",
-    "options": ["Now, pictures first", "After 1.0"]
+    "options": ["Now, pictures first", "After 1.0"],
+    "answer": "Now, pictures first (2026-12-06): dk-056 and dk-067 in one pass with one more remake."
 }
