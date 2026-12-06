@@ -1,0 +1,24 @@
+{
+    "id": "Q-131",
+    "title": "gewoelk: billows no longer tear the cloud; what the dial means above 0.25 (gw-133)",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "Cause found: a billow's depth grew with the layer's height but not with the billow's width, so at billows 1 heaps rose 1.2 layer heights on billows 0.2 layer heights wide, came loose as thin blobs and were eaten through by the detail noise. Fixed in the tree, not committed: a heap is never deeper than 1.2 times its width. All presets are under the cap, so all 32 references stay bit for bit. The price: the dial does nothing above about 0.25. What should the dial be?",
+    "recommend": "Redefine `billows` as a share of a billow's width, 0 to 1 over the useful range, and convert the presets so they draw as now: a dial with a dead three quarters is not one.",
+    "options": [
+        "Redefine billows as a share of the billow's width, presets converted",
+        "Keep the number, cut gw Fig. 1's slider to 0.25",
+        "Not good enough yet: say what you see"
+    ],
+    "pictures": [
+        {
+            "file": "Q-131/gw133-full-before-after.png",
+            "caption": "Before left, after right; billows 0, 0.12, 0.5, 1 from the top"
+        },
+        {
+            "file": "Q-131/gw133-crop-1to1.png",
+            "caption": "Crops at 1:1"
+        }
+    ],
+    "look": ["http://localhost:4321/gewoelk/, gw Fig. 1: scattered from 6.9 km, size 3, density 75, billows 0 to 1."]
+}

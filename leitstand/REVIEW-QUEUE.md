@@ -29,6 +29,8 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-126** Two fixes that missed today's remakes of the references (dk-056, dk-067): to choose, ready. [Card](http://localhost:4321/leitstand/#Q-126)
 - [ ] **Q-128** The hero on /moep/: how much to fix before the configurator replaces it: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-128)
 - [ ] **Q-129** family: options mark, one rebuild at the next draw or on prepare() (takes in Q-127): to choose, ready. [Card](http://localhost:4321/leitstand/#Q-129)
+- [ ] **Q-130** gewoelk: the fix for softness' blocks at the horizon moves 13 references (gw-132): to look at, ready. [Card](http://localhost:4321/leitstand/#Q-130)
+- [ ] **Q-131** gewoelk: billows no longer tear the cloud; what the dial means above 0.25 (gw-133): to choose, ready. [Card](http://localhost:4321/leitstand/#Q-131)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.

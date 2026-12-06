@@ -1,0 +1,32 @@
+{
+    "id": "Q-130",
+    "title": "gewoelk: the fix for softness' blocks at the horizon moves 13 references (gw-132)",
+    "kind": "look",
+    "state": "ready",
+    "ask": "Cause found: inside a cloud the march takes short steps even where the soft fringe is eroded to nothing, so a ray towards the horizon runs out of its 256 steps (88 % of the band's rays at softness 1, 4 % at softness 0) and is finished either opaque or as clear sky: the blocks. The fix makes empty steps longer; softness 0 stays bit for bit. It is applied in the tree, not committed: test it in gw Fig. 1. All 13 voxel references move slightly (they read the same at 1:1). Take it and remake the references?",
+    "recommend": "Take it: the blocks go, softness 0 is unchanged and every scene measured 5 to 13 % cheaper. A third of the rays in the last rows still run out at softness 1, and a few lit bits remain at every softness, as before today; that rest stays open in gw-132.",
+    "options": [
+        "Take it, remake the 13 voxel references",
+        "Not good enough yet: say what you see",
+        "Leave softness as it is"
+    ],
+    "pictures": [
+        {
+            "file": "Q-130/gw132-horizon-crop-1to1.png",
+            "caption": "The horizon at 1:1, before left, after right; softness 0, 0.3, 0.6, 1 from the top"
+        },
+        {
+            "file": "Q-130/gw132-full-before-after.png",
+            "caption": "The whole pictures"
+        },
+        {
+            "file": "Q-130/gw132-zoom-fov25-crop.png",
+            "caption": "Zoomed in, 25° field of view"
+        },
+        {
+            "file": "Q-130/presets-references-crop-1to1.png",
+            "caption": "The references that move, crops at 1:1"
+        }
+    ],
+    "look": ["http://localhost:4321/gewoelk/, gw Fig. 1: scattered, from 1.3 km at sunrise, softness 0 to 1."]
+}
