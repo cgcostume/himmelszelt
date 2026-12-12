@@ -318,7 +318,7 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
         let farthest = min(select(outer.far, earth.near, grounded), 4.0 * fade);
         let lit = 1.0 - exp(-max(farthest, 0.0) / fade);
         let shaded = gwLayerAirShaded(o, v, sun, lit, within);
-        let murk = gwLayerMurk();
+        let murk = gwLayerMurk(gwParams.horizonLuminance);
         let haze = mix(horizon, murk, shaded);
         // Jittered by a whole stride, so the bands a fixed start would draw turn into grain.
         var t = t0 + jitter * gwParams.jitter * gwLayered.stepMin * (1.0 + max(t0, 0.0) * gwLayered.stepGrowth) * GW_LAYER_BLIND;

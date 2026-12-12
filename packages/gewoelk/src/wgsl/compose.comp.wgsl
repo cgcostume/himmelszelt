@@ -75,9 +75,11 @@ fn gwCompose(@builtin(global_invocation_id) id: vec3u) {
     // What the ground keeps of its light under all the clouds at once: the optical depths towards the sun add, so what
     // the cloudscape, the deep layer and the high sheet let through of it multiply, and dim the sun's share once.
     var kept = 1.0;
-    // The air in front of the ground under the deep layer and the high sheet, which gwAirUnderDeck knows nothing of: as
-    // shaded as the ground at the ray's end, as far as the air does not hide that.
+    // The air in front of the ground under the high sheet, which gwAirUnderDeck knows nothing of: as shaded as the ground
+    // at the ray's end, as far as the air does not hide that. Under the deep layer only where the ray runs through its
+    // shade, as the cloud pass found it along the ray (`z` of its depths): a tower's shadow far off leaves the air lit.
     var airKept = 1.0;
+    let cloudsMet = textureSampleLevel(gwCloudsDepth, gwCloudsSampler, uv, 0.0);
     if (grounded) {
         let g = o + v * earth.near;
         let cloudscape = gwGroundShadow(g, sun);
@@ -88,7 +90,7 @@ fn gwCompose(@builtin(global_invocation_id) id: vec3u) {
         }
         let share = gwSunShare(normalize(g), sun);
         kept = gwGroundKept(share, cloudscape.x * deepThrough * sheetThrough, cloudscape.y);
-        airKept = mix(1.0, gwGroundKept(share, deepThrough * sheetThrough, 1.0), exp(-earth.near / GW_GROUND_AIR));
+        airKept = mix(1.0, gwGroundKept(share, sheetThrough, 1.0), exp(-earth.near / GW_GROUND_AIR));
     }
     var behind = vec3f(0.0);
     if (GW_BACKGROUND) {
@@ -98,7 +100,9 @@ fn gwCompose(@builtin(global_invocation_id) id: vec3u) {
         if (grounded) {
             let air = gwAirAt(uv, earth.near, behind);
             let shaded = gwAirUnderDeck(uv, o, v, earth.near, behind);
-            behind = shaded.luminance * airKept + (behind - air.luminance) * kept;
+            let opaque = 1.0 - dot(shaded.transmittance, vec3f(1.0 / 3.0));
+            let veiled = mix(shaded.luminance, gwLayerMurk(gwParams.horizonLuminance) * opaque, cloudsMet.z);
+            behind = veiled * airKept + (behind - air.luminance) * kept;
         } else {
             let far = 1e9;
             behind = max(behind - (gwAirAt(uv, far, behind).luminance - gwAirUnderDeck(uv, o, v, far, behind).luminance), vec3f(0.0));
@@ -115,7 +119,7 @@ fn gwCompose(@builtin(global_invocation_id) id: vec3u) {
     // one another the order is that of their middles, turned over softly.
     var lower = GwLayer(low.rgb, low.a);
     if (gwHighPlaced.z > 0.5) {
-        let near = gwMeanDistance(textureSampleLevel(gwCloudsDepth, gwCloudsSampler, uv, 0.0));
+        let near = gwMeanDistance(cloudsMet);
         let far = gwMeanDistance(met);
         let inFront = smoothstep(-GW_ORDER_APART, GW_ORDER_APART, (far - near) / max(min(far, near), 1e-3));
         let before = gwOver(lower, GwLayer(deep.rgb, deep.a));

@@ -71,12 +71,10 @@ const GW_LAYER_COUNT: u32 = 3u;
 const GW_LAYER_DEEP: u32 = 1u;
 // How far forwards the droplets scatter, for what light a cloud lets through to the air and the ground under it.
 const GW_LAYER_FORWARD: f32 = 0.85;
-// The air under the layers: the points along a ray it is asked at whether they lie in the layers' shade, how much of
-// the air's light a full shade takes, and what the shaded air still sends, as a share of the horizon's.
+// The air under the layers: the points along a ray it is asked at whether they lie in the layers' shade, and how much
+// of the air's light a full shade takes. What the shaded air still sends is `gwLayerMurk`, in params.wgsl.
 const GW_LAYER_AIR_STEPS: u32 = 6u;
 const GW_LAYER_AIR_SHADED: f32 = 0.8;
-const GW_LAYER_AIR_UNDER: f32 = 0.3;
-const GW_LAYER_LUMA: vec3f = vec3f(0.2126, 0.7152, 0.0722);
 // Where an anvil's top lies, as a share of its layer's depth, and how thick it is at its tower.
 const GW_LAYER_ANVIL_TOP: f32 = 0.9;
 const GW_LAYER_ANVIL_THICK: f32 = 0.22;
@@ -166,8 +164,3 @@ fn gwLayerAirShaded(o: vec3f, v: vec3f, sun: vec3f, lit: f32, within: f32) -> f3
     return GW_LAYER_AIR_SHADED * shade.x / max(shade.y, 1e-6);
 }
 
-// The light of air in the layers' full shade, lit by the clouds over it and the ground under it: gray, and dim.
-fn gwLayerMurk() -> vec3f {
-    let horizon = gwParams.horizonLuminance;
-    return GW_LAYER_AIR_UNDER * mix(horizon, vec3f(dot(horizon, GW_LAYER_LUMA)), 0.7);
-}

@@ -157,6 +157,15 @@ fn gwSunShareOf(rise: f32, sunIlluminance: vec3f, skyIrradiance: vec3f) -> f32 {
     return fromSun / max(fromSun + dot(skyIrradiance, weights), 1e-6);
 }
 
+// The light of air in the layers' full shade, lit by the clouds over it and the ground under it: gray, and dim, a share
+// of the horizon's. Here, since the composition shades the air in front of the ground by it too.
+const GW_LAYER_AIR_UNDER: f32 = 0.3;
+const GW_LAYER_LUMA: vec3f = vec3f(0.2126, 0.7152, 0.0722);
+
+fn gwLayerMurk(horizon: vec3f) -> vec3f {
+    return GW_LAYER_AIR_UNDER * mix(horizon, vec3f(dot(horizon, GW_LAYER_LUMA)), 0.7);
+}
+
 // What the ground keeps of its light under every layer of cloud: the sun's share dimmed at once by all on its way down,
 // `sunThrough` the product of what each layer lets through, the sky's share by `skyKept`.
 fn gwGroundKept(share: f32, sunThrough: f32, skyKept: f32) -> f32 {

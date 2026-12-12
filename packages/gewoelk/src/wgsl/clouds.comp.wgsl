@@ -454,6 +454,19 @@ fn gwClouds(@builtin(global_invocation_id) id: vec3u) {
     let volume = gwParams.cloudscape;
     var result = GwLayer(vec3f(0.0), 1.0);
     gwMet = vec2f(0.0);
+    let jitter = gwJitter(id.xy, gwParams.frame);
+    // Under a deep layer the air lies in its shade as the layers pass has it, up to the ground or its top: for the
+    // cloudscape's clouds seen through it, and for the composition, which shades the air in front of the ground by it.
+    var veil = vec4f(0.0);
+    let deep = gwLayered.layer[GW_LAYER_DEEP];
+    if (deep.enabled != 0u) {
+        let fade = max(gwLayered.fade, 1e-3);
+        let earth = gwSphere(o, v, gwParams.planetRadius);
+        let top = gwSphere(o, v, gwParams.planetRadius + deep.base + deep.depth).far;
+        let farthest = min(select(top, earth.near, earth.hits && earth.near > 0.0), 4.0 * fade);
+        let lit = 1.0 - exp(-max(farthest, 0.0) / fade);
+        veil = vec4f(gwLayerMurk(gwParams.horizonLuminance), gwLayerAirShaded(o, v, sun, lit, mix(0.5, jitter, gwParams.jitter)));
+    }
     if (volume.enabled != 0u) {
         let r0 = gwParams.planetRadius + volume.base;
         // A second reading's clouds stand as much taller as they are larger.
@@ -472,21 +485,9 @@ fn gwClouds(@builtin(global_invocation_id) id: vec3u) {
             // picture would else show in the air in front of a nearer cloud.
             let sky = gwAirLight(o, v, behind, GW_BACKGROUND);
             let uv = (vec2f(id.xy) + 0.5) / vec2f(size);
-            let jitter = gwJitter(id.xy, gwParams.frame);
-            // Under a deep layer the air lies in its shade as the layers pass has it, up to the ground or its top.
-            var veil = vec4f(0.0);
-            let deep = gwLayered.layer[GW_LAYER_DEEP];
-            if (deep.enabled != 0u) {
-                let fade = max(gwLayered.fade, 1e-3);
-                let earth = gwSphere(o, v, gwParams.planetRadius);
-                let top = gwSphere(o, v, gwParams.planetRadius + deep.base + deep.depth).far;
-                let farthest = min(select(top, earth.near, earth.hits && earth.near > 0.0), 4.0 * fade);
-                let lit = 1.0 - exp(-max(farthest, 0.0) / fade);
-                veil = vec4f(gwLayerMurk(), gwLayerAirShaded(o, v, sun, lit, mix(0.5, jitter, gwParams.jitter)));
-            }
             result = gwCloudscape(o, v, sun, shell.near, t1, jitter, uv, sky, veil);
         }
     }
     gwOutputStore(id.xy, vec4f(result.luminance, result.transmittance));
-    textureStore(gwCloudsDepth, vec2i(id.xy), vec4f(gwMet, 0.0, 0.0));
+    textureStore(gwCloudsDepth, vec2i(id.xy), vec4f(gwMet, veil.w, 0.0));
 }
