@@ -313,12 +313,25 @@ export function needEnvironment(element: Element) {
     });
 }
 
-// One build at a time: while the sky moves on, only its latest state is built next.
+// One build at a time: while the sky moves on, only its latest state is built next. A sky whose pass was destroyed
+// since it was announced fails, and the next one announced is built: a build that threw must not stop all after it.
 async function buildEnvironment() {
     if (building || !pendingSky || shownNeeding === 0) return;
     building = true;
     const sky = pendingSky;
     pendingSky = null;
+    try {
+        await build(sky);
+    } catch (error) {
+        cubePassFor = {};
+        console.warn(error);
+    } finally {
+        building = false;
+    }
+    buildEnvironment();
+}
+
+async function build(sky: Sky) {
     const started = performance.now();
     const device = gpuDevice();
     let { cube } = environment;
@@ -365,8 +378,6 @@ async function buildEnvironment() {
         buildMs: performance.now() - started,
     });
     events.dispatchEvent(new Event("environment"));
-    building = false;
-    buildEnvironment();
 }
 
 /** Recomputes the tables for `quality`; changes made while it runs are picked up by one more run after it. */
