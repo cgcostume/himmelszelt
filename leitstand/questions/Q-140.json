@@ -1,0 +1,21 @@
+{
+    "id": "Q-140",
+    "title": "gewoelk: grain on the towers' grazing flanks in the one march",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "The one march shows more grain on the flanks of a tower seen at a grazing angle than the two marches do.",
+    "recommend": "Accept it for the prototype, and filter the deep share later as the layered model's composition does (box filter, blue noise).",
+    "options": [
+        "Accept for now, filter later (recommended)",
+        "Filter it before going on"
+    ],
+    "look": [
+        "Report: `leitstand/reviews/2026-12-12-gewoelk-one-march.md`; code in the work tree `.claude/worktrees/gw-onemarch`."
+    ],
+    "pictures": [
+        {
+            "file": "Q-140/ab-merging-crop.png",
+            "caption": "merging, cropped: the grain on the flank, two left, one right"
+        }
+    ]
+}
