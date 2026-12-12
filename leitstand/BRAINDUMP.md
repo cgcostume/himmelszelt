@@ -36,6 +36,9 @@ at the start of a session: each entry gets an ID and moves to **Triaged** with o
   Where: `tasks/compositing.md`, co-023 to co-026, P3, after the rasterized reference example in plain WebGPU, which
   they are ports of. It is also the strongest reason for one composing layer (Q-02): without it every engine sample
   repeats the glue.
+- **B-010** (2026-12-12) Stars with the characteristic glare of a space telescope (Hubble, Webb, Roman), after the
+  video on Limitless Bloom (power law as a sum of Gaussians, energy kept, spikes as 1D power laws, baked kernels).
+  Where: parked after 1.0 by Daniel (2026-12-12), with the discussion and the sources in `AFTER-1.0.md`.
 
 ## Closed
 

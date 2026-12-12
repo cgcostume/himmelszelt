@@ -18,6 +18,7 @@ The overview is a page of `pnpm dev` alone, http://localhost:4321/leitstand, whi
 | `tasks/<area>.md` | Concrete tasks: one file per package for the library, `chapters.md` for the chapters, `family.md` for rules across packages, `compositing.md`, `assets.md`, `release.md`, `site.md`. Each package file ends in its decisions for Daniel. A task is a line `- [ ] **dk-012** [P1] What to do`, which the page counts | Claude |
 | `DECISIONS.md` | Decisions with date and reason; lasting ones move on into the repo's `CLAUDE.md` | Claude, on Daniel's word |
 | `REVIEW-QUEUE.md` | What waits for Daniel's own eyes: chapters to peer review, decisions to make | Claude asks, Daniel answers |
+| `AFTER-1.0.md` | Features parked until 1.0 is out, each with its findings and sources | Claude, on Daniel's word |
 | `LOG.md` | One short paragraph per session: what was done, what is next | Claude |
 | `reviews/` | Dated reports by review agents, the evidence behind tasks | Agents |
 
