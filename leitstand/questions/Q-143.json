@@ -1,0 +1,19 @@
+{
+    "id": "Q-143",
+    "title": "gewoelk: sky light on a tower's flank",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "The deep layer takes the sky's light only from straight up, through all the cloud over a point (`over` in gwLayerDensity): a tall tower's flank gets none, though it sees half the sky beside it. Measured down to the nearest upper surface along the top's slope instead, the flanks are lit by the sky. Brighter, in twilight brighter than the voxel clouds beside it.",
+    "recommend": "Take it, and match the voxels' ambient to it with one light model (Q-141).",
+    "options": [
+        "Sky through the flank (recommended)",
+        "Keep the sky from straight up"
+    ],
+    "look": [
+        "Code in the work tree `.claude/worktrees/gw-onemarch`, `layermarch.wgsl`; gw Fig. 15, case field, toward the low Sun."
+    ],
+    "pictures": [
+        { "file": "Q-143/flank-1500Z.png", "caption": "Sun just up: top row sky from above, bottom row through the flank; two left, one right" },
+        { "file": "Q-143/flank-1540Z.png", "caption": "Sun set: the same four" }
+    ]
+}
