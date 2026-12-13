@@ -5,12 +5,7 @@
     "state": "answered",
     "ask": "Four agents built one light model for voxel clouds, the deep layer and the high sheet (reports `leitstand/reviews/2026-12-12-gewoelk-one-light-A..D.md` in their work trees `.claude/worktrees/agent-*`). A: shared light, one march by default (the prototype), a tops map to stride. B: shared light, one march, the deep layer's light baked into sun and openness volumes, the sheet shades the clouds below; towers flatter. C: shared light over separate marches, shadows both ways through each other's grids and maps, composition by three moments of the deep layer's opacity; cheapest, a ground/flight step dial; under a front near black. D: shared light, two marches by default, one march as option; its tower under the Moon stays dark in the same render.",
     "recommend": "C as the base (no cost without a deep layer, composition without order flips, cheapest), with B's baked deep-layer shadow volume and the sheet's shade on lower clouds taken over.",
-    "options": [
-        "C, with B's shadow volume and sheet shade (recommended)",
-        "A",
-        "B",
-        "D"
-    ],
+    "options": ["C, with B's shadow volume and sheet shade (recommended)", "A", "B", "D"],
     "look": [
         "Same views rendered by Claude on all four plus main (with the environment fix in each): rows beside, in shadow, field, merging; columns main, A, B, C, D.",
         "Costs, medium, 1080p, ms on the GPU, main / A / B / C ground / C flight / D: no deep layer 1.1 / 1.1 / 1.2 / 0.8 / 1.1 / 1.1; scattered with towers 2.2 / 2.6 / 2.3 / 1.8 / 2.6 / 2.2; under a front 2.7 / 4.1 / 3.4 / 2.5 / 3.1 / 2.8."

@@ -5,11 +5,7 @@
     "state": "ready",
     "ask": "In the one march the deep layer's shade on itself still reaches only 3.8 km towards the Sun, and its density fades into its own haze instead of dunstkreis' aerial perspective, as the voxel clouds do. Each is one change that alters how towers and fronts look; no pictures of the variants yet.",
     "recommend": "Pictures of both variants first, then decide.",
-    "options": [
-        "Pictures of both first (recommended)",
-        "Both on",
-        "Leave both as they are"
-    ],
+    "options": ["Pictures of both first (recommended)", "Both on", "Leave both as they are"],
     "look": [
         "Report: `leitstand/reviews/2026-12-12-gewoelk-one-march.md`; code in the work tree `.claude/worktrees/gw-onemarch`."
     ],

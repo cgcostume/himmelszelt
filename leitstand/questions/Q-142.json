@@ -5,10 +5,7 @@
     "state": "ready",
     "ask": "Under a front the voxel clouds are thinned away (gwFrontLeaves). Without it the voxel deck under the front comes out far darker than the front's base, since the two light models differ.",
     "recommend": "Keep thinning them away for 1.0; one light model for both sources is the later fix.",
-    "options": [
-        "Keep thinning them (recommended)",
-        "Match the light models so a voxel deck can stay"
-    ],
+    "options": ["Keep thinning them (recommended)", "Match the light models so a voxel deck can stay"],
     "look": [
         "Report: `leitstand/reviews/2026-12-12-gewoelk-one-march.md`; code in the work tree `.claude/worktrees/gw-onemarch`."
     ],
