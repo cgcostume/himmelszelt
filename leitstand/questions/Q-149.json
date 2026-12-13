@@ -2,7 +2,7 @@
     "id": "Q-149",
     "title": "gewoelk: voxel and 2.5D never at once",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "A study (no code) on what the combination of voxel cloudscape and deep layer in one frame costs. It is used only by gw Fig. 1's two front weathers and the test scene gw Fig. 15. It costs about 0.5k committed and 1.5k pending lines, 0.3 to 1.7 ms per frame (1.3 to 2 times the frame with the one march), a dozen bugs that exist only because of it (seams, order flips, leaks, stripes), and the questions Q-137, Q-139 to Q-142 and Q-144. Rain and rainbows live only in the layered model today: Fig. 1 rains only under a front.",
     "recommend": "B: either or per pass. Both models stay in the library, never combined: `deep` on the cloudscape, gw Fig. 15 and gw-onemarch go; the front weathers move to the layered model, as the hero already allows. Voxel plus sheets stays the main look. Next piece: rain and bows under voxel clouds (a rain map baked with the volume, the layered rain march ported, about 200 lines, 0.2 to 0.6 ms while it rains). Whether the layered model goes too (A) is a later decision: it keeps fronts, anvils and a cheap path for low end and time lapses.",
     "options": [
@@ -14,5 +14,6 @@
         "Under B: gw-towershade shrinks to the layered model's own shadows; the shaded air keeps without cross terms; gw-afterglow loses its scene's deep tower; onesky loses the deep option.",
         "Under A: fronts, anvils and the marched middle layer are lost, rain until rebuilt on voxels; reverses the decisions of 2026-11-22 (both models) and 2026-11-23 (fronts from the layered model)."
     ],
-    "pictures": []
+    "pictures": [],
+    "answer": "B, as recommended: either or per pass, rain under voxel clouds next. Everything both models share gets one name and the same, or at least a similar, effect: density, coverage and rain above all (Daniel, 2026-12-13)."
 }

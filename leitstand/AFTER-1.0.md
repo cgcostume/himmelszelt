@@ -61,3 +61,11 @@ What the discussion found:
   parameters fewer.
 - Not occlusion: clouds behind a building are the depth's job (the `scene` input of Q-146). The mask is composition:
   a clear sky over the building, a free summit.
+
+## Contrails and the aircraft (B-012, parked 2026-12-13, for 1.1)
+
+Contrails (gewoelk's `contrails.ts`, drawn into the high sheet, routes in the weather lab) and the hero's aircraft
+(`site/src/components/hero/planes.comp.wgsl`, `plane.webp`) move to 1.1, by Daniel's wish. The earlier decisions still
+hold for when they come back: contrails reworked as a trail map inside the high sheet, after the sheet's own performance
+work, and extras in 1.0 only when really cheap (DECISIONS.md). Taking them out of 1.0's surface and figures is part of the
+work that follows Q-149.
