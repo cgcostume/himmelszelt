@@ -1,0 +1,11 @@
+{
+    "id": "Q-148",
+    "title": "Exposure: three pieces in place of seven stacked controls",
+    "kind": "choice",
+    "state": "answered",
+    "ask": "Exposure today stacks seven controls across five site files and helldunkel: the meter (sky only), a sun-altitude ramp, lowLightCompensation, NIGHT_EV100 and NIGHT_STOPS, CLOUD_STOPS and the hero's cloud guess, Q-93's extra stop at night, a compensation per figure. They act on each other.",
+    "recommend": "Three pieces: the meter reads the rendered frame (a physical EV100), one low-light adaptation of the eye from helldunkel, one compensation per figure. The ramp, NIGHT_*, CLOUD_STOPS and the extra stop go. Built in the one-sky-setup work (gewoelk/sky.ts), shown before and after first.",
+    "options": ["Three pieces, pictures first (recommended)", "Keep the stack"],
+    "pictures": [],
+    "answer": "Three pieces, built by the one-sky-setup agent, with before and after pictures before anything is adopted. Reopens Q-93's extra stop at night (Daniel, 2026-12-13)."
+}
