@@ -1,5 +1,11 @@
 import type { CloudLayer, DeepLayer, HighSheet } from "@himmelszelt/gewoelk";
 import Zdog from "zdog";
+import {
+    LAYER_COVERED,
+    TOWERS_COVERED,
+    thresholdOf,
+    VOXEL_COVERED,
+} from "../../../../../packages/gewoelk/src/coverage.js";
 import { find } from "../../dom";
 import { onDemand } from "../../frame";
 import { themeColor, themeColors } from "../../sternzeit/figure";
@@ -293,7 +299,8 @@ function ray(s: Scene, wide: number, low: number, high: number) {
 
 /** A low or a middle layer: its map on the ground, a column over each of its cells, as tall as the map says. */
 function heaps(s: Scene, layer: CloudLayer, windFrom: number, windSpeed: number) {
-    const { baseKm: base, depthKm: depth, sizeKm: size, coverage } = layer;
+    const { baseKm: base, depthKm: depth, sizeKm: size } = layer;
+    const coverage = thresholdOf(LAYER_COVERED, layer.coverage);
     const wide = 5 * size;
     s.begin(wide, base + depth);
     slab(s, wide, base, depth);
@@ -334,6 +341,7 @@ function heaps(s: Scene, layer: CloudLayer, windFrom: number, windSpeed: number)
  */
 function voxels(s: Scene, c: VoxelNumbers, windFrom: number, windSpeed: number) {
     const tall = c.heightKm * Math.max(1, c.towerScale);
+    const coverage = thresholdOf(VOXEL_COVERED, c.coverage);
     const [across, levels] = [8, 5];
     const wide = Math.max(4 * c.size, 1.6 * tall);
     s.begin(wide, c.baseKm + tall);
@@ -344,7 +352,7 @@ function voxels(s: Scene, c: VoxelNumbers, windFrom: number, windSpeed: number) 
         for (let j = 0; j < across; j++) {
             const [e, n] = [(i + 0.5) * cell - wide / 2, (j + 0.5) * cell - wide / 2];
             const spread = clamp((field(e / (1.2 * c.size) + 9, n / (1.2 * c.size) + 9) - 0.5) * 2.4 + 0.5);
-            const value = clamp((spread - (1 - c.coverage)) / Math.max(c.coverage, 1e-3));
+            const value = clamp((spread - (1 - coverage)) / Math.max(coverage, 1e-3));
             if (value < 0.05) continue;
             // The ordinary clouds fill their own layer, the lowest share of the slab: a tower grows through the rest.
             const tower = random(i >> 1, j >> 1, 4) < c.towers && value > 0.4;
@@ -378,7 +386,8 @@ function ellipse([e, n]: [number, number], up: number, to: [number, number], alo
 
 /** The deep layer's towers: one in a share of the cells, the tall ones under an anvil drawn downwind, rain under each. */
 function towers(s: Scene, deep: DeepLayer, windFrom: number, windSpeed: number) {
-    const { baseKm: base, depthKm: depth, sizeKm: size, coverage, lumps, anvil, rain } = deep;
+    const { baseKm: base, depthKm: depth, sizeKm: size, lumps, anvil, rain } = deep;
+    const share = thresholdOf(TOWERS_COVERED, deep.coverage);
     const count = 4;
     const wide = count * size;
     s.begin(wide, base + depth);
@@ -390,7 +399,7 @@ function towers(s: Scene, deep: DeepLayer, windFrom: number, windSpeed: number) 
             // One cell always holds a tall tower, so the anvil has where to stand.
             const first = i === 1 && j === 2;
             const [chance, height] = first ? [0, 0.95] : [random(i, j, 1), random(i, j, 2)];
-            if (chance > coverage) continue;
+            if (chance > share) continue;
             const at: [number, number] = [
                 (i + 0.5 + (random(i, j, 5) - 0.5) * 0.5) * size - wide / 2,
                 (j + 0.5 + (random(i, j, 6) - 0.5) * 0.5) * size - wide / 2,

@@ -13,7 +13,7 @@ and its light in lux, the sky's light as irradiance; where they come from is the
 A **cloudscape** of low clouds lives in a voxel volume: a slab `heightKm` tall from `baseKm` up, repeating every
 `extentKm` east and north, so it reaches the horizon. Nubis3 models its volumes offline, in Houdini; here the volume is
 built on the GPU from a two-dimensional **cloud map**, the thesis' trick: octaves of tileable noise shaped by a coverage
-and a sharpness, which steepens the flanks, each value read as a height, the bottoms dipping a little below a base level
+(the share of the ground under cloud, in this model and the layered one alike) and a sharpness, which steepens the flanks, each value read as a height, the bottoms dipping a little below a base level
 and the tops rising by the rest, so the clouds are flat below and billow above. From that volume, three passes make what
 Nubis3 stores per voxel:
 
@@ -60,8 +60,7 @@ larger in every length and shifted by (0.37, 0.61) of that larger tile, never tu
 sun holds for it. The two readings' densities add, so their optical depths do, the second's times 1.37: the light is as
 exact as one reading's. The smaller of the two distances steps the march, which stays conservative. The two lattices
 line up again after 137 tiles, 4384 km, and no two tiles of the sky hold the same clouds. It costs no memory and a third to a half
-more of the march's time; `coverage` still means the same amount of cloud, each reading built with less, by a table
-measured on the volumes.
+more of the march's time; `coverage` still means the same share of the ground under cloud, each reading built with less.
 
 The air in front of the clouds is not dimmed by their shadow, as the sky beside them is not: a far cloud seen from under
 the deck would else fade into a darker copy of the sky, a band along the horizon. The ground in the background lies in
@@ -231,9 +230,12 @@ levels of the detail noise, clouds casting shadows on the ground, flocks of bird
 Part of the [himmelszelt monorepo](https://github.com/cgcostume/himmelszelt); run `pnpm build`, `pnpm typecheck`,
 `pnpm test` and `pnpm test:gpu` from the repository root or here.
 
-`research/repetition` holds what the tile and the two readings were measured by: the share of the sky a coverage
-covers (`covered.mjs`, the table `coverageBuilt` reads), pictures by tile size and against another build
+`research/repetition` holds what the tile and the two readings were measured by: what one reading and two cover
+(`covered.mjs`), pictures by tile size and against another build
 (`pictures.mjs`), and a frame's time before and after (`timing.mjs`).
+
+`research/coverage/area.mjs` (`pnpm area`) measures the tables in `src/coverage.ts`: the share of the ground each
+model's threshold leaves under cloud, from the maps the passes bake, by which a kind's coverage turns into its threshold.
 
 `research/noise` times the noise and the passes that bake from it under Dawn, A/B against an earlier commit, and
 renders both side by side: see its README.

@@ -24,9 +24,9 @@ test("numbers of its own stand over a place's defaults", () => {
 
 test("the dials turn every layer's coverage and density, the coverage to 1 at most", () => {
     const plain = layeredSky(WEATHER.towering.layers);
-    const turned = layeredSky(WEATHER.towering.layers, { coverage: 3, density: 0.5 });
+    const turned = layeredSky(WEATHER.towering.layers, { coverage: 4, density: 0.5 });
     expect(turned.low.coverage).toBe(1);
-    expect(turned.deep.coverage).toBeCloseTo(0.9, 12);
+    expect(turned.deep.coverage).toBeCloseTo(4 * plain.deep.coverage, 12);
     expect(turned.deep.extinction).toBe(plain.deep.extinction / 2);
     expect(turned.high.opticalDepth).toBe(plain.high.opticalDepth / 2);
     expect(turned.low.depthKm).toBe(plain.low.depthKm);

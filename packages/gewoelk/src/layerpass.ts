@@ -1,4 +1,5 @@
 import { blueNoiseTexture } from "@himmelszelt/helldunkel";
+import { LAYER_COVERED, TOWERS_COVERED, thresholdOf } from "./coverage.js";
 import type { CloudLayer, LayeredParams } from "./layers.js";
 import { drift, evolutionAt, steppedS } from "./params.js";
 import { rainbowTable, rainExtinction } from "./rainbow.js";
@@ -400,7 +401,11 @@ export async function createLayerMarch(device: GPUDevice, options: LayerMarchOpt
                 const model = new ArrayBuffer(MODEL_SIZE);
                 new Uint32Array(model).set([kind, i, (params.seed + i * 17) >>> 0, cells], 0);
                 const extent = [front ? frontDepthKm : tileKm, tileKm];
-                const shape = [layer.coverage, layer.sharpness, layer.lumps, evolution];
+                // Coverage is the share of the ground under cloud, turned into the map's threshold by the layer's table;
+                // a front's is its shield's density.
+                const table = kind === 0 ? LAYER_COVERED : TOWERS_COVERED;
+                const threshold = front ? layer.coverage : thresholdOf(table, layer.coverage);
+                const shape = [threshold, layer.sharpness, layer.lumps, evolution];
                 new Float32Array(model).set([...shape, x * reach, y * reach, ...extent, anvils], 4);
                 // A map is its model: baked again when a bit of it differs from what the map was last baked from.
                 const key = new Uint32Array(model).join();

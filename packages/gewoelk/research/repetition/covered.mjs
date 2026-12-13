@@ -1,5 +1,6 @@
-// The share of the sky's columns a cloudscape covers by its coverage, the table `coverageBuilt` in params.ts reads,
-// and with `CHECK=1` what one reading and two cover at the same coverage. `node covered.mjs`.
+// The share of the sky's columns a cloudscape's volume covers by its coverage, now itself that share, which
+// `research/coverage/area.mjs` measures the threshold for, and with `CHECK=1` what one reading and two cover at the same
+// coverage. `node covered.mjs`.
 import { gpu, gw, readBytes, studio } from "./lib.mjs";
 
 const device = await gpu();

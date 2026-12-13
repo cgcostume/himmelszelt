@@ -83,7 +83,7 @@ for (const readTwice of [false, true]) {
             // Showers' towers behind and among heaps of cumulus, lit by a low sun from behind the observer.
             const deep = {
                 ...gw.layeredSky(gw.WEATHER.showers.layers ?? {}).deep,
-                coverage: 0.55,
+                coverage: 0.233,
                 sizeKm: 12,
                 rain: 0,
             };

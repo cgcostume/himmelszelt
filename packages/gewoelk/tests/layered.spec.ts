@@ -49,7 +49,7 @@ test("a weather by its name renders: clouds over the background, nothing where t
     };
     expect(render("towering")).toBe(true);
     expect(clouds.sky.deep.kind).toBe("towers");
-    expect(clouds.sky.deep.coverage).toBeCloseTo(0.3, 6);
+    expect(clouds.sky.deep.coverage).toBeCloseTo(0.13, 6);
     const { data } = await readTexture(device, target);
     expect(data.every((value, i) => Number.isFinite(value) && value >= 0 && (i % 4 < 3 || value <= 1))).toBe(true);
     // The sky above the horizon is the upper half: clouds hide a good share of it.

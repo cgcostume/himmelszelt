@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { cloudQuality, createCloudPass, DEFAULT_CLOUD_PARAMS } from "../dist/index.js";
+import { coveredAt, HIGH_COVERED, LAYER_COVERED, TOWERS_COVERED, thresholdOf, VOXEL_COVERED } from "../src/coverage.js";
 import { coverageBuilt, DEFAULT_CLOUDSCAPE, mapCells, sizedCloudscape } from "../src/params.js";
 import { summedAlongTheRay } from "./direct.js";
 import { gpuDevice } from "./gpu.js";
@@ -23,14 +24,25 @@ test("the volume is read twice from the quality high on", () => {
     ]);
 });
 
+test("coverage, a share of the ground, is the threshold its table leaves that share by", () => {
+    expect(coverageBuilt(0, false)).toBe(0);
+    for (const t of [0.15, 0.3, 0.5, 0.7, 0.85])
+        expect(coverageBuilt(coveredAt(VOXEL_COVERED, t), false)).toBeCloseTo(t, 9);
+    expect(coverageBuilt(1, false)).toBe(0.95);
+    for (const table of [LAYER_COVERED, TOWERS_COVERED, HIGH_COVERED]) {
+        expect(thresholdOf(table, 0)).toBe(0);
+        expect(thresholdOf(table, 1.01)).toBe(1);
+        for (const t of [0.2, 0.5, 0.8]) expect(thresholdOf(table, coveredAt(table, t))).toBeCloseTo(t, 9);
+    }
+});
+
 test("two readings are each built with less coverage, none at none and all at all", () => {
-    for (const c of [0, 0.2, 0.42, 0.85, 1]) expect(coverageBuilt(c, false)).toBe(c);
     expect(coverageBuilt(0, true)).toBe(0);
     expect(coverageBuilt(1, true)).toBeGreaterThan(0.85);
     let last = 0;
     for (let c = 0.05; c < 1; c += 0.05) {
         const each = coverageBuilt(c, true);
-        expect(each).toBeLessThan(c);
+        expect(each).toBeLessThan(coverageBuilt(c, false));
         expect(each).toBeGreaterThanOrEqual(last);
         last = each;
     }

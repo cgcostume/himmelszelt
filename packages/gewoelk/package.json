@@ -45,7 +45,8 @@
         "test": "pnpm build && playwright test",
         "test:gpu": "pnpm build && GEWOELK_GPU=1 playwright test",
         "reference": "pnpm build && node tests/reference.mjs",
-        "baseline": "pnpm build && node tests/reference.mjs baseline"
+        "baseline": "pnpm build && node tests/reference.mjs baseline",
+        "area": "pnpm build && node research/coverage/area.mjs"
     },
     "devDependencies": {
         "@himmelszelt/dunstkreis": "workspace:*",

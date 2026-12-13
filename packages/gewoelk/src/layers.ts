@@ -8,7 +8,9 @@ import type { Contrail } from "./contrails.js";
 
 /** A layer of cloud from `baseKm` up, shaped by a map of its own: scattered heaps or a closed deck, by its coverage. */
 export interface CloudLayer {
-    /** How much of the sky the layer's clouds cover, 0 to 1: at 0 there is none, so a layer blends in and out. */
+    /** The share of the ground under the layer's clouds, 0 to 1: at 0 there is none, so a layer blends in and out. Of
+     *  towers, the share under their columns, at most about 0.41, as one stands in a cell at most; of a front, how dense
+     *  its shield is. */
     coverage: number;
     baseKm: number;
     /** How deep the layer is: its tallest clouds. */
@@ -48,7 +50,7 @@ export interface DeepLayer extends CloudLayer {
 
 /** The sheet of high cloud: patches and bands of puffs, ripples, ribs and veil, baked into one map and read once. */
 export interface HighSheet {
-    /** How much of the sky the sheet's patches and bands cover, 0 to 1: at 0 there is none. */
+    /** The share of the ground under the sheet's patches and bands, 0 to 1, before flakes open them: at 0 there is none. */
     coverage: number;
     altitudeKm: number;
     /** The optical depth straight through the sheet where its map reads 1. */
@@ -107,7 +109,7 @@ export interface LayeredSky {
 }
 
 export const DEFAULT_LOW_LAYER: CloudLayer = {
-    coverage: 0.36,
+    coverage: 0.23,
     baseKm: 1.2,
     depthKm: 1.4,
     sizeKm: 2.5,
@@ -141,7 +143,7 @@ export const DEFAULT_DEEP_LAYER: DeepLayer = {
 };
 
 export const DEFAULT_MIDDLE_LAYER: CloudLayer = {
-    coverage: 0.25,
+    coverage: 0.09,
     baseKm: 4.5,
     depthKm: 0.7,
     sizeKm: 1.6,
@@ -155,7 +157,7 @@ export const DEFAULT_MIDDLE_LAYER: CloudLayer = {
 };
 
 export const DEFAULT_HIGH_SHEET: HighSheet = {
-    coverage: 0.55,
+    coverage: 0.62,
     altitudeKm: 7,
     opticalDepth: 0.6,
     tileKm: 32,
@@ -200,23 +202,23 @@ export const DEFAULT_LAYERED_SKY: LayeredSky = {
 export const CLOUD_TYPES = {
     low: {
         /** A few small heaps, far apart. */
-        few: { coverage: 0.12, depthKm: 0.8, sizeKm: 2, extinction: 40, lumps: 0.5 },
+        few: { coverage: 0.04, depthKm: 0.8, sizeKm: 2, extinction: 40, lumps: 0.5 },
         /** Fair-weather cumulus: small and flat. */
-        fair: { coverage: 0.36, depthKm: 0.9, sizeKm: 2.2, extinction: 40, lumps: 0.5 },
+        fair: { coverage: 0.16, depthKm: 0.9, sizeKm: 2.2, extinction: 40, lumps: 0.5 },
         /** Heaps ahead of a front, thinning out under its shield. */
-        scattered: { coverage: 0.25, depthKm: 1, sizeKm: 2.5, extinction: 40, lumps: 0.5 },
+        scattered: { coverage: 0.09, depthKm: 1, sizeKm: 2.5, extinction: 40, lumps: 0.5 },
         /** Swelling cumulus, as between towers on a summer afternoon. */
-        heaps: { coverage: 0.42, depthKm: 1.4, sizeKm: 3, extinction: 40, lumps: 0.5 },
+        heaps: { coverage: 0.33, depthKm: 1.4, sizeKm: 3, extinction: 40, lumps: 0.5 },
         /** A closed deck of stratocumulus, pillows on top. */
-        deck: { coverage: 0.9, depthKm: 1.2, sizeKm: 3, extinction: 50, lumps: 0.4, softness: 0.36 },
+        deck: { coverage: 0.988, depthKm: 1.2, sizeKm: 3, extinction: 50, lumps: 0.4, softness: 0.36 },
     },
     deep: {
         /** Towering cumulus and cumulonimbus, the tallest with anvils. */
-        towers: { kind: "towers", coverage: 0.3, depthKm: 9, sizeKm: 14, extinction: 25, rain: 4 },
+        towers: { kind: "towers", coverage: 0.13, depthKm: 9, sizeKm: 14, extinction: 25, rain: 4 },
         /** Showers: towers close together with little anvil, rain under each, and gaps the sun shines through. */
         showers: {
             kind: "towers",
-            coverage: 0.45,
+            coverage: 0.191,
             depthKm: 6,
             sizeKm: 7,
             extinction: 25,
@@ -225,11 +227,11 @@ export const CLOUD_TYPES = {
             softness: 0.24,
         },
         /** Towering cumulus that has not reached its ceiling: no anvils yet. */
-        congestus: { kind: "towers", coverage: 0.35, depthKm: 6, sizeKm: 4, extinction: 30, anvil: 0 },
+        congestus: { kind: "towers", coverage: 0.15, depthKm: 6, sizeKm: 4, extinction: 30, anvil: 0 },
         /** Thunderstorms, far apart, under wide anvils. */
         storms: {
             kind: "towers",
-            coverage: 0.25,
+            coverage: 0.108,
             depthKm: 11,
             sizeKm: 18,
             tileKm: 180,
@@ -264,26 +266,26 @@ export const CLOUD_TYPES = {
     },
     middle: {
         /** A few flakes of altocumulus. */
-        few: { coverage: 0.15, sizeKm: 1.6, lumps: 0.6 },
+        few: { coverage: 0.028, sizeKm: 1.6, lumps: 0.6 },
         /** Patches of altocumulus. */
-        patches: { coverage: 0.25, sizeKm: 1.6, lumps: 0.6 },
+        patches: { coverage: 0.09, sizeKm: 1.6, lumps: 0.6 },
         /** Altocumulus ahead of a front, in larger fields. */
-        fields: { coverage: 0.4, sizeKm: 2.4, lumps: 0.6 },
+        fields: { coverage: 0.29, sizeKm: 2.4, lumps: 0.6 },
         /** A sky of altocumulus, small cells apart. */
-        altocumulus: { coverage: 0.62, sizeKm: 0.9, lumps: 0.8 },
+        altocumulus: { coverage: 0.74, sizeKm: 0.9, lumps: 0.8 },
         /** A closed deck of altostratus. */
-        deck: { coverage: 0.8, sizeKm: 3, lumps: 0.6, softness: 0.42 },
+        deck: { coverage: 0.948, sizeKm: 3, lumps: 0.6, softness: 0.42 },
     },
     high: {
         /** A mackerel sky: cirrocumulus, puffs in rows. */
         mackerel: {
-            ...{ coverage: 0.65, patchKm: 60, bandStretch: 2, bandAngle: 20, edge: 0.6, puffs: 1, puffKm: 0.32 },
+            ...{ coverage: 0.81, patchKm: 60, bandStretch: 2, bandAngle: 20, edge: 0.6, puffs: 1, puffKm: 0.32 },
             ...{ rows: 0.7, elongation: 1.1, grain: 0.5, ripples: 0.7, rippleKm: 1.1, curve: 0.6, ribs: 0, veil: 0.08 },
             ...{ striation: 0.3, stretch: 10, combing: 0, trails: 0.3, trailBend: 0.1, opticalDepth: 1.2 },
         },
         /** A patch of fine ripples. */
         ripples: {
-            ...{ coverage: 0.5, patchKm: 40, bandStretch: 2.5, bandAngle: 50, edge: 0.8, puffs: 1, puffKm: 0.28 },
+            ...{ coverage: 0.49, patchKm: 40, bandStretch: 2.5, bandAngle: 50, edge: 0.8, puffs: 1, puffKm: 0.28 },
             ...{
                 rows: 0.85,
                 elongation: 1.6,
@@ -298,20 +300,20 @@ export const CLOUD_TYPES = {
         },
         /** A ribbed band: a veil broken into ribs across it. */
         ribbed: {
-            ...{ coverage: 0.45, patchKm: 60, bandStretch: 6, bandAngle: 25, edge: 0.5, puffs: 0, puffKm: 0.4 },
+            ...{ coverage: 0.37, patchKm: 60, bandStretch: 6, bandAngle: 25, edge: 0.5, puffs: 0, puffKm: 0.4 },
             ...{ rows: 0.5, elongation: 1, grain: 0.4, ripples: 0, rippleKm: 1, curve: 0.5, ribs: 0.85, ribKm: 3.5 },
             ...{ veil: 1, striation: 0.8, stretch: 14, combing: 16, trails: 0.6, trailBend: 0.1, opticalDepth: 0.8 },
             flakes: 0.2,
         },
         /** Puffs under a veil with trails. */
         puffsAndVeil: {
-            ...{ coverage: 0.6, patchKm: 50, bandStretch: 2, bandAngle: 70, edge: 0.7, puffs: 0.9, puffKm: 0.4 },
+            ...{ coverage: 0.72, patchKm: 50, bandStretch: 2, bandAngle: 70, edge: 0.7, puffs: 0.9, puffKm: 0.4 },
             ...{ rows: 0.35, elongation: 1, grain: 0.5, ripples: 0.3, rippleKm: 1.4, curve: 0.7, ribs: 0, veil: 0.5 },
             ...{ striation: 0.5, stretch: 10, combing: 6, trails: 0.5, trailBend: 0.15, opticalDepth: 0.9 },
         },
         /** A veil of cirrostratus, combed along the wind. */
         veil: {
-            ...{ coverage: 0.55, patchKm: 90, bandStretch: 3, bandAngle: 15, edge: 0.9, puffs: 0, ripples: 0, ribs: 0 },
+            ...{ coverage: 0.62, patchKm: 90, bandStretch: 3, bandAngle: 15, edge: 0.9, puffs: 0, ripples: 0, ribs: 0 },
             ...{
                 veil: 0.8,
                 striation: 0.25,
@@ -342,7 +344,8 @@ export interface Sky {
     high?: Choice<"high">;
 }
 
-/** What the whole sky is turned by: every layer's coverage and density times these, 1 by default. */
+/** What the whole sky is turned by: every layer's coverage, its share of the ground, and density times these, 1 by
+ *  default. */
 export interface SkyDials {
     coverage?: number;
     density?: number;

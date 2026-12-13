@@ -1,4 +1,5 @@
 import { CONTRAILS_SIZE, contrailsData } from "./contrails.js";
+import { HIGH_COVERED, thresholdOf } from "./coverage.js";
 import type { HighSheet, LayeredParams } from "./layers.js";
 import { DRIFT_PERIOD_KM, drift, evolutionAt, steppedS } from "./params.js";
 import highmap from "./wgsl/highmap.comp.wgsl";
@@ -86,7 +87,7 @@ function highSheetData(s: HighSheet, p: LayeredParams, observerKm: readonly [num
     const [east, north] = p.highWind;
     const speed = Math.hypot(east, north);
     const drifted = drift(p.highWind, p.timeS);
-    f.set([s.altitudeKm, s.opticalDepth, s.tileKm, s.coverage], 0);
+    f.set([s.altitudeKm, s.opticalDepth, s.tileKm, thresholdOf(HIGH_COVERED, s.coverage)], 0);
     f.set([speed > 0 ? east / speed : 1, speed > 0 ? north / speed : 0], 4);
     f.set([observerKm[0] - drifted[0], observerKm[1] - drifted[1]], 6);
     f.set([s.patchKm, s.bandStretch, (s.bandAngle * Math.PI) / 180, s.edge, s.softness, s.billows, s.billowKm], 8);

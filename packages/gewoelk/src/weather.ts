@@ -32,7 +32,7 @@ export const CLOUDSCAPE_TYPES = {
     /** Cumulus humilis: small, flat heaps of fair weather. */
     humilis: {
         shape: {
-            coverage: 0.32,
+            coverage: 0.16,
             softness: 0.3,
             sharpness: 0.45,
             towers: 0.1,
@@ -47,7 +47,7 @@ export const CLOUDSCAPE_TYPES = {
     /** Cumulus mediocris: scattered heaps, some of them growing. */
     mediocris: {
         shape: {
-            coverage: 0.42,
+            coverage: 0.327,
             softness: 0.3,
             sharpness: 0.35,
             towers: 0.3,
@@ -62,7 +62,7 @@ export const CLOUDSCAPE_TYPES = {
     /** Cumulus congestus: tall, heaped towers, which need the most levels. */
     congestus: {
         shape: {
-            coverage: 0.4,
+            coverage: 0.289,
             softness: 0.21,
             sharpness: 0.3,
             towers: 0.8,
@@ -77,7 +77,7 @@ export const CLOUDSCAPE_TYPES = {
     /** Stratocumulus: a closed, lumpy deck, flat enough for half the levels. */
     stratocumulus: {
         shape: {
-            coverage: 0.85,
+            coverage: 0.994,
             softness: 0.36,
             sharpness: 0.1,
             towers: 0,
@@ -92,7 +92,7 @@ export const CLOUDSCAPE_TYPES = {
     /** Stratus: a low, even layer with next to no relief, which a coarse volume holds. */
     stratus: {
         shape: {
-            coverage: 0.95,
+            coverage: 1,
             softness: 0.42,
             sharpness: 0.05,
             towers: 0,
@@ -108,7 +108,8 @@ export const CLOUDSCAPE_TYPES = {
 
 export type CloudscapeTypeName = keyof typeof CLOUDSCAPE_TYPES;
 
-/** Presets, from a clear sky to a closed deck. Coverage 0 stands for none, so a layer blends in and out. */
+/** Presets, from a clear sky to a closed deck. Coverage is the share of the ground under cloud, 0 for none, so a layer
+ *  blends in and out. */
 export const WEATHER = {
     /** Blue sky, a few wisps. */
     clear: {
@@ -122,7 +123,7 @@ export const WEATHER = {
             baseKm: 1.2,
             heightKm: 1.6,
         },
-        layers: { high: { ...CLOUD_TYPES.high.veil, coverage: 0.15, opticalDepth: 0.3 } },
+        layers: { high: { ...CLOUD_TYPES.high.veil, coverage: 0.02, opticalDepth: 0.3 } },
     },
     /** Fair-weather cumulus: small, flat, spread out. */
     fair: {
@@ -147,7 +148,7 @@ export const WEATHER = {
     /** A mackerel sky: cirrocumulus in ripples across the wind, over a few low clouds. */
     mackerel: {
         cloudscape: {
-            coverage: 0.1,
+            coverage: 0.04,
             softness: 0.3,
             sharpness: 0.4,
             towers: 0,
@@ -160,7 +161,7 @@ export const WEATHER = {
     /** High cloud ahead of a front: cirrus spreading over a few low clouds. */
     cirrus: {
         cloudscape: {
-            coverage: 0.15,
+            coverage: 0.04,
             softness: 0.3,
             sharpness: 0.4,
             towers: 0,
@@ -173,7 +174,7 @@ export const WEATHER = {
     /** A sky of altocumulus over a few low heaps. */
     altocumulus: {
         cloudscape: {
-            coverage: 0.12,
+            coverage: 0.04,
             softness: 0.3,
             sharpness: 0.4,
             towers: 0,
@@ -186,7 +187,7 @@ export const WEATHER = {
     /** Showers under an open sky: rain under every tower, and its bows where a low sun behind the observer reaches it. */
     showers: {
         cloudscape: {
-            coverage: 0.35,
+            coverage: 0.202,
             softness: 0.24,
             sharpness: 0.3,
             towers: 0.7,
@@ -200,7 +201,7 @@ export const WEATHER = {
     /** A front coming on: its shield ahead, the low clouds thinning out under it. */
     frontAhead: {
         cloudscape: {
-            coverage: 0.3,
+            coverage: 0.129,
             softness: 0.3,
             sharpness: 0.35,
             towers: 0.2,
@@ -214,7 +215,7 @@ export const WEATHER = {
     /** Under the front: a closed, dark sky, ragged cloud hanging low. */
     underFront: {
         cloudscape: {
-            coverage: 0.9,
+            coverage: 0.9995,
             softness: 0.36,
             sharpness: 0.1,
             towers: 0,

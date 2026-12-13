@@ -1,6 +1,7 @@
 import { NO_WHITE_BALANCE, type WhiteBalance } from "@himmelszelt/helldunkel";
 import type { Contrail } from "./contrails.js";
 import { type Corona, DEFAULT_CORONA } from "./corona.js";
+import { thresholdOf, VOXEL_COVERED } from "./coverage.js";
 import type { DeepLayer, HighSheet } from "./layers.js";
 import { edgeScale, PROFILE_KM } from "./softness.js";
 
@@ -19,6 +20,7 @@ export interface CloudscapeParams {
     extentKm: number;
     baseKm: number;
     heightKm: number;
+    /** The share of the ground under the clouds, 0 to 1, whatever their height: 0 for none. */
     coverage: number;
     /** How soft the clouds' edges are, 0 to 1: the crispest edge the march resolves to the softest that still reads as a
      *  cloud, the same in both models, whose edges are about as wide at the same softness and distance. */
@@ -89,29 +91,15 @@ export const EXTENT_KM = [16, 64] as const;
 export const mapCells = (c: CloudscapeParams) => Math.max(1, Math.round(c.extentKm / c.cellKm));
 
 /**
- * The coverage each reading of the volume is built with, so that the two readings of a pass that reads it twice cover
- * as much of the sky together as one reading does at `coverage`: one reading's as it is. Two readings that cover a
- * share f each cover 1 - (1 - f)² together, as they are a different scale and place apart, so each is built to cover
- * 1 - √(1 - f), by `COVERED`, the share of the sky's columns a map covers at each twentieth of the coverage.
+ * The threshold the cloud map is built with for a cloudscape's `coverage`, the share of the ground under its clouds: by
+ * `VOXEL_COVERED`, the share of the map's columns each threshold leaves under cloud. A pass that reads the volume twice
+ * builds each reading to cover 1 - √(1 - coverage), as two readings that cover a share f each cover 1 - (1 - f)²
+ * together, a different scale and place apart.
  */
 export function coverageBuilt(coverage: number, readTwice: boolean): number {
-    if (!readTwice) return coverage;
-    const at = (table: readonly number[], x: number) => {
-        const i = Math.min(Math.floor(x), table.length - 2);
-        return (table[i] as number) + ((table[i + 1] as number) - (table[i] as number)) * (x - i);
-    };
-    const each = 1 - Math.sqrt(1 - at(COVERED, Math.max(0, Math.min(1, coverage)) * (COVERED.length - 1)));
-    const above = COVERED.findIndex((f) => f >= each);
-    if (above <= 0) return 0;
-    const [low, high] = [COVERED[above - 1] as number, COVERED[above] as number];
-    return (above - 1 + (each - low) / Math.max(high - low, 1e-9)) / (COVERED.length - 1);
+    const area = Math.max(0, Math.min(1, coverage));
+    return thresholdOf(VOXEL_COVERED, readTwice ? 1 - Math.sqrt(1 - area) : area);
 }
-
-// Measured on the volumes of the default cloudscape, the mean of four seeds (`research/repetition/covered.mjs`).
-const COVERED: readonly number[] = [
-    ...[0, 0, 0.001, 0.008, 0.031, 0.073, 0.131, 0.205, 0.292, 0.386, 0.493],
-    ...[0.603, 0.705, 0.798, 0.877, 0.934, 0.973, 0.993, 1, 1, 1],
-];
 
 /** The slab's height, in km: the ordinary clouds' layer, times the towers' scale. Of a cloudscape already sized. */
 export const slabHeightKm = (c: CloudscapeParams) => c.heightKm * Math.max(1, c.towerScale ?? 1);
@@ -226,7 +214,7 @@ export const DEFAULT_CLOUDSCAPE: CloudscapeParams = {
     extentKm: 32,
     baseKm: 1.2,
     heightKm: 2.4,
-    coverage: 0.42,
+    coverage: 0.327,
     softness: 0.24,
     sharpness: 0.35,
     offset: 0.25,

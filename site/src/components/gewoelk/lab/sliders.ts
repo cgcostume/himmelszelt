@@ -80,7 +80,7 @@ export const CIRRUS_SHEET: LabSlider[] = [
     ["wind.speed", "wind", 0, 60, 1, 20, "The wind the sheet drifts with while the animation runs, in m/s"],
 ];
 export const CIRRUS_PATCHES: LabSlider[] = [
-    ["c.coverage", "coverage", 0, 1, 0.01, 0.55, "How much of the sky the sheet's patches and bands cover"],
+    ["c.coverage", "coverage", 0, 1, 0.01, 0.62, "The share of the ground under the sheet's patches and bands"],
     ["c.patchKm", "patch size", 10, 300, 5, 60, "A patch's size across, in km"],
     ["c.bandStretch", "band stretch", 1, 10, 0.1, 2, "How many times as long as wide the patches are: bands"],
     ["c.bandAngle", "band angle", 0, 180, 5, 20, "The bands' angle to the wind, in degrees"],
@@ -197,7 +197,7 @@ const MIDDLE: Physical = {
     density: [2, 60, "thin and partly ice: 5 to 30"],
 };
 const layer = (i: number, v: number[], what: string, lumps: string, is: Physical): LabSlider[] => [
-    [`l${i}.coverage`, "coverage", 0, 1, 0.01, v[0] ?? 0, `How much of the sky ${what} cover: 0 for none`],
+    [`l${i}.coverage`, "coverage", 0, 1, 0.01, v[0] ?? 0, `The share of the ground under ${what}: 0 for none`],
     [`l${i}.base`, "base", is.base[0], is.base[1], 0.1, v[1] ?? 0, `The layer's base, in km: ${is.base[2]}`],
     [
         `l${i}.depth`,
@@ -229,7 +229,7 @@ const CELLS = "How deep the cells on top cut: the turrets of a heap, the pillows
 const TURRETS = "How deep the turrets on a tower's top cut";
 export const FORMATION_LOW = layer(
     0,
-    [0.36, 1.2, 1.4, 2.5, 24, 40, 0.6, 0.4, 0.5, 0.4, 0.3],
+    [0.23, 1.2, 1.4, 2.5, 24, 40, 0.6, 0.4, 0.5, 0.4, 0.3],
     "the low clouds",
     CELLS,
     LOW,
@@ -243,7 +243,7 @@ export const FORMATION_DEEP = layer(
 );
 export const FORMATION_MIDDLE = layer(
     2,
-    [0.25, 4.5, 0.7, 1.6, 28, 10, 0.5, 0.3, 0.6, 0.2, 0.3],
+    [0.09, 4.5, 0.7, 1.6, 28, 10, 0.5, 0.3, 0.6, 0.2, 0.3],
     "the middle clouds",
     CELLS,
     MIDDLE,
@@ -315,7 +315,7 @@ export const FORMATION_MARCH: LabSlider[] = [
 
 // The sliders of the voxel cloudscape's designer.
 export const VOXEL: LabSlider[] = [
-    ["v.coverage", "coverage", 0, 1, 0.01, 0.42, "How much of the sky the clouds cover"],
+    ["v.coverage", "coverage", 0, 1, 0.01, 0.33, "The share of the ground under the clouds"],
     ["v.softness", "softness", 0, 1, 0.01, 0.24, "How soft the clouds' edges are, the same in both models"],
     ["v.sharpness", "sharpness", 0, 0.9, 0.01, 0.35, "How steeply the clouds rise from their outlines"],
     [

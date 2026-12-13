@@ -54,7 +54,9 @@ export declare const DEFAULT_CORONA: Corona;
 //#region src/layers.d.ts
 /** A layer of cloud from `baseKm` up, shaped by a map of its own: scattered heaps or a closed deck, by its coverage. */
 interface CloudLayer {
-  /** How much of the sky the layer's clouds cover, 0 to 1: at 0 there is none, so a layer blends in and out. */
+  /** The share of the ground under the layer's clouds, 0 to 1: at 0 there is none, so a layer blends in and out. Of
+   *  towers, the share under their columns, at most about 0.41, as one stands in a cell at most; of a front, how dense
+   *  its shield is. */
   coverage: number;
   baseKm: number;
   /** How deep the layer is: its tallest clouds. */
@@ -92,7 +94,7 @@ interface DeepLayer extends CloudLayer {
 }
 /** The sheet of high cloud: patches and bands of puffs, ripples, ribs and veil, baked into one map and read once. */
 interface HighSheet {
-  /** How much of the sky the sheet's patches and bands cover, 0 to 1: at 0 there is none. */
+  /** The share of the ground under the sheet's patches and bands, 0 to 1, before flakes open them: at 0 there is none. */
   coverage: number;
   altitudeKm: number;
   /** The optical depth straight through the sheet where its map reads 1. */
@@ -426,7 +428,8 @@ interface Sky {
   middle?: Choice<"middle">;
   high?: Choice<"high">;
 }
-/** What the whole sky is turned by: every layer's coverage and density times these, 1 by default. */
+/** What the whole sky is turned by: every layer's coverage, its share of the ground, and density times these, 1 by
+ *  default. */
 interface SkyDials {
   coverage?: number;
   density?: number;
@@ -488,6 +491,7 @@ interface CloudscapeParams {
   extentKm: number;
   baseKm: number;
   heightKm: number;
+  /** The share of the ground under the clouds, 0 to 1, whatever their height: 0 for none. */
   coverage: number;
   /** How soft the clouds' edges are, 0 to 1: the crispest edge the march resolves to the softest that still reads as a
    *  cloud, the same in both models, whose edges are about as wide at the same softness and distance. */
@@ -740,7 +744,8 @@ export declare const CLOUDSCAPE_TYPES: {
   };
 };
 type CloudscapeTypeName = keyof typeof CLOUDSCAPE_TYPES;
-/** Presets, from a clear sky to a closed deck. Coverage 0 stands for none, so a layer blends in and out. */
+/** Presets, from a clear sky to a closed deck. Coverage is the share of the ground under cloud, 0 for none, so a layer
+ *  blends in and out. */
 export declare const WEATHER: {
   /** Blue sky, a few wisps. */
   clear: {

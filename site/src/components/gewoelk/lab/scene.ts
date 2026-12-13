@@ -1,5 +1,6 @@
 import type { CloudParams, CloudPass } from "@himmelszelt/gewoelk";
 import { CLOUD_TYPES, DEFAULT_CLOUD_PARAMS, DEFAULT_DEEP_LAYER, DEFAULT_HIGH_SHEET } from "@himmelszelt/gewoelk";
+import { coveredAt, TOWERS_COVERED, VOXEL_COVERED } from "../../../../../packages/gewoelk/src/coverage.js";
 import { DEFAULT_CLOUDSCAPE, PARAMS_SIZE, paramsData } from "../../../../../packages/gewoelk/src/params.js";
 import * as gw from "../../../../../packages/gewoelk/src/wgsl/internal.js";
 import debug from "./scene.comp.wgsl";
@@ -19,9 +20,12 @@ type Vec2 = [number, number];
 // each stands on its tile, km east and north, and how wide it is.
 const PUFF = { at: [22.1, 29.1], radiusKm: 1.9 } as const;
 const TOWER = { at: [30.4, 16.6], radiusKm: 2.4 } as const;
-// The field: seven puffs of 1.2 to 2.3 km around a gap the tower fills, by the map's seed 10 at a coverage of 0.25, found
-// by reading the cloud map back under Dawn. Where the gap's middle is on the tile, and the clearing that keeps the ring.
-const FIELD = { at: [27, 13], seed: 10, coverage: 0.25, clearingFromKm: 15, clearingKm: 18.5 } as const;
+// The clouds were found by their maps' thresholds, by reading the maps back under Dawn: a coverage, the share of the
+// ground under cloud, is what such a threshold leaves.
+const puffs = (threshold: number) => coveredAt(VOXEL_COVERED, threshold);
+// The field: seven puffs of 1.2 to 2.3 km around a gap the tower fills, by the map's seed 10 at a threshold of 0.25.
+// Where the gap's middle is on the tile, and the clearing that keeps the ring.
+const FIELD = { at: [27, 13], seed: 10, coverage: puffs(0.25), clearingFromKm: 15, clearingKm: 18.5 } as const;
 // The puff's middle and the tower's top over the ground, for the shadows' layout, km.
 const PUFF_KM = 1.8;
 const TOWER_TOP_KM = 7.6;
@@ -29,7 +33,7 @@ const TOWER_TOP_KM = 7.6;
 const CLOUDSCAPE = {
     ...DEFAULT_CLOUDSCAPE,
     ...{
-        coverage: 0.15,
+        coverage: puffs(0.15),
         sharpness: 0.5,
         heightKm: 3,
         seed: 13,
@@ -43,7 +47,7 @@ const CLOUDSCAPE = {
 const DEEP = {
     ...DEFAULT_DEEP_LAYER,
     ...CLOUD_TYPES.deep.congestus,
-    coverage: 0.03,
+    coverage: coveredAt(TOWERS_COVERED, 0.03),
     depthKm: 8,
     sizeKm: 6,
     tileKm: 64,
@@ -54,7 +58,7 @@ const DEEP_SEED = 12;
 const AFTERGLOW = {
     cloudscape: {
         ...DEFAULT_CLOUDSCAPE,
-        ...{ coverage: 0.7, softness: 0.3, sharpness: 0.2, towers: 0, towerScale: 1, billows: 0.3, offset: 0.3 },
+        ...{ coverage: puffs(0.7), softness: 0.3, sharpness: 0.2, towers: 0, towerScale: 1, billows: 0.3, offset: 0.3 },
         ...{ baseKm: 5, heightKm: 0.9, cellKm: 2.5, wind: [0, 0] as const, evolution: 0 },
         ...{ clearingFromKm: 30, clearingKm: 70 },
     },
