@@ -2,7 +2,7 @@
     "id": "Q-144",
     "title": "gewoelk: which one-light architecture",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "Four agents built one light model for voxel clouds, the deep layer and the high sheet (reports `leitstand/reviews/2026-12-12-gewoelk-one-light-A..D.md` in their work trees `.claude/worktrees/agent-*`). A: shared light, one march by default (the prototype), a tops map to stride. B: shared light, one march, the deep layer's light baked into sun and openness volumes, the sheet shades the clouds below; towers flatter. C: shared light over separate marches, shadows both ways through each other's grids and maps, composition by three moments of the deep layer's opacity; cheapest, a ground/flight step dial; under a front near black. D: shared light, two marches by default, one march as option; its tower under the Moon stays dark in the same render.",
     "recommend": "C as the base (no cost without a deep layer, composition without order flips, cheapest), with B's baked deep-layer shadow volume and the sheet's shade on lower clouds taken over.",
     "options": [
@@ -20,5 +20,6 @@
         { "file": "Q-144/cmp-low.png", "caption": "Low Sun, 2026-12-12 13:40Z" },
         { "file": "Q-144/cmp-twilight.png", "caption": "Twilight, 2026-12-12 15:20Z" },
         { "file": "Q-144/cmp-moon.png", "caption": "By the Moon, 2026-12-22 21:00Z" }
-    ]
+    ],
+    "answer": "None of the four as a base: B and C were fixed after a live test (B: stripes across a tower's face from its baked sun volume; C: a hard seam where puff and tower meet, light from below), and both still showed stripes, C's merge worse than before. Discarded, B and C both. Build on main's architecture step by step instead, taking over the robust parts one at a time: no lift of a sun at or under the horizon, B's grazing term after Chandrasekhar for a level face, the shaded air for all sources, a shared ambient (Daniel, 2026-12-13)."
 }

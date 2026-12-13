@@ -132,3 +132,92 @@ What they show:
   the nine reads, remove the streak and most of the 15 to 30%.
 - Let the sheet shade the lower clouds by one read of its map along the sun.
 - Run the reference comparisons where the pictures are, and rebless after a look.
+
+## Fixes 2026-12-13
+
+After the owner's flight through the prototype. Pictures in `/tmp/claude-1000/s/654950109509/scratchpad/fixC/shots/`,
+the owner's reproductions beside them in `/tmp/claude-1000/s/654950109509/scratchpad/fixC/` (`C-11-merging-*.png`,
+`C-15-merging-*.png`, `set-sheet.png`).
+
+### The dark seam where a puff meets a tower
+
+Cause, found by switching each cross term off in turn: not the composite's moments, but the tower lit as if inside the
+puff. The tower's soft flank stands in the puff, and the deep march read the voxels' light grid and ambient grid there:
+the grid's sum at the point itself, its own voxel included, and the profile's mound, which reaches past the puff's eroded
+surface. So the tower's material at the joint came out in the puff's full shade, and the composite shows that material
+where the puff's surface in front of it would hide it in one march. The same on the other side: a puff's voxels inside the
+tower took the tower's whole column as shade. The dotted fringe was the voxel march reading the deep layer's opacity from
+one grainy texel, while compose reads it from four taps.
+
+Fix:
+
+- `between.wgsl`: one `gwCloudscapeAround`. The sum is read a voxel on towards the sun, as the voxels read it. Where a tower's
+  point lies inside a voxel cloud (the density there, from what the sum loses over that voxel), the two make one cloud: the
+  point takes the light of that cloud's surface, no voxel shade and an open sky, faded in over the density.
+- `layershape.wgsl`: `gwLayerInside`, the same for a voxel point inside the tower's column, a soft edge deep; asked at every
+  step in the voxel march (one map read), the deep shade itself still every 0.25 km.
+- `clouds.comp.wgsl`: `gwDeepAlong` reads the deep layer's opacity and moments from compose's four taps.
+- `gwLayerSunward`: stretches double in length (first one 0.1 km, not 1 km), so a point just behind a tower's sunward face is
+  not counted a whole km deep into it.
+
+Pictures: `sheet-merging.png` (rows 11:00Z and 15:05Z, columns before, after, B's build). A faint step in the puff's grey
+at the tower's silhouette is left by day; at sunset the joint is gone.
+
+### Too dark spots
+
+- The joint: above.
+- Under the front (hero, `underFront`): the light model was right, the meter not. It exposes for the clear sky and only ever
+  drew the frame darker for clouds. Now the hero draws it brighter under a closed deck, by what that deck lets through
+  diffused, `1 / (1 + 0.75 (1 - g) tau)`, as the clouds have it: decks from 60% coverage on, a front once it stands
+  overhead, at most 6 stops (`overcast` in `lab/weather.ts`). The tops' darkening fades out as the deck closes.
+  `sheet-underfront.png`: before left, after right, about 2 stops brighter after the tone curve. Still a dark overcast:
+  the front's column is some 144 deep, more than most nimbostratus.
+
+### Sunlight from below
+
+Cause in this prototype: `gwLayerSunward` (voxels in a tower's shade) and `gwLayerShade` (the air's and the ground's shade)
+lifted a sun under the horizon to some 6 degrees, so its way ran up through the tower's column.
+
+Fix: no lift anywhere. `gwLayerSunward` follows the sun's way where it runs through the layer, up or down, with the
+planet's curve; a point under the layer with the sun under its horizontal gets none. `gwLayerShade` reads the column where
+the way crosses the base, ever farther off as the sun sinks, none once the sun is under the local horizontal. The rain's
+sun likewise. The voxel light grid already follows a sun under the horizon out of the slab's base, and the sunlight table
+gives apparent elevations per altitude: both left as they were. The deep layer now passes the sun's height as `level` to
+`gwCloudLight`, as the voxels do, and its towers' and fronts' bases are three times crisper (`GW_LAYER_BASE_CRISP`).
+
+New test case `sunward` in gw Fig. 15: from under a puff and a tower, 490 m up, looking towards the sun.
+`sheet-sunward.png` (rows 14:55Z and 15:05Z, left with the old lift, right after) and `sheet-sunset-beside.png` (rows
+15:00, 15:10, 15:20Z, left before, right after). In these views the lift made no visible difference: neither cloud stands
+in the other's way to the sun. The merging case at 15:05Z shows it, where the puff's part beside the tower is lit like
+the tower now.
+
+Still wrong: the tower's own base stays dark brown under a sunset sun, its rim orange, while the puff's base glows. Its
+light comes through the soft bottom of the tower along a nearly level way, kilometers of cloud; the voxels' bottoms are
+thin enough to let it through. B's tower base is a lighter brown. Making the deep layer's bottom thinner still, or
+lighting a base from below by its column like `gwLayerSunward`, would change the tower's look by day too; not done.
+
+### Costs
+
+Dawn, 1920 x 1080, medium, median of 30 frames each, the prototype before these fixes against after, interleaved in one
+process, ms on the GPU for all cloud passes. Logs `bench-ground.log`, `bench-flight.log` in the scratch folder.
+
+| Case | Ground, before | after | Flight, before | after |
+|---|---|---|---|---|
+| Hero scattered | 0.78 | 0.76 | 1.13 | 1.13 |
+| Hero with towers | 1.83 | 1.88 | 2.64 | 2.67 |
+| Hero front ahead | 1.29 | 1.31 | 1.70 | 1.70 |
+| Hero under the front | 2.63 | 2.54 | 3.17 | 3.01 |
+| Scene beside | 0.70 | 0.71 | 1.12 | 1.14 |
+| Scene merging | 0.68 | 0.68 | 1.11 | 1.11 |
+| Scene field | 0.80 | 0.81 | 1.27 | 1.28 |
+| Scene sheet | 1.00 | 1.01 | 1.53 | 1.54 |
+| Scene shadows | 0.70 | 0.72 | 1.06 | 1.08 |
+
+Within 3% everywhere, which is noise at this size.
+
+### Tests
+
+Typecheck clean for gewoelk, and no errors in the site files touched. `pnpm test` passes. `pnpm test:gpu` passes what runs; the
+reference comparisons are skipped as before (no pictures in this work tree). `tests/direct.ts` follows the march's new
+line for the deep shade. The research figure `lab/formation.comp.wgsl` keeps its own lifted sun: it is not one of the
+three sources.

@@ -152,3 +152,67 @@ Moon lights the clouds.
   - `throughover.spec.ts`, twice: patches seven lines into the two marches to cut them into slices of depth. Three of
     the lines are gone with the deep layer's own march. With one march the order holds by construction, and the test
     needs to be written anew against it, or dropped.
+
+## Fixes 2026-12-13
+
+After the owner's flight through B. Scratch folder `/tmp/claude-1000/s/654950109509/scratchpad/fixB/`, called `fixB/`
+below; pictures in `fixB/shots/`. "Before" pictures were made by switching the changed spots back in place (old read
+of the sun volume, sun lifted above the horizon, old grazing term), not from a separate build.
+
+### Horizontal stripes in the tower
+
+- **Cause**: the sun volume's columns are rays named by where they leave the layer's top. Between four columns the
+  depth was blended at the point's height, each column read from its own first cloud. A low sun's column a texel
+  further meets a face some 30 m lower, so up a face the four columns' reads alternate between "inside" and "outside"
+  and the blend peaks between texels (about extinction x texel / 4 in optical depth): a stripe per column. More columns
+  only shrink it (384 x 384: four times the memory, still faint stripes).
+- **Fix** (`layerlit.wgsl`, `gwDeepSunwardBy`): the four columns draw one face together, and each is read as far past
+  its own first cloud as the point lies past that face. A plane face is then exact between columns. A curved face
+  drawn through four columns still bends at each, so where all four meet cloud the face is drawn through sixteen
+  columns by a cubic B-spline (four sampler taps on the first slice). Where the columns meet no common face (a shadow's
+  edge, a column passing one tower and meeting the next), each is read by its own beginning, as before.
+- **Kept at 192 x 192 x 24.** 384 is not needed for the picture.
+- Pictures: `fixB/shots/cmpz-picture.png` and `cmpz-sun.png` (Sun 7.5°, zoomed onto the merging case: top before,
+  bottom after the first step), `pair-0930.png` and `pair-0830.png` (left before, right after, pictures over the sun
+  view), `cmps.png` (after, 7.5°, 12°, 14.4°, 7.8°). In the picture view the stripes are gone at every sun height
+  tried. The sun view, which reads the volume at the mean depth inside the tower, still shows faint diagonal ripples
+  deep in the shade, out of the picture's reach.
+- Towers flatter: not improved, the fix does not add detail.
+
+### Sunlight from below
+
+- **Cause, three parts**: (1) the sun volume lifted a low or set sun to 5° up (`LOWEST_SUN`), so the way to the sun
+  from a base ran up through the tower. (2) `gwLayerShade` (the layers pass' air and rain) lifted it to some 6° up.
+  (3) For every source, also voxels: `gwLit`'s grazing term lit a level face by the sun's sine alone, about 2 % at
+  1°, as if seen straight on. A level slab lit at grazing incidence sends the sun's sine through the sum of both sines
+  (single scattering, Chandrasekhar), so a base seen flat from below gets some 15 % instead of 2 %.
+- **Fix**: the sun volume keeps the sun's side: under the local horizontal its rays are named by where they leave the
+  layer's base, and its lowest elevation is 1.1° either way instead of 5° up (`LOWEST_SUN` 0.02; the first slice's
+  start is stored to centimeters for that, `GW_LAYER_SUN_COARSE` 0.0625). `gwLayerOver` and `gwLayerShade` take the
+  column under a point down to the base for a sun from below; the rain is not lit from below. `gwLit` takes how
+  steeply the ray looks (`gwSeenRise`, set by the cloud march, the layers pass and the high sheet) into its grazing
+  term. The voxels' light grid already handled negative elevations.
+- The side is decided by the sun's true elevation, as everywhere in gewoelk's geometry; only the sunlight table uses
+  the apparent one. Refraction would put the flip some 0.5° lower, a couple of minutes at sunset. Putting refraction
+  into all light paths would need it in the params, which I left out.
+- New test-scene case `sunward`: puff and tower towards the Sun, seen from under them at 490 m.
+- Pictures: `fixB/shots/pair-set.png` (top: sunward at 14:55Z, Sun -0.97°, left before, right after; bottom: beside
+  at 15:05Z, unchanged), `cmpe.png` (after: 14:45, 14:55, 15:05Z sunward, and beside at 15:05Z). Both bases glow orange
+  at 14:55Z, the puff's and the tower's alike.
+
+### Costs
+
+`fixB/bench.log`: this work tree against the same code with the old read, the old lowest sun and the old grazing term,
+interleaved in one process, 1920 x 1080, quality medium. Still frames 1.00 to 1.06x (the most under the front, 3.34 to
+3.53 ms at noon), frames with the sun moving 0.98 to 1.01x. Memory unchanged.
+
+### Still wrong
+
+- Faint ripples deep inside a tower in the sun view (not seen in the picture).
+- Towers still flatter than before the one light.
+- The vertical streaks on the merging tower's lower right were there before the fix too; not looked into.
+
+### Checks
+
+Typecheck, `pnpm test` and Biome pass. `pnpm test:gpu` (`fixB/testgpu.log`): the same three as before fail
+(`deepover`, `throughover` twice; see above), the rest pass.
