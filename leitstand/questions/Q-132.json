@@ -2,7 +2,7 @@
     "id": "Q-132",
     "title": "gewoelk: one shadow on the ground for all cloud layers, and the puffs under the front lit from above (gw-134, gw-135)",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "Both are built in the tree, not committed: test them in gw Fig. 1. The ground is now dimmed once, by the product of what all layers let through towards the Sun; before, each cloud pass darkened it by itself. The puffs under the front were near black because the light coming through the deck, which is all scattered, was applied as the Sun's direct beam; it now lights them evenly from above, a darker gray than the deck. Does the look hold?",
     "recommend": "Take both. One thing I do not accept yet: the horizon's last rows in the layered model are now a harder, brighter line (last picture); the agent calls it crisper, I call it a possible seam and have it checked before any commit. The blue patches at the horizon are a third cause (far puffs fade to a clear sky's blue under the deck) and are being fixed next.",
     "options": [
@@ -50,5 +50,6 @@
         "http://localhost:4321/gewoelk/, gw Fig. 1, front ahead from about 750 m.",
         "What moved for one layer alone: the deck's shadow is 9 % darker (an old 90 km fade was applied to near ground), the high sheet's goes from 0.968 to 0.960.",
         "Cost: +1 to 4 % at 1440p, noise. 4 bytes more per pixel."
-    ]
+    ],
+    "answer": "Settled: one shadow on the ground for all cloud layers and the puffs lit from above are on main (Daniel, 2026-12-13)."
 }

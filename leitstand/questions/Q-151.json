@@ -2,7 +2,7 @@
     "id": "Q-151",
     "title": "One sky setup and Q-148's exposure: the look at dusk and night",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "Built in the work tree .claude/worktrees/onesky (server 4412, uncommitted): every cloud figure (gw Fig. 1, 11, 14, the scene, both designers, the hero) takes its sky, light, aerial perspective, white balance and exposure from one module; the hero now matches gw Fig. 1 (sunset EV100 10.1 against 10.0; main 12.4 against 10.4). Exposure is the three pieces of Q-148: the meter on the finished frame, one low-light adaptation, the rail's compensation; the ramp is an option on the rail, off by default. The figures now agree with each other at every moment. Dusk is brighter than on main (twilight about EV100 3 to 7, main 5.6 to 9.6), because the low-light lowering starts only below about 1.25 cd/m²; the designers' moonlit clouds look gray, not white. One physical piece stays as a light level: NIGHT_GLOW, the night sky's own glow (airglow, zodiacal light) that no package draws yet; moonless nights land at EV100 -6.7.",
     "recommend": "Adopt it. If dusk reads too bright, the fix belongs in the one low-light adaptation (helldunkel), not in a new knob; the ramp stays the user's option.",
     "options": ["Adopt as is", "Adopt, dusk darker through the low-light adaptation", "Not yet: say what looks off"],
@@ -13,13 +13,38 @@
         "The sternenheer rows are unreliable: some shots came out black before the figure had drawn."
     ],
     "pictures": [
-        { "file": "Q-151/noon.png", "caption": "Noon" },
-        { "file": "Q-151/low.png", "caption": "Low Sun" },
-        { "file": "Q-151/sunset.png", "caption": "Sunset" },
-        { "file": "Q-151/twilight.png", "caption": "Twilight" },
-        { "file": "Q-151/moonlit.png", "caption": "Moonlit night" },
-        { "file": "Q-151/moonless.png", "caption": "Moonless night" },
-        { "file": "Q-151/noon-overcast.png", "caption": "Noon, overcast" },
-        { "file": "Q-151/low-overcast.png", "caption": "Low Sun, overcast" }
-    ]
+        {
+            "file": "Q-151/noon.png",
+            "caption": "Noon"
+        },
+        {
+            "file": "Q-151/low.png",
+            "caption": "Low Sun"
+        },
+        {
+            "file": "Q-151/sunset.png",
+            "caption": "Sunset"
+        },
+        {
+            "file": "Q-151/twilight.png",
+            "caption": "Twilight"
+        },
+        {
+            "file": "Q-151/moonlit.png",
+            "caption": "Moonlit night"
+        },
+        {
+            "file": "Q-151/moonless.png",
+            "caption": "Moonless night"
+        },
+        {
+            "file": "Q-151/noon-overcast.png",
+            "caption": "Noon, overcast"
+        },
+        {
+            "file": "Q-151/low-overcast.png",
+            "caption": "Low Sun, overcast"
+        }
+    ],
+    "answer": "Adopted as is, merged to main with the integration (842f58c) (Daniel, 2026-12-13)."
 }

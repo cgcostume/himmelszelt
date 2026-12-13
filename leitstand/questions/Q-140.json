@@ -2,7 +2,7 @@
     "id": "Q-140",
     "title": "gewoelk: grain on the towers' grazing flanks in the one march",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "The one march shows more grain on the flanks of a tower seen at a grazing angle than the two marches do.",
     "recommend": "Accept it for the prototype, and filter the deep share later as the layered model's composition does (box filter, blue noise).",
     "options": ["Accept for now, filter later (recommended)", "Filter it before going on"],
@@ -14,5 +14,6 @@
             "file": "Q-140/ab-merging-crop.png",
             "caption": "merging, cropped: the grain on the flank, two left, one right"
         }
-    ]
+    ],
+    "answer": "Moot after Q-149: the one march is not pursued (Daniel, 2026-12-13)."
 }

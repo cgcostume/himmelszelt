@@ -2,7 +2,7 @@
     "id": "Q-152",
     "title": "gewoelk: the high sheet's coverage, one table for every kind",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "Q-150 steps 1 and 3 are built (work tree .claude/worktrees/gw-coverage, server 4413, uncommitted): coverage is the share of the ground under cloud in both models, by measured tables, converted on the CPU, no shader changed; at dial 1 nothing changes but few (4 %) and fair (16 %); the dial now scales the area (fair at 0.5 is 7.8 %, was 3.9 %). The high sheet's coverage acts on a broad field shared by every kind, so its patch area does not depend on the kind; flakes then thin the patches by kind (at a nominal 0.5 the flaked area is 34 to 46 %: ribbed 46, veil 40, mackerel 37, puffsAndVeil 36, ripples 34).",
     "recommend": "One table: flakes count as texture inside the area, like puffs and detail erosion in the other models. A table per kind would make the dial exact for the sheet but adds five tables for a difference only measurable, not visible.",
     "options": ["One table, flakes as texture (recommended)", "A table per kind"],
@@ -18,5 +18,6 @@
             "file": "Q-152/designer-high.png",
             "caption": "The high sheet's kinds before and after, requested and measured area"
         }
-    ]
+    ],
+    "answer": "One table, flakes as texture, as built and merged (Daniel, 2026-12-13)."
 }

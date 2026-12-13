@@ -13,32 +13,14 @@ pictures or the figure and steps to see it; Daniel answers here or in the chat, 
 Every question is a card: one file in `questions/`, shown at the top of `/leitstand` with its pictures. This list is written from the cards by `node leitstand/queue.mjs`; open ones first.
 
 <!-- questions -->
-- [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-61)
+- [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, waiting until gewoelk is done (Daniel, 2026-12-13). [Card](http://localhost:4321/leitstand/#Q-61)
 - [ ] **Q-71** rb Fig. 2: how to show the spherical harmonics: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-71)
-- [x] **Q-93** Clouds at night in gw Fig. 1 and gw Fig. 11: fixed. Right, keep the stop at night (Daniel, 2026-12-13).
 - [ ] **Q-99** The eclipsed Moon: your Q-90 choice puts the photographs two stops off: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-99)
 - [ ] **Q-113** sternzeit's chapter is ready for your reading: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-113)
 - [ ] **Q-116** The sky editor as building blocks: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-116)
 - [ ] **Q-122** gewoelk at softness 0.3: the near heaps and the overcast deck: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-122)
-- [ ] **Q-128** The hero on /moep/: how much to fix before the configurator replaces it: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-128)
-- [ ] **Q-132** gewoelk: one shadow on the ground for all cloud layers, and the puffs under the front lit from above (gw-134, gw-135): to look at, ready. [Card](http://localhost:4321/leitstand/#Q-132)
-- [ ] **Q-137** gewoelk: overlapping clouds, one march in place of two: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-137)
-- [ ] **Q-138** gewoelk: black stripe at the horizon, the clouds need the horizon the air lifts: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-138)
-- [ ] **Q-139** gewoelk: one march, its cost as a start: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-139)
-- [ ] **Q-140** gewoelk: grain on the towers' grazing flanks in the one march: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-140)
-- [ ] **Q-141** gewoelk: towers shading each other beyond 3.8 km, and the deep layer in dunstkreis' air: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-141)
-- [ ] **Q-142** gewoelk: voxel clouds under a front: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-142)
-- [ ] **Q-143** gewoelk: sky light on a tower's flank: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-143)
-- [x] **Q-144** gewoelk: which one-light architecture. None of the four as a base: B and C were fixed after a live test (B: stripes across a tower's face from its baked sun volume; C: a hard seam where puff and tower meet, light from below), and both still showed stripes, C's merge worse than before. Discarded, B and C both. Build on main's architecture step by step instead, taking over the robust parts one at a time: no lift of a sun at or under the horizon, B's grazing term after Chandrasekhar for a level face, the shaded air for all sources, a shared ambient (Daniel, 2026-12-13).
-- [x] **Q-145** gewoelk city lab: keep the bounce light. Keep the bounce. The block buildings go: real models (the GLB loader) take their place (Daniel, 2026-12-13).
-- [x] **Q-147** helldunkel: a softer toe for Neutral. Keep today's toe: the tone curves stay as they are, no dial, no special handling for the figures. Physical correctness is the goal, with as few controls stacked on each other as possible (Daniel, 2026-12-13).
-- [x] **Q-148** Exposure: three pieces in place of seven stacked controls. Three pieces (the meter on the rendered frame, one low-light adaptation, one compensation per figure), built by the one-sky-setup agent, with before and after pictures before anything is adopted. Reopens Q-93's extra stop at night. The sun-altitude ramp stays as an option for the user, off by default (Daniel, 2026-12-13).
-- [x] **Q-149** gewoelk: voxel and 2.5D never at once. B, as recommended: either or per pass, rain under voxel clouds next. Everything both models share gets one name and the same, or at least a similar, effect: density, coverage and rain above all (Daniel, 2026-12-13).
-- [x] **Q-150** gewoelk: one parameterization for both cloud models. As proposed: coverage as area fraction of the ground, three dials the same in both passes, one name and one meaning, the knobs on knobs gone. Few at 4 %, fair at 16 % (Daniel, 2026-12-13).
-- [ ] **Q-151** One sky setup and Q-148's exposure: the look at dusk and night: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-151)
-- [ ] **Q-152** gewoelk: the high sheet's coverage, one table for every kind: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-152)
 - [ ] **Q-153** gewoelk: clouds lit from below at dusk, three bugs fixed, and what the air allows: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-153)
-- [ ] **Q-154** UX audit: one system for the rail, the bars and the controls, nine choices: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-154)
+- [ ] **Q-154** UX audit: one system for the rail, the bars and the controls, nine choices: undefined, ready. [Card](http://localhost:4321/leitstand/#Q-154)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
@@ -90,6 +72,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-90** How dark is the eclipsed Moon by default. Two stops darker, as recommended, and one default in place of two (2026-11-29).
 - [x] **Q-91** sternenheer's freeze: two defaults. As recommended: medium by default, the core stays 0.7 pixels until judged in motion (Daniel, 2026-12-05)
 - [x] **Q-92** nachtgestirn is frozen: the Moon's shimmer now by dunstkreis. Fine: one shimmer for all (Daniel, 2026-12-04). dunstkreis' pass serves the Sun, the Moon and the stars; no tuning for the Moon.
+- [x] **Q-93** Clouds at night in gw Fig. 1 and gw Fig. 11: fixed. Right, keep the stop at night (Daniel, 2026-12-13).
 - [x] **Q-95** Your idea: the landing page as a sky compositor. As recommended: the core now, as Example 1 of M3; the order editor, chapters, release. The exports for other engines are skipped. In their place: one full himmel config with a section per module, from which every library initializes (Daniel, 2026-12-05).
 - [x] **Q-96** The assets repository has uncommitted changes. Go (Daniel, 2026-12-06): read, update, show the diff. Done in the work tree of himmelszelt-assets, nothing committed or pushed; the diff is his to approve.
 - [x] **Q-97** The softness dial is built: softer clouds cost a fifth to a half more. As recommended (2026-12-06): the presets at 0.3. `work/gw-softness` lands on main with them, and gewoelk's references are remade.
@@ -119,13 +102,30 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-125** dunstkreis: `skyRequirements` or `dunstkreisRequirements`. Go (Daniel, 2026-12-06): renamed to dunstkreisRequirements, outright.
 - [x] **Q-126** Two fixes that missed today's remakes of the references (dk-056, dk-067). Now, pictures first (2026-12-06): dk-056 and dk-067 in one pass with one more remake.
 - [x] **Q-127** sternenheer: compile the constellations' lines ahead (sh-056). Taken into Q-129 (2026-12-06): no prepareLines() of its own; the family's rule for dirty state and prepare() decides it.
+- [x] **Q-128** The hero on /moep/: how much to fix before the configurator replaces it. Settled by the integration: the hero goes through the same setup as gw Fig. 1 (cloudsky.ts: sky, light, aerial perspective, exposure), so the whole fix is in (Daniel, 2026-12-13).
 - [x] **Q-129** family: options mark, one rebuild at the next draw or on prepare() (takes in Q-127). The rule as recommended, in all six packages, and the name stays `dirty` (2026-12-06): `update` marks, `encode` resolves, `prepare()` resolves ahead, `dirty` reports. Built on branch work/fam-024 (fam-024).
 - [x] **Q-130** gewoelk: the fix for softness' blocks at the horizon moves 13 references (gw-132). Take it, remake the 13 voxel references (2026-12-06). Committed as 2fd2b84; the rest at softness 1 stays open in gw-132.
 - [x] **Q-131** gewoelk: billows no longer tear the cloud; what the dial means above 0.25 (gw-133). As recommended (2026-12-06): `billows` redefined as a share of a billow's width, presets converted to draw as now.
+- [x] **Q-132** gewoelk: one shadow on the ground for all cloud layers, and the puffs under the front lit from above (gw-134, gw-135). Settled: one shadow on the ground for all cloud layers and the puffs lit from above are on main (Daniel, 2026-12-13).
 - [x] **Q-133** The two small fixes are built on a branch: merge and remake four references? (dk-056, dk-067). Merge, remake the four references (2026-12-06). Merged as b579f6f; gewoelk's one pixel rides on its next remake.
 - [x] **Q-134** gewoelk: far puffs under a front, gray specks instead of blue patches. No option fits (Daniel, 2026-12-06): before and after look nearly the same, and the fault is elsewhere. Puffs merged with large towers have another density, or miss that the light reaching them is shadowed by the 2.5D cloud. Wanted first: a synthetic set of clouds in the chapter with every case, alone, overlapping, shadowed, to debug shadow casting, occlusion and merging (gw-139).
 - [x] **Q-135** Dirty and prepare(): built in three packages, merge and six points of wording. Go (Daniel, 2026-12-06): merged, the wording as recommended, in API.md E1 and E2.
 - [x] **Q-136** gewoelk: blue noise and box filter on by default. Ok (Daniel, 2026-12-06): both on by default in the library and gw Fig. 14, the switches stay. In the tree with gewoelk's other fixes. At low sampling the box filter visibly evens the blocky far clouds; blue noise shows hardly a difference in these views.
+- [x] **Q-137** gewoelk: overlapping clouds, one march in place of two. Moot after Q-149: voxel and 2.5D never in one frame, so no march through both (Daniel, 2026-12-13).
+- [x] **Q-138** gewoelk: black stripe at the horizon, the clouds need the horizon the air lifts. A horizon input on gewoelk's air, dunstkreis exposes its value, as recommended (Daniel, 2026-12-13).
+- [x] **Q-139** gewoelk: one march, its cost as a start. Moot after Q-149: the one march is not pursued (Daniel, 2026-12-13).
+- [x] **Q-140** gewoelk: grain on the towers' grazing flanks in the one march. Moot after Q-149: the one march is not pursued (Daniel, 2026-12-13).
+- [x] **Q-141** gewoelk: towers shading each other beyond 3.8 km, and the deep layer in dunstkreis' air. Moot after Q-149 for the one march. What remains is a task: the layered model takes dunstkreis' aerial perspective in place of its own fade (Daniel, 2026-12-13).
+- [x] **Q-142** gewoelk: voxel clouds under a front. Moot after Q-149: no voxel clouds under a layered front (Daniel, 2026-12-13).
+- [x] **Q-143** gewoelk: sky light on a tower's flank. Sky light through the flank, as recommended; the voxels' ambient matched to it later (Daniel, 2026-12-13).
+- [x] **Q-144** gewoelk: which one-light architecture. None of the four as a base: B and C were fixed after a live test (B: stripes across a tower's face from its baked sun volume; C: a hard seam where puff and tower meet, light from below), and both still showed stripes, C's merge worse than before. Discarded, B and C both. Build on main's architecture step by step instead, taking over the robust parts one at a time: no lift of a sun at or under the horizon, B's grazing term after Chandrasekhar for a level face, the shaded air for all sources, a shared ambient (Daniel, 2026-12-13).
+- [x] **Q-145** gewoelk city lab: keep the bounce light. Keep the bounce. The block buildings go: real models (the GLB loader) take their place (Daniel, 2026-12-13).
+- [x] **Q-147** helldunkel: a softer toe for Neutral. Keep today's toe: the tone curves stay as they are, no dial, no special handling for the figures. Physical correctness is the goal, with as few controls stacked on each other as possible (Daniel, 2026-12-13).
+- [x] **Q-148** Exposure: three pieces in place of seven stacked controls. Three pieces, built by the one-sky-setup agent, with before and after pictures before anything is adopted. Reopens Q-93's extra stop at night. The sun-altitude ramp stays as an option for the user, a correction keyed by the Sun's altitude, off by default (Daniel, 2026-12-13).
+- [x] **Q-149** gewoelk: voxel and 2.5D never at once. B, as recommended: either or per pass, rain under voxel clouds next. Everything both models share gets one name and the same, or at least a similar, effect: density, coverage and rain above all (Daniel, 2026-12-13).
+- [x] **Q-150** gewoelk: one parameterization for both cloud models. As proposed: coverage as area fraction of the ground, three dials the same in both passes, one name and one meaning, the knobs on knobs gone. Few at 4 %, fair at 16 % (Daniel, 2026-12-13).
+- [x] **Q-151** One sky setup and Q-148's exposure: the look at dusk and night. Adopted as is, merged to main with the integration (842f58c) (Daniel, 2026-12-13).
+- [x] **Q-152** gewoelk: the high sheet's coverage, one table for every kind. One table, flakes as texture, as built and merged (Daniel, 2026-12-13).
 <!-- /questions -->
 
 

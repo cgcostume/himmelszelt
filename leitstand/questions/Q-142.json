@@ -2,7 +2,7 @@
     "id": "Q-142",
     "title": "gewoelk: voxel clouds under a front",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "Under a front the voxel clouds are thinned away (gwFrontLeaves). Without it the voxel deck under the front comes out far darker than the front's base, since the two light models differ.",
     "recommend": "Keep thinning them away for 1.0; one light model for both sources is the later fix.",
     "options": ["Keep thinning them (recommended)", "Match the light models so a voxel deck can stay"],
@@ -14,5 +14,6 @@
             "file": "Q-142/ab-hero-underFront.png",
             "caption": "gw Fig. 1, under the front: two left, one right"
         }
-    ]
+    ],
+    "answer": "Moot after Q-149: no voxel clouds under a layered front (Daniel, 2026-12-13)."
 }
