@@ -1,12 +1,12 @@
 ---
 import "../dunstkreis/dunstkreis.css";
 import { CONSTELLATIONS } from "@himmelszelt/sternenheer";
-import Choice from "../dunstkreis/Choice.astro";
-import Hdr from "../dunstkreis/Hdr.astro";
-import Lens from "../dunstkreis/Lens.astro";
-import OptionGroup from "../dunstkreis/OptionGroup.astro";
-import SkyFrame from "../dunstkreis/SkyFrame.astro";
+import Choice from "../Choice.astro";
+import Hdr from "../Hdr.astro";
+import Lens from "../Lens.astro";
 import { NIGHT_VISION } from "../nightvision";
+import OptionGroup from "../OptionGroup.astro";
+import SkyFrame from "../SkyFrame.astro";
 import Try from "../Try.astro";
 import StarGroups from "./StarGroups.astro";
 
@@ -70,11 +70,7 @@ const TONE = {
             </OptionGroup>
             <OptionGroup name="constellations">
                 <button type="button" class="view-toggle" data-field="lines" aria-pressed="false" title="The constellations' lines, a hint between the stars that stops short of each of them">lines</button>
-                <select class="stars-constellations" data-field="constellations" aria-label="Which constellations" title="Which constellations to draw the lines of">
-                    <option value="all">all 88</option>
-                    <option value="zodiac">the zodiac</option>
-                    {CONSTELLATIONS.map(([abbreviation, name]) => <option value={abbreviation}>{name}</option>)}
-                </select>
+                <Choice figure={id} name="constellations" label="Which constellations" title="Which constellations to draw the lines of" options={[["all", "all 88"], ["zodiac", "the zodiac"], ...CONSTELLATIONS.map(([abbreviation, name]) => [abbreviation, name])]} checked="all" combo />
             </OptionGroup>
             {import.meta.env.DEV && (
                 <OptionGroup name="tiers">
@@ -102,7 +98,7 @@ const TONE = {
         </Fragment>
     </SkyFrame>
     <label class="figure-slider" title="How much of the light past a star's knee its spread light shows: none at the left, all of it at the right, where the spread light adds no light and takes none">
-        <span class="note">spread</span>
+        <span class="note">Spread</span>
         <span class="figure-slider-rail"><input type="range" data-field="spread" min="0" max="1" step="0.05" value="1" aria-label="The share of the light past the knee the spread light shows" /></span>
         <output data-field="spreadValue"></output>
     </label>

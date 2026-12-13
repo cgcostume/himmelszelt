@@ -37,15 +37,8 @@ const ASKED = [
                 ))
             }
         </span>
-        <span class="steps" role="group" aria-label="What the renderer asks for">
-            {
-                ASKED.map(([value, text, title]) => (
-                    <label title={title}>
-                        <input type="checkbox" name="clocks-asked" value={value} checked={value !== "aerial"} />
-                        <span>{text}</span>
-                    </label>
-                ))
-            }
+        <span class="view-buttons" role="group" aria-label="What the renderer asks for">
+            {ASKED.map(([value, text, title]) => <button type="button" class="view-toggle" data-asked={value} aria-pressed={value === "aerial" ? "false" : "true"} title={title}>{text}</button>)}
         </span>
     </div>
     <div class="strip-panel clocks-panel" data-export="clocks" data-export-timeless>

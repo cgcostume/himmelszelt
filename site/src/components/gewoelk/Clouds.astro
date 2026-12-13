@@ -1,12 +1,13 @@
 ---
+import Icon from "../Icon.astro";
 import "../sternzeit/sternzeit.css";
 import "../dunstkreis/dunstkreis.css";
 import "./clouds.css";
-import Choice from "../dunstkreis/Choice.astro";
-import Hdr from "../dunstkreis/Hdr.astro";
-import OptionGroup from "../dunstkreis/OptionGroup.astro";
-import SkyFrame from "../dunstkreis/SkyFrame.astro";
+import Choice from "../Choice.astro";
+import Hdr from "../Hdr.astro";
 import TestModels from "../models/TestModels.astro";
+import OptionGroup from "../OptionGroup.astro";
+import SkyFrame from "../SkyFrame.astro";
 import Try from "../Try.astro";
 import Quality from "./Quality.astro";
 
@@ -294,10 +295,10 @@ const SPEED = {
     label: "Speed",
     title: "How fast the lab's clock runs while it animates: the wind, the change of shape and the billows follow it",
     options: [
-        ["1", "1x"],
-        ["60", "60x"],
-        ["360", "360x"],
-        ["3600", "3600x"],
+        ["1", "1×"],
+        ["60", "60×"],
+        ["360", "360×"],
+        ["3600", "3600×"],
     ],
     checked: "60",
 };
@@ -350,14 +351,14 @@ const LAB: LabSlider[] = [
 ---
 
 <figure class="fig scene-frame wide" id={id} data-clouds data-lab={lab ? "" : undefined} data-scene={scene ? "" : undefined}>
-    <SkyFrame png fly ownHeight grid={false} locked={false} hint="Drag to look around, scroll to zoom. Rendered with WebGPU, the clouds after Nubis3.">
+    <SkyFrame png fly ownHeight ownPlay={lab} grid={false} locked={false} hint="Drag to look around, scroll to zoom. Rendered with WebGPU, the clouds after Nubis3.">
         <canvas data-field="canvas" aria-label="Clouds over the sky at the chosen moment and place"></canvas>
         <div class="cloud-textures" data-field="textures"></div>
         <div class="sky-compass" data-field="compassLabels"></div>
+        {lab && <button slot="play" type="button" class="view-icon" data-field="lab.animate" data-toggle aria-pressed="false" title="Play: the lab's clock runs, frame after frame, until held" aria-label="Play"><Icon name="play" /></button>}
         <Fragment slot="options">
             {lab && (
                 <OptionGroup name="change">
-                    <button type="button" class="view-toggle" data-field="lab.animate" aria-pressed="false" title="Animate: the lab's clock runs, frame after frame, until switched off">animate</button>
                     <button type="button" class="view-toggle" data-field="lab.cycle" aria-pressed="false" title="While it animates, the weather moves on to the next preset every 6 seconds">cycle weather</button>
                     <Choice figure={id} {...MODE} />
                     <Choice figure={id} {...SPEED} />
@@ -369,8 +370,8 @@ const LAB: LabSlider[] = [
             )}
             {scene && (
                 <OptionGroup name="scene">
-                    <Choice figure={id} {...CASE} />
-                    <Choice figure={id} {...VIEW} />
+                    <Choice figure={id} {...CASE} combo />
+                    <Choice figure={id} {...VIEW} combo />
                     <Choice figure={id} {...SHADE} />
                 </OptionGroup>
             )}
@@ -405,7 +406,6 @@ const LAB: LabSlider[] = [
             <OptionGroup name="render">
                 {lab && <Choice figure={id} {...GRID} />}
                 <button type="button" class="view-toggle" data-field="textures.on" aria-pressed="false" title="The textures the figure renders from, down the left of the view: hover one for what it is for">textures</button>
-                <button type="button" class="view-toggle" data-field="ground.grid" aria-pressed="true" title="A grid on the ground, for orientation, speed and height: thin lines every 10 km, 1 km, 100 m and on down to 1 mm, each level showing once its cells are a few pixels across">grid</button>
             </OptionGroup>
             <OptionGroup name="HDR (× SDR white)">
                 <Hdr figure={id} />

@@ -204,10 +204,11 @@ async function read(made: NonNullable<typeof passes>, key: string) {
 
 function exposure() {
     if (metered.getAttribute("aria-pressed") === "true" && profile) {
-        slider.value = String(Math.min(Math.max(profile.ev100, Number(slider.min)), Number(slider.max)));
+        slider.value = String(Math.min(Math.max(-profile.ev100, Number(slider.min)), Number(slider.max)));
     }
     paintRange(slider);
-    const ev100 = Number(slider.value);
+    // The slider holds minus the EV100, so that it runs brighter to the right as every exposure on the site does.
+    const ev100 = -Number(slider.value);
     find('[data-field="exposureValue"]', root).textContent = ev100.toFixed(1);
     return ev100;
 }

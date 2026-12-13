@@ -2,7 +2,7 @@ import { airAt, liftedDirection } from "@himmelszelt/dunstkreis";
 import { moonEV100, moonOrientation, type Vec3 } from "@himmelszelt/nachtgestirn";
 import { find } from "../dom";
 import { display, onDisplay, onTables, tables } from "../dunstkreis/atmosphere";
-import { clampObserverHeight } from "../dunstkreis/height";
+import { clampObserverHeight, followPageHeight } from "../dunstkreis/height";
 import { onDemand } from "../frame";
 import { paintRange } from "../range";
 import { drawSvg } from "../sternzeit/figure";
@@ -145,6 +145,7 @@ export function risingFigure(root: HTMLElement) {
 
     altitudeSlider.addEventListener("input", requestRender);
     heightSlider.addEventListener("input", requestRender);
+    followPageHeight(heightSlider, requestRender);
     onTables(requestRender);
     onDisplay(requestRender);
     new ResizeObserver(requestRender).observe(root);

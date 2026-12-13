@@ -1,11 +1,12 @@
 ---
+import Icon from "../../Icon.astro";
 import "../../sternzeit/sternzeit.css";
 import "../../dunstkreis/dunstkreis.css";
 import "../clouds.css";
-import Choice from "../../dunstkreis/Choice.astro";
-import Hdr from "../../dunstkreis/Hdr.astro";
-import OptionGroup from "../../dunstkreis/OptionGroup.astro";
-import SkyFrame from "../../dunstkreis/SkyFrame.astro";
+import Choice from "../../Choice.astro";
+import Hdr from "../../Hdr.astro";
+import OptionGroup from "../../OptionGroup.astro";
+import SkyFrame from "../../SkyFrame.astro";
 import Quality from "../Quality.astro";
 import LabSliders from "./LabSliders.astro";
 import {
@@ -68,19 +69,22 @@ const SPEED = {
     label: "Speed",
     title: "How fast the figure's clock runs while its animation does",
     options: [
-        ["1", "1x"],
-        ["60", "60x"],
-        ["600", "600x"],
+        ["1", "1×"],
+        ["60", "60×"],
+        ["600", "600×"],
     ],
     checked: "60",
 };
 ---
 
-<figure class="fig scene-frame wide" id={id} data-cirrus-lab>
-    <SkyFrame fly ownHeight grid={false} locked={false} hint="Drag to look around, scroll to zoom. A research figure: the sky behind is a stand-in.">
+<figure class="fig scene-frame wide" id={id} data-cirrus-lab data-ev100="14.2">
+    <SkyFrame fly ownHeight ownPlay grid={false} locked={false} hint="Drag to look around, scroll to zoom. A research figure: the sky behind is a stand-in.">
         <canvas data-field="canvas" aria-label="A sheet of high cloud from a baked map"></canvas>
         <div class="cloud-textures" data-field="textures"></div>
         <div class="sky-compass" data-field="compassLabels"></div>
+        <Fragment slot="play">
+            <button type="button" class="view-icon" data-field="animate" data-toggle aria-pressed="false" title="Play: runs the figure's clock: the sheet drifts with its wind and its billows creep, which costs nothing, and it changes with its phase, for which the map is baked again every frame; set change to 0 to see the free part alone" aria-label="Play"><Icon name="play" /></button>
+        </Fragment>
         <Fragment slot="options">
             <OptionGroup name="sky">
                 <Choice figure={id} {...PRESET} heading="preset" combo />
@@ -92,7 +96,6 @@ const SPEED = {
             <OptionGroup name="waves"><LabSliders sliders={CIRRUS_RIPPLES} /></OptionGroup>
             <OptionGroup name="veil"><LabSliders sliders={CIRRUS_VEIL} /></OptionGroup>
             <OptionGroup name="time">
-                <button type="button" class="view-toggle" data-field="animate" aria-pressed="false" title="Runs the figure's clock: the sheet drifts with its wind and its billows creep, which costs nothing, and it changes with its phase, for which the map is baked again every frame; set change to 0 to see the free part alone">animate</button>
                 <Choice figure={id} {...SPEED} heading="speed" />
                 <LabSliders sliders={CIRRUS_TIME} />
             </OptionGroup>
@@ -103,7 +106,6 @@ const SPEED = {
             <OptionGroup name="render">
                 <Choice figure={id} {...VIEW} heading="view" />
                 <button type="button" class="view-toggle" data-field="textures.on" aria-pressed="true" title="The textures the figure renders from, down the left of the view: hover one for what it is for">textures</button>
-                <button type="button" class="view-toggle" data-field="ground.grid" aria-pressed="true" title="A grid on the ground, for orientation, speed and height: thin lines every 10 km, 1 km, 100 m and on down to 1 mm, each level showing once its cells are a few pixels across">grid</button>
             </OptionGroup>
             <OptionGroup name="HDR (× SDR white)">
                 <Hdr figure={id} />

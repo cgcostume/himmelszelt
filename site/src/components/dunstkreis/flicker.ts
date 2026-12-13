@@ -8,6 +8,7 @@ import { onDemand } from "../frame";
 import { paintRange } from "../range";
 import { starPicker } from "../sternenheer/starpicker";
 import { drawSvg, svgText } from "../sternzeit/figure";
+import { followPageHeight } from "./height";
 
 // One star's flicker through the air: its light as `dkScintillation` draws it, the twinkling's strength over the
 // altitude from `scintillationIndex`, and the pattern of light and shade the turbulence casts on the ground. CPU only.
@@ -476,6 +477,7 @@ export function flickerFigure(root: HTMLElement) {
         requestRender();
     });
     for (const slider of Object.values(sliders)) slider.addEventListener("input", requestRender);
+    followPageHeight(sliders.height, requestRender);
     picker.onPick(() => requestRender());
     new ResizeObserver(() => {
         profile = null;

@@ -1,3 +1,7 @@
+/* The figure's actions, play first, in the corner of its first row. */
+.flicker > .fig-row[data-actions] {
+    position: relative;
+}
 /* The flicker figure's four panels, all 4:3, the charts drawn to their size by the script (see flicker.ts). */
 .flicker-panel {
     position: relative;

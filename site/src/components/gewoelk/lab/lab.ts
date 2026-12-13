@@ -20,6 +20,7 @@ import { flight, flightIn } from "../../dunstkreis/flight";
 import { type Basis, cameraBasis, lookAround, project, type SkyCamera } from "../../dunstkreis/skycamera";
 import { onDemand } from "../../frame";
 import { paintRange } from "../../range";
+import { exposureCompensation, onSetting, settings } from "../../settings";
 import { COMPASS } from "../../sternzeit/figure";
 import { onChange, state } from "../../sternzeit/state";
 import { gpuMissing } from "../../webgpu";
@@ -66,6 +67,10 @@ export function viewData(view: {
     new Uint32Array(data.buffer)[48] = TONE_CURVE_IDS[display.toneCurve];
     return data;
 }
+/** A slider's value as its output shows it: with its unit after a thin space, a degree sign close up. */
+const unitized = ({ value, dataset: { unit } }: HTMLInputElement) =>
+    unit ? `${value}${unit === "°" ? "" : "\u202f"}${unit}` : value;
+
 /** What every research pass starts with: camera rays, tone curves, phase functions, the ground's grid, the view. */
 export const PRELUDE = [gewoelk.hz, tonemap, gewoelk.phase, dunstkreis.groundgrid, view].join("\n");
 export const NOISE = gewoelk.noise;
@@ -355,6 +360,8 @@ export function createLab(
         flown,
         value: (param: string) => Number(byParam.get(param)?.value ?? 0),
         pressed: (name: string) => maybe(name)?.getAttribute("aria-pressed") === "true",
+        /** The grid on the ground: the page's setting, or the figure's own switch on a page without the rail. */
+        grid: () => (maybe("ground.grid")?.getAttribute("aria-pressed") ?? String(settings.groundGrid)) === "true",
         choice: (name: string) =>
             root.querySelector<HTMLInputElement>(`input[name="${root.id}-${name}"]:checked`)?.value ?? "",
         /** Seconds on the lab's clock. */
@@ -371,9 +378,10 @@ export function createLab(
             const height = Math.max(1, Math.round(canvas.clientHeight * dpr));
             if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
             const basis = cameraBasis(camera, width / height);
-            const ev100 = byParam.has("view.ev") ? lab.value("view.ev") : 14.5;
+            // A figure over a stand-in sky names its exposure (`data-ev100`), and the page's compensation adds to it.
+            const ev100 = root.dataset.ev100 ? Number(root.dataset.ev100) - exposureCompensation() : 14.5;
             const pixelAngle = Math.min(camera.fov, Math.PI) / height;
-            const grid = lab.pressed("ground.grid");
+            const grid = lab.grid();
             const heightM = seenFrom();
             const { headroom } = displayOutput();
             const sun = lab.sun();
@@ -454,7 +462,7 @@ export function createLab(
         draw(lab);
         for (const input of sliders) {
             const output = input.parentElement?.querySelector("output");
-            if (output) output.textContent = input.value;
+            if (output) output.textContent = unitized(input);
         }
         showStatus();
         // The one thing that keeps frames coming: an animation switched on.
@@ -507,7 +515,9 @@ export function createLab(
         const group = input.name.slice(root.id.length + 1);
         input.addEventListener("change", () => (group in presets ? applyPreset(group, input.value) : lab.request()));
     }
-    for (const button of root.querySelectorAll<HTMLButtonElement>("button.view-toggle[data-field]")) {
+    for (const button of root.querySelectorAll<HTMLButtonElement>(
+        "button.view-toggle[data-field], button[data-toggle]",
+    )) {
         button.addEventListener("click", () => {
             button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"));
             lab.request();
@@ -524,6 +534,7 @@ export function createLab(
     }
     maybe("marks")?.addEventListener("click", lab.request);
     onChange(lab.request);
+    onSetting(["exposure", "groundGrid"], lab.request);
     new ResizeObserver(lab.request).observe(canvas);
     if (orbit) {
         orbitAround(canvas, orbit, lab.request);

@@ -2,10 +2,10 @@
 import "../sternzeit/sternzeit.css";
 import "../dunstkreis/dunstkreis.css";
 import "./clouds.css";
-import Choice from "../dunstkreis/Choice.astro";
-import Hdr from "../dunstkreis/Hdr.astro";
-import OptionGroup from "../dunstkreis/OptionGroup.astro";
+import Choice from "../Choice.astro";
+import Hdr from "../Hdr.astro";
 import Icon from "../Icon.astro";
+import OptionGroup from "../OptionGroup.astro";
 import { type Designed, KIND_VALUE, kindsOf, placeOf, VOXEL_KINDS } from "./lab/kinds";
 import LabSliders from "./lab/LabSliders.astro";
 import type { LabSlider } from "./lab/sliders";
@@ -222,7 +222,7 @@ const SPEEDS = [
 <figure class="fig scene-frame wide cloud-designer" id={id} data-cloud-designer data-design={place}>
     <div class="designer-parts">
         <div class="designer-view">
-            <div class="designer-stage" data-field="stage" data-main="view">
+            <div class="designer-stage" data-field="stage" data-main="view" data-actions="png copy">
                 <div class="sky-view as-seen">
                     <canvas data-field="canvas" aria-label={DESIGNS[place].label}></canvas>
                 </div>
@@ -247,7 +247,7 @@ const SPEEDS = [
                             <button type="button" class="view-icon" data-field="timeLock" aria-pressed="false" title="Hold the time of day while the figure plays: the clouds drift and change, the Sun stays where it is" aria-label="Hold the time of day"><Icon name="timeLock" /></button>
                             {SPEEDS.map(({ speed, icon, title }) => <button type="button" class="view-icon" data-speed={speed} aria-pressed={speed === 60 ? "true" : "false"} title={title} aria-label={title}><Icon name={icon} /></button>)}
                         </span>
-                        <span class="view-buttons">
+                        <span class="view-buttons fig-actions">
                             <button type="button" class="view-icon" data-field="fullscreen" aria-pressed="false" title="Full screen" aria-label="Full screen"><Icon name="fullscreen" /></button>
                         </span>
                     </span>
@@ -281,9 +281,6 @@ const SPEEDS = [
                 <LabSliders sliders={TIME} />
             </OptionGroup>
             {layered ? <Quality figure={id} reads={marched ? "march" : "sheet"} dials={["sampling", "motion"]} /> : <Quality figure={id} reads="march" dials={["sampling"]} checked={{ sampling: "high" }} />}
-            <OptionGroup name="render">
-                <button type="button" class="view-toggle" data-field="ground.grid" aria-pressed="true" title="A grid on the ground under the patch: thin lines every 10 km, 1 km, 100 m and on down, each level showing once its cells are a few pixels across">grid</button>
-            </OptionGroup>
             <OptionGroup name="HDR (× SDR white)">
                 <Hdr figure={id} />
             </OptionGroup>

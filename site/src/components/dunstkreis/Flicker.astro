@@ -26,14 +26,12 @@ const APERTURE = { min: -2.7, max: -0.3 };
 
 <figure class="fig scene-frame flicker" id={id} data-flicker data-choices={JSON.stringify(choices)}>
     <div class="fig-row" data-actions="png copy">
+        <span class="view-buttons fig-actions">
+            <button type="button" class="view-icon" data-field="play" aria-pressed="false" title="Let the star flicker on, or hold it" aria-label="Play"><Icon name="play" /></button>
+        </span>
         <figure class="fig-tile">
             <div class="flicker-panel as-seen">
                 <canvas data-field="star-canvas" aria-label="The star, enlarged, its light as the air leaves it right now"></canvas>
-                <div class="fig-bar">
-                    <span class="view-buttons">
-                        <button type="button" class="view-icon" data-field="play" aria-pressed="false" title="Let the star flicker on, or hold it" aria-label="Play"><Icon name="play" /></button>
-                    </span>
-                </div>
             </div>
             <figcaption><span class="subfigure-title">the star</span>, enlarged</figcaption>
         </figure>
@@ -99,7 +97,7 @@ const APERTURE = { min: -2.7, max: -0.3 };
         <output data-field="r0Value"></output>
     </label>
     <label class="figure-slider" title="How long the light is added up: the eye's tenth of a second, a camera's exposure">
-        <span class="note">Exposure</span>
+        <span class="note">Shutter</span>
         <span class="figure-slider-rail">
             <input type="range" data-field="exposure" min={EXPOSURE.min} max={EXPOSURE.max} step="0.05" value="-1" aria-label="The exposure, on a scale of powers of ten" />
             <span class="figure-slider-scale" aria-hidden="true">

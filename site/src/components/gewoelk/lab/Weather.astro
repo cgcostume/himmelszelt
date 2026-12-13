@@ -2,11 +2,11 @@
 import "../../sternzeit/sternzeit.css";
 import "../../dunstkreis/dunstkreis.css";
 import "../clouds.css";
-import Choice from "../../dunstkreis/Choice.astro";
-import Hdr from "../../dunstkreis/Hdr.astro";
-import OptionGroup from "../../dunstkreis/OptionGroup.astro";
-import SkyFrame from "../../dunstkreis/SkyFrame.astro";
+import Choice from "../../Choice.astro";
+import Hdr from "../../Hdr.astro";
 import Icon from "../../Icon.astro";
+import OptionGroup from "../../OptionGroup.astro";
+import SkyFrame from "../../SkyFrame.astro";
 import StarGroups from "../../sternenheer/StarGroups.astro";
 import Quality from "../Quality.astro";
 import LabSliders from "./LabSliders.astro";
@@ -102,9 +102,9 @@ const SPEED = choice(
     "Speed",
     "How fast the figure's clock runs while its animation does",
     [
-        ["1", "1x"],
-        ["60", "60x"],
-        ["600", "600x"],
+        ["1", "1×"],
+        ["60", "60×"],
+        ["600", "600×"],
     ],
     "60",
 );
@@ -144,7 +144,6 @@ const SPEED = choice(
                 <button type="button" class="view-toggle" data-field="noise.blue" aria-pressed="true" title="Jitters the rays by blue noise, the same every frame, not by interleaved gradient noise: grain without a lattice where a few steps decide what a ray sees">blue noise</button>
                 <button type="button" class="view-toggle" data-field="filter.box" aria-pressed="true" title="Brings the marched layers to the frame's size by a box of three of their texels at every pixel: the grain of the rays' jitter evens out, where four plain taps leave a raster of dots at half and at quarter scale">box filter</button>
                 <button type="button" class="view-toggle" data-field="textures.on" aria-pressed="false" title="The textures the figure renders from, down the left of the view: hover one for what it is for">textures</button>
-                <button type="button" class="view-toggle" data-field="ground.grid" aria-pressed="true" title="A grid on the ground, for orientation, speed and height: thin lines every 10 km, 1 km, 100 m and on down to 1 mm, each level showing once its cells are a few pixels across">grid</button>
             </OptionGroup>
             <OptionGroup name="HDR (× SDR white)">
                 <Hdr figure={id} />

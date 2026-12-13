@@ -48,23 +48,6 @@
         scroll-snap-align: start;
     }
 }
-.environments-button {
-    display: inline-flex;
-    align-items: center;
-    height: 28px;
-    padding: 0 0.6rem;
-    border: 1px solid color-mix(in oklab, var(--text), transparent 70%);
-    border-radius: var(--radius-small);
-    background: none;
-    color: inherit;
-    font: inherit;
-    font-size: var(--text-small);
-    cursor: pointer;
-}
-.environments-button[aria-pressed="true"] {
-    border-color: var(--accent);
-    color: var(--accent);
-}
 /* Poly Haven searched by name, category or tag: a line to type on, under the gallery, a dotted leader its rule. */
 .environments input[type="search"] {
     display: block;

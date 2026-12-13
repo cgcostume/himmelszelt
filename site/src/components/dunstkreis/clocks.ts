@@ -778,9 +778,11 @@ onEnvironment(() => {
 });
 needEnvironment(root);
 
-for (const input of root.querySelectorAll<HTMLInputElement>('input[name="clocks-asked"]')) {
-    input.addEventListener("change", () => {
-        asked[input.value as Asked] = input.checked;
+for (const button of root.querySelectorAll<HTMLButtonElement>("button[data-asked]")) {
+    button.addEventListener("click", () => {
+        const on = button.getAttribute("aria-pressed") !== "true";
+        button.setAttribute("aria-pressed", String(on));
+        asked[button.dataset.asked as Asked] = on;
         requestRender();
     });
 }
