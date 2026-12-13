@@ -7,5 +7,5 @@
     "recommend": "Three pieces: the meter reads the rendered frame (a physical EV100), one low-light adaptation of the eye from helldunkel, one compensation per figure. The ramp, NIGHT_*, CLOUD_STOPS and the extra stop go. Built in the one-sky-setup work (gewoelk/sky.ts), shown before and after first.",
     "options": ["Three pieces, pictures first (recommended)", "Keep the stack"],
     "pictures": [],
-    "answer": "Three pieces, built by the one-sky-setup agent, with before and after pictures before anything is adopted. Reopens Q-93's extra stop at night (Daniel, 2026-12-13)."
+    "answer": "Three pieces, built by the one-sky-setup agent, with before and after pictures before anything is adopted. Reopens Q-93's extra stop at night. The sun-altitude ramp stays as an option for the user, a correction keyed by the Sun's altitude, off by default (Daniel, 2026-12-13)."
 }
