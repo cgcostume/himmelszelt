@@ -1,6 +1,6 @@
 import { blueNoiseTexture, TONE_CURVE_IDS, type ToneCurve } from "@himmelszelt/helldunkel";
 import { createHighSheet, type HighSheetPass } from "./highsheet.js";
-import { createLayerMarch, type LayerMarch, type LayerMarchSettings } from "./layerpass.js";
+import { createLayerMarch, type LayerMarch, type LayerMarchSettings, noCoverage } from "./layerpass.js";
 import {
     DEFAULT_LAYERED_PARAMS,
     type LayeredParams,
@@ -104,6 +104,10 @@ export interface LayeredUpdateOptions {
 export interface LayeredEncodeOptions {
     /** The sky behind the clouds, in cd/m², the target's size: a float texture with `TEXTURE_BINDING` usage. */
     background?: GPUTexture;
+    /** The caller's opaque geometry, as the voxel pass' `EncodeOptions.scene`: the clouds end at it and shade it. */
+    scene?: GPUTexture;
+    /** The scene's light and coverage, as the voxel pass' `EncodeOptions.sceneLight`. */
+    sceneLight?: GPUTexture;
     /** Timestamps around the march, the sheet's read and the composition, for timing each. */
     timestampWrites?: {
         march?: GPUComputePassTimestampWrites;
@@ -147,7 +151,36 @@ export async function createLayeredCloudPass(
         throw new Error(`gewoelk: the pass writes ${format} as a storage texture, which this device cannot`);
     }
     const blueNoise = options.blueNoise ?? blueNoiseTexture(device);
-    const [layers, high, pipeline, sunTable] = await Promise.all([
+    const module = device.createShaderModule({
+        label: "gewoelk:layered",
+        code: [
+            wgsl.params,
+            wgsl.hz,
+            wgsl.corona,
+            wgsl.whitebalance,
+            wgsl.tonemap,
+            wgsl.cloudOutput(format),
+            compose,
+        ].join("\n"),
+    });
+    // The composition without a scene and with one, which asks for more of it.
+    const composeFor = (scene: boolean) =>
+        device.createComputePipelineAsync({
+            label: `gewoelk:layered${scene ? "Scene" : ""}`,
+            layout: "auto",
+            compute: {
+                module,
+                entryPoint: "gwLayeredCompose",
+                constants: {
+                    GW_TONE_MAP: toneMap === false ? 0 : TONE_CURVE_IDS[toneMap],
+                    GW_HEADROOM: headroom,
+                    GW_DITHER: dither ? 1 : 0,
+                    GW_BACKGROUND: background ? 1 : 0,
+                    GW_SCENE: scene ? 1 : 0,
+                },
+            },
+        });
+    const [layers, high, plainPipeline, scenePipeline, sunTable] = await Promise.all([
         createLayerMarch(device, {
             ...options.march,
             mapSize: quality.mapSize,
@@ -156,31 +189,8 @@ export async function createLayeredCloudPass(
             ...(options.detail && { detail: options.detail }),
         }),
         createHighSheet(device, { mapSize: quality.highMapSize }),
-        device.createComputePipelineAsync({
-            label: "gewoelk:layered",
-            layout: "auto",
-            compute: {
-                module: device.createShaderModule({
-                    label: "gewoelk:layered",
-                    code: [
-                        wgsl.params,
-                        wgsl.hz,
-                        wgsl.corona,
-                        wgsl.whitebalance,
-                        wgsl.tonemap,
-                        wgsl.cloudOutput(format),
-                        compose,
-                    ].join("\n"),
-                }),
-                entryPoint: "gwLayeredCompose",
-                constants: {
-                    GW_TONE_MAP: toneMap === false ? 0 : TONE_CURVE_IDS[toneMap],
-                    GW_HEADROOM: headroom,
-                    GW_DITHER: dither ? 1 : 0,
-                    GW_BACKGROUND: background ? 1 : 0,
-                },
-            },
-        }),
+        composeFor(false),
+        composeFor(true),
         options.atmosphere ? createSunlightTable(device, options.atmosphere) : null,
     ]);
     const uniform = (label: string, size: number) =>
@@ -194,6 +204,14 @@ export async function createLayeredCloudPass(
         label: "gewoelk:noBackground",
         size: [1, 1],
         format: "rgba32float",
+        usage: GPUTextureUsage.TEXTURE_BINDING,
+    });
+    const noSceneLight = noCoverage(device);
+    // Bound where there is no scene: nothing anywhere.
+    const noScene = device.createTexture({
+        label: "gewoelk:noScene",
+        size: [1, 1],
+        format: "rg32float",
         usage: GPUTextureUsage.TEXTURE_BINDING,
     });
 
@@ -305,7 +323,7 @@ export async function createLayeredCloudPass(
             });
             return high.update(layered, encoder, { observerKm, ...(highMap && { timestampWrites: highMap }) }) || baked;
         },
-        encode(encoder, target, { background: behind, timestampWrites } = {}) {
+        encode(encoder, target, { background: behind, scene, sceneLight, timestampWrites } = {}) {
             const { width, height } = target;
             if (there.layers) {
                 layers.encodeSunMap(encoder, { params, ...sun });
@@ -314,6 +332,7 @@ export async function createLayeredCloudPass(
                     sunlight,
                     width: Math.max(1, Math.round(width * quality.scale)),
                     height: Math.max(1, Math.round(height * quality.scale)),
+                    ...(scene && { scene }),
                     ...(timestampWrites?.march && { timestampWrites: timestampWrites.march }),
                 });
             }
@@ -330,6 +349,7 @@ export async function createLayeredCloudPass(
                 label: "gewoelk:layered",
                 ...(timestampWrites?.compose && { timestampWrites: timestampWrites.compose }),
             });
+            const pipeline = scene ? scenePipeline : plainPipeline;
             pass.setPipeline(pipeline);
             pass.setBindGroup(
                 0,
@@ -345,6 +365,8 @@ export async function createLayeredCloudPass(
                         { binding: 6, resource: { buffer: placed } },
                         { binding: 7, resource: layers.depth.createView() },
                         { binding: 8, resource: high.shadow.createView() },
+                        { binding: 9, resource: (scene ?? noScene).createView() },
+                        { binding: 10, resource: ((scene && sceneLight) || noSceneLight).createView() },
                     ],
                 }),
             );
@@ -364,6 +386,8 @@ export async function createLayeredCloudPass(
             for (const buffer of [params, sunlight, placed]) buffer.destroy();
             sunTable?.destroy();
             noBackground.destroy();
+            noScene.destroy();
+            noSceneLight.destroy();
         },
     };
 }

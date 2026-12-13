@@ -7,6 +7,7 @@ import Hdr from "../dunstkreis/Hdr.astro";
 import OptionGroup from "../dunstkreis/OptionGroup.astro";
 import SkyFrame from "../dunstkreis/SkyFrame.astro";
 import Icon from "../Icon.astro";
+import TestModels from "../models/TestModels.astro";
 
 /**
  * The landing page's figure: everything the libraries draw at once, at the page's moment and place. dunstkreis' sky,
@@ -186,6 +187,7 @@ const DIALS = [
             <OptionGroup name="weather">
                 <Choice figure={id} {...WEATHER} combo />
             </OptionGroup>
+            <TestModels figure={id} />
             <OptionGroup name="clouds">
                 <Choice figure={id} {...MODEL} />
                 <button type="button" class="view-toggle" data-field="contrails.on" aria-pressed="true" title="Contrails behind aircraft on eight invented routes over the place, at the high sheet's altitude: play to see them fly">contrails</button>

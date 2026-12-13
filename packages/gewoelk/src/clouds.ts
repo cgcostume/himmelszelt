@@ -1,6 +1,6 @@
 import { blueNoiseTexture, TONE_CURVE_IDS, type ToneCurve } from "@himmelszelt/helldunkel";
 import { createHighSheet, type HighSheetPass } from "./highsheet.js";
-import { createLayerMarch, LAYERED_SIZE, type LayerMarch } from "./layerpass.js";
+import { createLayerMarch, LAYERED_SIZE, type LayerMarch, noCoverage } from "./layerpass.js";
 import { DEFAULT_HIGH_SHEET, DEFAULT_LAYERED_PARAMS, DEFAULT_LAYERED_SKY } from "./layers.js";
 import {
     AERIAL_OFFSET,
@@ -174,6 +174,20 @@ export interface EncodeOptions {
     /** The air between the camera and the clouds, for their aerial perspective; without, they fade into the
      *  background, or into `horizonLuminance` without one, by `horizonFadeKm`. */
     aerialPerspective?: AerialPerspective;
+    /**
+     * The caller's opaque geometry drawn into the background, rgba32float, the target's size: r how far along each
+     * pixel's ray its surface is in km, 0 where there is none, gba the sun's share of the light it sends, per color. The
+     * clouds end there, and the surface is lit through them as the ground is: the sun's share dimmed by their shadow, the
+     * sky's kept, so a shadow takes the sky's color whatever casts it.
+     */
+    scene?: GPUTexture;
+    /**
+     * The scene's light as drawn into the background, rgba16float or rgba32float, the target's size: rgb in the
+     * background's units times a, the share of each pixel the scene covers, below 1 along an antialiased edge. There the
+     * scene's share is composed from rgb and the rest of the background as what lies behind it; without, the scene
+     * covers every pixel it is in wholly.
+     */
+    sceneLight?: GPUTexture;
     /** Timestamps around the pass, for timing it. */
     timestampWrites?: GPUComputePassTimestampWrites;
 }
@@ -324,7 +338,6 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         magFilter: "linear",
         minFilter: "linear",
     });
-    const cloudsSampler = device.createSampler({ magFilter: "linear", minFilter: "linear" });
     // Bound where no background is composed over: the binding stays in the layout whatever the override says.
     const noBackground = device.createTexture({
         label: "gewoelk:noBackground",
@@ -339,6 +352,14 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         format: "rgba16float",
         usage: GPUTextureUsage.TEXTURE_BINDING,
     });
+    // Bound where there is no scene: nothing anywhere.
+    const noScene = device.createTexture({
+        label: "gewoelk:noScene",
+        size: [1, 1],
+        format: "rg32float",
+        usage: GPUTextureUsage.TEXTURE_BINDING,
+    });
+    const noSceneLight = noCoverage(device);
     // Zeros: no layer of it is on.
     const noLayered = device.createBuffer({
         label: "gewoelk:noLayered",
@@ -410,6 +431,28 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
             compute: { module, entryPoint, ...(constants ? { constants } : {}) },
         });
     const voxelModule = module("gewoelk:voxel", [wgsl.noise, wgsl.params, wgsl.voxel]);
+    const composeModule = module("gewoelk:compose", [
+        wgsl.params,
+        wgsl.hz,
+        wgsl.aerial,
+        wgsl.airshade,
+        wgsl.ray,
+        wgsl.corona,
+        wgsl.whitebalance,
+        wgsl.tonemap,
+        wgsl.cloudOutput(format),
+        wgsl.compose,
+    ]);
+    // The composition without a scene and with one, which asks for more of it.
+    const composeFor = (scene: boolean) =>
+        pipeline(`compose${scene ? "Scene" : ""}`, composeModule, "gwCompose", {
+            GW_TONE_MAP: toneMap === false ? 0 : TONE_CURVE_IDS[toneMap],
+            GW_HEADROOM: headroom,
+            GW_DITHER: dither ? 1 : 0,
+            GW_BACKGROUND: background ? 1 : 0,
+            GW_SCENE: scene ? 1 : 0,
+            ...readings,
+        });
     const lightModule = module("gewoelk:light", [wgsl.params, wgsl.light]);
     const [
         cloudMapPipeline,
@@ -424,6 +467,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         deckPipeline,
         cloudsPipeline,
         composePipeline,
+        composeScenePipeline,
     ] = await Promise.all([
         pipeline("cloudMap", module("gewoelk:cloudMap", [wgsl.noise, wgsl.params, wgsl.cloudmap]), "gwCloudMap"),
         pipeline("shape", voxelModule, "gwShape"),
@@ -457,29 +501,8 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 ...readings,
             },
         ),
-        pipeline(
-            "compose",
-            module("gewoelk:compose", [
-                wgsl.params,
-                wgsl.hz,
-                wgsl.aerial,
-                wgsl.airshade,
-                wgsl.ray,
-                wgsl.corona,
-                wgsl.whitebalance,
-                wgsl.tonemap,
-                wgsl.cloudOutput(format),
-                wgsl.compose,
-            ]),
-            "gwCompose",
-            {
-                GW_TONE_MAP: toneMap === false ? 0 : TONE_CURVE_IDS[toneMap],
-                GW_HEADROOM: headroom,
-                GW_DITHER: dither ? 1 : 0,
-                GW_BACKGROUND: background ? 1 : 0,
-                ...readings,
-            },
-        ),
+        composeFor(false),
+        composeFor(true),
     ]);
 
     const bindGroup = (pipeline: GPUComputePipeline, entries: GPUBindGroupEntry[], group = 0) =>
@@ -726,16 +749,34 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         { binding: binding + 2, resource: clampSampler },
     ];
     // The groups that take the frame's background and air, remade only when those change.
-    let lastInputs: readonly (GPUTexture | GPUTextureView | null)[] = [];
+    let lastInputs: readonly unknown[] = [];
     let inputGroups: [GPUBindGroup, GPUBindGroup] | null = null;
-    const groupsFor = (behind: GPUTexture, air: AerialPerspective | undefined) => {
+    const groupsFor = (
+        behind: GPUTexture,
+        air: AerialPerspective | undefined,
+        scene: GPUTexture,
+        sceneLight: GPUTexture,
+        compose: GPUComputePipeline,
+    ) => {
         const high = highSheet?.texture ?? noBackground;
         const highShadow = highSheet?.shadow ?? noBackground;
         const far = deepLayer?.texture ?? noDepth;
         const farDepth = deepLayer?.depth ?? noDepth;
         const airs = [air?.luminance ?? noAir, air?.transmittance ?? noAir];
         const shade = shadeTexture ?? noShade;
-        const inputs = [behind, ...airs, cloudsView, high, highShadow, far, farDepth, shade];
+        const inputs = [
+            behind,
+            ...airs,
+            cloudsView,
+            high,
+            highShadow,
+            far,
+            farDepth,
+            shade,
+            scene,
+            sceneLight,
+            compose,
+        ];
         if (inputGroups && inputs.every((x, i) => x === lastInputs[i])) return inputGroups;
         lastInputs = inputs;
         const luminance = (air?.luminance ?? noAir).createView();
@@ -749,11 +790,12 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 { binding: 11, resource: clampSampler },
                 { binding: 13, resource: detailSampler },
                 { binding: 17, resource: shade.createView() },
+                { binding: 18, resource: scene.createView() },
             ]),
-            bindGroup(composePipeline, [
+            bindGroup(compose, [
                 { binding: 0, resource: { buffer: params } },
                 { binding: 1, resource: cloudsView as GPUTextureView },
-                { binding: 2, resource: cloudsSampler },
+                { binding: 2, resource: clampSampler },
                 { binding: 3, resource: behind.createView() },
                 { binding: 5, resource: volumeSampler },
                 { binding: 7, resource: luminance },
@@ -769,6 +811,8 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 { binding: 17, resource: cloudsDepthView as GPUTextureView },
                 { binding: 18, resource: highShadow.createView() },
                 { binding: 19, resource: shade.createView() },
+                { binding: 20, resource: scene.createView() },
+                { binding: 21, resource: sceneLight.createView() },
             ]),
         ];
         return inputGroups;
@@ -800,7 +844,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
     let cloudsView: GPUTextureView | null = null;
     let cloudsDepth: GPUTexture | null = null;
     let cloudsDepthView: GPUTextureView | null = null;
-    const outputs = new WeakMap<GPUTexture, GPUBindGroup>();
+    const outputs = new WeakMap<GPUComputePipeline, WeakMap<GPUTexture, GPUBindGroup>>();
 
     const sweep = (pass: GPUComputePassEncoder, pipeline: GPUComputePipeline, group: GPUBindGroup) => {
         pass.setPipeline(pipeline);
@@ -1303,7 +1347,8 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         },
 
         encode(encoder, target, encodeOptions = {}) {
-            const { background: behind, aerialPerspective: air, timestampWrites } = encodeOptions;
+            const { background: behind, aerialPerspective: air, scene = noScene, timestampWrites } = encodeOptions;
+            const sceneLight = (encodeOptions.scene && encodeOptions.sceneLight) || noSceneLight;
             if (background && !behind) throw new Error("gewoelk: this pass composes over a background; pass one");
             const width = Math.max(1, Math.round(target.width * scale));
             const height = Math.max(1, Math.round(target.height * scale));
@@ -1340,6 +1385,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                     sunlight,
                     width: w,
                     height: h,
+                    scene,
                     ...(shadeTexture ? { airShade: shadeTexture } : {}),
                 });
             }
@@ -1351,27 +1397,38 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 ],
                 1,
             );
-            const [cloudsGroup, composeGroup] = groupsFor(behind ?? noBackground, air);
+            const compose = encodeOptions.scene ? composeScenePipeline : composePipeline;
+            const [cloudsGroup, composeGroup] = groupsFor(behind ?? noBackground, air, scene, sceneLight, compose);
             // Whether the air comes from a volume, into the cloudscape's block of the frame's uniforms.
             device.queue.writeBuffer(params, AERIAL_OFFSET, new Float32Array([air ? 1 : 0]));
-            let output = outputs.get(target);
+            if (!outputs.has(compose)) outputs.set(compose, new WeakMap());
+            const made = outputs.get(compose) as WeakMap<GPUTexture, GPUBindGroup>;
+            let output = made.get(target);
             if (!output) {
-                output = bindGroup(composePipeline, [{ binding: 0, resource: target.createView() }], 1);
-                outputs.set(target, output);
+                output = bindGroup(compose, [{ binding: 0, resource: target.createView() }], 1);
+                made.set(target, output);
             }
+            // Two passes, so that each can be timed: the timestamps given go before the first and after the second.
+            const { querySet, beginningOfPassWriteIndex: begin, endOfPassWriteIndex: end } = timestampWrites ?? {};
             const pass = encoder.beginComputePass({
                 label: "gewoelk:clouds",
-                ...(timestampWrites ? { timestampWrites } : {}),
+                ...(querySet &&
+                    begin !== undefined && { timestampWrites: { querySet, beginningOfPassWriteIndex: begin } }),
             });
             pass.setPipeline(cloudsPipeline);
             pass.setBindGroup(0, cloudsGroup);
             pass.setBindGroup(1, cloudsOutput);
             pass.dispatchWorkgroups(dispatch(width, 8), dispatch(height, 8));
-            pass.setPipeline(composePipeline);
-            pass.setBindGroup(0, composeGroup);
-            pass.setBindGroup(1, output);
-            pass.dispatchWorkgroups(dispatch(target.width, 8), dispatch(target.height, 8));
             pass.end();
+            const composing = encoder.beginComputePass({
+                label: "gewoelk:compose",
+                ...(querySet && end !== undefined && { timestampWrites: { querySet, endOfPassWriteIndex: end } }),
+            });
+            composing.setPipeline(compose);
+            composing.setBindGroup(0, composeGroup);
+            composing.setBindGroup(1, output);
+            composing.dispatchWorkgroups(dispatch(target.width, 8), dispatch(target.height, 8));
+            composing.end();
         },
 
         destroy() {
@@ -1380,6 +1437,8 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
             clouds?.destroy();
             cloudsDepth?.destroy();
             noDepth.destroy();
+            noScene.destroy();
+            noSceneLight.destroy();
             noLayered.destroy();
             for (const texture of [shadeTexture, shadeRaw, shadeVolumeTexture, noShade]) texture?.destroy();
             shadeUniform.destroy();

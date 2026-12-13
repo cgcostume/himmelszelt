@@ -4,7 +4,7 @@
 
 // Step for step as light.comp.wgsl's gwSummedToSun, through the clouds as the march has them, of both readings.
 const SUMMED = /* wgsl */ `
-@group(0) @binding(18) var<storage, read> gwCheckCoverage: array<f32>;
+@group(0) @binding(19) var<storage, read> gwCheckCoverage: array<f32>;
 
 fn gwCheckSmooth(x: GwPoint) -> f32 {
     let q = gwVolumeCoordinate(x);
@@ -80,7 +80,7 @@ export function summedAlongTheRay(device: GPUDevice): GPUDevice {
                     const entries = [...d.entries];
                     // The march's group alone has the light grid, the sunlight's table, the deck's means and the noise's sampler.
                     const march = [4, 6, 12, 13].every((binding) => entries.some((e) => e.binding === binding));
-                    if (march && coverage) entries.push({ binding: 18, resource: { buffer: coverage } });
+                    if (march && coverage) entries.push({ binding: 19, resource: { buffer: coverage } });
                     return target.createBindGroup({ ...d, entries });
                 };
             const value = Reflect.get(target, property, target);

@@ -45,6 +45,7 @@ import { flightIn } from "../dunstkreis/flight";
 import { type Basis, cameraBasis, lookAround, project } from "../dunstkreis/skycamera";
 import { frameHeight } from "../dunstkreis/skyframe";
 import { onDemand } from "../frame";
+import { createTestModels, type TestModels } from "../models/testmodels";
 import { paintRange } from "../range";
 import { createStarsRenderer, type FrameLight, skyAt } from "../sternenheer/renderer";
 import { COMPASS } from "../sternzeit/figure";
@@ -358,7 +359,18 @@ export function cloudsFigure(root: HTMLElement) {
         };
     }
 
+    // The owner's test models under `pnpm dev`, drawn into the frame before the clouds and lit as its ground is.
+    let models: TestModels | null = null;
+    if (gpu && import.meta.env.DEV) {
+        const host = { choice, request: () => requestRender(), camera, flown };
+        createTestModels(gpu.device, root, host).then((made) => {
+            models = made;
+            requestRender();
+        });
+    }
+
     function render() {
+        models?.follow();
         const table = tables();
         if (!gpu || !table) return;
         const level = (choice("sampling") || "medium") as QualityLevel;
@@ -405,7 +417,7 @@ export function cloudsFigure(root: HTMLElement) {
         if (sunNote) {
             sunNote.textContent =
                 `Sun ${position.altitude.toFixed(2)}° high (${(Math.asin(z) / DEG).toFixed(2)}° apparent), ` +
-                `azimuth ${position.azimuth.toFixed(2)}°`;
+                `azimuth ${position.azimuth.toFixed(2)}°${models?.status() ?? ""}`;
         }
         placeCompass(basis, canvas.clientWidth, canvas.clientHeight);
         const timestamps = timing && !timing.busy && !lab;
@@ -433,12 +445,13 @@ export function cloudsFigure(root: HTMLElement) {
                 const usage = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING;
                 layer = gpu.device.createTexture({ size: [width, height], format: HDR, usage });
             }
+            const model = skySetup.models(encoder, exposed, seen, light, models);
             const background = skySetup.background(encoder, exposed, light);
             if (front && layered) {
                 const { cloudscape, ...rest } = params;
                 const wind = cloudscape?.wind ?? [0, 0];
                 layered.pass.update({ ...rest, weather: front, wind, sunlightAt: lit.sunlightAt }, encoder);
-                layered.pass.encode(encoder, layer, { background });
+                layered.pass.encode(encoder, layer, { background, ...model });
                 return layer;
             }
             if (lab) lab.update(pass, params, encoder);
@@ -448,6 +461,7 @@ export function cloudsFigure(root: HTMLElement) {
             pass.encode(encoder, layer, {
                 background,
                 ...(aerialPerspective ? { aerialPerspective } : {}),
+                ...model,
                 ...lab?.march(),
                 ...(timestamps
                     ? {

@@ -27,6 +27,8 @@
 @group(0) @binding(11) var gwSunBounds: texture_2d<f32>;
 @group(0) @binding(12) var gwSunSlices: texture_2d_array<f32>;
 @group(0) @binding(13) var gwSunSampler: sampler;
+// The caller's scene, `gwSceneAt`'s: the march ends at its surfaces, and their shadow is taken as the ground's.
+@group(0) @binding(14) var gwLayerScene: texture_2d<f32>;
 // Beside the output, how far away what each pixel shows is, its clouds and its rain: x the steps' distances in km, summed
 // by their shares of the pixel, y those shares. Their quotient is the mean distance, and both are 0 where nothing is.
 // z what the layers let through of the sun's light to the ground where the ray ends there, and w 1 there, 0 elsewhere:
@@ -296,9 +298,12 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
         let shell = gwShell(o, v, radius + bounds.x, radius + bounds.y, radius);
         let outer = gwSphere(o, v, radius + bounds.y);
         let earth = gwSphere(o, v, radius);
-        let grounded = earth.hits && earth.near > 0.0;
+        let scene = gwSceneAt(gwLayerScene, id.xy, size).x;
+        let grounded = scene > 0.0 || (earth.hits && earth.near > 0.0);
+        // Where the ray ends: on the scene in front of the ground, or on the ground.
+        let ends = select(earth.near, scene, scene > 0.0);
         let t0 = shell.near;
-        let t1 = select(-1.0, min(shell.far, t0 + gwLayered.reach), shell.hits);
+        let t1 = select(-1.0, min(min(shell.far, t0 + gwLayered.reach), select(1e9, scene, scene > 0.0)), shell.hits);
         let fade = max(gwLayered.fade, 1e-3);
         let horizon = gwParams.horizonLuminance;
         let cosTheta = dot(v, sun);
@@ -307,7 +312,7 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
         let within = mix(0.5, jitter, gwParams.jitter);
         // How much of the air along the ray lies in the layers' shade, up to the ground or the layers' top: asked where
         // the air's light comes from, more of it near and low.
-        let farthest = min(select(outer.far, earth.near, grounded), 4.0 * fade);
+        let farthest = min(select(outer.far, ends, grounded), 4.0 * fade);
         let lit = 1.0 - exp(-max(farthest, 0.0) / fade);
         let shadedHere = gwLayered.airShaded != 0u;
         var shade = vec4f(0.0);
@@ -413,7 +418,7 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
         if (gwLayered.rain > 0.0 && deep.enabled != 0u && deep.kind >= 2u) {
             let lid = gwSphere(o, v, radius + deep.base);
             let start = max(lid.near, 0.0);
-            let end = min(select(lid.far, min(lid.far, earth.near), grounded), start + GW_LAYER_RAIN_REACH);
+            let end = min(select(lid.far, min(lid.far, ends), grounded), start + GW_LAYER_RAIN_REACH);
             if (lid.hits && end > start) {
                 let bows = gwRainbowPhase(cosTheta, gwLayerRainbow, gwLayerSampler);
                 var rained = vec3f(0.0);
@@ -459,7 +464,7 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
             sunThrough = vec2f(1.0);
         }
         if (grounded && through > 0.0) {
-            let at = o + v * earth.near;
+            let at = o + v * ends;
             if (dot(sun, at) > 0.0) {
                 sunThrough.x = gwLayersThrough(frame, at);
             }

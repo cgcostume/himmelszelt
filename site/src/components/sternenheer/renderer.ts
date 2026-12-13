@@ -539,6 +539,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
         catalog: () => (passStars ? (starsPass?.pass.catalog() ?? null) : catalog),
         /** The stars of `starSource` the pass draws, null on today's catalogs. */
         drawnStars: () => passStars,
+        /** The sky pass the frames are drawn by, once made: for an environment built from the same sky. */
         /** Where the pass draws the stars of `starSource`: how deep its last frame went. Null on today's catalogs. */
         depth: () => (passStars ? (starsPass?.pass.report()?.counts ?? null) : null),
         /** Whether the faint stars are missing, once the catalog is there. */
@@ -591,7 +592,11 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                     label: "sternwarte:starsExposed",
                     size: [width, height],
                     format: "rgba16float",
-                    usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+                    // Drawn into too: the clouds figure's test models.
+                    usage:
+                        GPUTextureUsage.STORAGE_BINDING |
+                        GPUTextureUsage.TEXTURE_BINDING |
+                        GPUTextureUsage.RENDER_ATTACHMENT,
                 });
             }
 
