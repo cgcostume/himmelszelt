@@ -31,7 +31,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-143** gewoelk: sky light on a tower's flank: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-143)
 - [x] **Q-144** gewoelk: which one-light architecture. None of the four as a base: B and C were fixed after a live test (B: stripes across a tower's face from its baked sun volume; C: a hard seam where puff and tower meet, light from below), and both still showed stripes, C's merge worse than before. Discarded, B and C both. Build on main's architecture step by step instead, taking over the robust parts one at a time: no lift of a sun at or under the horizon, B's grazing term after Chandrasekhar for a level face, the shaded air for all sources, a shared ambient (Daniel, 2026-12-13).
 - [x] **Q-145** gewoelk city lab: keep the bounce light. Keep the bounce. The block buildings go: real models (the GLB loader) take their place (Daniel, 2026-12-13).
-- [ ] **Q-147** helldunkel: a softer toe for Neutral: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-147)
+- [x] **Q-147** helldunkel: a softer toe for Neutral. Keep today's toe: the tone curves stay as they are, no dial, no special handling for the figures. Physical correctness is the goal, with as few controls stacked on each other as possible (Daniel, 2026-12-13).
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
