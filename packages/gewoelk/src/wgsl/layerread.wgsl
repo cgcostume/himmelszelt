@@ -61,6 +61,8 @@ struct GwLayered {
     rainLean: vec2f,
     // Whether the march's jitter is helldunkel's blue noise, not interleaved gradient noise.
     blueNoise: u32,
+    // Whether a cloud pass' air shade pass shades the air, which the march then reads (see airshade.wgsl).
+    airShaded: u32,
     // Where the clearing is centered, east and north of the observer: around the observer at 0.
     clearingCenter: vec2f,
     layer: array<GwCloudLayer, 3>,
@@ -120,14 +122,22 @@ fn gwLayerCleared(near: vec2f) -> f32 {
 }
 
 // The optical depth of the layer `i` straight up over `p`, by its column alone: its map read where the way `towards`
-// the sun crosses the layer's base, `slant` km for each km up.
-fn gwLayerOver(i: u32, p: vec3f, towards: vec3f, slant: f32) -> f32 {
+// the sun crosses the layer's base. None where the planet stands in that way, whose shadow is the sunlight's own.
+fn gwLayerOver(i: u32, p: vec3f, towards: vec3f) -> f32 {
     let l = gwLayered.layer[i];
     let altitude = length(p) - gwParams.planetRadius;
     if (l.enabled == 0u || altitude >= l.base + l.depth) {
         return 0.0;
     }
-    let near = gwLayerGround(p + towards * max(l.base - altitude, 0.0) * slant);
+    var reach = 0.0;
+    if (altitude < l.base) {
+        let earth = gwSphere(p, towards, gwParams.planetRadius);
+        if (dot(towards, p) < 0.0 && earth.hits && earth.near > 0.0) {
+            return 0.0;
+        }
+        reach = gwSphere(p, towards, gwParams.planetRadius + l.base).far;
+    }
+    let near = gwLayerGround(p + towards * reach);
     let m = gwLayerColumn(i, near + gwLayered.observer);
     let thinned = gwLayerCleared(near);
     let value = clamp((m.r - thinned) / max(1.0 - thinned, 1e-3), 0.0, 1.0);
@@ -136,31 +146,70 @@ fn gwLayerOver(i: u32, p: vec3f, towards: vec3f, slant: f32) -> f32 {
     return l.extinction * (max(column, 0.0) + GW_LAYER_ANVIL_DENSITY * GW_LAYER_ANVIL_THICK * m.g * l.depth * (1.0 - thinned));
 }
 
-// How much of the sun's light the layers take on its way to `p`, by their columns. A sun at the horizon or under it
-// counts as one a little up.
-fn gwLayerShade(p: vec3f, sun: vec3f) -> f32 {
-    let up = normalize(p);
-    let towards = normalize(sun + up * 2.0 * max(0.1 - dot(sun, up), 0.0));
-    let slant = 1.0 / max(dot(towards, up), 0.05);
-    var tau = 0.0;
-    for (var i = 0u; i < GW_LAYER_COUNT; i = i + 1u) {
-        tau = tau + gwLayerOver(i, p, towards, slant);
-    }
-    return 1.0 - gwDiffused(tau, GW_LAYER_FORWARD);
+// An anvil's density at the height `h`, a share of its layer's depth, over the skirt `s`: a wedge that thins towards
+// its rim, densest under its flat top and fading out below, where its ice falls from it.
+fn gwLayerAnvil(s: f32, h: f32) -> f32 {
+    let thick = GW_LAYER_ANVIL_THICK * s;
+    let t = (h - (GW_LAYER_ANVIL_TOP - thick)) / max(thick, 1e-4);
+    return clamp(t / 0.4, 0.0, 1.0) * clamp((1.0 - t) / 0.15, 0.0, 1.0) * smoothstep(0.0, 0.25, s);
 }
 
-// How much of the air along the ray from `o` towards `v` lies in the layers' shade, as a share of its light a full
-// shade takes: asked where the air's light comes from, more of it near and low, `lit` the share of the air's light
-// that comes from before the ray ends, and `within` where a sample falls within its stretch.
-fn gwLayerAirShaded(o: vec3f, v: vec3f, sun: vec3f, lit: f32, within: f32) -> f32 {
-    let fade = max(gwLayered.fade, 1e-3);
-    var shade = vec2f(0.0);
-    for (var k = 0u; k < GW_LAYER_AIR_STEPS; k = k + 1u) {
-        let part = (f32(k) + within) / f32(GW_LAYER_AIR_STEPS);
-        let p = o + v * (-fade * log(1.0 - part * lit));
-        let thin = exp(-max(length(p) - gwParams.planetRadius, 0.0) / 8.0);
-        shade = shade + thin * vec2f(gwLayerShade(p, sun), 1.0);
+// The extinction per km of the layer `i` at `q` by its column, without the detail noise's billows, for its shade.
+fn gwLayerInside(i: u32, q: vec3f) -> f32 {
+    let l = gwLayered.layer[i];
+    let altitude = length(q) - gwParams.planetRadius;
+    let h = (altitude - l.base) / l.depth;
+    if (h <= 0.0 || h >= 1.0) {
+        return 0.0;
     }
-    return GW_LAYER_AIR_SHADED * shade.x / max(shade.y, 1e-6);
+    let near = gwLayerGround(q);
+    let m = gwLayerColumn(i, near + gwLayered.observer - gwLayered.shear * (altitude - l.base));
+    let thinned = gwLayerCleared(near);
+    let value = clamp((m.r - thinned) / max(1.0 - thinned, 1e-3), 0.0, 1.0);
+    let span = gwLayerSpan(l.depth, value);
+    let edge = gwLayerEdge(l.depth, l.edgeScale);
+    let inside = min(h - span.x, span.y - h) * l.depth * step(1e-3, value);
+    var density = clamp(inside / edge + gwSoftGrowth(l.edgeScale), 0.0, 1.0) * step(1e-3, value);
+    if (l.kind >= 2u && m.g > 0.0) {
+        density = max(density, GW_LAYER_ANVIL_DENSITY * gwLayerAnvil(m.g, h));
+    }
+    return l.extinction * density;
 }
 
+// The deep layer's sun map: its optical depth towards the sun, kept on a grid of the sun's rays around the observer and
+// made again only when the sun or the layer changed (sunmap.comp.wgsl), which its own march, the ground under it and the
+// air read (sunmap.wgsl). How far it reaches across the sun's way from the ground point under the observer,
+// in km.
+const GW_SUN_MAP_REACH: f32 = 100.0;
+
+// The map's frame: the way to the sun, and across it `right`, level, and `up`. A point is placed by its offset from
+// the ground point under the observer along the two, within `reach` km each way, and by how far it lies towards the sun.
+struct GwSunFrame {
+    sun: vec3f,
+    right: vec3f,
+    up: vec3f,
+    reach: vec2f,
+}
+
+// The frame for the frame's sun: as high as the deep layer's slab within its reach stands across the sun's way, with
+// the planet's curve.
+fn gwSunFrame() -> GwSunFrame {
+    let sun = normalize(gwParams.sunDirection);
+    let level = length(sun.xy);
+    let right = select(vec3f(1.0, 0.0, 0.0), vec3f(sun.y, -sun.x, 0.0) / max(level, 1e-6), level > 1e-4);
+    let deep = gwLayered.layer[GW_LAYER_DEEP];
+    let drop = GW_SUN_MAP_REACH * GW_SUN_MAP_REACH / (2.0 * gwParams.planetRadius);
+    let high = GW_SUN_MAP_REACH * abs(sun.z) + (deep.base + deep.depth + drop + 0.5) * level;
+    return GwSunFrame(sun, right, cross(right, sun), vec2f(GW_SUN_MAP_REACH, high));
+}
+
+// The map's coordinate of a ray `at` km along the frame's right and up, finer near the observer by the square root of
+// the distance on each axis, and back.
+fn gwSunMapUv(at: vec2f, reach: vec2f) -> vec2f {
+    return 0.5 + 0.5 * sign(at) * sqrt(min(abs(at) / reach, vec2f(1.0)));
+}
+
+fn gwSunMapAt(uv: vec2f, reach: vec2f) -> vec2f {
+    let w = 2.0 * uv - 1.0;
+    return sign(w) * w * w * reach;
+}

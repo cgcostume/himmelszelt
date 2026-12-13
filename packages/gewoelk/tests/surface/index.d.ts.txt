@@ -519,7 +519,8 @@ interface CloudscapeParams {
   stepGrowth: number;
   /** The phase function's forward and backward lobes, four parts to one, and each further order of scattering's share
    *  of the one before, 0 for single scattering alone: the octaves of Wrenninge and Hillaire, each through
-   *  max(0.5, multiScatter) of the depth of the one before, so they keep energy. */
+   *  max(0.5, multiScatter) of the depth of the one before, so they keep energy. The pass' deep layer takes the same
+   *  `multiScatter`. */
   forwardG: number;
   backwardG: number;
   multiScatter: number;
@@ -992,6 +993,9 @@ interface HighSheetPass {
   readonly map: GPUTexture;
   /** `GwHighSheet` as the sheet is read by, `wgsl.highsheet`'s: for a pass that reads the map itself. */
   readonly uniforms: GPUBuffer;
+  /** The sheet's optical depth straight through over the ground around the observer, in red, rgba16float, as
+   *  `encodeShade` last wrote it: for a pass that shades the air under it, laid out as `wgsl.airshade` lays out its maps. */
+  readonly shade: GPUTexture;
   /** Bytes of the textures the pass holds: the map with its levels, the one it is combed through once a sheet is
    *  combed, and the output with its shadow. */
   readonly memoryBytes: number;
@@ -999,6 +1003,8 @@ interface HighSheetPass {
   update(params: LayeredParams, encoder: GPUCommandEncoder, options?: HighSheetUpdateOptions): boolean;
   /** Records the sheet's read into `encoder`, into `texture` at the given size. */
   encode(encoder: GPUCommandEncoder, options: HighSheetEncodeOptions): void;
+  /** Records the sheet's shade into `encoder`, into `shade`, `reachKm` each way from the observer. */
+  encodeShade(encoder: GPUCommandEncoder, reachKm: number): void;
   destroy(): void;
 }
 //#endregion
@@ -1047,6 +1053,20 @@ interface LayerEncodeOptions {
   height: number;
   /** Timestamps around the pass, for timing it. */
   timestampWrites?: GPUComputePassTimestampWrites;
+  /** The air in the clouds' shade along each ray, as a cloud pass' air shade pass wrote it, rgba16float: the march
+   *  shades the haze in front of its clouds by it and leaves the air in front of what lies behind to the composition.
+   *  Without, it shades the air by its own layers. */
+  airShade?: GPUTexture;
+}
+/** What the deep layer's sun map is made for: the frame's uniform, and what of it the map depends on. */
+interface SunMapOptions {
+  /** `GwParams`, as `paramsData` packs it: a uniform buffer, written before the encoder is submitted. */
+  params: GPUBuffer;
+  /** The way to the sun as `params` holds it, and the planet's radius in km. */
+  sunDirection: readonly [number, number, number];
+  planetRadiusKm: number;
+  /** Timestamps around the map's three passes, where they run: the find's start and the slices' end. */
+  timestampWrites?: GPUComputePassTimestampWrites;
 }
 /** A layer march: its maps baked when their shape changes, and the layers marched into a texture of its own. */
 interface LayerMarch {
@@ -1063,10 +1083,22 @@ interface LayerMarch {
   readonly maps: GPUTexture;
   /** The detail noise the layers' surfaces are heaped by, rgba8unorm, a volume that tiles: its own or the shared one. */
   readonly detail: GPUTexture;
-  /** Bytes of the textures the march holds: the maps, its output and depth, and the detail noise where it is its own. */
+  /**
+   * The deep layer's sun map, which `wgsl.sunmap` reads: where each of the sun's rays meets its first and leaves its
+   * last cloud, rgba16float, and the optical depth from the sun down to the slices between, four to a layer of an
+   * rgba16float array.
+   */
+  readonly sunBounds: GPUTexture;
+  readonly sunSlices: GPUTexture;
+  /** Bytes of the textures the march holds: the maps, the sun map, its output and depth, and the detail noise where it is its own. */
   readonly memoryBytes: number;
   /** Writes the uniforms for `params` and bakes the maps whose shape changed; returns whether any was baked. */
   update(params: LayeredParams, encoder: GPUCommandEncoder, options?: LayerUpdateOptions): boolean;
+  /**
+   * Records the deep layer's sun map where the sun or the layers changed since it was last made; returns whether it
+   * was. Before `encode` and before whoever else reads the map, after `update`.
+   */
+  encodeSunMap(encoder: GPUCommandEncoder, options: SunMapOptions): boolean;
   /** Records the march into `texture`, sized `width` by `height`. */
   encode(encoder: GPUCommandEncoder, options: LayerEncodeOptions): void;
   destroy(): void;
@@ -1141,9 +1173,45 @@ interface CloudPassOptions {
    * any change. Everything else of the light follows the sun every frame. 0 or more.
    */
   lightTolerance?: number | "auto";
+  /**
+   * The air in the clouds' shade, on by default: darker air under the clouds and their rain, and towards a low sun
+   * shafts of light between them, from the cloudscape, the deep layer and the high sheet alike, in front of the clouds
+   * and of what lies behind. By default asked at 12 points along each ray at a quarter of the target's size, each
+   * point asking the sources themselves; `false` leaves the air unshaded. See `AirShadeOptions`.
+   */
+  airShade?: boolean | AirShadeOptions;
   /** Timestamps around the detail noise's pass, the one thing computed at creation, for timing it. */
   timestampWrites?: GPUComputePassTimestampWrites;
 }
+/**
+ * The air in the clouds' shade: how it is asked along each ray, at `scale` of the target's size, at `steps` points, a
+ * multiple of 4, read between its pixels. Each point asks every source what it lets through of the sun's light, the
+ * deep layer by its sun map; with `volume`, a volume over the ground around the observer holds that
+ * for all of them, `size` texels across and `slices` of altitude, a multiple of 4, built only when the sun, the observer
+ * or the clouds changed, and a point reads it once: cheaper while only the view turns, dearer on every change.
+ */
+interface AirShadeOptions {
+  scale?: number;
+  steps?: number;
+  volume?: boolean | {
+    size?: number;
+    slices?: number;
+  };
+}
+/**
+ * The air shade for an observer on the ground, the default, and for one in flight among the clouds, whose shade passes
+ * close by and wants more points along a ray. Not the volume: a moving observer would build it every frame.
+ */
+export declare const AIR_SHADE: {
+  readonly ground: {
+    readonly scale: 0.25;
+    readonly steps: 12;
+  };
+  readonly flight: {
+    readonly scale: 0.25;
+    readonly steps: 24;
+  };
+};
 /** Where a keyframe's passes go and how they are timed: the frame's own encoder, or one submitted at once. */
 interface KeyframeOptions {
   encoder?: GPUCommandEncoder;
@@ -1208,6 +1276,10 @@ interface EncodeOptions {
 interface CloudPass {
   /** The clouds as last rendered, premultiplied luminance in cd/m² and transmittance, rgba16float, at the scaled size. */
   readonly cloudsTexture: GPUTexture | null;
+  /** For debugging and tests: what the cloudscape's march met, as `cloudsTexture`: x the distances in km summed by
+   *  their shares of a pixel, y those shares, whose quotient is the mean distance the composition orders by, z how
+   *  much of the air along the ray lies in the deep layer's shade. */
+  readonly cloudsDepth: GPUTexture | null;
   /** The cloudscape's cloud map, an array of one layer, and its voxel grids: Nubis3's modeling data, its summed light
    *  towards the sun at four elevations, and towards the sky and the ground. For inspection; nothing in a render
    *  path needs them. */
@@ -1431,4 +1503,4 @@ interface RainbowTable {
  */
 export declare function rainbowTable(options?: Partial<Rainbow>): RainbowTable;
 //#endregion
-export type { AerialPerspective, CloudLayer, CloudParams, CloudPass, CloudPassOptions, CloudQuality, CloudscapeType, CloudscapeTypeName, Corona, DeepLayer, EncodeOptions, GridOptions, HighSheet, LayeredCloudParams, LayeredCloudPass, LayeredCloudPassOptions, LayeredEncodeOptions, LayeredParams, LayeredQuality, LayeredSky, LayeredUpdateOptions, QualityLevel, Rainbow, RainbowTable, ResolvedQuality, Sky, SkyDials, SunlightAtmosphere, Weather, WeatherName };
+export type { AerialPerspective, AirShadeOptions, CloudLayer, CloudParams, CloudPass, CloudPassOptions, CloudQuality, CloudscapeType, CloudscapeTypeName, Corona, DeepLayer, EncodeOptions, GridOptions, HighSheet, LayeredCloudParams, LayeredCloudPass, LayeredCloudPassOptions, LayeredEncodeOptions, LayeredParams, LayeredQuality, LayeredSky, LayeredUpdateOptions, QualityLevel, Rainbow, RainbowTable, ResolvedQuality, Sky, SkyDials, SunlightAtmosphere, Weather, WeatherName };

@@ -41,13 +41,14 @@ export { createLayeredCloudPass, LAYERED_QUALITY } from "./layered.js";
 
 export type {
     AerialPerspective,
+    AirShadeOptions,
     CloudPass,
     CloudPassOptions,
     EncodeOptions,
     GridOptions,
     SunlightAtmosphere,
 } from "./clouds.js";
-export { createCloudPass } from "./clouds.js";
+export { AIR_SHADE, createCloudPass } from "./clouds.js";
 
 // Rainbows: what raindrops send of the sun's light into every scattering angle, as the table `wgsl.rainbow` reads.
 export type { Rainbow, RainbowTable } from "./rainbow.js";

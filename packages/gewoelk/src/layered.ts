@@ -193,6 +193,8 @@ export async function createLayeredCloudPass(
     });
 
     let current: LayeredCloudParams = {};
+    // What the deep layer's sun map depends on of the frame's uniform.
+    let sun = { sunDirection: DEFAULT_CLOUD_PARAMS.sunDirection, planetRadiusKm: DEFAULT_CLOUD_PARAMS.planetRadiusKm };
     let sky = layeredSky({});
     let frame = 0;
     const there = { layers: false, high: false };
@@ -254,6 +256,7 @@ export async function createLayeredCloudPass(
                 );
                 Object.assign(light, { sunlight: table, sunlightRows: rows });
             }
+            sun = { sunDirection: light.sunDirection, planetRadiusKm: light.planetRadiusKm };
             device.queue.writeBuffer(params, 0, paramsData(light, frame, sky.high.altitudeKm));
             device.queue.writeBuffer(sunlight, 0, sunlightData(light));
             device.queue.writeBuffer(
@@ -298,6 +301,7 @@ export async function createLayeredCloudPass(
         encode(encoder, target, { background: behind, timestampWrites } = {}) {
             const { width, height } = target;
             if (there.layers) {
+                layers.encodeSunMap(encoder, { params, ...sun });
                 layers.encode(encoder, {
                     params,
                     sunlight,

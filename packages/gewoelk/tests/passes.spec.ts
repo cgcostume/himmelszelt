@@ -34,8 +34,9 @@ const PASSES: Record<string, readonly string[]> = {
     detail: ["noise", "detail"],
     light: ["params", "light"],
     morph: ["morph"],
-    clouds: ["noise", "params", "hz", "aerial", "ray", "layerread", "clouds"],
-    compose: ["params", "hz", "aerial", "ray", "corona", "whitebalance", "tonemap", "compose"],
+    clouds: ["noise", "params", "hz", "aerial", "airshade", "ray", "layerread", "clouds"],
+    compose: ["params", "hz", "aerial", "airshade", "ray", "corona", "whitebalance", "tonemap", "compose"],
+    airshade: ["params", "hz", "aerial", "airshade", "ray", "layerread", "sunmap", "airshade.comp"],
     sunlight: ["atmosphere", "common", "lut", "sampling", "sunlight"],
 };
 const OUTPUTS: Record<string, string> = { clouds: cloudOutput("rgba16float"), compose: cloudOutput("rgba8unorm") };

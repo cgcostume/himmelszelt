@@ -2,7 +2,7 @@
 // it was rendered, read bilinearly over the target, with the deep layer and under the high sheet where they are there,
 // over the background in cd/m² where there is one, then white balanced, exposed and tone mapped like dunstkreis' sky,
 // or left linear, with the corona of corona.wgsl where they are thin. Requires `params.wgsl`, `camera.wgsl`,
-// `aerial.wgsl`, `ray.wgsl`, `corona.wgsl`, `whitebalance.wgsl`, `tonemap.wgsl` and the output binding.
+// `aerial.wgsl`, `airshade.wgsl`, `ray.wgsl`, `corona.wgsl`, `whitebalance.wgsl`, `tonemap.wgsl` and the output binding.
 
 @group(0) @binding(0) var<uniform> gwParams: GwParams;
 @group(0) @binding(1) var gwClouds: texture_2d<f32>;
@@ -27,6 +27,8 @@
 @group(0) @binding(17) var gwCloudsDepth: texture_2d<f32>;
 // What the high sheet lets through of the sun's light to the ground, where a pixel's ray ends there.
 @group(0) @binding(18) var gwHighShadow: texture_2d<f32>;
+// The air in the clouds' shade along each ray, as the air shade pass wrote it, at its own size (see airshade.wgsl).
+@group(0) @binding(19) var gwAirShade: texture_2d<f32>;
 
 // Tone map for a display by Neutral (1), AgX (2), Filmic (3) or none (4); 0 writes the exposed luminance, linear.
 override GW_TONE_MAP: u32 = 1u;
@@ -38,7 +40,8 @@ override GW_BACKGROUND: bool = true;
 // How far apart two layers have to be, as a share of the nearer one's distance, for one to lie wholly in front: no more
 // than a mean distance is sure of, or a cloud in front lets the one behind show through it.
 const GW_ORDER_APART: f32 = 0.1;
-// The distance at which the air has hidden the shade of the deep layer and the high sheet to 1/e, in km.
+// The distance at which the air has hidden the clouds' shadow on the ground to 1/e, in km, where the clouds are
+// written alone, without a background.
 const GW_GROUND_AIR: f32 = 90.0;
 
 // The mean distance in km of what a layer shows, from its distances summed by their shares of a pixel and those shares:
@@ -75,11 +78,6 @@ fn gwCompose(@builtin(global_invocation_id) id: vec3u) {
     // What the ground keeps of its light under all the clouds at once: the optical depths towards the sun add, so what
     // the cloudscape, the deep layer and the high sheet let through of it multiply, and dim the sun's share once.
     var kept = 1.0;
-    // The air in front of the ground under the high sheet, which gwAirUnderDeck knows nothing of: as shaded as the ground
-    // at the ray's end, as far as the air does not hide that. Under the deep layer only where the ray runs through its
-    // shade, as the cloud pass found it along the ray (`z` of its depths): a tower's shadow far off leaves the air lit.
-    var airKept = 1.0;
-    let cloudsMet = textureSampleLevel(gwCloudsDepth, gwCloudsSampler, uv, 0.0);
     if (grounded) {
         let g = o + v * earth.near;
         let cloudscape = gwGroundShadow(g, sun);
@@ -90,22 +88,20 @@ fn gwCompose(@builtin(global_invocation_id) id: vec3u) {
         }
         let share = gwSunShare(normalize(g), sun);
         kept = gwGroundKept(share, cloudscape.x * deepThrough * sheetThrough, cloudscape.y);
-        airKept = mix(1.0, gwGroundKept(share, sheetThrough, 1.0), exp(-earth.near / GW_GROUND_AIR));
     }
     var behind = vec3f(0.0);
     if (GW_BACKGROUND) {
         behind = textureLoad(gwBackground, vec2i(id.xy), 0).rgb;
-        // The ground in the clouds' shadow: what it sends back dimmed, the air in front of it kept.
-        // The air under the deck in its shadow, in front of the ground and of the sky alike.
+        // The ground in the clouds' shadow: what it sends back dimmed. The air in front of the ground and of the sky in
+        // their shade alike: the share of its light the shade takes goes.
+        let shade = textureSampleLevel(gwAirShade, gwCloudsSampler, uv, 0.0);
+        let far = select(1e9, earth.near, grounded);
+        let air = gwAirAt(uv, far, behind);
+        let lost = air.luminance * gwAirShadeAt(shade, far, gwParams.fade);
         if (grounded) {
-            let air = gwAirAt(uv, earth.near, behind);
-            let shaded = gwAirUnderDeck(uv, o, v, earth.near, behind);
-            let opaque = 1.0 - dot(shaded.transmittance, vec3f(1.0 / 3.0));
-            let veiled = mix(shaded.luminance, gwLayerMurk(gwParams.horizonLuminance) * opaque, cloudsMet.z);
-            behind = veiled * airKept + (behind - air.luminance) * kept;
+            behind = air.luminance - lost + (behind - air.luminance) * kept;
         } else {
-            let far = 1e9;
-            behind = max(behind - (gwAirAt(uv, far, behind).luminance - gwAirUnderDeck(uv, o, v, far, behind).luminance), vec3f(0.0));
+            behind = max(behind - lost, vec3f(0.0));
         }
     }
     var sheet = GwLayer(vec3f(0.0), 1.0);
@@ -119,7 +115,7 @@ fn gwCompose(@builtin(global_invocation_id) id: vec3u) {
     // one another the order is that of their middles, turned over softly.
     var lower = GwLayer(low.rgb, low.a);
     if (gwHighPlaced.z > 0.5) {
-        let near = gwMeanDistance(cloudsMet);
+        let near = gwMeanDistance(textureSampleLevel(gwCloudsDepth, gwCloudsSampler, uv, 0.0));
         let far = gwMeanDistance(met);
         let inFront = smoothstep(-GW_ORDER_APART, GW_ORDER_APART, (far - near) / max(min(far, near), 1e-3));
         let before = gwOver(lower, GwLayer(deep.rgb, deep.a));

@@ -93,9 +93,38 @@ export interface CloudPassOptions {
      * any change. Everything else of the light follows the sun every frame. 0 or more.
      */
     lightTolerance?: number | "auto";
+    /**
+     * The air in the clouds' shade, on by default: darker air under the clouds and their rain, and towards a low sun
+     * shafts of light between them, from the cloudscape, the deep layer and the high sheet alike, in front of the clouds
+     * and of what lies behind. By default asked at 12 points along each ray at a quarter of the target's size, each
+     * point asking the sources themselves; `false` leaves the air unshaded. See `AirShadeOptions`.
+     */
+    airShade?: boolean | AirShadeOptions;
     /** Timestamps around the detail noise's pass, the one thing computed at creation, for timing it. */
     timestampWrites?: GPUComputePassTimestampWrites;
 }
+
+/**
+ * The air in the clouds' shade: how it is asked along each ray, at `scale` of the target's size, at `steps` points, a
+ * multiple of 4, read between its pixels. Each point asks every source what it lets through of the sun's light, the
+ * deep layer by its sun map; with `volume`, a volume over the ground around the observer holds that
+ * for all of them, `size` texels across and `slices` of altitude, a multiple of 4, built only when the sun, the observer
+ * or the clouds changed, and a point reads it once: cheaper while only the view turns, dearer on every change.
+ */
+export interface AirShadeOptions {
+    scale?: number;
+    steps?: number;
+    volume?: boolean | { size?: number; slices?: number };
+}
+
+/**
+ * The air shade for an observer on the ground, the default, and for one in flight among the clouds, whose shade passes
+ * close by and wants more points along a ray. Not the volume: a moving observer would build it every frame.
+ */
+export const AIR_SHADE = {
+    ground: { scale: 0.25, steps: 12 },
+    flight: { scale: 0.25, steps: 24 },
+} as const satisfies Record<string, AirShadeOptions>;
 
 /** Where a keyframe's passes go and how they are timed: the frame's own encoder, or one submitted at once. */
 export interface KeyframeOptions {
@@ -326,6 +355,18 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         size: Math.ceil(LAYERED_SIZE / 16) * 16,
         usage: GPUBufferUsage.UNIFORM,
     });
+    // The air shade's settings, and its volume's where it has one.
+    const shading = options.airShade === false ? null : { ...(options.airShade === true ? {} : options.airShade) };
+    const shadeScale = shading?.scale ?? AIR_SHADE.ground.scale;
+    const shadeSteps = shading?.steps ?? AIR_SHADE.ground.steps;
+    const volumeOption = shading?.volume;
+    const shadeVolume = volumeOption ? { size: 256, slices: 16, ...(volumeOption === true ? {} : volumeOption) } : null;
+    if (shading && !(shadeScale > 0 && shadeScale <= 1))
+        throw new Error("gewoelk: the air shade's scale is above 0 and at most 1");
+    if (shading && !(Number.isInteger(shadeSteps / 4) && shadeSteps > 0))
+        throw new Error("gewoelk: the air shade's steps are a multiple of 4");
+    if (shadeVolume && !(Number.isInteger(shadeVolume.slices / 4) && shadeVolume.slices >= 4))
+        throw new Error("gewoelk: the air shade volume's slices are a multiple of 4");
     const deepOptions = options.deep === true ? {} : options.deep || {};
     const deepScale = deepOptions.scale ?? 0.5;
     // The deep layer shares the cloudscape's detail noise.
@@ -411,6 +452,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 wgsl.params,
                 wgsl.hz,
                 wgsl.aerial,
+                wgsl.airshade,
                 wgsl.ray,
                 wgsl.layerread,
                 wgsl.cloudOutput("rgba16float"),
@@ -431,6 +473,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 wgsl.params,
                 wgsl.hz,
                 wgsl.aerial,
+                wgsl.airshade,
                 wgsl.ray,
                 wgsl.corona,
                 wgsl.whitebalance,
@@ -451,6 +494,52 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
 
     const bindGroup = (pipeline: GPUComputePipeline, entries: GPUBindGroupEntry[], group = 0) =>
         device.createBindGroup({ layout: pipeline.getBindGroupLayout(group), entries });
+
+    // The air shade: its march, its average over neighboring rays, and its volume's build where it has one.
+    const shadeModule = shading
+        ? module("gewoelk:airShade", [
+              wgsl.params,
+              wgsl.hz,
+              wgsl.aerial,
+              wgsl.airshade,
+              wgsl.ray,
+              wgsl.layerread,
+              wgsl.sunmap,
+              wgsl.airshadePass,
+          ])
+        : null;
+    const [shadeMarchPipeline, shadeSmoothPipeline, shadeBuildPipeline] = shadeModule
+        ? await Promise.all([
+              pipeline("airShade", shadeModule, "gwAirShadeMarch", {
+                  GW_SHADE_STEPS: shadeSteps,
+                  GW_SHADE_VOLUME: shadeVolume ? 1 : 0,
+                  ...readings,
+              }),
+              pipeline("airShadeSmooth", shadeModule, "gwAirShadeSmooth"),
+              shadeVolume ? pipeline("airShadeVolume", shadeModule, "gwShadeVolumeBuild", readings) : null,
+          ])
+        : [null, null, null];
+    // What the air shade reads by, `GwShade`, and the volume, or a stand-in for it.
+    const shadeUniform = uniform("gewoelk:airShadeUniform", 16);
+    const shadeVolumeTexture = device.createTexture({
+        label: "gewoelk:airShadeVolume",
+        size: shadeVolume ? [shadeVolume.size, shadeVolume.size, shadeVolume.slices / 4] : [1, 1, 1],
+        format: "rgba16float",
+        usage,
+    });
+    // No shade where there is no air shade pass: a texel of none.
+    const noShade = device.createTexture({
+        label: "gewoelk:noAirShade",
+        size: [1, 1],
+        format: "rgba16float",
+        usage: GPUTextureUsage.TEXTURE_BINDING,
+    });
+    // The march's shade, jittered, and as the passes read it, averaged.
+    let shadeTexture: GPUTexture | null = null;
+    let shadeRaw: GPUTexture | null = null;
+    // Whether the sun or the clouds changed since the volume and the high sheet's shade were last made.
+    let shadeKey = "";
+    let shadeStale = true;
 
     // The sunlight table from the air's transmittance, with `atmosphere`: per entry an altitude and the sine of the
     // sun's apparent elevation in, the illuminance out, copied into the table's place in the sunlight uniform.
@@ -669,6 +758,12 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         format: "rgba16float",
         usage: GPUTextureUsage.TEXTURE_BINDING,
     });
+    // The deep layer's sun map, or a stand-in for it, from `binding` on: its bounds, its slices and their sampler.
+    const sunMapEntries = (binding: number): GPUBindGroupEntry[] => [
+        { binding, resource: (deepLayer?.sunBounds ?? noDepth).createView() },
+        { binding: binding + 1, resource: (deepLayer?.sunSlices ?? noDepth).createView({ dimension: "2d-array" }) },
+        { binding: binding + 2, resource: clampSampler },
+    ];
     // The groups that take the frame's background and air, remade only when those change.
     let lastInputs: readonly (GPUTexture | GPUTextureView | null)[] = [];
     let inputGroups: [GPUBindGroup, GPUBindGroup] | null = null;
@@ -678,7 +773,8 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         const far = deepLayer?.texture ?? noDepth;
         const farDepth = deepLayer?.depth ?? noDepth;
         const airs = [air?.luminance ?? noAir, air?.transmittance ?? noAir];
-        const inputs = [behind, ...airs, cloudsView, high, highShadow, far, farDepth];
+        const shade = shadeTexture ?? noShade;
+        const inputs = [behind, ...airs, cloudsView, high, highShadow, far, farDepth, shade];
         if (inputGroups && inputs.every((x, i) => x === lastInputs[i])) return inputGroups;
         lastInputs = inputs;
         const luminance = (air?.luminance ?? noAir).createView();
@@ -691,6 +787,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 { binding: 10, resource: transmittance },
                 { binding: 11, resource: clampSampler },
                 { binding: 13, resource: detailSampler },
+                { binding: 17, resource: shade.createView() },
             ]),
             bindGroup(composePipeline, [
                 { binding: 0, resource: { buffer: params } },
@@ -710,6 +807,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 { binding: 16, resource: farDepth.createView() },
                 { binding: 17, resource: cloudsDepthView as GPUTextureView },
                 { binding: 18, resource: highShadow.createView() },
+                { binding: 19, resource: shade.createView() },
             ]),
         ];
         return inputGroups;
@@ -931,6 +1029,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
               blend(t, { encoder: frameEncoder, timestampWrites } = {}) {
                   const groups = morphGroupsFor(from, to);
                   if (!morph || !groups) return;
+                  shadeStale = true;
                   device.queue.writeBuffer(morph.t, 0, new Float32Array([t, 0, 0, 0]));
                   const encoder = frameEncoder ?? device.createCommandEncoder({ label: "gewoelk:morph" });
                   const pass = encoder.beginComputePass({
@@ -951,6 +1050,120 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
           }
         : null;
 
+    // The air shade along every ray: the high sheet's shade and the volume when the sun or the clouds changed, then the
+    // march, at its own size.
+    let shadeGroups: {
+        march: GPUBindGroup;
+        output: GPUBindGroup;
+        smooth: [GPUBindGroup, GPUBindGroup];
+        build: GPUBindGroup | null;
+        key: unknown[];
+    } | null = null;
+    const encodeShade = (encoder: GPUCommandEncoder, target: GPUTexture) => {
+        if (!shadeMarchPipeline || !shadeSmoothPipeline) return;
+        const width = Math.max(1, Math.round(target.width * shadeScale));
+        const height = Math.max(1, Math.round(target.height * shadeScale));
+        if (shadeTexture?.width !== width || shadeTexture.height !== height) {
+            shadeTexture?.destroy();
+            shadeRaw?.destroy();
+            const size = [width, height];
+            shadeTexture = device.createTexture({ label: "gewoelk:airShade", size, format: "rgba16float", usage });
+            shadeRaw = device.createTexture({ label: "gewoelk:airShadeRaw", size, format: "rgba16float", usage });
+            shadeGroups = null;
+        }
+        const c = sizedCloudscape(current.cloudscape);
+        const fade = current.horizonFadeKm;
+        const reach = 4 * fade;
+        const high = current.high ?? null;
+        const highAltitude = highThere && high ? high.altitudeKm : 0;
+        const deep = current.deep ?? null;
+        const tall = readTwice ? 1.37 : 1;
+        const tops = [c.enabled ? c.baseKm + c.heightKm * tall : 0, deepThere && deep ? deep.baseKm + deep.depthKm : 0];
+        const top = Math.max(...tops, highAltitude, 0.1) * 1.001;
+        if (shadeStale) {
+            device.queue.writeBuffer(
+                shadeUniform,
+                0,
+                new Float32Array([reach, top, highAltitude, high?.forwardG ?? 0.8]),
+            );
+            if (highSheet && highThere) highSheet.encodeShade(encoder, reach);
+        }
+        const sheetShade = highSheet && highThere ? highSheet.shade : noShade;
+        const key = [shadeTexture, sheetShade];
+        if (!shadeGroups || key.some((x, i) => x !== shadeGroups?.key[i])) {
+            const common: GPUBindGroupEntry[] = [
+                { binding: 0, resource: { buffer: params } },
+                { binding: 1, resource: light.createView() },
+                { binding: 2, resource: volumeSampler },
+                { binding: 6, resource: clampSampler },
+                { binding: 7, resource: { buffer: deepLayer?.uniforms ?? noLayered } },
+                { binding: 8, resource: (deepLayer?.maps ?? noDepth).createView({ dimension: "2d-array" }) },
+                { binding: 9, resource: volumeSampler },
+                { binding: 10, resource: sheetShade.createView() },
+                { binding: 11, resource: { buffer: shadeUniform } },
+                ...sunMapEntries(15),
+            ];
+            const volumeView = shadeVolumeTexture.createView({ dimension: "2d-array" });
+            shadeGroups = {
+                march: bindGroup(shadeMarchPipeline, [
+                    ...common,
+                    { binding: 3, resource: { buffer: deck } },
+                    { binding: 12, resource: volumeView },
+                    { binding: 13, resource: blueNoise.createView() },
+                ]),
+                output: bindGroup(
+                    shadeMarchPipeline,
+                    [{ binding: 0, resource: (shadeRaw as GPUTexture).createView() }],
+                    1,
+                ),
+                smooth: [
+                    bindGroup(shadeSmoothPipeline, [{ binding: 14, resource: (shadeRaw as GPUTexture).createView() }]),
+                    bindGroup(
+                        shadeSmoothPipeline,
+                        [{ binding: 0, resource: (shadeTexture as GPUTexture).createView() }],
+                        1,
+                    ),
+                ],
+                build: shadeBuildPipeline
+                    ? device.createBindGroup({
+                          layout: shadeBuildPipeline.getBindGroupLayout(0),
+                          entries: common,
+                      })
+                    : null,
+                key,
+            };
+        }
+        if (shadeStale && shadeBuildPipeline && shadeVolume && shadeGroups.build) {
+            const build = encoder.beginComputePass({ label: "gewoelk:airShadeVolume" });
+            build.setPipeline(shadeBuildPipeline);
+            build.setBindGroup(0, shadeGroups.build);
+            build.setBindGroup(1, shadeBuildOutput);
+            const across = dispatch(shadeVolume.size, 8);
+            build.dispatchWorkgroups(across, across, shadeVolume.slices / 4);
+            build.end();
+        }
+        shadeStale = false;
+        const pass = encoder.beginComputePass({ label: "gewoelk:airShade" });
+        pass.setPipeline(shadeMarchPipeline);
+        pass.setBindGroup(0, shadeGroups.march);
+        pass.setBindGroup(1, shadeGroups.output);
+        pass.dispatchWorkgroups(dispatch(width, 8), dispatch(height, 8));
+        pass.end();
+        const smooth = encoder.beginComputePass({ label: "gewoelk:airShadeSmooth" });
+        smooth.setPipeline(shadeSmoothPipeline);
+        smooth.setBindGroup(0, shadeGroups.smooth[0]);
+        smooth.setBindGroup(1, shadeGroups.smooth[1]);
+        smooth.dispatchWorkgroups(dispatch(width, 8), dispatch(height, 8));
+        smooth.end();
+    };
+    const shadeBuildOutput = shadeBuildPipeline
+        ? bindGroup(
+              shadeBuildPipeline,
+              [{ binding: 1, resource: shadeVolumeTexture.createView({ dimension: "2d-array" }) }],
+              1,
+          )
+        : null;
+
     const texel: Partial<Record<GPUTextureFormat, number>> = { r32uint: 4, rgba8unorm: 4, rgba16float: 8 };
     const memoryBytes = [
         map,
@@ -960,6 +1173,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         light,
         ambient,
         detail,
+        shadeVolumeTexture,
         ...frames.flatMap((f) => [f.map, f.modeling, f.light, f.ambient]),
     ]
         .map((t) => t.width * t.height * t.depthOrArrayLayers * (texel[t.format] ?? 4))
@@ -981,7 +1195,8 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
         high: highSheet,
         deep: deepLayer,
         get memoryBytes() {
-            return memoryBytes + (highSheet?.memoryBytes ?? 0) + (deepLayer?.memoryBytes ?? 0);
+            const shaded = shadeTexture ? 2 * shadeTexture.width * shadeTexture.height * 8 : 0;
+            return memoryBytes + (highSheet?.memoryBytes ?? 0) + (deepLayer?.memoryBytes ?? 0) + shaded;
         },
 
         update(next, frameEncoder, { timestampWrites, firstKeyframe = true } = {}) {
@@ -1081,6 +1296,15 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 if (!frameEncoder) device.queue.submit([encoder.finish()]);
             }
 
+            // The air shade's volume and the high sheet's shade, made again in `encode` when the sun or the clouds changed.
+            if (shading) {
+                const { sunDirection, observerKm, highWind, highEvolution, highSeed, contrails } = current;
+                const { deepSeed, deepSinceS, planetRadiusKm, horizonFadeKm } = current;
+                const key = JSON.stringify([sunDirection, observerKm, c, deep, high, timeS, highWind, highEvolution]);
+                const more = JSON.stringify([highSeed, contrails, deepSeed, deepSinceS, planetRadiusKm, horizonFadeKm]);
+                if (key + more !== shadeKey) [shadeKey, shadeStale] = [key + more, true];
+            }
+
             // With keyframes the cloudscape is theirs: only the first is built here, at once, so the clouds show.
             const first = firstKeyframe && keyframes && c.enabled && to < 0 && !building && waiting < 0;
             if (first && keyframes.begin()) {
@@ -1157,11 +1381,23 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                 });
                 cloudsDepthView = cloudsDepth.createView();
             }
+            // The deep layer's sun map first: the air shade and the deep layer's march read it.
+            if (deepLayer && deepThere) {
+                const { sunDirection, planetRadiusKm } = current;
+                deepLayer.encodeSunMap(encoder, { params, sunDirection, planetRadiusKm });
+            }
+            if (shading && shadeMarchPipeline) encodeShade(encoder, target);
             if (highSheet && highThere)
                 highSheet.encode(encoder, { params, sunlight, width: target.width, height: target.height });
             if (deepLayer && deepThere) {
                 const [w, h] = [target.width * deepScale, target.height * deepScale];
-                deepLayer.encode(encoder, { params, sunlight, width: w, height: h });
+                deepLayer.encode(encoder, {
+                    params,
+                    sunlight,
+                    width: w,
+                    height: h,
+                    ...(shadeTexture ? { airShade: shadeTexture } : {}),
+                });
             }
             const cloudsOutput = bindGroup(
                 cloudsPipeline,
@@ -1201,6 +1437,8 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
             cloudsDepth?.destroy();
             noDepth.destroy();
             noLayered.destroy();
+            for (const texture of [shadeTexture, shadeRaw, shadeVolumeTexture, noShade]) texture?.destroy();
+            shadeUniform.destroy();
             deepLayer?.destroy();
             for (const buffer of [params, cloudscape, sunlight, coverage, model, ...jumpBuffers, deck])
                 buffer.destroy();

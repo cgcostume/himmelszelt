@@ -3,7 +3,7 @@ import type { HighSheet, LayeredParams } from "./layers.js";
 import { DRIFT_PERIOD_KM, drift, evolutionAt, steppedS } from "./params.js";
 import highmap from "./wgsl/highmap.comp.wgsl";
 import highsheet from "./wgsl/highsheet.comp.wgsl";
-import { cloudOutput, hz, noise, params as paramsWgsl } from "./wgsl/internal.js";
+import { airshade, cloudOutput, hz, noise, params as paramsWgsl } from "./wgsl/internal.js";
 
 /** What a high sheet's pass is made with. */
 export interface HighSheetOptions {
@@ -45,6 +45,9 @@ export interface HighSheetPass {
     readonly map: GPUTexture;
     /** `GwHighSheet` as the sheet is read by, `wgsl.highsheet`'s: for a pass that reads the map itself. */
     readonly uniforms: GPUBuffer;
+    /** The sheet's optical depth straight through over the ground around the observer, in red, rgba16float, as
+     *  `encodeShade` last wrote it: for a pass that shades the air under it, laid out as `wgsl.airshade` lays out its maps. */
+    readonly shade: GPUTexture;
     /** Bytes of the textures the pass holds: the map with its levels, the one it is combed through once a sheet is
      *  combed, and the output with its shadow. */
     readonly memoryBytes: number;
@@ -52,6 +55,8 @@ export interface HighSheetPass {
     update(params: LayeredParams, encoder: GPUCommandEncoder, options?: HighSheetUpdateOptions): boolean;
     /** Records the sheet's read into `encoder`, into `texture` at the given size. */
     encode(encoder: GPUCommandEncoder, options: HighSheetEncodeOptions): void;
+    /** Records the sheet's shade into `encoder`, into `shade`, `reachKm` each way from the observer. */
+    encodeShade(encoder: GPUCommandEncoder, reachKm: number): void;
     destroy(): void;
 }
 
@@ -61,6 +66,8 @@ const SHEET_SIZE = 120;
 const MAP_TEXEL_BYTES = 4;
 const OUTPUT_TEXEL_BYTES = 8 + 4;
 const dispatch = (n: number) => Math.ceil(n / 8);
+// Texels across the sheet's shade: a blur over the air beneath it, never finer than its puffs at a few km.
+const SHADE_SIZE = 256;
 
 /** `GwHighModel` packed: all the map is baked from. */
 function modelData(s: HighSheet, p: LayeredParams, combStep: number): ArrayBuffer {
@@ -124,7 +131,7 @@ export async function createHighSheet(device: GPUDevice, options: HighSheetOptio
     const mapModule = device.createShaderModule({ label: "gewoelk:highMap", code: [noise, highmap].join("\n") });
     const sheetModule = device.createShaderModule({
         label: "gewoelk:highSheet",
-        code: [paramsWgsl, hz, cloudOutput("rgba16float"), highsheet].join("\n"),
+        code: [paramsWgsl, hz, airshade, cloudOutput("rgba16float"), highsheet].join("\n"),
     });
     const pipeline = (module: GPUShaderModule, entryPoint: string, constants?: Record<string, number>) =>
         device.createComputePipelineAsync({
@@ -132,11 +139,12 @@ export async function createHighSheet(device: GPUDevice, options: HighSheetOptio
             layout: "auto",
             compute: { module, entryPoint, ...(constants ? { constants } : {}) },
         });
-    const [bakePipeline, combPipeline, mipPipeline, sheetPipeline] = await Promise.all([
+    const [bakePipeline, combPipeline, mipPipeline, sheetPipeline, shadePipeline] = await Promise.all([
         pipeline(mapModule, "gwHighMapBake"),
         pipeline(mapModule, "gwHighMapComb"),
         pipeline(mapModule, "gwHighMapMip"),
         pipeline(sheetModule, "gwHighSheet", { GW_HIGH_SUNLIGHT_ROW: sunlightRow }),
+        pipeline(sheetModule, "gwHighShadeBake"),
     ]);
 
     const bindGroup = (pipeline: GPUComputePipeline, entries: GPUBindGroupEntry[], group = 0) =>
@@ -187,6 +195,10 @@ export async function createHighSheet(device: GPUDevice, options: HighSheetOptio
     let frameBuffers: readonly [GPUBuffer, GPUBuffer] | null = null;
     let frameGroup: GPUBindGroup | null = null;
     let baked = "";
+    // The sheet's shade, made with its first `encodeShade`.
+    let shade = createOutput(1, 1, "highShade");
+    const shadeReach = uniform("gewoelk:highShadeReach", 16);
+    let shadeGroups: [GPUBindGroup, GPUBindGroup] | null = null;
 
     return {
         get texture() {
@@ -197,10 +209,14 @@ export async function createHighSheet(device: GPUDevice, options: HighSheetOptio
         },
         map,
         uniforms: sheet,
+        get shade() {
+            return shade;
+        },
         get memoryBytes() {
             let texels = combed ? mapSize * mapSize : 0;
             for (let i = 0; i < levels; i++) texels += (mapSize >> i) ** 2;
-            return texels * MAP_TEXEL_BYTES + output.width * output.height * OUTPUT_TEXEL_BYTES;
+            const shaded = shade.width * shade.height * 8;
+            return texels * MAP_TEXEL_BYTES + output.width * output.height * OUTPUT_TEXEL_BYTES + shaded;
         },
 
         update(p, encoder, updateOptions = {}) {
@@ -277,9 +293,33 @@ export async function createHighSheet(device: GPUDevice, options: HighSheetOptio
             pass.end();
         },
 
+        encodeShade(encoder, reachKm) {
+            if (shade.width !== SHADE_SIZE) {
+                shade.destroy();
+                shade = createOutput(SHADE_SIZE, SHADE_SIZE, "highShade");
+                shadeGroups = [
+                    bindGroup(shadePipeline, [
+                        { binding: 2, resource: { buffer: sheet } },
+                        { binding: 3, resource: mapView },
+                        { binding: 4, resource: sampler },
+                        { binding: 5, resource: { buffer: streaks } },
+                        { binding: 6, resource: { buffer: shadeReach } },
+                    ]),
+                    bindGroup(shadePipeline, [{ binding: 2, resource: shade.createView() }], 1),
+                ];
+            }
+            device.queue.writeBuffer(shadeReach, 0, new Float32Array([reachKm, 0, 0, 0]));
+            const pass = encoder.beginComputePass({ label: "gewoelk:highShade" });
+            pass.setPipeline(shadePipeline);
+            pass.setBindGroup(0, shadeGroups?.[0] as GPUBindGroup);
+            pass.setBindGroup(1, shadeGroups?.[1] as GPUBindGroup);
+            pass.dispatchWorkgroups(dispatch(SHADE_SIZE), dispatch(SHADE_SIZE));
+            pass.end();
+        },
+
         destroy() {
-            for (const texture of [map, combed?.texture, output, shadow]) texture?.destroy();
-            for (const buffer of [model, sheet, streaks]) buffer.destroy();
+            for (const texture of [map, combed?.texture, output, shadow, shade]) texture?.destroy();
+            for (const buffer of [model, sheet, streaks, shadeReach]) buffer.destroy();
         },
     };
 }

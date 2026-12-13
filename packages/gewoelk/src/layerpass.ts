@@ -6,6 +6,7 @@ import { checkSoftness, edgeScale } from "./softness.js";
 import * as wgsl from "./wgsl/internal.js";
 import layermap from "./wgsl/layermap.comp.wgsl";
 import layers from "./wgsl/layers.comp.wgsl";
+import sunmapPass from "./wgsl/sunmap.comp.wgsl";
 
 /**
  * The layered model's march: three layers of cloud, each read from a map of its own, marched together per pixel with
@@ -57,6 +58,8 @@ export interface LayerMarchOptions extends Partial<LayerMarchSettings> {
     maxSteps?: number;
     /** The blue noise the rays are jittered by where `blueNoise` is set, helldunkel's `blueNoiseTexture(device)` by default. */
     blueNoiseTexture?: GPUTexture;
+    /** The deep layer's sun map: the sun's rays across it, 256 by default, and the slices along each, a multiple of 4, 8 by default. */
+    sunMap?: { size?: number; slices?: number };
 }
 
 /** What an update may change besides the sky. */
@@ -78,6 +81,21 @@ export interface LayerEncodeOptions {
     height: number;
     /** Timestamps around the pass, for timing it. */
     timestampWrites?: GPUComputePassTimestampWrites;
+    /** The air in the clouds' shade along each ray, as a cloud pass' air shade pass wrote it, rgba16float: the march
+     *  shades the haze in front of its clouds by it and leaves the air in front of what lies behind to the composition.
+     *  Without, it shades the air by its own layers. */
+    airShade?: GPUTexture;
+}
+
+/** What the deep layer's sun map is made for: the frame's uniform, and what of it the map depends on. */
+export interface SunMapOptions {
+    /** `GwParams`, as `paramsData` packs it: a uniform buffer, written before the encoder is submitted. */
+    params: GPUBuffer;
+    /** The way to the sun as `params` holds it, and the planet's radius in km. */
+    sunDirection: readonly [number, number, number];
+    planetRadiusKm: number;
+    /** Timestamps around the map's three passes, where they run: the find's start and the slices' end. */
+    timestampWrites?: GPUComputePassTimestampWrites;
 }
 
 /** A layer march: its maps baked when their shape changes, and the layers marched into a texture of its own. */
@@ -95,10 +113,22 @@ export interface LayerMarch {
     readonly maps: GPUTexture;
     /** The detail noise the layers' surfaces are heaped by, rgba8unorm, a volume that tiles: its own or the shared one. */
     readonly detail: GPUTexture;
-    /** Bytes of the textures the march holds: the maps, its output and depth, and the detail noise where it is its own. */
+    /**
+     * The deep layer's sun map, which `wgsl.sunmap` reads: where each of the sun's rays meets its first and leaves its
+     * last cloud, rgba16float, and the optical depth from the sun down to the slices between, four to a layer of an
+     * rgba16float array.
+     */
+    readonly sunBounds: GPUTexture;
+    readonly sunSlices: GPUTexture;
+    /** Bytes of the textures the march holds: the maps, the sun map, its output and depth, and the detail noise where it is its own. */
     readonly memoryBytes: number;
     /** Writes the uniforms for `params` and bakes the maps whose shape changed; returns whether any was baked. */
     update(params: LayeredParams, encoder: GPUCommandEncoder, options?: LayerUpdateOptions): boolean;
+    /**
+     * Records the deep layer's sun map where the sun or the layers changed since it was last made; returns whether it
+     * was. Before `encode` and before whoever else reads the map, after `update`.
+     */
+    encodeSunMap(encoder: GPUCommandEncoder, options: SunMapOptions): boolean;
     /** Records the march into `texture`, sized `width` by `height`. */
     encode(encoder: GPUCommandEncoder, options: LayerEncodeOptions): void;
     destroy(): void;
@@ -140,7 +170,10 @@ function halfFloats(values: Float32Array): Uint16Array<ArrayBuffer> {
 
 /** Creates the layered model's march on `device`; it owns its maps and its output, not the frame's uniforms. */
 export async function createLayerMarch(device: GPUDevice, options: LayerMarchOptions = {}): Promise<LayerMarch> {
-    const { mapSize = 512, maxSteps = 128, ...rest } = options;
+    const { mapSize = 512, maxSteps = 128, sunMap = {}, ...rest } = options;
+    const { size: sunSize = 256, slices: sunSliceCount = 8 } = sunMap;
+    if (sunSliceCount < 4 || sunSliceCount % 4 !== 0)
+        throw new Error("gewoelk: the sun map's slices are a multiple of 4");
     const { detail: sharedDetail, blueNoiseTexture: blueNoise = blueNoiseTexture(device), ...given } = rest;
     let settings: LayerMarchSettings = { ...DEFAULT_LAYER_MARCH, ...given };
     let observer: readonly [number, number] = [0, 0];
@@ -150,6 +183,16 @@ export async function createLayerMarch(device: GPUDevice, options: LayerMarchOpt
     const maps = device.createTexture({
         label: "gewoelk:layerMaps",
         size: [mapSize, mapSize, LAYERS],
+        format: "rgba16float",
+        usage,
+    });
+    // The sun map: the bounds as found and as widened, and the slices.
+    const [sunFound, sunBounds] = ["Found", "Bounds"].map((name) =>
+        device.createTexture({ label: `gewoelk:sun${name}`, size: [sunSize, sunSize], format: "rgba16float", usage }),
+    ) as [GPUTexture, GPUTexture];
+    const sunSlices = device.createTexture({
+        label: "gewoelk:sunSlices",
+        size: [sunSize, sunSize, sunSliceCount / 4],
         format: "rgba16float",
         usage,
     });
@@ -170,6 +213,14 @@ export async function createLayerMarch(device: GPUDevice, options: LayerMarchOpt
         magFilter: "linear",
         minFilter: "linear",
     });
+    const clampSampler = device.createSampler({ magFilter: "linear", minFilter: "linear" });
+    // Bound where no air shade is given.
+    const noShade = device.createTexture({
+        label: "gewoelk:noAirShade",
+        size: [1, 1],
+        format: "rgba16float",
+        usage: GPUTextureUsage.TEXTURE_BINDING,
+    });
     const uniform = (label: string, size: number) =>
         device.createBuffer({ label, size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     const layered = uniform("gewoelk:layered", LAYERED_SIZE);
@@ -185,13 +236,18 @@ export async function createLayerMarch(device: GPUDevice, options: LayerMarchOpt
                 ...(constants ? { constants } : {}),
             },
         });
-    const read = [wgsl.params, wgsl.hz, wgsl.rainbow, wgsl.layerread];
+    const read = [wgsl.params, wgsl.hz, wgsl.rainbow, wgsl.airshade, wgsl.layerread, wgsl.sunmap];
+    const sun = [wgsl.params, wgsl.layerread, sunmapPass];
     const march = [wgsl.noise, ...read, wgsl.cloudOutput("rgba16float"), layers];
-    const [mapPipeline, marchPipeline, detailPipeline] = await Promise.all([
+    const [mapPipeline, marchPipeline, detailPipeline, ...sunPipelines] = await Promise.all([
         pipeline("layerMap", [wgsl.noise, layermap], "gwLayerMap"),
         pipeline("layers", march, "gwLayers", { GW_LAYER_MAX_STEPS: maxSteps }),
         ownDetail ? pipeline("layerDetail", [wgsl.noise, wgsl.detail], "gwDetail") : null,
+        pipeline("sunMapFind", sun, "gwSunMapFind"),
+        pipeline("sunMapWiden", sun, "gwSunMapWiden"),
+        pipeline("sunMapSlices", sun, "gwSunMapSlices"),
     ]);
+    const [sunFind, sunWiden, sunFill] = sunPipelines as [GPUComputePipeline, GPUComputePipeline, GPUComputePipeline];
     const bindGroup = (pipeline: GPUComputePipeline, entries: GPUBindGroupEntry[], group = 0) =>
         device.createBindGroup({ layout: pipeline.getBindGroupLayout(group), entries });
     const mapArray = maps.createView({ dimension: "2d-array" });
@@ -252,8 +308,12 @@ export async function createLayerMarch(device: GPUDevice, options: LayerMarchOpt
         inputs = null;
     };
     // The groups that take the frame's uniforms, remade only when they are other buffers.
-    let inputs: { params: GPUBuffer; sunlight: GPUBuffer; group: GPUBindGroup } | null = null;
+    let inputs: { params: GPUBuffer; sunlight: GPUBuffer; shade: GPUTexture; group: GPUBindGroup } | null = null;
     const baked = Array.from({ length: LAYERS }, () => "");
+    // The sun map's groups for the frame's uniform, and what the map was last made from.
+    let sunGroups: { params: GPUBuffer; groups: [GPUBindGroup, GPUBindGroup][] } | null = null;
+    let layeredKey = "";
+    let sunKey = "";
 
     return {
         get texture() {
@@ -263,12 +323,15 @@ export async function createLayerMarch(device: GPUDevice, options: LayerMarchOpt
             return out.depth;
         },
         maps,
+        sunBounds,
+        sunSlices,
         uniforms: layered,
         detail: detailNoise,
         get memoryBytes() {
             const noise = ownDetail ? DETAIL_SIZE ** 3 * 4 : 0;
             const marched = out.texture.width * out.texture.height * (8 + 8);
-            return mapSize * mapSize * LAYERS * 8 + marched + noise;
+            const sunMapped = sunSize * sunSize * (2 + sunSliceCount / 4) * 8;
+            return mapSize * mapSize * LAYERS * 8 + sunMapped + marched + noise;
         },
 
         update(params, encoder, { settings: changed, observerKm, timestampWrites } = {}) {
@@ -347,6 +410,8 @@ export async function createLayerMarch(device: GPUDevice, options: LayerMarchOpt
                 device.queue.writeBuffer(models[i] as GPUBuffer, 0, model);
             });
             device.queue.writeBuffer(layered, 0, buffer);
+            // What the sun map is made from: the layers as placed, and their maps.
+            layeredKey = `${u.join()};${baked.join(";")}`;
             if (changedMaps.length === 0) return false;
 
             const pass = encoder.beginComputePass({
@@ -362,14 +427,68 @@ export async function createLayerMarch(device: GPUDevice, options: LayerMarchOpt
             return true;
         },
 
-        encode(encoder, { params, sunlight, width, height, timestampWrites }) {
+        encodeSunMap(encoder, { params, sunDirection, planetRadiusKm, timestampWrites }) {
+            const key = `${sunDirection.join()};${planetRadiusKm};${layeredKey}`;
+            if (key === sunKey) return false;
+            sunKey = key;
+            if (sunGroups?.params !== params) {
+                const common: GPUBindGroupEntry[] = [
+                    { binding: 0, resource: { buffer: params } },
+                    { binding: 1, resource: { buffer: layered } },
+                    { binding: 2, resource: mapArray },
+                    { binding: 3, resource: sampler },
+                ];
+                const slices = sunSlices.createView({ dimension: "2d-array" });
+                sunGroups = {
+                    params,
+                    groups: [
+                        [
+                            bindGroup(sunFind, common),
+                            bindGroup(sunFind, [{ binding: 0, resource: sunFound.createView() }], 1),
+                        ],
+                        [
+                            bindGroup(sunWiden, [{ binding: 4, resource: sunFound.createView() }]),
+                            bindGroup(sunWiden, [{ binding: 0, resource: sunBounds.createView() }], 1),
+                        ],
+                        [
+                            bindGroup(sunFill, [...common, { binding: 4, resource: sunBounds.createView() }]),
+                            bindGroup(sunFill, [{ binding: 1, resource: slices }], 1),
+                        ],
+                    ],
+                };
+            }
+            const { groups } = sunGroups;
+            const { querySet, beginningOfPassWriteIndex: begin, endOfPassWriteIndex: end } = timestampWrites ?? {};
+            [sunFind, sunWiden, sunFill].forEach((step, i) => {
+                const stamps = querySet && {
+                    querySet,
+                    ...(i === 0 && begin !== undefined && { beginningOfPassWriteIndex: begin }),
+                    ...(i === 2 && end !== undefined && { endOfPassWriteIndex: end }),
+                };
+                const pass = encoder.beginComputePass({
+                    label: "gewoelk:sunMap",
+                    ...(stamps && i !== 1 && { timestampWrites: stamps }),
+                });
+                const [inputs, output] = groups[i] as [GPUBindGroup, GPUBindGroup];
+                pass.setPipeline(step);
+                pass.setBindGroup(0, inputs);
+                pass.setBindGroup(1, output);
+                pass.dispatchWorkgroups(dispatch(sunSize, 8), dispatch(sunSize, 8));
+                pass.end();
+            });
+            return true;
+        },
+
+        encode(encoder, { params, sunlight, width, height, timestampWrites, airShade }) {
             const [w, h] = [Math.max(1, Math.round(width)), Math.max(1, Math.round(height))];
             if (out.texture.width !== w || out.texture.height !== h) {
                 out.texture.destroy();
                 out.depth.destroy();
                 out = output(w, h);
             }
-            if (inputs?.params !== params || inputs.sunlight !== sunlight) {
+            const shade = airShade ?? noShade;
+            device.queue.writeBuffer(layered, 68, new Uint32Array([airShade ? 1 : 0]));
+            if (inputs?.params !== params || inputs.sunlight !== sunlight || inputs.shade !== shade) {
                 const group = bindGroup(marchPipeline, [
                     { binding: 0, resource: { buffer: params } },
                     { binding: 1, resource: { buffer: sunlight } },
@@ -379,8 +498,13 @@ export async function createLayerMarch(device: GPUDevice, options: LayerMarchOpt
                     { binding: 5, resource: detailNoise.createView() },
                     { binding: 6, resource: rainbow.createView() },
                     { binding: 8, resource: blueNoise.createView() },
+                    { binding: 9, resource: shade.createView() },
+                    { binding: 10, resource: clampSampler },
+                    { binding: 11, resource: sunBounds.createView() },
+                    { binding: 12, resource: sunSlices.createView({ dimension: "2d-array" }) },
+                    { binding: 13, resource: clampSampler },
                 ]);
-                inputs = { params, sunlight, group };
+                inputs = { params, sunlight, shade, group };
             }
             const pass = encoder.beginComputePass({
                 label: "gewoelk:layers",
@@ -394,7 +518,9 @@ export async function createLayerMarch(device: GPUDevice, options: LayerMarchOpt
         },
 
         destroy() {
-            for (const texture of [maps, out.texture, out.depth, ownDetail, rainbow]) texture?.destroy();
+            const sunMaps = [sunFound, sunBounds, sunSlices];
+            for (const texture of [maps, ...sunMaps, out.texture, out.depth, ownDetail, rainbow, noShade])
+                texture?.destroy();
             for (const buffer of [layered, ...models]) buffer.destroy();
         },
     };

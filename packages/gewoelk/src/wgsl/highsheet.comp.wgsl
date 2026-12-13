@@ -2,7 +2,7 @@
 // bakes: thinned to patches and bands, its puffs softened and eaten by billows, lit by the sun through a thin layer and
 // by the sky, and its shadow on the ground. Written alone, linear in cd/m², with what it lets through of what lies
 // behind, and beside it what it lets through of the sun's light to the ground. Requires `params.wgsl`, dunstkreis'
-// `camera.wgsl` and the output binding.
+// `camera.wgsl`, `airshade.wgsl` and the output binding.
 
 // What the sheet is read by: a change of any of it leaves the map as it is. Lengths in km.
 struct GwHighSheet {
@@ -386,4 +386,28 @@ fn gwHighSheet(@builtin(global_invocation_id) id: vec3u) {
     // About the sun a thin sheet is brighter than a half float holds: dimmed to it there, its color kept.
     let brightest = max(sheet.r, max(sheet.g, sheet.b));
     gwOutputStore(id.xy, vec4f(sheet.rgb * min(1.0, GW_HIGH_BRIGHTEST / max(brightest, 1.0)), sheet.a));
+}
+
+// The sheet's shade, for a pass that shades the air under it: its optical depth straight through over the ground around
+// the observer, `gwHighShadeReach.x` km each way, as airshade.wgsl lays the shade's maps out, as blurred as a texel there.
+@group(0) @binding(6) var<uniform> gwHighShadeReach: vec4f;
+@group(1) @binding(2) var gwHighShadeOutput: texture_storage_2d<rgba16float, write>;
+
+@compute @workgroup_size(8, 8, 1)
+fn gwHighShadeBake(@builtin(global_invocation_id) id: vec3u) {
+    let size = textureDimensions(gwHighShadeOutput);
+    if (id.x >= size.x || id.y >= size.y) {
+        return;
+    }
+    let reach = gwHighShadeReach.x;
+    let uv = (vec2f(id.xy) + 0.5) / vec2f(size);
+    let over = gwShadeGround(uv, reach);
+    let next = abs(gwShadeGround(uv + 0.5 / vec2f(size), reach) - gwShadeGround(uv - 0.5 / vec2f(size), reach));
+    let wide = max(max(next.x, next.y), 0.01);
+    var tau = gwContrailDepth(over, wide);
+    if (gwHigh.coverage > 0.0) {
+        let texels = f32(textureDimensions(gwHighMap).x) / gwHigh.tile;
+        tau = tau + gwHigh.opticalDepth * gwHighDensity(over, log2(wide * texels)) * gwHighKept(over);
+    }
+    textureStore(gwHighShadeOutput, vec2i(id.xy), vec4f(tau, 0.0, 0.0, 1.0));
 }

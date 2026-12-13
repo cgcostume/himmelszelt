@@ -20,7 +20,8 @@ function wgslSource(name: string): string {
 // Each pass with exactly the fragments its header names, so none grows a dependency it does not declare.
 const PASSES: Record<string, readonly string[]> = {
     layermap: ["noise", "layermap"],
-    layers: ["noise", "params", "hz", "rainbow", "layerread", "layers"],
+    layers: ["noise", "params", "hz", "rainbow", "airshade", "layerread", "sunmap", "layers"],
+    sunmap: ["params", "layerread", "sunmap.comp"],
 };
 const OUTPUTS: Record<string, string> = { layers: cloudOutput("rgba16float") };
 
@@ -69,10 +70,13 @@ test("the layers bake their maps and march into a texture of finite light, some 
     const march = await createLayerMarch(device, { mapSize: 128 });
     const sky = { ...DEFAULT_LAYERED_SKY, deep: { ...DEFAULT_LAYERED_SKY.deep, coverage: 0.6 } };
     const size = 48;
+    const mapped: boolean[] = [];
     const render = () => {
         const encoder = device.createCommandEncoder();
         // Whether a tower's rain falls in so small a view is the seed's chance: this one has one.
         const baked = march.update({ ...DEFAULT_LAYERED_PARAMS, seed: 3, sky }, encoder);
+        const { sunDirection, planetRadiusKm } = frame;
+        mapped.push(march.encodeSunMap(encoder, { params, sunDirection, planetRadiusKm }));
         march.encode(encoder, { params, sunlight, width: size, height: size });
         device.queue.submit([encoder.finish()]);
         return baked;
@@ -80,6 +84,8 @@ test("the layers bake their maps and march into a texture of finite light, some 
     // The first update bakes the maps; the same sky again leaves them.
     expect(render()).toBe(true);
     expect(render()).toBe(false);
+    // The deep layer's sun map is made with the maps, and left while the sun and the layers stay.
+    expect(mapped).toEqual([true, false]);
     expect([march.texture.width, march.texture.height]).toEqual([size, size]);
     const { data } = await readTexture(device, march.texture);
     // The depth beside it, distances summed by their shares of the pixel and the shares: where a pixel is mostly cloud

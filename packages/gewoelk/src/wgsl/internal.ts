@@ -1,10 +1,13 @@
 /**
  * The passes' own WGSL, never on the `./wgsl` entry: the `.comp.wgsl` passes declare their bindings at group 0 and take
  * their output from `cloudOutput(format)` at group 1; `params` is the per-frame uniform's structs they all bind, `ray`
- * what the voxel passes share along a pixel's ray, and `layerread` reads the layered model's maps. dunstkreis'
- * `aerial`, and `airLookup`, what `sunlight` reads its transmittance table with, are bundled at build time.
+ * what the voxel passes share along a pixel's ray, `layerread` reads the layered model's maps, `sunmap` the deep layer's sun map, and `airshade` reads the
+ * air in the clouds' shade. dunstkreis' `aerial`, and `airLookup`, what `sunlight` reads its transmittance table with,
+ * are bundled at build time.
  */
 import { atmosphere, common, lut, sampling } from "@himmelszelt/dunstkreis/wgsl";
+import airshadePass from "./airshade.comp.wgsl";
+import airshade from "./airshade.wgsl";
 import cloudmap from "./cloudmap.comp.wgsl";
 import clouds from "./clouds.comp.wgsl";
 import compose from "./compose.comp.wgsl";
@@ -21,6 +24,8 @@ import morph from "./morph.comp.wgsl";
 import paramsSource from "./params.wgsl";
 import ray from "./ray.wgsl";
 import sunlight from "./sunlight.comp.wgsl";
+import sunmapPass from "./sunmap.comp.wgsl";
+import sunmap from "./sunmap.wgsl";
 import voxel from "./voxel.comp.wgsl";
 
 export { aerial } from "@himmelszelt/dunstkreis/wgsl";
@@ -29,6 +34,8 @@ export * from "./index.js";
 export { cloudOutput } from "./output.js";
 // The layered model's passes: a layer's map, the layers' march, the high sheet's map and its read, and their composition.
 export {
+    airshade,
+    airshadePass,
     cloudmap,
     clouds,
     compose,
@@ -43,6 +50,8 @@ export {
     morph,
     ray,
     sunlight,
+    sunmap,
+    sunmapPass,
     voxel,
 };
 

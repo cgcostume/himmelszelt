@@ -1,7 +1,7 @@
 // What the passes share along a pixel's ray: its direction, layers of cloud to composite front to back, the air in
-// front of a point, the ground beneath it and its shade. Requires `params.wgsl`, and dunstkreis' `camera.wgsl` and
-// `aerial.wgsl`, and of the pass `gwParams`, `gwAerialLuminance`, `gwAerialTransmittance`, `gwClampSampler`,
-// `gwVolumeSampler`, `gwLight` and `gwDeck`.
+// front of a point, the ground beneath it and its shade. Requires `params.wgsl`, `airshade.wgsl`, and dunstkreis'
+// `camera.wgsl` and `aerial.wgsl`, and of the pass `gwParams`, `gwAerialLuminance`, `gwAerialTransmittance`,
+// `gwClampSampler`, `gwVolumeSampler`, `gwLight` and `gwDeck`.
 
 // The ray through a point of the target, in pixels from its top left corner, on dunstkreis' camera.
 fn gwPixelRay(position: vec2f, size: vec2u) -> vec3f {
@@ -44,29 +44,11 @@ fn gwAirAt(uv: vec2f, distance: f32, sky: vec3f) -> GwAir {
     return GwAir(vec3f(f), sky * (1.0 - f));
 }
 
-// The air in front of a point `distance` km along the ray from the observer at `o` towards `v`, with the deck's shadow on
-// it: under the cloudscape the air is lit by what the deck lets through of the sun on average, not by the sun, or the
-// sun's glare would shine in front of an overcast sky. The stretch under the deck runs from an observer below its top
-// to where the ray leaves it, or the clearing has thinned it away, or the point; its light, as the volume has it up to
-// there, loses the share the deck holds back. The sky beside a cloud takes the same, so both stay one sky.
-fn gwAirUnderDeck(uv: vec2f, o: vec3f, v: vec3f, distance: f32, sky: vec3f) -> GwAir {
+// The air in front of a point `distance` km along the ray through `uv`, with the clouds' shade on it: the share of its
+// light the shade takes, as the air shade pass wrote the ray's `shade` (see airshade.wgsl), goes.
+fn gwAirShaded(uv: vec2f, distance: f32, sky: vec3f, shade: vec4f) -> GwAir {
     let air = gwAirAt(uv, distance, sky);
-    let volume = gwParams.cloudscape;
-    if (volume.enabled == 0u || volume.aerial <= 0.0) {
-        return air;
-    }
-    let top = volume.base + volume.height;
-    let lost = (1.0 - gwDeck[0]) * (1.0 - smoothstep(volume.base, top, gwParams.observerAltitude));
-    if (lost <= 0.0) {
-        return air;
-    }
-    var under = min(distance, gwSphere(o, v, gwParams.planetRadius + top).far);
-    if (volume.clearing > 0.0) {
-        let halfway = 0.5 * (min(volume.clearingFrom, volume.clearing) + volume.clearing);
-        under = min(under, (halfway + length(gwParams.clearingCenter)) / max(length(v.xy), 1e-3));
-    }
-    let shaded = gwAirAt(uv, under, sky).luminance;
-    return GwAir(air.transmittance, max(air.luminance - lost * shaded, vec3f(0.0)));
+    return GwAir(air.transmittance, air.luminance * (1.0 - gwAirShadeAt(shade, distance, gwParams.fade)));
 }
 
 // Seen through `air`: the layer's own light dimmed by it, and the air's added where the layer covers what lies behind,
@@ -150,30 +132,48 @@ fn gwGroundShade(sun: vec3f) -> f32 {
     return share * gwDeck[0] + (1.0 - share) * gwDeck[1];
 }
 
+// What the cloudscape lets through of the sun's light to `p`, 1 without one: the sum towards the sun from the light grid
+// where the sun's way enters the slab, or at `p` within it, less what the clearing has thinned away there. None above
+// the slab, and none where the planet stands in the way, whose shadow is the sunlight's own.
+fn gwCloudscapeThrough(p: vec3f, sun: vec3f) -> f32 {
+    let volume = gwParams.cloudscape;
+    let altitude = length(p) - gwParams.planetRadius;
+    if (volume.enabled == 0u || altitude > volume.base + volume.height) {
+        return 1.0;
+    }
+    var b = p;
+    if (altitude < volume.base) {
+        let earth = gwSphere(p, sun, gwParams.planetRadius);
+        if (dot(sun, p) < 0.0 && earth.hits && earth.near > 0.0) {
+            return 1.0;
+        }
+        b = p + sun * gwSphere(p, sun, gwParams.planetRadius + volume.base).far;
+    }
+    let x = gwPointAt(b);
+    let q = gwVolumeCoordinate(x);
+    let span = volume.lightElevations;
+    let slice = clamp((gwElevation(sun, b / length(b)) - span.x) / max(span.y - span.x, 1e-6), 0.0, 1.0) * 3.0;
+    let slices = max(1.0 - abs(slice - vec4f(0.0, 1.0, 2.0, 3.0)), vec4f(0.0));
+    var summed = dot(textureSampleLevel(gwLight, gwVolumeSampler, vec3f(q.xy, max(q.z, 0.0)), 0.0), slices);
+    if (GW_READINGS > 1u) {
+        let q2 = gwSecondCoordinate(x);
+        summed = summed + GW_SECOND_SCALE * dot(textureSampleLevel(gwLight, gwVolumeSampler, vec3f(q2.xy, max(q2.z, 0.0)), 0.0), slices);
+    }
+    return gwDiffused(volume.extinction * summed * gwClearingOver(x.ground), volume.forwardG);
+}
+
 // What the cloudscape lets through to the ground at `g`, x of the sun's light, y of the sky's: the sun's through the
-// clouds towards it, from the light grid where its ray enters the base, the sky's as on average, and all of it where
-// the clearing has left no clouds above: else the deck's average shade reaches on to the horizon, and from high up its
-// edge at the terminator, where the sun's share drops, shows as a sharp line across the ground.
+// clouds towards it, gwCloudscapeThrough, the sky's as on average, and all of it where the clearing has left no clouds
+// above: else the deck's average shade reaches on to the horizon, and from high up its edge at the terminator, where the
+// sun's share drops, shows as a sharp line across the ground.
 fn gwGroundShadow(g: vec3f, sun: vec3f) -> vec2f {
     let volume = gwParams.cloudscape;
     if (volume.enabled == 0u) {
         return vec2f(1.0);
     }
-    let up = normalize(g);
     var through = 1.0;
-    if (dot(sun, up) > 0.0) {
-        let b = g + sun * gwSphere(g, sun, gwParams.planetRadius + volume.base).far;
-        let x = gwPointAt(b);
-        let q = gwVolumeCoordinate(x);
-        let span = volume.lightElevations;
-        let slice = clamp((gwElevation(sun, b / length(b)) - span.x) / max(span.y - span.x, 1e-6), 0.0, 1.0) * 3.0;
-        let slices = max(1.0 - abs(slice - vec4f(0.0, 1.0, 2.0, 3.0)), vec4f(0.0));
-        var summed = dot(textureSampleLevel(gwLight, gwVolumeSampler, vec3f(q.xy, 0.0), 0.0), slices);
-        if (GW_READINGS > 1u) {
-            let q2 = gwSecondCoordinate(x);
-            summed = summed + GW_SECOND_SCALE * dot(textureSampleLevel(gwLight, gwVolumeSampler, vec3f(q2.xy, 0.0), 0.0), slices);
-        }
-        through = gwDiffused(volume.extinction * summed * gwClearingOver(x.ground), volume.forwardG);
+    if (dot(sun, normalize(g)) > 0.0) {
+        through = gwCloudscapeThrough(g, sun);
     }
     return mix(vec2f(1.0), vec2f(through, gwDeck[1]), gwClearingOver(gwGround(g)));
 }

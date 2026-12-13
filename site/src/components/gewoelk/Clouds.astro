@@ -229,6 +229,19 @@ const VIEW = {
     ],
     checked: "picture",
 };
+// How the air in the clouds' shade is asked: gewoelk's AIR_SHADE presets, or not at all.
+const SHADE = {
+    name: "shade",
+    heading: "air shade",
+    label: "Air shade",
+    title: "The air in the clouds' shade: darker air under the clouds and shafts of light between them towards a low Sun",
+    options: [
+        ["off", "off", "The air unshaded"],
+        ["ground", "ground", "Asked at 12 points along each ray at a quarter of the frame's size, each asking the clouds"],
+        ["flight", "flight", "Asked at 24 points along each ray at a quarter of the frame's size, for clouds close by"],
+    ],
+    checked: "ground",
+};
 const MODE = {
     name: "mode",
     heading: "change",
@@ -323,6 +336,7 @@ const LAB: LabSlider[] = [
                 <OptionGroup name="scene">
                     <Choice figure={id} {...CASE} />
                     <Choice figure={id} {...VIEW} />
+                    <Choice figure={id} {...SHADE} />
                 </OptionGroup>
             )}
             {!scene && (

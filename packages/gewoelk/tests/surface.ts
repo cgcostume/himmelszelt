@@ -4,6 +4,7 @@
 export const SURFACE = {
     ".": {
         values: [
+            "AIR_SHADE",
             "CLOUDSCAPE_TYPES",
             "CLOUD_TYPES",
             "DEFAULT_CLOUD_PARAMS",
@@ -27,6 +28,7 @@ export const SURFACE = {
         ],
         types: [
             "AerialPerspective",
+            "AirShadeOptions",
             "CloudLayer",
             "CloudParams",
             "CloudPass",

@@ -31,10 +31,8 @@ fn meanDistance(met: vec4f) -> f32 {
 
 // What the cloudscape's march takes of the deep layer for the Sun at `p`: clouds.comp.wgsl's gwDeepPassed, the beam.
 fn received(p: vec3f, sun: vec3f) -> f32 {
-    let up = normalize(p);
-    let towards = normalize(sun + up * 2.0 * max(0.1 - dot(sun, up), 0.0));
-    let slant = 1.0 / max(dot(towards, up), 0.05);
-    return exp(-gwLayerOver(GW_LAYER_DEEP, p, towards, slant) * slant);
+    let slant = 1.0 / max(abs(dot(sun, normalize(p))), 0.05);
+    return exp(-gwLayerOver(GW_LAYER_DEEP, p, sun) * slant);
 }
 
 // What the deep layer's columns let through of the beam on its way from `p` to the Sun, marched up to the layer's top:

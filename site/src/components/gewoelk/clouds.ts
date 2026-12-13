@@ -3,6 +3,7 @@ import { apparentDirection, createSkyPass, refractionAngle } from "@himmelszelt/
 import type {
     CloudParams,
     CloudPass,
+    CloudPassOptions,
     DeepLayer,
     QualityLevel,
     ResolvedQuality,
@@ -10,6 +11,7 @@ import type {
     WeatherName,
 } from "@himmelszelt/gewoelk";
 import {
+    AIR_SHADE,
     CLOUD_TYPES,
     cloudQuality,
     createCloudPass,
@@ -233,7 +235,13 @@ export function cloudsFigure(root: HTMLElement) {
             requestRender();
         });
     }
-    function buildClouds(key: string, sampling: ResolvedQuality["voxel"], luts: AtmosphereLUTs, keyframes = false) {
+    function buildClouds(
+        key: string,
+        sampling: ResolvedQuality["voxel"],
+        luts: AtmosphereLUTs,
+        keyframes = false,
+        airShade: CloudPassOptions["airShade"] = AIR_SHADE.ground,
+    ) {
         if (!gpu || cloudsBuilding === key) return;
         cloudsBuilding = key;
         const { atmosphereBuffer, transmittance, sampler, model } = luts;
@@ -252,6 +260,7 @@ export function cloudsFigure(root: HTMLElement) {
             keyframes,
             high: true,
             deep: true,
+            airShade,
             ...lab?.created,
         };
         createCloudPass(gpu.device, options).then((pass) => {
@@ -471,9 +480,11 @@ export function cloudsFigure(root: HTMLElement) {
         const sampling = cloudQuality({ sampling: level }).voxel;
         if (lab) sampling.grid = { ...sampling.grid, size: lab.gridSize };
         const output = displayOutput();
-        const key = `${level},${lutsId(table.luts)},${lab?.keyframes},${lab?.gridSize}`;
+        const shade = choice("shade") || "ground";
+        const key = `${level},${lutsId(table.luts)},${lab?.keyframes},${lab?.gridSize},${shade}`;
         if (clouds?.key !== key) {
-            buildClouds(key, sampling, table.luts, lab?.keyframes);
+            const airShade = shade === "off" ? false : AIR_SHADE[shade as keyof typeof AIR_SHADE];
+            buildClouds(key, sampling, table.luts, lab?.keyframes, airShade);
             return;
         }
         if (output.format !== gpu.format) {
