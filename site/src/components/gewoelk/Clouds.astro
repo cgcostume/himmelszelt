@@ -19,9 +19,12 @@ interface Props {
     try?: { label: string; set: string; text: string };
     /** The lab: the figure with a clock of its own, the cloudscape changing by keyframes, and what each part costs. */
     lab?: boolean;
+    /** The test scene: one puff of the cloudscape and one tower of the deep layer, placed case by case, with debug views. */
+    scene?: boolean;
 }
 const {
     lab = false,
+    scene = false,
     id = "clouds",
     caption = "The clouds at the chosen moment and place over dunstkreis' sky: a cloudscape of low clouds marched through its voxel volume, and a sheet of high cloud above. The compass directions on the horizon.",
     try: experiment,
@@ -66,8 +69,8 @@ const CLOUDSCAPE: Slider[] = [
         0,
         1,
         0.01,
-        0.12,
-        "How deep billows heap up the clouds' surface, as a share of the layer's height",
+        0.48,
+        "How deep billows heap up the clouds' surface, of the deepest heap, 1.2 billows wide",
     ],
     ["cloudscape.baseKm", "base", 0.3, 4, 0.1, 1.2, "The height of the layer's base, in km"],
     ["cloudscape.heightKm", "height", 0.5, 5, 0.1, 2.4, "How tall the layer is, in km"],
@@ -192,6 +195,40 @@ const AIR = {
     checked: "volume",
 };
 // The lab's choices and sliders: how the cloudscape changes, how fast, and how much of a keyframe a frame may build.
+// The test scene's cases and debug views, lab/scene.ts' SCENE_CASES and SCENE_VIEWS.
+const CASE = {
+    name: "case",
+    heading: "case",
+    label: "Case",
+    title: "Where the puff stands against the tower, laid out around the Sun's azimuth",
+    options: [
+        ["apart", "apart", "The puff and the tower 9 km apart, lit from behind you: the references for brightness and density"],
+        ["beside", "beside", "The puff beside the tower, a kilometer between them, neither in the other's shadow"],
+        ["shadow", "in shadow", "The puff in the tower's shadow, the Sun behind the tower as seen from the puff: best with the Sun under 35°"],
+        ["merging", "merging", "The puff partly inside the tower"],
+        ["front", "in front", "The puff in front of the tower along the view"],
+        ["behind", "behind", "The puff behind the tower along the view"],
+        ["field", "field", "The tower amid seven puffs, some in front of it and some behind from any side: fly around it"],
+        ["shadows", "shadows", "From 14 km up: the tower's and the puff's shadows on the ground, overlapping and apart"],
+    ],
+    checked: "shadow",
+};
+const VIEW = {
+    name: "view",
+    heading: "view",
+    label: "View",
+    title: "What the figure shows: the picture, or what the passes wrote",
+    options: [
+        ["picture", "picture", "The clouds composed, as the library draws them"],
+        ["cloudscape", "cloudscape", "The cloudscape's march alone over the background, lit as in the picture"],
+        ["deep", "deep layer", "The deep layer's march alone over the background"],
+        ["opacity", "opacity", "How opaque each is: red the cloudscape, green the deep layer, yellow both"],
+        ["distance", "distance", "The mean distance each reports, white at 30 km: red the cloudscape, green the deep layer"],
+        ["order", "in front", "Where both show, which the composition puts in front: red the cloudscape, green the deep layer"],
+        ["sun", "sun", "The Sun's beam at the cloudscape's clouds through the deep layer: red what the march takes, green what a march through the tower's columns lets through. Red alone is a missing shadow"],
+    ],
+    checked: "picture",
+};
 const MODE = {
     name: "mode",
     heading: "change",
@@ -264,7 +301,7 @@ const LAB: LabSlider[] = [
 ];
 ---
 
-<figure class="fig scene-frame wide" id={id} data-clouds data-lab={lab ? "" : undefined}>
+<figure class="fig scene-frame wide" id={id} data-clouds data-lab={lab ? "" : undefined} data-scene={scene ? "" : undefined}>
     <SkyFrame png fly ownHeight grid={false} locked={false} hint="Drag to look around, scroll to zoom. Rendered with WebGPU, the clouds after Nubis3.">
         <canvas data-field="canvas" aria-label="Clouds over the sky at the chosen moment and place"></canvas>
         <div class="cloud-textures" data-field="textures"></div>
@@ -282,23 +319,33 @@ const LAB: LabSlider[] = [
                     ))}
                 </OptionGroup>
             )}
-            <OptionGroup name="weather">
-                <Choice figure={id} {...WEATHER} heading="preset" combo />
-            </OptionGroup>
-            <OptionGroup name="cloudscape · 3D">
-                <button type="button" class="view-toggle" data-field="cloudscape.enabled" aria-pressed="true" title="The low clouds, a voxel volume marched by its distance field: 3D, any shape its grid can hold">low clouds</button>
-                <button type="button" class="view-toggle" data-copy="cloudscape" title="Copies the low clouds' sliders as a preset for gewoelk's WEATHER">copy</button>
-                {CLOUDSCAPE.map(([param, label, min, max, step, value, title]) => (
-                    <label class="sky-ev clouds-slider" title={title}>{label} <input data-param={param} type="range" min={min} max={max} step={step} value={value} /> <output /></label>
-                ))}
-            </OptionGroup>
-            <OptionGroup name="sheet · 2D">
-                <button type="button" class="view-toggle" data-field="sheet.enabled" aria-pressed="true" title="A thin sheet of high cloud from a baked map, read once where a ray crosses it: 2D">high cloud</button>
-                <Choice figure={id} {...HIGH} heading="kind" combo />
-                {SHEET.map(([param, label, min, max, step, value, title]) => (
-                    <label class="sky-ev clouds-slider" title={title}>{label} <input data-param={param} type="range" min={min} max={max} step={step} value={value} /> <output /></label>
-                ))}
-            </OptionGroup>
+            {scene && (
+                <OptionGroup name="scene">
+                    <Choice figure={id} {...CASE} />
+                    <Choice figure={id} {...VIEW} />
+                </OptionGroup>
+            )}
+            {!scene && (
+                <Fragment>
+                    <OptionGroup name="weather">
+                        <Choice figure={id} {...WEATHER} heading="preset" combo />
+                    </OptionGroup>
+                    <OptionGroup name="cloudscape · 3D">
+                        <button type="button" class="view-toggle" data-field="cloudscape.enabled" aria-pressed="true" title="The low clouds, a voxel volume marched by its distance field: 3D, any shape its grid can hold">low clouds</button>
+                        <button type="button" class="view-toggle" data-copy="cloudscape" title="Copies the low clouds' sliders as a preset for gewoelk's WEATHER">copy</button>
+                        {CLOUDSCAPE.map(([param, label, min, max, step, value, title]) => (
+                            <label class="sky-ev clouds-slider" title={title}>{label} <input data-param={param} type="range" min={min} max={max} step={step} value={value} /> <output /></label>
+                        ))}
+                    </OptionGroup>
+                    <OptionGroup name="sheet · 2D">
+                        <button type="button" class="view-toggle" data-field="sheet.enabled" aria-pressed="true" title="A thin sheet of high cloud from a baked map, read once where a ray crosses it: 2D">high cloud</button>
+                        <Choice figure={id} {...HIGH} heading="kind" combo />
+                        {SHEET.map(([param, label, min, max, step, value, title]) => (
+                            <label class="sky-ev clouds-slider" title={title}>{label} <input data-param={param} type="range" min={min} max={max} step={step} value={value} /> <output /></label>
+                        ))}
+                    </OptionGroup>
+                </Fragment>
+            )}
             <OptionGroup name="light">
                 <button type="button" class="view-toggle" data-field="light.sun" aria-pressed="true" title="The Sun's light, through the summed density towards it, with its forward lobe">sun</button>
                 <button type="button" class="view-toggle" data-field="light.multi" aria-pressed="true" title="The orders of scattering after the first, as octaves: each a share of the one before, through less cloud, with a wider lobe">multiple</button>

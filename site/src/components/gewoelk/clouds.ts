@@ -49,6 +49,7 @@ import {
 import { flightIn } from "../dunstkreis/flight";
 import { clampObserverHeight } from "../dunstkreis/height";
 import { type Basis, cameraBasis, lookAround, project } from "../dunstkreis/skycamera";
+import { frameHeight } from "../dunstkreis/skyframe";
 import { onDemand } from "../frame";
 import { paintRange } from "../range";
 import { createStarsRenderer, type FrameLight, skyAt } from "../sternenheer/renderer";
@@ -57,6 +58,7 @@ import { momentAndPlace, momentStamp, onChange, state } from "../sternzeit/state
 import { gpuMissing } from "../webgpu";
 import { skyWhite } from "../white";
 import { changeLab } from "./change";
+import { SCENE_VIEWS, type SceneCase, type SceneLayout, sceneDebug, sceneLayout, sceneParams } from "./lab/scene";
 import { MOON_GONE, nightStops, SUN_GONE, SUNLIGHT, sunlightAt } from "./lab/weather";
 import { SHOW, texturePanel } from "./textures";
 
@@ -391,6 +393,10 @@ export function cloudsFigure(root: HTMLElement) {
         gpu && root.hasAttribute("data-lab")
             ? changeLab(root, gpu.device, { requestRender, nextWeather, timed: () => textures?.refresh() })
             : null;
+    // With `data-scene`, the test scene: its case places the clouds and frames them, its view is what the figure shows.
+    // The clouds stay where a case placed them, around where the observer had flown to then, until the next case.
+    const scene = gpu && root.hasAttribute("data-scene") ? sceneDebug(gpu.device) : null;
+    let placed: { name: SceneCase; layout: SceneLayout; anchorKm: [number, number] } | null = null;
 
     function cloudParams(byMoon: boolean): Partial<CloudParams> {
         const timeS = seconds() + (lab?.clock.seconds ?? 0);
@@ -492,6 +498,13 @@ export function cloudsFigure(root: HTMLElement) {
         const position = sun.horizontalPosition(fromJulianDay(state.jd), state);
         const seen = skyAt(state.jd, { ...state, heightM: heightM() }, table.luts.model);
         const { sunDirection, sunAngularDiameter, moonDirection } = seen;
+        if (scene && placed?.name !== choice("case")) {
+            const name = choice("case") as SceneCase;
+            placed = { name, layout: sceneLayout(name, sunDirection), anchorKm: [flown.eastKm, flown.northKm] };
+            const { yaw, pitch, heightM: from } = placed.layout.camera;
+            Object.assign(camera, { yaw, pitch, fov: 60 * DEG });
+            frameHeight(root).set(from);
+        }
         const observerHeightM = clampObserverHeight(heightM());
         const basis = cameraBasis(camera, width / height);
         const ivp = inverseViewProjection(basis);
@@ -559,6 +572,12 @@ export function cloudsFigure(root: HTMLElement) {
                 }),
             );
         }
+        if (scene && placed) {
+            const [east, north] = placed.anchorKm;
+            const shaped = sceneParams(placed.layout, [flown.eastKm - east, flown.northKm - north]);
+            const multiScatter = params.cloudscape?.multiScatter ?? 0;
+            Object.assign(params, shaped, { cloudscape: { ...shaped.cloudscape, multiScatter } });
+        }
         placeCompass(basis, canvas.clientWidth, canvas.clientHeight);
         const timestamps = timing && !timing.busy && !lab;
         const pass = clouds.pass;
@@ -604,7 +623,10 @@ export function cloudsFigure(root: HTMLElement) {
                 encoder.resolveQuerySet(timing.set, 0, 2, timing.resolve, 0);
                 encoder.copyBufferToBuffer(timing.resolve, 0, timing.read, 0, 16);
             }
-            return { light: layer, stops: nightStops(light.skyLuminance) };
+            const mode = SCENE_VIEWS.indexOf(choice("view") as (typeof SCENE_VIEWS)[number]);
+            const shown =
+                mode > 0 && scene?.encode(encoder, pass, exposedParams, background, mode, 1 / (1.2 * 2 ** light.ev100));
+            return { light: shown || layer, stops: nightStops(light.skyLuminance) };
         };
         const drawn = renderer?.draw(gpu.context.getCurrentTexture(), {
             sky: seen,

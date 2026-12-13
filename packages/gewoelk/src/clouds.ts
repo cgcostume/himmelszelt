@@ -166,6 +166,10 @@ export interface EncodeOptions {
 export interface CloudPass {
     /** The clouds as last rendered, premultiplied luminance in cd/m² and transmittance, rgba16float, at the scaled size. */
     readonly cloudsTexture: GPUTexture | null;
+    /** For debugging and tests: what the cloudscape's march met, as `cloudsTexture`: x the distances in km summed by
+     *  their shares of a pixel, y those shares, whose quotient is the mean distance the composition orders by, z how
+     *  much of the air along the ray lies in the deep layer's shade. */
+    readonly cloudsDepth: GPUTexture | null;
     /** The cloudscape's cloud map, an array of one layer, and its voxel grids: Nubis3's modeling data, its summed light
      *  towards the sun at four elevations, and towards the sky and the ground. For inspection; nothing in a render
      *  path needs them. */
@@ -964,6 +968,9 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
     return {
         get cloudsTexture() {
             return clouds;
+        },
+        get cloudsDepth() {
+            return cloudsDepth;
         },
         mapTexture: map,
         modelingTexture: modeling,
