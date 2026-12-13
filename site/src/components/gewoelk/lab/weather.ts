@@ -476,7 +476,7 @@ export async function weatherFigure(root: HTMLElement) {
             nightVision: false,
             moon: true,
             constellations: [],
-            ground: lab.pressed("ground.grid") ? lab.flown : null,
+            ground: lab.grid() ? lab.flown : null,
             over: overFrame,
         });
         if (!drawn) return;

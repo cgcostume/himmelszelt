@@ -3,9 +3,10 @@
     height: clamp(20rem, 56vw, 26rem);
     cursor: default;
 }
+/* Under the panel's download and Copy, which have its corner. */
 .glows-metered {
     position: absolute;
-    top: 20px;
+    top: 44px;
     left: auto;
     right: 8px;
 }

@@ -21,7 +21,7 @@ const marks = Object.entries(HAZE_NAMES).map(([key, [label, title]]) => ({
         <canvas data-field="canvas" aria-label="The sky over the horizon below the Sun, in the chosen air"></canvas>
     </div>
     <Slider
-        name="haze"
+        name="Haze"
         title="The aerosol optical depth at 550 nm, on a logarithmic scale; the marks are named airs"
         input={{ "data-field": "haze", min: low, max: high, step: 0.001, value: Math.log10(AEROSOL_TYPES.clear.opticalDepth), "aria-label": "The aerosol optical depth, logarithmic" }}
         marks={marks}

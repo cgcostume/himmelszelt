@@ -1,4 +1,5 @@
 import { type Camera, MAX_OBSERVER_HEIGHT_M, MIN_OBSERVER_HEIGHT_M } from "@himmelszelt/dunstkreis";
+import { onChange, state } from "../sternzeit/state";
 
 /** An observer height in meters as dunstkreis holds it, within 1 m and 408 km: for a figure's own readouts and math. */
 export const clampObserverHeight = (heightM: number) =>
@@ -11,3 +12,18 @@ export const cameraAt = (heightM: number, rest: Partial<Camera> = {}): Camera =>
     originKm: [0, 0, heightM / 1000],
     ...rest,
 });
+
+/** A figure's own height `slider`, in powers of ten of a meter: it starts at the page's height and gives way to it
+ *  whenever that changes, `changed` called then. */
+export function followPageHeight(slider: HTMLInputElement, changed: () => void) {
+    let pageHeight: number | null = null;
+    const follow = () => {
+        if (state.heightM === pageHeight) return;
+        pageHeight = state.heightM;
+        const power = Math.log10(clampObserverHeight(state.heightM));
+        slider.value = String(Math.min(Math.max(power, Number(slider.min)), Number(slider.max)));
+        changed();
+    };
+    onChange(follow);
+    follow();
+}

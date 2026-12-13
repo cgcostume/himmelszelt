@@ -141,7 +141,7 @@ export interface CloudLight {
  * horizon come from the frame's sky pass, its environment's harmonics built here whenever the sky view changed.
  */
 export function cloudSky(device: GPUDevice, requestRender: () => void) {
-    onSetting(["exposure", "exposureRamp"], requestRender);
+    onSetting(["exposure", "exposureRamp", "groundGrid"], requestRender);
     const unexpose = device.createComputePipeline({
         label: "sternwarte:cloudsUnexpose",
         layout: "auto",

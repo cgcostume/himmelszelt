@@ -233,6 +233,20 @@ async function savePng(host: HTMLElement, figure: HTMLElement) {
 }
 
 /** The SVG download of a panel marked `data-export`; Copy beside it on the figure's first such panel. */
+/** The panel whose corner is the figure's: of the panels side by side with its first, the one furthest right. */
+function cornerPanel(figure: HTMLElement) {
+    const panels = [...figure.querySelectorAll<HTMLElement>("[data-export]")].filter(
+        (panel) => !panel.parentElement?.closest("[data-export]") && !panel.dataset.downloadIn,
+    );
+    const top = panels[0]?.getBoundingClientRect();
+    const beside = panels.filter((panel) => top && panel.getBoundingClientRect().top < top.bottom - 1);
+    return beside.reduce(
+        (corner, panel) =>
+            panel.getBoundingClientRect().right > corner.getBoundingClientRect().right ? panel : corner,
+        panels[0] ?? figure,
+    );
+}
+
 function svgActions(panel: HTMLElement) {
     if (panel.querySelector(":scope > .fig-actions [data-action=svg]")) return;
     const figure = panel.closest<HTMLElement>("figure:not(figure figure)") ?? panel;
@@ -265,7 +279,7 @@ function svgActions(panel: HTMLElement) {
     // A panel inside another figure panel (the locked views, the analemma) shows its download on hover only.
     if (nested) group.classList.add("fig-actions-nested");
     group.append(download);
-    if (first) copyInto(figure, group);
+    if (panel === cornerPanel(figure)) copyInto(figure, group);
     order(group);
 }
 

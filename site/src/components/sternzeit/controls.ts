@@ -228,8 +228,8 @@ function sync(source: Element | null) {
             if (element.getAttribute("aria-pressed") !== String(on)) element.setAttribute("aria-pressed", String(on));
         };
         set(field("jd"), state.jd);
-        set(field("latitude"), state.latitude);
-        set(field("longitude"), state.longitude);
+        set(field("latitude"), capDecimals(state.latitude, LATLONG_DECIMALS));
+        set(field("longitude"), capDecimals(state.longitude, LATLONG_DECIMALS));
         set(root.querySelector<HTMLInputElement>('[data-field="height"]'), state.heightM);
         press(field("live"), state.live);
         press(field("animate"), state.animate);

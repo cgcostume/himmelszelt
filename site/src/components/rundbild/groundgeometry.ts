@@ -389,11 +389,11 @@ function frame() {
     }
     placeLabels();
     const p = parameters();
-    field("heightReading").textContent = p.height.toFixed(1);
+    field("heightReading").textContent = `${p.height.toFixed(1)} m`;
     field("liftReading").textContent = `${p.lift.toFixed(1)}°`;
     field("softReading").textContent = p.soft.toFixed(2);
-    field("reachReading").textContent = reading(p.reach);
-    field("radiusReading").textContent = reading(p.radius);
+    field("reachReading").textContent = meters(p.reach);
+    field("radiusReading").textContent = meters(p.radius);
 }
 
 // The HDRI from the diagram's camera, without the solids, looking level the way it does: the scene's camera orbits a

@@ -12,6 +12,7 @@ import { find } from "../dom";
 import { onDemand } from "../frame";
 import { paintRange } from "../range";
 import { drawSvg, svgText } from "../sternzeit/figure";
+import { followPageHeight } from "./height";
 
 // The air table row by row as strips of its texels, the chosen one plotted, and what the table does to the Moon low
 // down: lifted, squeezed, dimmed, its colors spread.
@@ -503,6 +504,7 @@ export function airTableFigure(root: HTMLElement) {
         });
     }
     for (const slider of Object.values(sliders)) slider.addEventListener("input", requestRender);
+    followPageHeight(sliders.height, requestRender);
     new ResizeObserver(() => requestRender()).observe(root);
     requestRender();
 }

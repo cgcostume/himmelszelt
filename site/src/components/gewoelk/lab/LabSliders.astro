@@ -8,9 +8,9 @@ const { sliders } = Astro.props;
 ---
 
 {
-    sliders.map(([param, label, min, max, step, value, title]) => (
+    sliders.map(([param, label, min, max, step, value, title, unit]) => (
         <label class="sky-ev clouds-slider" title={title}>
-            {label} <input data-param={param} type="range" min={min} max={max} step={step} value={value} /> <output />
+            {label} <input data-param={param} data-unit={unit} type="range" min={min} max={max} step={step} value={value} /> <output />
         </label>
     ))
 }

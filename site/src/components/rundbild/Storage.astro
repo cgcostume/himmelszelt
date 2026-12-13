@@ -54,14 +54,14 @@ const POWERS = Array.from({ length: 10 }, (_, i) => i + 5).map((power) => ({
         ))
     }
     <Slider
-        name="sharpness"
+        name="Sharpness"
         title="As sharp as an equirectangular this wide, in texels, snapping to the powers of two"
         input={{ min: 5, max: 14, step: "any", "data-wheel-step": 0.25, value: 12, "data-field": "width", "aria-label": "Sharpness, as the width of an equirectangular" }}
         marks={POWERS}
         output={{ "data-field": "widthValue" }}
     />
     <Slider
-        name="maps"
+        name="Maps"
         title="How many maps of the kind. More than one make an atlas, as light probes are packed: every tile with a gutter of one texel each side, a copy of its edge for the bilinear filter, as DDGI packs its probes, and mip levels only down to 4 texels across, each with its own gutter, before the tiles blur into each other. Cube maps go into a cube map array, which needs no gutter."
         input={{ min: 0, max: 12, step: 1, value: 0, "data-field": "count", "aria-label": "Number of maps" }}
         marks={[

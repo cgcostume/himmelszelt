@@ -1,7 +1,7 @@
 ---
-import CopyInfo from "../CopyInfo.astro";
-import "./dunstkreis.css";
-import Icon from "../Icon.astro";
+import CopyInfo from "./CopyInfo.astro";
+import "./dunstkreis/dunstkreis.css";
+import Icon from "./Icon.astro";
 
 /**
  * The frame every view into the sky shares, full screen with all of it: along the top the Sun lock, the grid and how to
@@ -122,7 +122,7 @@ const named: Record<number, string> = { 0: "1 m", 3: "1 km", 5: "100 km" }
 </div>
 
 <script>
-    import { skyFrames } from "./skyframe";
+    import { skyFrames } from "./dunstkreis/skyframe";
 
     skyFrames();
 </script>

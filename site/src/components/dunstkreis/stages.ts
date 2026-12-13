@@ -351,7 +351,8 @@ if (gpu.device) {
         const yaw = Math.atan2(forward[0], forward[1]);
         const right = [Math.cos(yaw), -Math.sin(yaw), 0];
         const up = cross(right, forward);
-        const ev = Number(evInput.value);
+        // The slider holds minus the EV100: brighter to the right.
+        const ev = -Number(evInput.value);
         evValue.textContent = ev.toFixed(1);
 
         const data = new ArrayBuffer(PARAMS_SIZE);
@@ -425,7 +426,7 @@ if (gpu.device) {
             next.pass.readLights().then((lights) => {
                 const ev = wholeSkyEV100(lights, next.compensation);
                 if (exposedByHand || sky !== next) return;
-                evInput.value = String(Math.round(ev * 10) / 10);
+                evInput.value = String(-Math.round(ev * 10) / 10);
                 paintRange(evInput);
                 draw();
             }, ignoreAbort);

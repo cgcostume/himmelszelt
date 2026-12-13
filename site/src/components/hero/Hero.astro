@@ -2,11 +2,11 @@
 import "../sternzeit/sternzeit.css";
 import "../dunstkreis/dunstkreis.css";
 import "../gewoelk/clouds.css";
-import Choice from "../dunstkreis/Choice.astro";
-import Hdr from "../dunstkreis/Hdr.astro";
-import OptionGroup from "../dunstkreis/OptionGroup.astro";
-import SkyFrame from "../dunstkreis/SkyFrame.astro";
+import Choice from "../Choice.astro";
+import Hdr from "../Hdr.astro";
 import Icon from "../Icon.astro";
+import OptionGroup from "../OptionGroup.astro";
+import SkyFrame from "../SkyFrame.astro";
 
 /**
  * The landing page's figure: everything the libraries draw at once, at the page's moment and place. dunstkreis' sky,
@@ -177,10 +177,12 @@ const DIALS = [
                 <button type="button" class="view-icon" data-field="geolocate" title="Use the browser's location as the place" aria-label="Use the browser's location"><Icon name="locate" /></button>
             </span>
             <span class="view-buttons">
-                <button type="button" class="view-icon" data-field="animate" aria-pressed="false" title="Play: the clouds drift and change, the aircraft fly, and the moment runs on with them" aria-label="Play"><Icon name="play" /></button>
                 <button type="button" class="view-icon" data-field="timeLock" aria-pressed="false" title="Hold the moment while the figure plays: the clouds drift and change, the Sun, the Moon and the stars stay where they are" aria-label="Hold the moment"><Icon name="timeLock" /></button>
                 {SPEEDS.map(({ speed, icon, title }) => <button type="button" class="view-icon" data-speed={speed} aria-pressed={speed === 1 ? "true" : "false"} title={title} aria-label={title}><Icon name={icon} /></button>)}
             </span>
+        </Fragment>
+        <Fragment slot="play">
+            <button type="button" class="view-icon" data-field="animate" aria-pressed="false" title="Play: the clouds drift and change, the aircraft fly, and the moment runs on with them" aria-label="Play"><Icon name="play" /></button>
         </Fragment>
         <Fragment slot="options">
             <OptionGroup name="weather">

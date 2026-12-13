@@ -1,16 +1,16 @@
 ---
-import Choice from "../dunstkreis/Choice.astro";
-import Hdr from "../dunstkreis/Hdr.astro";
+import Choice from "../Choice.astro";
+import Hdr from "../Hdr.astro";
 import Controls from "../sternzeit/Controls.astro";
 import RailHdri from "./RailHdri.astro";
 import "./rail.css";
 
 /**
  * The chapter's rail, beside the text on a wide screen: its contents with how far the reader is, then the settings that
- * several figures share, set once for all of them. Every group is always there, in the same place: one no figure on
- * the page reads, or one the chapter is about and keeps in its figures, is muted rather than taken away. Each folds
- * behind its name, and stays as the reader left it, across chapters and visits. Below the
- * rail's width the figures carry these settings themselves, as before.
+ * several figures share, set once for all of them. A group is shown only where the chapter's figures read it, and not
+ * where the chapter is about it and keeps it in its figures. Each starts folded behind its name, which says its state,
+ * and stays as the reader left it, across chapters and visits. Below the rail's width the figures carry these settings
+ * themselves, as before.
  */
 interface Props {
     chapter: string;
@@ -34,7 +34,7 @@ const NEEDS: Record<string, string[]> = {
     dunstkreis: SKY,
     nachtgestirn: [...SKY, "labels"],
     sternenheer: [...SKY, "labels"],
-    gewoelk: ["toneCurve", "headroom", "exposure", "exposureRamp", "milkyWay", "marks"],
+    gewoelk: [...SKY, "milkyWay"],
 };
 const GROUPS: Record<string, string[]> = {
     display: ["toneCurve", "headroom", "exposure", "exposureRamp"],
@@ -168,7 +168,7 @@ const STOPS = [-2, -1, 0, 1, 2].map((stop) => `left: ${((stop + 3) / 6) * 100}%`
 
 <aside class="rail" aria-label="Contents and settings" data-local={local.join(" ")} data-holds={holds.join(" ")}>
     <nav class="rail-tree" aria-label="Contents">
-        <details class="rail-group" data-group="contents" open>
+        <details class="rail-group" data-group="contents">
             <summary><span class="rail-label">Contents</span></summary>
             <ol>
             {
@@ -190,13 +190,13 @@ const STOPS = [-2, -1, 0, 1, 2].map((stop) => `left: ${((stop + 3) / 6) * 100}%`
     </nav>
 
     <section class="rail-set" data-group="moment">
-        <Controls compact open />
+        <Controls compact />
         <p class="rail-why"></p>
     </section>
 
     {withHdri && <RailHdri />}
 
-    {shown("display") && <details class="rail-group" data-group="display" open>
+    {shown("display") && <details class="rail-group" data-group="display">
         <summary>
             <span class="rail-label">Display</span>
             <span class="note" data-field="summary"></span>
@@ -229,7 +229,7 @@ const STOPS = [-2, -1, 0, 1, 2].map((stop) => `left: ${((stop + 3) / 6) * 100}%`
         ]
             .filter(({ group }) => shown(group))
             .map(({ group, title, rows }) => (
-            <details class="rail-group" data-group={group} open>
+            <details class="rail-group" data-group={group}>
                 <summary>
                     <span class="rail-label">{title}</span>
                     <span class="note" data-field="summary" />

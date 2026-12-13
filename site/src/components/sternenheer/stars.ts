@@ -48,7 +48,8 @@ export function starsFigure(root: HTMLElement) {
     const compass = field("compassLabels");
     const pressed = (name: string) => maybe(name)?.getAttribute("aria-pressed") === "true";
     const chosenConstellations = () => {
-        const chosen = maybe<HTMLSelectElement>("constellations")?.value ?? "all";
+        const chosen =
+            root.querySelector<HTMLInputElement>(`input[name="${root.id}-constellations"]:checked`)?.value ?? "all";
         return chosen === "all" ? null : chosen === "zodiac" ? ZODIAC : [chosen];
     };
     const source = () => (picked(root, "catalog") === "yale" ? "yale" : "tycho2");
@@ -262,10 +263,9 @@ export function starsFigure(root: HTMLElement) {
         });
         showSpread();
         bindStarGroups(root, requestRender, true, STAR_TIERS);
-        for (const name of ["maps", "night"])
+        for (const name of ["maps", "night", "constellations"])
             for (const input of root.querySelectorAll<HTMLInputElement>(`input[name="${root.id}-${name}"]`))
                 input.addEventListener("change", requestRender);
-        maybe("constellations")?.addEventListener("change", requestRender);
         for (const name of [
             "auto",
             "lock",

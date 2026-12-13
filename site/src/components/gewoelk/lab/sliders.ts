@@ -1,4 +1,4 @@
-/** A research figure's slider: the parameter's name, its label, range, step, start and what it does. */
+/** A research figure's slider: the parameter's name, its label, range, step, start, what it does and its unit. */
 export type LabSlider = [
     param: string,
     label: string,
@@ -7,6 +7,7 @@ export type LabSlider = [
     step: number,
     value: number,
     title: string,
+    unit?: string,
 ];
 
 /** The clouds thinning out towards the horizon, for every figure of the research: from where, and to nothing where. */
@@ -21,12 +22,13 @@ export const CONTRAIL: LabSlider[] = [
         0.5,
         12,
         "How long a trail lasts, in minutes: half a minute in dry air, an hour where the air up there is moist enough for the ice to stay",
+        "min",
     ],
-    ["contrail.spread", "spread", 0.2, 5, 0.1, 1.5, "How fast a trail widens, in m/s"],
+    ["contrail.spread", "spread", 0.2, 5, 0.1, 1.5, "How fast a trail widens, in m/s", "m/s"],
 ];
 
 export const CLEARING: LabSlider[] = [
-    ["clearFrom", "clear from", 0, 200, 5, 30, "The distance from which the clouds thin out, in km"],
+    ["clearFrom", "clear from", 0, 200, 5, 30, "The distance from which the clouds thin out, in km", "km"],
     [
         "clearing",
         "clearing",
@@ -35,6 +37,7 @@ export const CLEARING: LabSlider[] = [
         10,
         0,
         "The distance at which the last cloud is gone, in km, so the horizon stays clear and a low sun shines in under the clouds: 0 for clouds all the way",
+        "km",
     ],
 ];
 
@@ -48,6 +51,7 @@ export const CIRRUS_SHEET: LabSlider[] = [
         0.1,
         7,
         "The sheet's height, in km: high clouds stand between 5 and 13 km in the middle latitudes, lower towards the poles and higher in the tropics",
+        "km",
     ],
     [
         "c.opticalDepth",
@@ -58,7 +62,7 @@ export const CIRRUS_SHEET: LabSlider[] = [
         0.6,
         "The sheet's optical depth where the map reads 1: a veil the Sun shines through has under 1, the densest cirrus about 3",
     ],
-    ["c.tile", "tile", 8, 80, 1, 32, "One tile of the map, in km: larger tiles, coarser texels"],
+    ["c.tile", "tile", 8, 80, 1, 32, "One tile of the map, in km: larger tiles, coarser texels", "km"],
     [
         "c.reach",
         "reach",
@@ -67,6 +71,7 @@ export const CIRRUS_SHEET: LabSlider[] = [
         10,
         140,
         "The distance at which the sheet has thinned out to none, in km: 0 for a sheet to the horizon",
+        "km",
     ],
     [
         "wind.from",
@@ -76,21 +81,22 @@ export const CIRRUS_SHEET: LabSlider[] = [
         5,
         250,
         "Where the wind blows from, in degrees from north through east: the map's x axis runs along it",
+        "°",
     ],
-    ["wind.speed", "wind", 0, 60, 1, 20, "The wind the sheet drifts with while the animation runs, in m/s"],
+    ["wind.speed", "wind", 0, 60, 1, 20, "The wind the sheet drifts with while the animation runs, in m/s", "m/s"],
 ];
 export const CIRRUS_PATCHES: LabSlider[] = [
     ["c.coverage", "coverage", 0, 1, 0.01, 0.62, "The share of the ground under the sheet's patches and bands"],
-    ["c.patchKm", "patch size", 10, 300, 5, 60, "A patch's size across, in km"],
+    ["c.patchKm", "patch size", 10, 300, 5, 60, "A patch's size across, in km", "km"],
     ["c.bandStretch", "band stretch", 1, 10, 0.1, 2, "How many times as long as wide the patches are: bands"],
-    ["c.bandAngle", "band angle", 0, 180, 5, 20, "The bands' angle to the wind, in degrees"],
+    ["c.bandAngle", "band angle", 0, 180, 5, 20, "The bands' angle to the wind, in degrees", "°"],
     ["c.edge", "edge", 0, 1, 0.05, 0.6, "How far a patch thins out towards its edge, where the puffs shrink"],
     ["c.flakes", "flakes", 0, 1, 0.05, 0.5, "How far the patches break up into flakes with clear sky between"],
-    ["c.flakeKm", "flake size", 1, 40, 0.5, 9, "A flake's size across, in km"],
+    ["c.flakeKm", "flake size", 1, 40, 0.5, 9, "A flake's size across, in km", "km"],
 ];
 export const CIRRUS_CELLS: LabSlider[] = [
     ["c.cells", "puffs", 0, 1, 0.05, 1, "How much of the sheet is puffs, the cells of cirrocumulus and altocumulus"],
-    ["c.cellKm", "puff size", 0.1, 1.5, 0.01, 0.32, "A puff's size across the wind, in km"],
+    ["c.cellKm", "puff size", 0.1, 1.5, 0.01, 0.32, "A puff's size across the wind, in km", "km"],
     ["c.elongation", "elongation", 0.5, 4, 0.1, 1.1, "How many times as long along the wind as across the puffs are"],
     ["c.rows", "rows", 0, 1, 0.05, 0.7, "How regular the puffs stand, 0 scattered, 1 in rows"],
     ["c.grain", "grain", 0, 1, 0.05, 0.5, "How far lumps and a fine grain break each puff"],
@@ -104,7 +110,7 @@ export const CIRRUS_CELLS: LabSlider[] = [
         "How far a puff fades out past its rim, read from a coarser level of the map: 0 a hard edge",
     ],
     ["c.billows", "billows", 0, 1, 0.05, 0.5, "How deep billows eat into the puffs from their rims, read per pixel"],
-    ["c.billowKm", "billow size", 0.03, 0.6, 0.01, 0.14, "The largest billows' size, in km"],
+    ["c.billowKm", "billow size", 0.03, 0.6, 0.01, 0.14, "The largest billows' size, in km", "km"],
     [
         "billowSpeed",
         "billow speed",
@@ -113,11 +119,12 @@ export const CIRRUS_CELLS: LabSlider[] = [
         0.1,
         0.5,
         "How fast the billows creep while the animation runs, in m/s: free, the map is not baked again for it",
+        "m/s",
     ],
 ];
 export const CIRRUS_RIPPLES: LabSlider[] = [
     ["c.ripples", "ripples", 0, 1, 0.05, 0.7, "How far lanes of sky across the wind cut the puffs into rows"],
-    ["c.rippleKm", "ripple spacing", 0.3, 6, 0.1, 1.1, "From crest to crest, in km"],
+    ["c.rippleKm", "ripple spacing", 0.3, 6, 0.1, 1.1, "From crest to crest, in km", "km"],
     ["c.curve", "curve", 0, 1, 0.05, 0.6, "How far the rows bend"],
     [
         "c.ribs",
@@ -128,7 +135,7 @@ export const CIRRUS_RIPPLES: LabSlider[] = [
         0,
         "How far billows across a band break it into ribs, each with a sharp front and a tail",
     ],
-    ["c.ribKm", "rib spacing", 1, 10, 0.1, 3.5, "From rib to rib, in km"],
+    ["c.ribKm", "rib spacing", 1, 10, 0.1, 3.5, "From rib to rib, in km", "km"],
 ];
 export const CIRRUS_VEIL: LabSlider[] = [
     ["c.veil", "veil", 0, 1, 0.05, 0.08, "How much of the sheet is a veil without puffs"],
@@ -170,7 +177,6 @@ export const CIRRUS_LIGHT: LabSlider[] = [
         0.8,
         "The phase function's forward asymmetry, Henyey and Greenstein's g",
     ],
-    ["view.ev", "exposure", 11, 17, 0.1, 14.2, "The exposure, in EV100"],
 ];
 
 // The sliders of the formation figure: a layer's, and the figure's own.
@@ -208,8 +214,8 @@ const layer = (i: number, v: number[], what: string, lumps: string, is: Physical
         v[2] ?? 0,
         `How deep the layer is, in km, its tallest clouds: ${is.depth[2]}`,
     ],
-    [`l${i}.feature`, "size", 0.3, 40, 0.1, v[3] ?? 0, "A cloud's size across, in km"],
-    [`l${i}.tile`, "tile", 8, 400, 4, v[4] ?? 0, "One tile of the layer's map, in km: it repeats beyond"],
+    [`l${i}.feature`, "size", 0.3, 40, 0.1, v[3] ?? 0, "A cloud's size across, in km", "km"],
+    [`l${i}.tile`, "tile", 8, 400, 4, v[4] ?? 0, "One tile of the layer's map, in km: it repeats beyond", "km"],
     [
         `l${i}.extinction`,
         "density",
@@ -268,9 +274,10 @@ export const FORMATION_FRONT: LabSlider[] = [
         1,
         12,
         "How far the front's leading edge is, in km along its bearing: negative once it has passed overhead",
+        "km",
     ],
-    ["front.bearing", "bearing", 0, 360, 5, 20, "Where the front stands, in degrees from north through east"],
-    ["front.depth", "front depth", 40, 400, 10, 160, "From the front's leading edge to its back, in km"],
+    ["front.bearing", "bearing", 0, 360, 5, 20, "Where the front stands, in degrees from north through east", "°"],
+    ["front.depth", "front depth", 40, 400, 10, 160, "From the front's leading edge to its back, in km", "km"],
 ];
 export const FORMATION_RAIN: LabSlider[] = [
     [
@@ -281,6 +288,7 @@ export const FORMATION_RAIN: LabSlider[] = [
         0.5,
         0,
         "How hard it rains under the deep clouds' tall columns, in mm an hour: where the Sun reaches the rain, its bows",
+        "mm/h",
     ],
 ];
 export const FORMATION_TIME: LabSlider[] = [
@@ -292,8 +300,9 @@ export const FORMATION_TIME: LabSlider[] = [
         1,
         10,
         "The wind the layers drift with while the animation runs, in m/s: the deep clouds at 0.6 of it, the middle ones at 1.8",
+        "m/s",
     ],
-    ["wind.from", "wind from", 0, 360, 5, 200, "Where the wind blows from, in degrees from north through east"],
+    ["wind.from", "wind from", 0, 360, 5, 200, "Where the wind blows from, in degrees from north through east", "°"],
     ["shear", "shear", 0, 1.5, 0.05, 0.3, "How far the clouds lean with the wind as they rise, in km per km of height"],
     ["phase", "phase", 0, 8, 0.05, 0, "The maps' evolution, which loops every 8"],
     ["change", "change", 0, 20, 0.5, 1, "How fast the phase runs while the animation does, in steps per hour"],
@@ -302,14 +311,13 @@ export const FORMATION_TIME: LabSlider[] = [
 export const FORMATION_LIGHT: LabSlider[] = [
     ["multiple", "multiple", 0, 0.9, 0.05, 0.6, "Each further order of scattering's share of the one before"],
     ["ambient", "ambient", 0, 2, 0.05, 1, "The sky's light on the clouds"],
-    ["view.ev", "exposure", 11, 17, 0.1, 14.2, "The exposure, in EV100"],
 ];
 export const FORMATION_MARCH: LabSlider[] = [
-    ["stepKm", "step", 0.02, 0.4, 0.01, 0.06, "The first step's length, in km"],
+    ["stepKm", "step", 0.02, 0.4, 0.01, 0.06, "The first step's length, in km", "km"],
     ["stepGrowth", "step growth", 0, 0.1, 0.005, 0.03, "How steps grow with the distance, per km"],
-    ["reachKm", "reach", 20, 400, 10, 200, "How far the march goes through the layers, in km"],
-    ["fadeKm", "air", 20, 300, 5, 90, "The distance at which a cloud has faded to 1/e into the sky, in km"],
-    ["noiseKm", "noise tile", 0.3, 6, 0.1, 1.6, "One tile of the detail noise, in km"],
+    ["reachKm", "reach", 20, 400, 10, 200, "How far the march goes through the layers, in km", "km"],
+    ["fadeKm", "air", 20, 300, 5, 90, "The distance at which a cloud has faded to 1/e into the sky, in km", "km"],
+    ["noiseKm", "noise tile", 0.3, 6, 0.1, 1.6, "One tile of the detail noise, in km", "km"],
     ["mapKm", "map extent", 40, 800, 20, 300, "How many km the view from above is tall"],
 ];
 
@@ -328,7 +336,7 @@ export const VOXEL: LabSlider[] = [
         "How much larger the clouds are, every length of them but the base's height: the voxels grow with them",
     ],
     ["v.baseKm", "base", LOW.base[0], LOW.base[1], 0.1, 1.2, `The layer's base, in km: ${LOW.base[2]}`],
-    ["v.heightKm", "height", 0.4, 4, 0.1, 2.4, "How tall the ordinary clouds' layer is, in km"],
+    ["v.heightKm", "height", 0.4, 4, 0.1, 2.4, "How tall the ordinary clouds' layer is, in km", "km"],
     ["v.offset", "offset", 0, 0.9, 0.01, 0.25, "The share of the height the bottoms dip below the base's level"],
     [
         "v.extinction",

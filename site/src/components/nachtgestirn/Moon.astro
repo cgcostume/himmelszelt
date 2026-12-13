@@ -1,12 +1,12 @@
 ---
 import "../dunstkreis/dunstkreis.css";
-import Choice from "../dunstkreis/Choice.astro";
-import Hdr from "../dunstkreis/Hdr.astro";
-import Lens from "../dunstkreis/Lens.astro";
-import OptionGroup from "../dunstkreis/OptionGroup.astro";
-import SkyFrame from "../dunstkreis/SkyFrame.astro";
+import Choice from "../Choice.astro";
+import Hdr from "../Hdr.astro";
 import Icon from "../Icon.astro";
+import Lens from "../Lens.astro";
 import { NIGHT_VISION } from "../nightvision";
+import OptionGroup from "../OptionGroup.astro";
+import SkyFrame from "../SkyFrame.astro";
 import Try from "../Try.astro";
 import Rays from "./Rays.astro";
 
@@ -67,7 +67,7 @@ const WHITE = {
                 <button type="button" class="view-toggle" data-field="eclipse" aria-pressed="true" title="Earth's shadow on the Moon during a lunar eclipse: the penumbra's dimming, the umbra's copper, and the turquoise rim ozone leaves">eclipse</button>
                 <button type="button" class="view-toggle" data-field="airDisc" aria-pressed="true" title="The air in front of the Moon: it dims and reddens the disc, more the lower it stands, and bends its rays, so a rising Moon shows squeezed; off, the Moon as it is above the air, the sky behind it unchanged">air</button>
                 <button type="button" class="view-toggle" data-field="shimmer" aria-pressed="true" title="The air's shimmer: turbulence moves the image about, half an arcsecond at the zenith, growing with the air the light crosses from where you stand, some 3 arcseconds on the horizon and none above the air, and the air spreads the colors, blue lifted more than red, near the horizon some tens of arcseconds. It moves, so the figure draws on while it is on">shimmer</button>
-                <Choice figure={id} {...NIGHT_VISION} title={`${NIGHT_VISION.title}; the disc, far brighter, keeps its color`} checked="off" combo />
+                <Choice figure={id} {...NIGHT_VISION} heading="night vision" title={`${NIGHT_VISION.title}; the disc, far brighter, keeps its color`} checked="off" combo />
             </OptionGroup>
             <Lens />
             <OptionGroup name="HDR (× SDR white)">

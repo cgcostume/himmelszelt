@@ -46,6 +46,7 @@ import { type Basis, cameraBasis, lookAround, project } from "../dunstkreis/skyc
 import { frameHeight } from "../dunstkreis/skyframe";
 import { onDemand } from "../frame";
 import { paintRange } from "../range";
+import { settings } from "../settings";
 import { createStarsRenderer, type FrameLight, skyAt } from "../sternenheer/renderer";
 import { COMPASS } from "../sternzeit/figure";
 import { momentAndPlace, momentStamp, onChange, state, update } from "../sternzeit/state";
@@ -493,7 +494,7 @@ export function cloudsFigure(root: HTMLElement) {
             nightVision: false,
             moon: true,
             constellations: [],
-            ground: pressed("ground.grid") ? flown : null,
+            ground: settings.groundGrid ? flown : null,
             over,
         });
         if (!drawn) return;
@@ -615,7 +616,9 @@ export function cloudsFigure(root: HTMLElement) {
                 setTimeout(() => (button.textContent = "copy"), 1200);
             });
         }
-        for (const button of root.querySelectorAll<HTMLButtonElement>("button.view-toggle[data-field]")) {
+        for (const button of root.querySelectorAll<HTMLButtonElement>(
+            "button.view-toggle[data-field], button[data-toggle]",
+        )) {
             button.addEventListener("click", () => {
                 button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"));
                 requestRender();
