@@ -1068,7 +1068,8 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
                         timeS: timeS - (current.deepSinceS ?? 0),
                     },
                     encoder,
-                    { observerKm: current.observerKm ?? [0, 0] },
+                    // Its orders of scattering as the cloudscape's: one number for both clouds of the pass.
+                    { observerKm: current.observerKm ?? [0, 0], settings: { multiScatter: c.multiScatter } },
                 );
                 if (!frameEncoder) device.queue.submit([encoder.finish()]);
             }

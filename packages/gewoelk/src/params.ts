@@ -50,7 +50,8 @@ export interface CloudscapeParams {
     stepGrowth: number;
     /** The phase function's forward and backward lobes, four parts to one, and each further order of scattering's share
      *  of the one before, 0 for single scattering alone: the octaves of Wrenninge and Hillaire, each through
-     *  max(0.5, multiScatter) of the depth of the one before, so they keep energy. */
+     *  max(0.5, multiScatter) of the depth of the one before, so they keep energy. The pass' deep layer takes the same
+     *  `multiScatter`. */
     forwardG: number;
     backwardG: number;
     multiScatter: number;
