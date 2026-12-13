@@ -42,10 +42,10 @@ Sources:
 - STPSF (WebbPSF) for Roman: https://www.stsci.edu/roman/science-planning-toolbox/psf-simulation
 - spike, drizzled HST, JWST and Roman PSFs: https://arxiv.org/pdf/2503.02288
 
-## Cloud masks (B-011, parked 2026-12-13, for 1.1)
+## Cloud masks (B-011, parked 2026-12-13)
 
 Masking the kinds of cloud where they are not wanted: around a mountain, over a house, or where other clouds are (no
-puffs where towers stand). Clouds dissolve towards the mask. Daniel's idea, parked by him as a 1.1 feature.
+puffs where towers stand). Clouds dissolve towards the mask. Daniel's idea, parked by him for after 1.0.
 
 What the discussion found:
 
@@ -62,10 +62,10 @@ What the discussion found:
 - Not occlusion: clouds behind a building are the depth's job (the `scene` input of Q-146). The mask is composition:
   a clear sky over the building, a free summit.
 
-## Contrails and the aircraft (B-012, parked 2026-12-13, for 1.1)
+## Contrails and the aircraft (B-012, parked 2026-12-13)
 
 Contrails (gewoelk's `contrails.ts`, drawn into the high sheet, routes in the weather lab) and the hero's aircraft
-(`site/src/components/hero/planes.comp.wgsl`, `plane.webp`) move to 1.1, by Daniel's wish. The earlier decisions still
+(`site/src/components/hero/planes.comp.wgsl`, `plane.webp`) move to after 1.0, by Daniel's wish. The earlier decisions still
 hold for when they come back: contrails reworked as a trail map inside the high sheet, after the sheet's own performance
 work, and extras in 1.0 only when really cheap (DECISIONS.md). Taking them out of 1.0's surface and figures is part of the
 work that follows Q-149.
