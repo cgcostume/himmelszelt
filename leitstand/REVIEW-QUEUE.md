@@ -35,6 +35,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-148** Exposure: three pieces in place of seven stacked controls. Three pieces (the meter on the rendered frame, one low-light adaptation, one compensation per figure), built by the one-sky-setup agent, with before and after pictures before anything is adopted. Reopens Q-93's extra stop at night. The sun-altitude ramp stays as an option for the user, off by default (Daniel, 2026-12-13).
 - [x] **Q-149** gewoelk: voxel and 2.5D never at once. B, as recommended: either or per pass, rain under voxel clouds next. Everything both models share gets one name and the same, or at least a similar, effect: density, coverage and rain above all (Daniel, 2026-12-13).
 - [x] **Q-150** gewoelk: one parameterization for both cloud models. As proposed: coverage as area fraction of the ground, three dials the same in both passes, one name and one meaning, the knobs on knobs gone. Few at 4 %, fair at 16 % (Daniel, 2026-12-13).
+- [ ] **Q-151** One sky setup and Q-148's exposure: the look at dusk and night: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-151)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
