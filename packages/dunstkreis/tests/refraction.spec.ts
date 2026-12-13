@@ -72,7 +72,7 @@ test("apparentDirection is the inverse of the tracing, and steady looking down f
             const bend = refractionAngle(model, heightM, apparentAltitude);
             if (bend === null) continue;
             // Lifted, never by more than the grazing ray from space, and lowered back exactly. Unless the planet hides
-            // it: then it is returned as it is, which the ray ending on the ground skips above.
+            // it: then it keeps the lowest ray's lift, below that ray, which the ray ending on the ground skips above.
             expect(apparentAltitude).toBeGreaterThanOrEqual(altitude);
             expect(apparentAltitude - altitude).toBeLessThan(1.5);
             const error = (apparentAltitude - bend - altitude) * 3600;
@@ -82,10 +82,29 @@ test("apparentDirection is the inverse of the tracing, and steady looking down f
     }
 });
 
-test("a body hidden behind the planet is returned as it is", () => {
-    const a = (-30 * Math.PI) / 180;
-    const hidden: [number, number, number] = [0.6 * Math.cos(a), 0.8 * Math.cos(a), Math.sin(a)];
-    expect(apparentDirection(model, GROUND_M, hidden)).toEqual(hidden);
+test("a setting body sinks on steadily behind the ground, by the lift of the lowest ray, never flickering", () => {
+    const altitudeOf = (altitude: number, heightM: number) => {
+        const a = (altitude * Math.PI) / 180;
+        const shown = apparentDirection(model, heightM, [0.6 * Math.cos(a), 0.8 * Math.cos(a), Math.sin(a)]);
+        return (Math.asin(shown[2]) * 180) / Math.PI;
+    };
+    for (const heightM of [GROUND_M, 300, 8000, 400_000]) {
+        // Across where the center drops below the lowest ray, in steps of a few seconds of a sunset: no step much longer
+        // than the body's own, where the bisection's end once fell on either side of that ray. Within the air never one
+        // back; from orbit the rays just over the limb bend less than the grazing one, some 20 arcseconds back once.
+        const horizon = apparentHorizon(model, heightM);
+        const lift = traced(horizon + 1e-6, heightM);
+        const from = horizon - 2 * lift - 1;
+        let before = altitudeOf(from, heightM);
+        for (let altitude = from + 0.005; altitude < horizon + 1; altitude += 0.005) {
+            const shown = altitudeOf(altitude, heightM);
+            expect(shown - before).toBeGreaterThanOrEqual(heightM > 100_000 ? -0.005 : 0);
+            expect(shown - before).toBeLessThan(0.0075);
+            before = shown;
+        }
+        // Far below, the lowest ray's lift: 30° under the horizon it shows as high above its true place as it set.
+        expect(Math.abs(altitudeOf(horizon - 30, heightM) - (horizon - 30) - lift)).toBeLessThan(1e-3);
+    }
 });
 
 test("two passes double the optical depth before the color, which squaring the color does not", () => {

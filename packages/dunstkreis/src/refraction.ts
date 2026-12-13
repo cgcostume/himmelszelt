@@ -250,7 +250,8 @@ export function lightThroughAir(
  * Where a body in the true (geometric) `direction` shows, lifted by the air, as seen from `observerHeightM` meters up:
  * for pointing a camera at the sun, or marking where it shows. ENU, like every direction here. Solved by bisection,
  * since the bending is traced from the apparent direction: its true one only grows with it. A body hidden behind the
- * planet, below even the most bent ray, is returned as it is.
+ * planet, below even the most bent ray, keeps that ray's lift, as `airLift` holds it: it sinks on behind the ground at
+ * the same rate instead of dropping back to its true place.
  */
 export function apparentDirection(
     model: AtmosphereModel,
@@ -266,14 +267,24 @@ export function apparentDirection(
         const bend = refractionAngle(model, observerHeightM, (a * 180) / Math.PI);
         return bend === null ? Number.NEGATIVE_INFINITY : a - (bend * Math.PI) / 180;
     };
-    let [low, high] = [trueAltitude, Math.min(trueAltitude + refractionMargin(model), Math.PI / 2)];
-    for (let i = 0; i < 40; ++i) {
-        const middle = (low + high) / 2;
-        if (lowered(middle) < trueAltitude) low = middle;
-        else high = middle;
+    // Hidden or not by where the lowest ray that reaches space comes from, decided once: bisected over the rays into the
+    // ground too, a hidden body ended on either side of that ray by chance, and flickered between it and its true place.
+    const horizon = (apparentHorizon(model, observerHeightM) * Math.PI) / 180 + 1e-9;
+    const lowest = lowered(horizon);
+    if (lowest === Number.NEGATIVE_INFINITY) return [x, y, z];
+    let altitude = trueAltitude + horizon - lowest;
+    if (trueAltitude >= lowest) {
+        let [low, high] = [
+            Math.max(trueAltitude, horizon),
+            Math.min(trueAltitude + refractionMargin(model), Math.PI / 2),
+        ];
+        for (let i = 0; i < 40; ++i) {
+            const middle = (low + high) / 2;
+            if (lowered(middle) < trueAltitude) low = middle;
+            else high = middle;
+        }
+        altitude = (low + high) / 2;
     }
-    const altitude = (low + high) / 2;
-    if (lowered(altitude) === Number.NEGATIVE_INFINITY) return [x, y, z];
     const cosAltitude = Math.cos(altitude);
     return [(x / horizontal) * cosAltitude, (y / horizontal) * cosAltitude, Math.sin(altitude)];
 }
