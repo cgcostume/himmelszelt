@@ -29,6 +29,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-141** gewoelk: towers shading each other beyond 3.8 km, and the deep layer in dunstkreis' air: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-141)
 - [ ] **Q-142** gewoelk: voxel clouds under a front: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-142)
 - [ ] **Q-143** gewoelk: sky light on a tower's flank: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-143)
+- [ ] **Q-144** gewoelk: which one-light architecture: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-144)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
