@@ -10,14 +10,14 @@ import { apparentDirection, DEFAULT_AUREOLE, LENS_VEIL, precomputeAtmosphere } f
 import { fromJulianDay, julianEphemerisDay, sun } from "@himmelszelt/sternzeit";
 import { createSkyPassWith } from "../../../../packages/dunstkreis/src/sky.js";
 import { find } from "../dom";
+import { compensation, eyeEV100, followingEye } from "../exposure";
 import { onDemand, watchView } from "../frame";
 import { groundGridPass } from "../groundgrid";
 import { paintRange } from "../range";
-import { settings as chosen, exposureCompensation, onSetting } from "../settings";
+import { settings as chosen, onSetting } from "../settings";
 import { COMPASS } from "../sternzeit/figure";
 import { momentAndPlace, momentStamp, onChange, state } from "../sternzeit/state";
-import { gpuMissing } from "../webgpu";
-import { skyWhite } from "../white";
+import { gpuMissing, ignoreAbort } from "../webgpu";
 import {
     bindHdr,
     bindModelChoice,
@@ -35,10 +35,8 @@ import {
     skyViewChanged,
     tables,
 } from "./atmosphere";
-import { rampAt, tinted } from "./exposureramp";
 import { flightIn } from "./flight";
 import { clampObserverHeight } from "./height";
-import { PHOTO_RAMP } from "./ramps";
 import { type Basis, cameraBasis, lookAround, project } from "./skycamera";
 
 // The parts of the sky a figure with `data-parts` switches: the air's three ingredients, which take tables of their own
@@ -199,6 +197,10 @@ export function skyFigure(root: HTMLElement) {
     // The pass the environment was last told of.
     let notified: SkyPass | null = null;
     let skyViewFor = "";
+    // Metered, the eye follows the view's meter, its last reading in cd/m², null until one.
+    const eye = followingEye();
+    let viewLight: number | null = null;
+    let adapting = false;
     // The settings of the pass being compiled, which takes its place once it is in.
     let building: Settings | null = null;
     const requestRender = onDemand(render);
@@ -262,7 +264,6 @@ export function skyFigure(root: HTMLElement) {
         const dither = pressed("dither") && format === SDR;
         const ditherButton = maybe<HTMLButtonElement>("dither");
         if (ditherButton) ditherButton.disabled = format !== SDR;
-        const autoExposure = pressed("auto");
         // Where the sun shows, lifted by the same air the sky is traced through.
         const [x, y, z] = apparentDirection(table.luts.model, air.height(), sunDirection);
         const sunNote = maybe("sun");
@@ -282,7 +283,7 @@ export function skyFigure(root: HTMLElement) {
             skyGrid,
             groundLight: quality.groundLight,
             dither,
-            autoExposure,
+            autoExposure: false,
             toneMap,
             format: format as DisplayFormat,
             headroom,
@@ -298,22 +299,25 @@ export function skyFigure(root: HTMLElement) {
         }
 
         const basis = cameraBasis(camera, width / height);
-        // The ramp over the day is the site's own: its stops on the meter's, its tint over the white balance.
-        const ramp = rampAt(pressed("ramp") ? PHOTO_RAMP : [], sunDirection, air.height());
+        // Metered as every figure is (see exposure.ts): the view's meter, lowered and followed as by the eye.
+        const exposure = compensation(sunDirection, air.height());
+        const followed = eye(pressed("auto") && viewLight !== null ? eyeEV100(viewLight) : null);
+        adapting = followed?.adapting ?? false;
+        const ev100 = pressed("auto") ? (followed?.ev100 ?? eyeEV100(0)) - exposure.stops : evOfSlider();
         const view = {
             inverseViewProjection: inverseViewProjection(basis),
             projectionDistance: basis.d,
             size: [width, height],
             originKm: [0, 0, air.height() / 1000],
-            ev100: evOfSlider(),
+            ev100,
         } as const;
         pass.update({
             sunDirection,
             sunAngularDiameter,
             camera: view,
             pixelRatio: dpr,
-            exposureCompensation: exposureCompensation() + ramp.compensation,
-            whiteBalance: tinted(skyWhite(sunDirection), ramp.tint),
+            exposureCompensation: exposure.stops,
+            whiteBalance: exposure.whiteBalance,
         });
         // Its tables rebuilt at once, drawn or not: the other figures read them.
         void pass.prepare();
@@ -322,14 +326,13 @@ export function skyFigure(root: HTMLElement) {
             skyViewFor = skyViewKey;
             notified = pass;
             const observerHeightM = clampObserverHeight(air.height());
-            const compensation = exposureCompensation() + ramp.compensation;
             skyViewChanged({
                 pass,
                 sunDirection,
                 apparentSun: [x, y, z],
                 sunAngularDiameter,
                 observerHeightM,
-                compensation,
+                compensation: exposure.stops,
             });
         }
         // The pass above is kept current whatever shows, since the other figures take their sky from it; the canvas is
@@ -352,7 +355,8 @@ export function skyFigure(root: HTMLElement) {
         gpu.device.queue.submit([encoder.finish()]);
         const submitted = performance.now();
         showTiming(astronomyMs, submitted - skyStarted, submitted);
-        showExposure();
+        showExposure(ev100);
+        if (adapting) requestAnimationFrame(requestRender);
     }
 
     // Whether the canvas is within a screen of the viewport, as onDemand gates a figure; a draw skipped while it was not
@@ -368,27 +372,25 @@ export function skyFigure(root: HTMLElement) {
     // figure is metered.
     const evOfSlider = () => -Number(maybe<HTMLInputElement>("exposure")?.value ?? -14);
 
-    // Metered, the slider follows the light meter and waits; by hand, it sets the exposure.
-    function showExposure() {
+    // Metered, the view's meter read back for the next frames, and the slider following it; by hand, it sets the exposure.
+    function showExposure(ev100: number) {
+        const metered = pressed("auto");
+        if (metered)
+            pass?.readLights().then(({ meteredEV100 }) => {
+                const read = 2 ** (meteredEV100 - 3);
+                const moved = viewLight === null || Math.abs(Math.log2(read / viewLight)) > 0.01;
+                viewLight = read;
+                if (moved) requestRender();
+            }, ignoreAbort);
         const ev = maybe("ev");
-        if (!ev) return;
         const slider = maybe<HTMLInputElement>("exposure");
-        if (slider) slider.disabled = pressed("auto");
-        const say = (text: string) => {
-            if (ev.textContent !== text) ev.textContent = text;
-        };
-        if (!pressed("auto")) {
-            say(evOfSlider().toFixed(1));
-            return;
+        if (slider) slider.disabled = metered;
+        if (metered && slider && slider.value !== String(-ev100)) {
+            slider.value = String(-ev100);
+            paintRange(slider);
         }
-        pass?.readLights().then(({ exposure }) => {
-            const ev100 = -Math.log2(1.2 * exposure);
-            if (slider && slider.value !== String(-ev100)) {
-                slider.value = String(-ev100);
-                paintRange(slider);
-            }
-            say(ev100.toFixed(1));
-        });
+        const text = ev100.toFixed(1);
+        if (ev && ev.textContent !== text) ev.textContent = text;
     }
 
     if (gpu) {
@@ -399,6 +401,11 @@ export function skyFigure(root: HTMLElement) {
         }
         onDisplay(requestRender);
         onSetting(["exposure", "groundGrid"], requestRender);
+        // The environment and the lighting figure take their exposure from this meter: rebuilt with the ramp.
+        onSetting("exposureRamp", () => {
+            skyViewFor = "";
+            requestRender();
+        });
         onChange(requestRender);
         onTables(() => {
             maybe("refraction")?.setAttribute("aria-pressed", String(quality.refraction));
@@ -408,7 +415,6 @@ export function skyFigure(root: HTMLElement) {
         maybe("exposure")?.addEventListener("input", requestRender);
         for (const name of [
             "auto",
-            "ramp",
             "lock",
             "refraction",
             "dither",
@@ -419,8 +425,6 @@ export function skyFigure(root: HTMLElement) {
         ]) {
             maybe(name)?.addEventListener("click", async () => {
                 field(name).setAttribute("aria-pressed", String(!pressed(name)));
-                // The environment and the lighting figure take their exposure from this meter: rebuilt with it.
-                if (name === "ramp") skyViewFor = "";
                 if (name === "refraction") {
                     quality.refraction = pressed("refraction");
                     await recompute();

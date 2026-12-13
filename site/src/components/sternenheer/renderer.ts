@@ -11,10 +11,10 @@ import {
 } from "@himmelszelt/dunstkreis";
 import type { NightVisionModel, WhiteBalance } from "@himmelszelt/helldunkel";
 import {
-    adaptEV100,
-    ev100FromLuminance,
+    createMeterPass,
+    exposureFromEV100,
     localAdaptation,
-    lowLightCompensation,
+    type MeterPass,
     NO_WHITE_BALANCE,
 } from "@himmelszelt/helldunkel";
 import type { MoonMaps, MoonPass } from "@himmelszelt/nachtgestirn";
@@ -50,7 +50,9 @@ import { createStarsPassWith, type StarsDebug, starAt } from "../../../../packag
 import { displayPass } from "../display";
 import { quality } from "../dunstkreis/atmosphere";
 import { clampObserverHeight } from "../dunstkreis/height";
+import { eyeEV100, followingEye } from "../exposure";
 import { groundGridPass } from "../groundgrid";
+import { ignoreAbort } from "../webgpu";
 import { createGridPass } from "./grid";
 import { type PassStars, STAR_TIERS, type StarSource, starsOf, wantTierFor } from "./tiers";
 import {
@@ -62,10 +64,6 @@ import {
     type PackedStars,
     type StarCatalog,
 } from "./today";
-
-/** The level a moonless night meters at, EV100, so the Milky Way shows as it does to an eye adapted to the dark: a
- *  natural dark sky, some 2e-4 cd/m², metered and lowered by Krawczyk et al.'s key gives -6.7. */
-const NIGHT_EV100 = -6.5;
 
 // The sky pass writes cd/m² when its exposure is 1: EV100 of -log2(1.2).
 const UNIT_EV100 = -Math.log2(1.2);
@@ -227,7 +225,7 @@ export interface StarsFrame {
     inverseViewProjection: Float32Array;
     projectionDistance: number;
     pixelRatio: number;
-    /** Null to meter: the sky where it is brighter than the stars' own light, else the Milky Way. */
+    /** Null to meter the frame as drawn, sky, stars, Moon and whatever goes `over` them, weighted to the middle. */
     ev100: number | null;
     /** Stops added to the metered exposure, +1 twice as bright, at once rather than followed; 0 by default. */
     exposureCompensation?: number;
@@ -255,6 +253,9 @@ export interface StarsFrame {
     spread?: number;
     /** A lens's veil around the Sun and the Moon, dunstkreis' default; on by default. */
     veil?: boolean;
+    /** The air in front of what `over` draws, as far as this many km: the sky pass then makes dunstkreis' aerial
+     *  perspective volume for the frame's camera, handed to `over` with the pass. None by default. */
+    aerialReachKm?: number;
     /** Artistic offsets in stops on the stars' and the Milky Way's light, 0 by default, physical. */
     starCompensation?: number;
     milkyWayCompensation?: number;
@@ -277,10 +278,9 @@ export interface StarsFrame {
     whiteBalance?: WhiteBalance;
     /**
      * Something to put over the sky, the stars and the Moon before the display: clouds. It gets the frame exposed but
-     * linear, and records into the frame's encoder what it composes over it: the light to show, and how many stops
-     * darker than exposed.
+     * linear, and records into the frame's encoder what it composes over it, the light to show, exposed alike.
      */
-    over?: (encoder: GPUCommandEncoder, exposed: GPUTexture, light: FrameLight) => { light: GPUTexture; stops: number };
+    over?: (encoder: GPUCommandEncoder, exposed: GPUTexture, light: FrameLight) => GPUTexture;
     /** Marks between the frame's stages and timestamps on its passes, for timing it; the sky's tables are then
      *  recorded into the frame's encoder rather than submitted on their own. */
     timer?: FrameTimer;
@@ -295,8 +295,10 @@ export interface FrameTimer {
 /** What a frame is exposed by and lit by, for whatever is drawn over it. */
 export interface FrameLight {
     ev100: number;
-    /** The whole sky's luminance as metered, in cd/m²; 0 until it is. */
-    skyLuminance: number;
+    /** The sky pass the frame was drawn with, its aerial perspective volume with `aerialReachKm`, and its lights as last
+     *  read back, null until they are. */
+    sky: SkyPass;
+    lights: Lights | null;
 }
 
 /**
@@ -305,8 +307,26 @@ export interface FrameLight {
  * night vision if asked, and helldunkel's display pass finishing that into the canvas.
  * `requestRender` is called whenever something it waited for arrived.
  */
-// How fast the metered exposure follows the sky, in seconds: a camera's meter, a little slower towards the dark.
-const ADAPTATION = { toBrighter: 0.5, toDarker: 1 };
+// The meter's weight over the frame, a Gaussian of the distance from the middle, half the way to a corner wide, as
+// dunstkreis' meter weighs the sky around the view's center.
+const MASK_SIZE = 64;
+function meterMask(device: GPUDevice, aspect: number) {
+    const data = new Uint8Array(MASK_SIZE * MASK_SIZE);
+    const corner = Math.hypot(aspect, 1) / 2;
+    for (let j = 0; j < MASK_SIZE; j++)
+        for (let i = 0; i < MASK_SIZE; i++) {
+            const d = Math.hypot(((i + 0.5) / MASK_SIZE - 0.5) * aspect, (j + 0.5) / MASK_SIZE - 0.5) / corner;
+            data[j * MASK_SIZE + i] = Math.round(255 * Math.exp(-2 * d * d));
+        }
+    const texture = device.createTexture({
+        label: "sternwarte:meterMask",
+        size: [MASK_SIZE, MASK_SIZE],
+        format: "r8unorm",
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+    });
+    device.queue.writeTexture({ texture }, data, { bytesPerRow: MASK_SIZE }, [MASK_SIZE, MASK_SIZE]);
+    return texture;
+}
 
 // Earth's gravitational parameter in m³/s²: how fast a circular orbit runs at a height.
 const EARTH_GM = 3.986004418e14;
@@ -329,9 +349,20 @@ export function pixelAngle(inverseViewProjection: Float32Array, height: number):
 }
 
 export function createStarsRenderer(device: GPUDevice, requestRender: () => void) {
-    let adapted: { ev100: number; at: number } | null = null;
+    const eye = followingEye();
+    // The meter on the frame as drawn, its weight for the frame's aspect, and its last reading in cd/m², null until one.
+    let meter: MeterPass | null = null;
+    void createMeterPass(device, { source: "2d" }).then((made) => {
+        meter = made;
+        requestRender();
+    });
+    let mask: { texture: GPUTexture; aspect: number } | null = null;
+    let metered: number | null = null;
+    let reading = false;
     let sky: { pass: SkyPass; luts: AtmosphereLUTs; lens: string } | null = null;
     let skyBuilding: { luts: AtmosphereLUTs; lens: string } | null = null;
+    // The lens a pass was made for: the grid, the veil and the aerial volume's reach.
+    const lensOf = (frame: StarsFrame) => `${frame.grid ?? false} ${frame.veil ?? true} ${frame.aerialReachKm ?? 0}`;
     let gridPass: ReturnType<typeof createGridPass> | null = null;
     let starsPass: { pass: StarsPass & StarsDebug; key: string } | null = null;
     let starsBuilding = "";
@@ -396,9 +427,10 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
         });
     }
 
-    // The pass is made anew for the grid and the veil, keyed as `lens`.
-    function buildSky(luts: AtmosphereLUTs, grid: boolean, veil: boolean) {
-        const lens = `${grid} ${veil}`;
+    // The pass is made anew for the grid, the veil and the aerial volume, keyed as `lens`.
+    function buildSky(luts: AtmosphereLUTs, frame: StarsFrame) {
+        const [grid, veil, reach] = [frame.grid ?? false, frame.veil ?? true, frame.aerialReachKm ?? 0];
+        const lens = lensOf(frame);
         if (skyBuilding?.luts === luts && skyBuilding.lens === lens) return;
         const building = { luts, lens };
         skyBuilding = building;
@@ -413,6 +445,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
             veil: veil ? LENS_VEIL : 0,
             // The Moon's disc is drawn as the eye sees it, darker than the night is exposed: no veil over it.
             moonVeil: false,
+            ...(reach > 0 && { aerialPerspective: { maxDistanceKm: reach } }),
         }).then((pass) => {
             if (skyBuilding !== building) return pass.destroy();
             sky?.pass.destroy();
@@ -516,9 +549,8 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
         draw(target: GPUTexture, frame: StarsFrame) {
             const { sky: s, luts, width, height } = frame;
             const grid = frame.grid ?? false;
-            const lensVeil = frame.veil ?? true;
-            if (!sky || sky.luts !== luts || sky.lens !== `${grid} ${lensVeil}`) {
-                buildSky(luts, grid, lensVeil);
+            if (!sky || sky.luts !== luts || sky.lens !== lensOf(frame)) {
+                buildSky(luts, frame);
                 if (!sky || sky.luts !== luts) return null;
             }
             loadMaps(frame.maps === "auto" ? mapForPixel(pixelAngle(frame.inverseViewProjection, height)) : frame.maps);
@@ -576,26 +608,17 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                 originKm: [0, 0, s.heightM / 1000],
                 ev100: UNIT_EV100,
             } as const;
-            // Metered by the view, on the GPU by the sky pass: the sky under a center weight, the Moon's beside the
-            // Sun's, and the veil both lay in the eye, read back with its lights. Without the air, the veils alone.
-            let light = lights ? 2 ** (lights.meteredEV100 - 3) : 0;
-            if (!frame.air) {
+            // Metered on the frame as drawn, read back after it; until a reading, by the sky pass' view meter, or
+            // without the air by the veils the Sun and the Moon lay in the eye.
+            let light = metered ?? (lights ? 2 ** (lights.meteredEV100 - 3) : null);
+            if (light === null && !frame.air) {
                 const weight = meterWeight(camera);
                 light = s.sunAtEye * veilUnder(weight, s.sunDirection, s.sunAngularDiameter);
                 if (frame.moon) light += s.moonAtEye * veilUnder(weight, s.moonDirection, s.moonAngularDiameter);
             }
-            // Lowered as the eye finds a dim scene, never darker than a moonless night's.
-            const lowered = ev100FromLuminance(light) - lowLightCompensation(light);
-            const goal = Math.min(Math.max(lowered, NIGHT_EV100), 20);
-            // Followed over time, each step at most a 30th of a second, so a jump after a pause eases in too; the
-            // first reading is taken as it is.
-            const now = performance.now();
-            const read = !frame.air || lights !== null;
-            const seconds = adapted ? Math.min((now - adapted.at) / 1000, 1 / 30) : 0;
-            const following = adapted ? adaptEV100(adapted.ev100, goal, seconds, ADAPTATION) : goal;
-            adapted = read ? { ev100: following, at: now } : null;
-            const adapting = frame.ev100 === null && Math.abs(following - goal) > 0.01;
-            const ev100 = frame.ev100 ?? following - (frame.exposureCompensation ?? 0);
+            const followed = eye(light === null ? null : eyeEV100(light));
+            const adapting = frame.ev100 === null && (followed?.adapting ?? false);
+            const ev100 = frame.ev100 ?? (followed?.ev100 ?? eyeEV100(0)) - (frame.exposureCompensation ?? 0);
 
             const started = performance.now();
             const { timer } = frame;
@@ -700,18 +723,34 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                 behind: composed,
                 ...(moonDisc && { timestampWrites: moonDisc }),
             });
-            const skyLuminance = lights?.meteredLuminance ?? 0;
-            const finished = frame.over?.(encoder, exposed, { ev100, skyLuminance }) ?? { light: exposed, stops: 0 };
-            // A frame drawn darker than exposed by a gain in the balance's matrix, which the display applies first.
-            const balance = frame.nightVision ? NO_WHITE_BALANCE : (frame.whiteBalance ?? NO_WHITE_BALANCE);
-            const gain = 2 ** -finished.stops;
+            const finished = frame.over?.(encoder, exposed, { ev100, sky: sky.pass, lights }) ?? exposed;
+            // The frame metered as shown, in cd/m², for the next frames.
+            const meterNow = frame.ev100 === null && !reading ? meter : null;
+            if (meterNow) {
+                if (mask?.aspect !== Math.round((width / height) * 100) / 100) {
+                    mask?.texture.destroy();
+                    const aspect = Math.round((width / height) * 100) / 100;
+                    mask = { texture: meterMask(device, aspect), aspect };
+                }
+                const exposure = exposureFromEV100(ev100);
+                meterNow.encode(encoder, finished, { mask: mask.texture, maxSize: 256, exposure, lowLight: false });
+            }
             timer?.mark(encoder, "display");
-            display.encode(encoder, finished.light, target, {
+            display.encode(encoder, finished, target, {
                 toneMap: frame.toneMap,
                 headroom: frame.headroom,
-                whiteBalance: balance.map((c) => c * gain) as unknown as WhiteBalance,
+                whiteBalance: frame.nightVision ? NO_WHITE_BALANCE : (frame.whiteBalance ?? NO_WHITE_BALANCE),
             });
             device.queue.submit([encoder.finish()]);
+            if (meterNow) {
+                reading = true;
+                meterNow.readLuminance({ exposure: exposureFromEV100(ev100) }).then((read) => {
+                    reading = false;
+                    const moved = metered === null || Math.abs(Math.log2((read + 1e-9) / (metered + 1e-9))) > 0.01;
+                    metered = read;
+                    if (moved) requestRender();
+                });
+            }
             const passesMs = performance.now() - started;
             const depth = passStars && frame.starSource ? (starsPass.pass.report()?.counts ?? null) : null;
             if (depth && frame.starSource)
@@ -726,7 +765,7 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                     const moved = !lights || Math.abs(read.meteredEV100 - lights.meteredEV100) > 0.01;
                     lights = read;
                     if (moved && frame.ev100 === null) requestRender();
-                });
+                }, ignoreAbort);
             }
             return { ev100, adapting, passesMs, air: theAir?.table ?? null };
         },

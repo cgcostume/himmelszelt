@@ -20,6 +20,9 @@ const SETTINGS = {
     headroom: setting<number>(4, [1, 2, 4, 8], "himmelszelt-headroom"),
     /** Stops added to each figure's own metered exposure, +1 twice as bright; a figure exposed by hand ignores it. */
     exposure: setting<number>(0),
+    /** The photographer's ramp over the day on every metered figure: night and the minutes around sunrise and sunset
+     *  darker, the blue hour lifted, by the Sun's altitude. Off by default, the meter's reading as the eye has it. */
+    exposureRamp: setting<boolean>(false, [true, false]),
     /** How much each figure spends per frame: "auto" its own choice, else mapped to its own steps by each figure. */
     quality: setting<(typeof LEVELS)[number]>("auto", LEVELS),
     /** The size of the maps fetched, the Moon's, the HDRIs' and the Milky Way's, mapped to their sizes by each figure. */
@@ -44,6 +47,7 @@ export const GROUPS: Record<SettingName, string> = {
     toneCurve: "display",
     headroom: "display",
     exposure: "display",
+    exposureRamp: "display",
     quality: "quality",
     detail: "quality",
     catalog: "stars",

@@ -15,14 +15,14 @@ import {
 } from "../dunstkreis/atmosphere";
 import { flightIn } from "../dunstkreis/flight";
 import { type Basis, cameraBasis, lookAround, project } from "../dunstkreis/skycamera";
+import { compensation } from "../exposure";
 import { onDemand } from "../frame";
 import { nightVisionOf } from "../nightvision";
 import { paintRange } from "../range";
-import { exposureCompensation, onSetting, settings } from "../settings";
+import { onSetting, settings } from "../settings";
 import { COMPASS } from "../sternzeit/figure";
 import { momentAndPlace, momentStamp, onChange, state } from "../sternzeit/state";
 import { gpuMissing } from "../webgpu";
-import { skyWhite } from "../white";
 import {
     createStarsRenderer,
     inverseViewProjection,
@@ -151,6 +151,7 @@ export function starsFigure(root: HTMLElement) {
             configureCanvas(gpu.context, format);
             gpu.format = format;
         }
+        const exposure = compensation(sky.sunDirection, sky.heightM);
         const drawn = renderer.draw(gpu.context.getCurrentTexture(), {
             sky,
             format,
@@ -163,7 +164,7 @@ export function starsFigure(root: HTMLElement) {
             projectionDistance: basis.d,
             pixelRatio: dpr,
             ev100: pressed("auto") ? null : evOfSlider(),
-            exposureCompensation: exposureCompensation(),
+            exposureCompensation: exposure.stops,
             stars: offsetOf(root, "stars").light > 0,
             starSource: source(),
             faintStars: picked(root, "catalog") !== "yale",
@@ -184,7 +185,7 @@ export function starsFigure(root: HTMLElement) {
             constellations: pressed("lines") ? chosenConstellations() : [],
             grid: marks() === 2,
             ground: settings.groundGrid ? air.flown : null,
-            whiteBalance: skyWhite(sky.sunDirection),
+            whiteBalance: exposure.whiteBalance,
         });
         if (!drawn) return;
         const submitted = performance.now();
@@ -234,7 +235,7 @@ export function starsFigure(root: HTMLElement) {
             requestRender();
         });
         onChange(requestRender);
-        onSetting(["exposure", "groundGrid"], requestRender);
+        onSetting(["exposure", "exposureRamp", "groundGrid"], requestRender);
         onTables(requestRender);
         new ResizeObserver(requestRender).observe(canvas);
         for (const name of ["exposure"]) {

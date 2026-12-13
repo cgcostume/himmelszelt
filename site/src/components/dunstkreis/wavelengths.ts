@@ -19,6 +19,7 @@ import { find } from "../dom";
 import { onDemand } from "../frame";
 import { drawSvg, LABEL_GAP as GAP, STRIP_MARGIN as MARGIN, svgText } from "../sternzeit/figure";
 import { onChange, state } from "../sternzeit/state";
+import { ignoreAbort } from "../webgpu";
 import { configureCanvas, display, gpu, gpuDevice, onDisplay, quality, SDR } from "./atmosphere";
 
 // Pick your wavelengths: the samples a sky is computed at, dragged along the spectrum, and what they make of eight
@@ -442,7 +443,7 @@ function createLive() {
             if (Math.abs(metered - ev) <= 0.05) return;
             ev = metered;
             draw();
-        });
+        }, ignoreAbort);
     }, liveEl);
 
     let timer = 0;

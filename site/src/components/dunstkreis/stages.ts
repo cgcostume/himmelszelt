@@ -5,7 +5,7 @@ import { find } from "../dom";
 import { onDemand } from "../frame";
 import { paintRange } from "../range";
 import { offsetSliders } from "../sternzeit/offset";
-import { gpuMissing } from "../webgpu";
+import { gpuMissing, ignoreAbort } from "../webgpu";
 import { currentSky, gpu, gpuDevice, onSkyView, onTables, type Sky, tables } from "./atmosphere";
 import { wholeSkyEV100 } from "./exposureramp";
 import { plot, type Readout, type Stage } from "./stagesplots";
@@ -428,7 +428,7 @@ if (gpu.device) {
                 evInput.value = String(Math.round(ev * 10) / 10);
                 paintRange(evInput);
                 draw();
-            });
+            }, ignoreAbort);
         }
         draw();
     });

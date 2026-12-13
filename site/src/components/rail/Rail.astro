@@ -26,7 +26,7 @@ const local = LOCAL[chapter] ?? [];
 // The settings each chapter's figures read, by the names in settings.ts, fixed here so that the rail never changes on
 // the page: a group shows with these of its rows, and not at all without one or where the chapter keeps it. Keep it in
 // step with the figures the chapter's MDX imports.
-const SKY = ["toneCurve", "headroom", "exposure", "marks", "groundGrid"];
+const SKY = ["toneCurve", "headroom", "exposure", "exposureRamp", "marks", "groundGrid"];
 const NEEDS: Record<string, string[]> = {
     sternzeit: ["labels"],
     helldunkel: SKY,
@@ -34,10 +34,10 @@ const NEEDS: Record<string, string[]> = {
     dunstkreis: SKY,
     nachtgestirn: [...SKY, "labels"],
     sternenheer: [...SKY, "labels"],
-    gewoelk: ["toneCurve", "headroom", "milkyWay", "marks"],
+    gewoelk: ["toneCurve", "headroom", "exposure", "exposureRamp", "milkyWay", "marks"],
 };
 const GROUPS: Record<string, string[]> = {
-    display: ["toneCurve", "headroom", "exposure"],
+    display: ["toneCurve", "headroom", "exposure", "exposureRamp"],
     quality: ["quality", "detail"],
     stars: ["catalog", "milkyWay"],
     annotations: ["marks", "groundGrid", "labels"],
@@ -111,6 +111,16 @@ const STARS = [
         checked: "true",
     },
 ];
+const RAMP = {
+    name: "exposureRamp",
+    label: "Exposure ramp",
+    title: "A photographer's ramp over the day on every metered figure, by the Sun's altitude: night and the minutes around sunrise and sunset darker, the blue hour lifted. Off, the meter's reading as the eye has it",
+    options: [
+        ["false", "off"],
+        ["true", "on"],
+    ],
+    checked: "false",
+};
 const ANNOTATIONS = [
     {
         name: "marks",
@@ -205,6 +215,10 @@ const STOPS = [-2, -1, 0, 1, 2].map((stop) => `left: ${((stop + 3) / 6) * 100}%`
                 <span class="figure-slider-scale" aria-hidden="true">{STOPS.map((left) => <span class="figure-slider-mark" style={left} />)}</span>
             </span>
             <output>0.0&#8239;EV</output>
+        </div>}
+        {needs("exposureRamp") && <div class="rail-row" data-setting="exposureRamp">
+            <span class="rail-name">Ramp</span>
+            <Choice figure="rail" {...RAMP} />
         </div>}
     </details>}
     {

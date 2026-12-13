@@ -1104,6 +1104,21 @@ interface LayerMarch {
   destroy(): void;
 }
 //#endregion
+//#region src/sunlight.d.ts
+/**
+ * The air for the sunlight table: dunstkreis' `DkAtmosphere` uniform, its transmittance table and the sampler for it,
+ * as its `AtmosphereLUTs` hold them, of the dunstkreis version gewoelk was built with. The table is read by the sun's
+ * true direction: it bends the light itself. Where the bent light comes from, a face lit at a grazing angle needs for
+ * how much falls on it: `apparentElevation` lifts a true elevation in radians at an altitude in km to it, none by
+ * default, as dunstkreis' `refractionAngle` traces it.
+ */
+interface SunlightAtmosphere {
+  atmosphereBuffer: GPUBuffer;
+  transmittance: GPUTexture;
+  sampler: GPUSampler;
+  apparentElevation?: (altitudeKm: number, elevation: number) => number;
+}
+//#endregion
 //#region src/clouds.d.ts
 /** The cloudscape's voxel grid: `size` voxels east and north over its extent, `layers` over its height. */
 interface GridOptions {
@@ -1240,19 +1255,6 @@ interface Keyframes {
   blend(t: number, options?: KeyframeOptions): void;
 }
 /**
- * The air for the sunlight table: dunstkreis' `DkAtmosphere` uniform, its transmittance table and the sampler for it,
- * as its `AtmosphereLUTs` hold them, of the dunstkreis version gewoelk was built with. The table is read by the sun's
- * true direction: it bends the light itself. Where the bent light comes from, a face lit at a grazing angle needs for
- * how much falls on it: `apparentElevation` lifts a true elevation in radians at an altitude in km to it, none by
- * default, as dunstkreis' `refractionAngle` traces it.
- */
-interface SunlightAtmosphere {
-  atmosphereBuffer: GPUBuffer;
-  transmittance: GPUTexture;
-  sampler: GPUSampler;
-  apparentElevation?: (altitudeKm: number, elevation: number) => number;
-}
-/**
  * An aerial perspective volume: the `aerialPerspective` of dunstkreis' sky pass as it is, made for the same camera.
  * Froxels over the camera's frustum in linear sRGB, two 3D rgba16float textures that hold their own reach and
  * exponent, as dunstkreis' `wgsl.aerial` lays them out; its lookup is bundled here.
@@ -1368,6 +1370,9 @@ interface LayeredCloudPassOptions {
   march?: Partial<LayerMarchSettings>;
   /** A detail noise to share, as a cloud pass' `detailTexture`; without, the pass makes its own. */
   detail?: GPUTexture;
+  /** The air the sunlight comes through, as `createCloudPass` takes it: the sunlight table is then computed on the
+   *  GPU, in the update's encoder. A `sunlight` table or `sunlightAt` given to `update` overrides it. */
+  atmosphere?: SunlightAtmosphere;
 }
 /**
  * What the layered clouds are told, all of it optional and kept until told otherwise: the sky, as a weather's name,

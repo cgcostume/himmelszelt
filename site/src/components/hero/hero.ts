@@ -1,3 +1,4 @@
+import type { AtmosphereLUTs } from "@himmelszelt/dunstkreis";
 import {
     type CloudPass,
     createCloudPass,
@@ -13,21 +14,9 @@ import { find } from "../dom";
 import { display, HDR, onTables, tables } from "../dunstkreis/atmosphere";
 import { cameraBasis, project } from "../dunstkreis/skycamera";
 import { frameHeight } from "../dunstkreis/skyframe";
+import { cloudAtmosphere, cloudSky, lutsId, sunlightTable } from "../gewoelk/cloudsky";
 import { createLab, type Lab, labPipeline } from "../gewoelk/lab/lab";
 import { routeTrails } from "../gewoelk/lab/routes";
-import {
-    brightest,
-    CLOUD_STOPS,
-    GROUND_ALBEDO,
-    lit,
-    MOON_GONE,
-    nightStops,
-    OVERHEAD,
-    PALE,
-    SUN_GONE,
-    SUNLIGHT,
-    sunlightAt,
-} from "../gewoelk/lab/weather";
 import weatherShader from "../gewoelk/lab/weather.comp.wgsl";
 import { createStarsRenderer, type FrameLight, skyAt } from "../sternenheer/renderer";
 import { starsReadout } from "../sternenheer/tiers";
@@ -38,11 +27,6 @@ import planePhoto from "./plane.webp?url";
 import planesShader from "./planes.comp.wgsl";
 
 const DEG = Math.PI / 180;
-type Rgb = [number, number, number];
-// The voxel pass composes over a background that is exposed already: its own exposure is 1, at this EV100.
-const UNIT_EV100 = -Math.log2(1.2);
-// How many times as bright as the sky the clouds may be before the frame is drawn darker for them.
-const CLOUDS_OVER_SKY = 6;
 // The wind the clouds drift with, where it blows from in degrees and how fast in m/s, and how far they lean with it.
 const WIND = { from: 250, speed: 12 };
 const SHEAR = 0.3;
@@ -110,6 +94,7 @@ export async function heroFigure(root: HTMLElement) {
     const { device, canvas, camera } = lab;
     const compose = await labPipeline(device, "heroCompose", weatherShader, "weatherCompose");
     const renderer = createStarsRenderer(device, () => lab.request());
+    const skySetup = cloudSky(device, () => lab.request());
     // The layered clouds' composition takes the ground's light as it is.
     const frame = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     device.queue.writeBuffer(frame, 0, new Float32Array([1]));
@@ -118,7 +103,6 @@ export async function heroFigure(root: HTMLElement) {
     let composed: GPUTexture | null = null;
     let exposure = "";
     let starsText = "";
-    let darker = 0;
 
     // At the reading column's width the options would cover the view: folded away until asked for.
     const panel = root.querySelector<HTMLElement>('[data-field="optionsPanel"]');
@@ -229,15 +213,20 @@ export async function heroFigure(root: HTMLElement) {
             ...{ evolves: changes, stepsPerFrame: 0, evolutionEveryS: everyS },
         };
     };
-    const clouds = () => {
-        const model = lab.choice("model") || "voxel";
+    // A front is the layered model's: the voxels never draw one beside them.
+    const clouds = (luts: AtmosphereLUTs) => {
+        const name = (lab.choice("weather") || "frontAhead") as WeatherName;
+        const front = layeredSky(WEATHER[name].layers ?? {}).deep.kind === "front";
+        const model = front ? "layered" : lab.choice("model") || "voxel";
         const quality = dials();
         // What a pass is made with: any of it changed, and a new one is made.
         const key = JSON.stringify([
             model,
             model === "voxel" ? quality.voxel : quality.layered,
             quality.layered.highMapSize,
+            lutsId(luts),
         ]);
+        const atmosphere = cloudAtmosphere(luts);
         if (made?.key === key || making === key) return made;
         making = key;
         // The voxels are rebuilt in the frame that changes them, not by keyframes.
@@ -249,13 +238,14 @@ export async function heroFigure(root: HTMLElement) {
                       ...quality.voxel,
                       keyframes: false,
                       high: { mapSize: quality.layered.highMapSize },
-                      deep: true,
+                      atmosphere,
                   }).then((voxel) => ({ key, voxel, layered: null }))
                 : createLayeredCloudPass(device, {
                       format: HDR,
                       toneMap: false,
                       background: false,
                       quality: quality.layered,
+                      atmosphere,
                   }).then((layered) => ({ key, voxel: null, layered }));
         creating.then((next) => {
             const superseded = making !== key;
@@ -273,8 +263,6 @@ export async function heroFigure(root: HTMLElement) {
     // The clouds' clock: the page's moment, in seconds from the day the figure was first drawn on.
     let epoch: number | null = null;
     // A front stands where its weather places it when chosen, and comes on from there.
-    let frontOf = "";
-    let frontSince = 0;
 
     // The frame's cost, on the GPU stage by stage and on the CPU, as medians of the last frames; the stages on hover.
     const gpu = { frame: rolling(), stages: new Map<string, ReturnType<typeof rolling>>() };
@@ -312,7 +300,7 @@ export async function heroFigure(root: HTMLElement) {
     draw = () => {
         const drawFrom = performance.now();
         const table = tables();
-        const pass = clouds();
+        const pass = table && clouds(table.luts);
         if (!table || !pass) return;
         const ran = lab.clock - clockSeen;
         clockSeen = lab.clock;
@@ -350,10 +338,6 @@ export async function heroFigure(root: HTMLElement) {
         const name = (lab.choice("weather") || "frontAhead") as WeatherName;
         const weather = WEATHER[name];
         const sky = layeredSky(weather.layers ?? {});
-        if (frontOf !== name) {
-            frontOf = name;
-            frontSince = timeS;
-        }
         const quality = dials();
         const windTo = (WIND.from + 180) * DEG;
         const wind = [Math.sin(windTo) * WIND.speed, Math.cos(windTo) * WIND.speed] as const;
@@ -392,44 +376,19 @@ export async function heroFigure(root: HTMLElement) {
         // The clouds over the frame: lit by the Sun while it reaches the highest of them, by the Moon after.
         const overFrame = (encoder: GPUCommandEncoder, exposed: GPUTexture, light: FrameLight) => {
             overFrom = performance.now();
-            const sunUp = seen.sunDirection[2] > SUN_GONE;
-            const moonUp = seen.moonDirection[2] > MOON_GONE;
-            const scale = sunUp ? 1 : moonUp ? seen.moonIlluminance / SUNLIGHT : 0;
-            const from = sunUp || !moonUp ? seen.sunDirection : seen.moonDirection;
-            const sunDirection: Rgb = [from[0], from[1], from[2]];
+            const lit = skySetup.light(seen, light);
+            const { sunDirection, sunIlluminance, skyIrradiance } = lit.params;
             const elevation = Math.asin(Math.min(Math.max(sunDirection[2], -1), 1));
-            const luminance = Math.max(light.skyLuminance, 1e-6);
-            // The Sun's own light at the eye by dunstkreis' air: the stand-in reddens a Sun that still stands high, and
-            // the corona takes its color from this. The stand-in where the air gives none, and for the Moon.
-            const lifted = elevation / DEG + (seen.bend(elevation / DEG) ?? 0);
-            const through = sunUp ? seen.through(lifted) : null;
-            const onGround = through
-                ? (through.map((share) => SUNLIGHT * share) as Rgb)
-                : sunlightAt(0, elevation, scale);
-            const fromSky = lit(OVERHEAD, luminance * Math.PI);
-            const horizon = lit(PALE, luminance);
-            const fromGround = onGround.map(
-                (e, i) => GROUND_ALBEDO * (e * Math.max(sunDirection[2], 0) + (fromSky[i] ?? 0)),
-            ) as Rgb;
-            // The meter exposes for the sky and does not see the clouds: darker where the Sun on their tops outshines it.
             const cloudscape = { ...DEFAULT_CLOUD_PARAMS.cloudscape, ...weather.cloudscape };
-            const tops = pass.voxel
-                ? [{ coverage: cloudscape.coverage, topKm: cloudscape.baseKm + cloudscape.heightKm }]
-                : [sky.low, sky.deep, sky.middle].map((l) => ({ coverage: l.coverage, topKm: l.baseKm + l.depthKm }));
-            const lights = [...tops, { coverage: sky.high.coverage, topKm: sky.high.altitudeKm }].map(
-                ({ coverage, topKm }) => ({ coverage, illuminance: sunlightAt(topKm, elevation, scale) }),
-            );
-            const sunlit = Math.log2(brightest(lights) / (CLOUDS_OVER_SKY * luminance));
-            darker = Math.max(nightStops(light.skyLuminance), sunUp ? Math.min(Math.max(sunlit, 0), CLOUD_STOPS) : 0);
             // The aircraft into the frame before the clouds, lit by the Sun and the sky up there, as exposed.
             if (staged?.width !== width || staged.height !== height) {
                 staged?.destroy();
                 staged = device.createTexture({ size: [width, height], format: HDR, usage });
             }
             const behind = staged;
-            const aloft = sunlightAt(sky.high.altitudeKm, elevation, scale);
+            const aloft = lit.sunlightAt?.(sky.high.altitudeKm, elevation) ?? sunIlluminance;
             const sent = 1 / (Math.PI * 1.2 * 2 ** light.ev100);
-            planesShown.set(aloft.map((e, i) => PLANE_ALBEDO * (e + (fromSky[i] ?? 0)) * sent));
+            planesShown.set(aloft.map((e, i) => PLANE_ALBEDO * (e + (skyIrradiance[i] ?? 0)) * sent));
             device.queue.writeBuffer(planesData, 0, planesShown);
             lab.timer.mark(encoder, "aircraft");
             const flying = encoder.beginComputePass({ label: "sternwarte:heroPlanes" });
@@ -449,54 +408,37 @@ export async function heroFigure(root: HTMLElement) {
             );
             flying.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
             flying.end();
-            // By night the Moon is the clouds' light, and their corona would be the Moon's. Its disc is drawn as the eye
-            // sees it, adapted to it and many stops darker than the night is exposed: a corona exposed as the night
-            // outshines the disc it lies around, and one exposed as the disc is a fiftieth of it, too faint to show. None.
-            const corona = sunUp;
-            const view = {
-                observerHeightM: heightM,
-                inverseViewProjection,
-                projectionDistance,
-                ...(!corona && { corona: false as const }),
-            };
+            const view = { inverseViewProjection, projectionDistance, ...lit.params };
             lab.timer.mark(encoder, "clouds update");
             const march = lab.timer.writes("march");
             if (pass.voxel) {
                 const rebuilt = lab.timer.writes("voxels rebuilt");
-                const exposedBy = 1 / (1.2 * 2 ** light.ev100);
-                const dim = (color: readonly number[]) => color.map((c) => c * exposedBy) as Rgb;
-                const front = sky.deep.kind === "front" && sky.deep.coverage > 0 ? sky.deep : null;
-                pass.voxel.update(
-                    {
-                        ...DEFAULT_CLOUD_PARAMS,
-                        ...view,
-                        sunDirection,
-                        sunIlluminance: dim(onGround),
-                        skyIrradiance: dim(fromSky),
-                        horizonLuminance: dim(horizon),
-                        groundIrradiance: dim(fromGround),
-                        ev100: UNIT_EV100,
-                        timeS,
-                        planetRadiusKm: model.planet.groundRadiusKm,
-                        cloudscape: {
-                            ...cloudscape,
-                            wind: [wind[0], wind[1]],
-                            evolution: quality.evolves && quality.evolutionEveryS === 0 ? EVOLUTION : 0,
-                            driftOffsetKm: [-lab.flown.eastKm, -lab.flown.northKm],
-                            ...quality.clearing,
-                        },
-                        high: sky.high,
-                        highWind: wind,
-                        deep: front,
-                        deepSinceS: frontSince,
-                        contrails,
-                        observerKm,
+                const params = {
+                    ...DEFAULT_CLOUD_PARAMS,
+                    ...view,
+                    timeS,
+                    cloudscape: {
+                        ...cloudscape,
+                        wind: [wind[0], wind[1]] as const,
+                        evolution: quality.evolves && quality.evolutionEveryS === 0 ? EVOLUTION : 0,
+                        driftOffsetKm: [-lab.flown.eastKm, -lab.flown.northKm] as const,
+                        ...quality.clearing,
                     },
-                    encoder,
-                    { ...(rebuilt && { timestampWrites: rebuilt }) },
-                );
+                    high: sky.high,
+                    highWind: wind,
+                    contrails,
+                    observerKm,
+                };
+                const sunlight = lit.sunlightAt ? sunlightTable(params, lit.sunlightAt) : null;
+                const background = skySetup.background(encoder, behind, light);
+                pass.voxel.update({ ...params, sunlight }, encoder, { ...(rebuilt && { timestampWrites: rebuilt }) });
                 lab.timer.mark(encoder, "clouds march");
-                pass.voxel.encode(encoder, marched, { background: behind, ...(march && { timestampWrites: march }) });
+                const aerialPerspective = skySetup.aerialPerspective(light);
+                pass.voxel.encode(encoder, marched, {
+                    background,
+                    ...(aerialPerspective && { aerialPerspective }),
+                    ...(march && { timestampWrites: march }),
+                });
             } else if (pass.layered) {
                 const [maps, highMap] = ["maps", "high map"].map((name) => lab.timer.writes(name));
                 pass.layered.update(
@@ -514,13 +456,7 @@ export async function heroFigure(root: HTMLElement) {
                         observerKm,
                         march: quality.march,
                         boxFilter: lab.pressed("smooth.on"),
-                        sunDirection,
-                        sunIlluminance: onGround,
-                        sunlightAt: (altitudeKm, at) => sunlightAt(altitudeKm, at, scale),
-                        skyIrradiance: fromSky,
-                        horizonLuminance: horizon,
-                        groundIrradiance: fromGround,
-                        ev100: light.ev100,
+                        sunlightAt: lit.sunlightAt,
                     },
                     encoder,
                     { timestampWrites: { ...(maps && { maps }), ...(highMap && { highMap }) } },
@@ -537,7 +473,7 @@ export async function heroFigure(root: HTMLElement) {
             }
             overMs = performance.now() - overFrom;
             // The voxel pass composed its clouds over the frame itself; the layered one's are composed here.
-            if (pass.voxel) return { light: marched, stops: darker };
+            if (pass.voxel) return marched;
             if (composed?.width !== width || composed.height !== height) {
                 composed?.destroy();
                 composed = device.createTexture({ size: [width, height], format: HDR, usage });
@@ -562,7 +498,7 @@ export async function heroFigure(root: HTMLElement) {
             );
             composing.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
             composing.end();
-            return { light: composed, stops: darker };
+            return composed;
         };
         overMs = 0;
         const rendererFrom = performance.now();
@@ -578,6 +514,7 @@ export async function heroFigure(root: HTMLElement) {
             projectionDistance,
             pixelRatio: dpr,
             ev100: null,
+            ...skySetup.frame(seen),
             stars: true,
             starSource: "tycho2",
             faintStars: camera.fov < FAINT_UNDER,
@@ -602,7 +539,7 @@ export async function heroFigure(root: HTMLElement) {
         const rendererMs = performance.now() - rendererFrom;
         lab.present(lab.timer.mark);
         lab.timer.finish();
-        exposure = `, exposed at EV100 ${(drawn.ev100 + darker).toFixed(1)}`;
+        exposure = `, exposed at EV100 ${drawn.ev100.toFixed(1)}`;
         const depth = renderer.depth();
         starsText = depth ? ` · stars: ${starsReadout("tycho2", depth, renderer.drawnStars())}` : "";
         lab.timer.read();

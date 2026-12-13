@@ -67,6 +67,24 @@ test("with dunstkreis' tables, the pass computes its sunlight table on the GPU w
     luts.destroy();
 });
 
+test("the layered pass computes the same sunlight table from dunstkreis' tables, without a validation error", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const { precomputeAtmosphere } = await import("@himmelszelt/dunstkreis");
+    const { createLayeredCloudPass } = await import("../dist/index.js");
+    const luts = await precomputeAtmosphere(device);
+    device.pushErrorScope("validation");
+    const pass = await createLayeredCloudPass(device, { format: "rgba16float", background: false, atmosphere: luts });
+    const encoder = device.createCommandEncoder();
+    pass.update({ weather: "scattered", sunDirection: [0, 0.9986, 0.0523] }, encoder);
+    pass.update({ sunlightAt: null }, encoder);
+    device.queue.submit([encoder.finish()]);
+    expect(await device.popErrorScope()).toBeNull();
+    pass.destroy();
+    luts.destroy();
+});
+
 test("the clouds take the aerial perspective of dunstkreis' sky pass as it is", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");

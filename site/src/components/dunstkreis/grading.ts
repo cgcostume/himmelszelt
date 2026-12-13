@@ -11,7 +11,7 @@ import { onDemand } from "../frame";
 import { milkyWayOnce } from "../sternenheer/renderer";
 import { createTodayPass, loadCatalog, type StarCatalog } from "../sternenheer/today";
 import { drawSvg, svgText } from "../sternzeit/figure";
-import { gpuMissing } from "../webgpu";
+import { gpuMissing, ignoreAbort } from "../webgpu";
 import { skyWhite } from "../white";
 import {
     configureCanvas,
@@ -316,7 +316,7 @@ function drawTiles() {
             passKey = key;
             passLuts = luts;
             building = "";
-            meter(next);
+            meter(next).catch(ignoreAbort);
         });
         return;
     }

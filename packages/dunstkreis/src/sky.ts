@@ -745,8 +745,10 @@ async function buildSkyPass(
         pixelRatio: 1,
     };
     let destroyed = false;
+    // An `AbortError`: a caller whose pass was destroyed under a pending call tells it from a failure by its name.
+    const aborted = (what: string) => new DOMException(`dunstkreis: the ${what} was destroyed`, "AbortError");
     const alive = () => {
-        if (destroyed) throw new Error("dunstkreis: the sky pass was destroyed");
+        if (destroyed) throw aborted("sky pass");
     };
     const derived = new Set<{ destroy(): void }>();
     const outputs = new WeakMap<GPUTexture, GPUBindGroup>();
@@ -1026,7 +1028,11 @@ async function buildSkyPass(
                 const encoder = device.createCommandEncoder({ label: "dunstkreis:lightsReadback" });
                 encoder.copyBufferToBuffer(lights, 0, lightsStaging, 0, LIGHTS_SIZE);
                 device.queue.submit([encoder.finish()]);
-                await lightsStaging.mapAsync(GPUMapMode.READ);
+                try {
+                    await lightsStaging.mapAsync(GPUMapMode.READ);
+                } catch (error) {
+                    throw destroyed ? aborted("sky pass") : error;
+                }
                 const values = lightsFromData(new Float32Array(lightsStaging.getMappedRange()));
                 lightsStaging.unmap();
                 return values;
@@ -1072,7 +1078,7 @@ async function buildSkyPass(
                     return gone || destroyed ? 0 : mips.memoryBytes;
                 },
                 encode(encoder, target, { timestampWrites } = {}) {
-                    if (gone || destroyed) throw new Error("dunstkreis: the cube pass was destroyed");
+                    if (gone || destroyed) throw aborted("cube pass");
                     const { width, height, depthOrArrayLayers: layers, mipLevelCount, usage } = target;
                     if (target.dimension !== "2d" || layers !== 6 || width !== height) {
                         throw new Error(
@@ -1157,7 +1163,7 @@ async function buildSkyPass(
             const aerialPass: AerialPerspectivePass = {
                 memoryBytes: 0,
                 encode(encoder, target, { color, depth, timestampWrites }) {
-                    if (gone || destroyed) throw new Error("dunstkreis: the aerial perspective pass was destroyed");
+                    if (gone || destroyed) throw aborted("aerial perspective pass");
                     if ([color, depth].some((t) => t.width !== target.width || t.height !== target.height)) {
                         throw new Error(
                             `dunstkreis: a scene of ${color.width}x${color.height} with a depth of ` +

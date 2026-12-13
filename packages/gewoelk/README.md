@@ -80,7 +80,7 @@ The light grid holds the summed density towards the sun at four elevations above
 rays through the curved slab, and the march interpolates them at each point's own elevation: no flip when the sun
 crosses the horizontal, but a sweep across the sky. The sun's light itself comes from a table by altitude and
 elevation, filled from dunstkreis' transmittance table given as `atmosphere`: far clouds towards the sun stay lit after
-the near ones, reddened, and the planet's shadow climbs them at dusk.
+the near ones, reddened, and the planet's shadow climbs them at dusk. The layered pass takes the same `atmosphere`.
 
 High cloud is the layered model's **high sheet**, for a pass made with `high`: patches and bands of puffs, ripples,
 ribs and veil, baked into one map and read once where the ray crosses its sphere, at the target's full size, so it

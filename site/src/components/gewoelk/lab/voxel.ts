@@ -1,9 +1,11 @@
+import type { AtmosphereLUTs } from "@himmelszelt/dunstkreis";
 import { type CloudPass, createCloudPass, DEFAULT_CLOUD_PARAMS } from "@himmelszelt/gewoelk";
 import { DEFAULT_CLOUDSCAPE } from "../../../../../packages/gewoelk/src/params.js";
 import { display, HDR, onTables, tables } from "../../dunstkreis/atmosphere";
 import { createStarsRenderer, type FrameLight, skyAt } from "../../sternenheer/renderer";
 import { bindStarGroups, offsetOf } from "../../sternenheer/stargroups";
 import { state } from "../../sternzeit/state";
+import { cloudAtmosphere, cloudSky, lutsId, sunlightTable } from "../cloudsky";
 import { sampled } from "../quality";
 import { SHOW, type Shown, texturePanel } from "../textures";
 import { designerHeight, designerKinds, designerOrbit, designerSwap, designerTime, PATCH } from "./designer";
@@ -11,31 +13,9 @@ import { voxelFrom, voxelPreset, voxelPresets, voxelSource } from "./kinds";
 import { createLab, type Lab, labPipeline } from "./lab";
 import { cloudModel } from "./model";
 import shader from "./voxel.comp.wgsl";
-import {
-    ASSET_SIZE,
-    brightest,
-    CLOUD_STOPS,
-    GROUND_ALBEDO,
-    lit,
-    MOON_GONE,
-    nightStops,
-    OVERHEAD,
-    PALE,
-    PATCH_AIR,
-    PATCH_FOV,
-    PATCH_FROM,
-    PATCH_GROUND,
-    PATCH_WHITE,
-    SUN_GONE,
-    SUNLIGHT,
-    sunlightAt,
-} from "./weather";
+import { ASSET_SIZE, PATCH_AIR, PATCH_FOV, PATCH_FROM, PATCH_GROUND } from "./weather";
 
 const DEG = Math.PI / 180;
-type Rgb = [number, number, number];
-// The pass composes over a background that is exposed already: its own exposure is 1, at this EV100, and the light it
-// is given is exposed before it.
-const UNIT_EV100 = -Math.log2(1.2);
 const SLICES = 16;
 
 /**
@@ -60,6 +40,7 @@ export async function voxelFigure(root: HTMLElement) {
     const { device } = lab;
     const stage = await labPipeline(device, "voxelStage", shader, "voxelStage");
     const renderer = createStarsRenderer(device, () => lab.request());
+    const skySetup = cloudSky(device, () => lab.request());
     const textures = texturePanel(root, device, ASSET_SIZE, () => lab.request());
     lab.timed = textures.refresh;
     const frame = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
@@ -69,7 +50,6 @@ export async function voxelFigure(root: HTMLElement) {
     let composed: GPUTexture | null = null;
     const outputs = new WeakMap<GPUTexture, GPUBindGroup>();
     let exposure = "";
-    let darker = 0;
     bindStarGroups(root, () => lab.request(), false);
 
     // The pass of the chosen sampling's march, made when first asked for: its grid is the designer's own.
@@ -78,9 +58,9 @@ export async function voxelFigure(root: HTMLElement) {
         const { scale = 1, maxSteps, nearLightSamples, nearDetailKm } = sampled(lab.choice("sampling")).voxel;
         return { scale, maxSteps, nearLightSamples, nearDetailKm };
     };
-    const clouds = () => {
+    const clouds = (luts: AtmosphereLUTs) => {
         const chosen = quality();
-        const key = JSON.stringify(chosen);
+        const key = JSON.stringify([chosen, lutsId(luts)]);
         const made = passes.get(key);
         if (made && !(made instanceof Promise)) return made;
         if (!made) {
@@ -92,6 +72,7 @@ export async function voxelFigure(root: HTMLElement) {
                 toneMap: false,
                 grid,
                 lightTolerance: 0,
+                atmosphere: cloudAtmosphere(luts),
                 ...chosen,
             });
             passes.set(key, making);
@@ -124,7 +105,7 @@ export async function voxelFigure(root: HTMLElement) {
 
     draw = () => {
         const table = tables();
-        const pass = clouds();
+        const pass = table && clouds(table.luts);
         if (!table || !pass) return;
         const held = numbers();
         const { radiusKm } = PATCH.voxel;
@@ -172,64 +153,38 @@ export async function voxelFigure(root: HTMLElement) {
             computing.end();
         };
 
-        // The clouds over the frame: lit by the Sun while it reaches them, by the Moon after.
+        // The clouds over the frame, lit by its sky.
         const overFrame = (encoder: GPUCommandEncoder, exposed: GPUTexture, light: FrameLight) => {
-            const sunUp = seen.sunDirection[2] > SUN_GONE;
-            const moonUp = seen.moonDirection[2] > MOON_GONE;
-            const scale = sunUp ? 1 : moonUp ? seen.moonIlluminance / SUNLIGHT : 0;
-            const sun = sunUp || !moonUp ? seen.sunDirection : seen.moonDirection;
-            const luminance = Math.max(light.skyLuminance, 1e-6);
-            const elevation = Math.asin(Math.min(Math.max(sun[2] ?? 0, -1), 1));
-            const onGround = sunlightAt(0, elevation, scale);
-            const fromSky = lit(OVERHEAD, luminance * Math.PI);
-            // The frame is exposed for the cloud where the Sun's or the Moon's light on it outshines the sky.
-            const top = { coverage: 1, illuminance: sunlightAt(held.baseKm + held.heightKm, elevation, scale) };
-            const cloud = Math.max(brightest([top]), 1e-9);
-            const stops = Math.log2(cloud / (1.2 * 2 ** light.ev100 * PATCH_WHITE));
-            const outshines = Math.min(Math.max(Math.log2(cloud / luminance) / 2, 0), 1);
-            darker = nightStops(light.skyLuminance);
-            darker += (Math.min(Math.max(stops, -CLOUD_STOPS), CLOUD_STOPS) - darker) * outshines;
+            const lit = skySetup.light(seen, light);
             device.queue.writeBuffer(frame, 0, new Float32Array([PATCH_GROUND]));
-            const exposedBy = 1 / (1.2 * 2 ** light.ev100);
-            const dim = (color: readonly number[]) => color.map((c) => c * exposedBy) as Rgb;
             const windTo = (lab.value("wind.from") + 180) * DEG;
             const speed = lab.value("wind.speed");
-            pass.update(
-                {
-                    ...DEFAULT_CLOUD_PARAMS,
-                    sunDirection: [sun[0] ?? 0, sun[1] ?? 0, sun[2] ?? 1],
-                    sunIlluminance: dim(onGround),
-                    skyIrradiance: dim(fromSky),
-                    horizonLuminance: dim(lit(PALE, luminance)),
-                    groundIrradiance: dim(
-                        onGround.map((e, i) => GROUND_ALBEDO * (e * Math.max(sun[2] ?? 0, 0) + (fromSky[i] ?? 0))),
-                    ),
-                    corona: false,
-                    observerHeightM: heightM,
-                    inverseViewProjection,
-                    projectionDistance,
-                    ev100: UNIT_EV100,
-                    timeS: lab.clock,
-                    horizonFadeKm: PATCH_AIR * radiusKm,
-                    planetRadiusKm: table.luts.model.planet.groundRadiusKm,
-                    cloudscape: {
-                        ...DEFAULT_CLOUDSCAPE,
-                        ...held,
-                        wind: [Math.sin(windTo) * speed, Math.cos(windTo) * speed],
-                        evolution: lab.value("change"),
-                        evolutionOffset: lab.value("phase"),
-                        seed: lab.value("seed"),
-                        driftOffsetKm: [-lab.flown.eastKm, -lab.flown.northKm],
-                        clearingKm: radiusKm,
-                        clearingFromKm: PATCH_FROM * radiusKm,
-                        clearingCenterKm: centerKm,
-                    },
+            const params = {
+                ...DEFAULT_CLOUD_PARAMS,
+                ...lit.params,
+                inverseViewProjection,
+                projectionDistance,
+                timeS: lab.clock,
+                horizonFadeKm: PATCH_AIR * radiusKm,
+                cloudscape: {
+                    ...DEFAULT_CLOUDSCAPE,
+                    ...held,
+                    wind: [Math.sin(windTo) * speed, Math.cos(windTo) * speed] as const,
+                    evolution: lab.value("change"),
+                    evolutionOffset: lab.value("phase"),
+                    seed: lab.value("seed"),
+                    driftOffsetKm: [-lab.flown.eastKm, -lab.flown.northKm] as const,
+                    clearingKm: radiusKm,
+                    clearingFromKm: PATCH_FROM * radiusKm,
+                    clearingCenterKm: centerKm,
                 },
-                encoder,
-            );
+            };
+            const sunlight = lit.sunlightAt ? sunlightTable(params, lit.sunlightAt) : null;
+            pass.update({ ...params, sunlight }, encoder);
             step(encoder, stage, exposed, staged);
+            const background = skySetup.background(encoder, staged, light);
             const march = lab.timer.writes("march");
-            pass.encode(encoder, layer, { background: staged, ...(march && { timestampWrites: march }) });
+            pass.encode(encoder, layer, { background, ...(march && { timestampWrites: march }) });
 
             const volume = { kind: "3d" as const, at: 0.3, slices: SLICES };
             const shown: Shown[] = [
@@ -290,7 +245,7 @@ export async function voxelFigure(root: HTMLElement) {
             textures.show(shown);
             textures.encode(encoder, true);
             lab.timer.resolve(encoder);
-            return { light: layer, stops: darker };
+            return layer;
         };
         const drawn = renderer.draw(lab.target(), {
             sky: seen,
@@ -304,6 +259,7 @@ export async function voxelFigure(root: HTMLElement) {
             projectionDistance,
             pixelRatio: dpr,
             ev100: null,
+            ...skySetup.frame(seen, true),
             stars: offsetOf(root, "stars").light > 0,
             faintStars: true,
             deepStars: false,
@@ -323,7 +279,7 @@ export async function voxelFigure(root: HTMLElement) {
         });
         if (!drawn) return;
         lab.present();
-        exposure = `, exposed at EV100 ${(drawn.ev100 + darker).toFixed(1)}`;
+        exposure = `, exposed at EV100 ${drawn.ev100.toFixed(1)}`;
         lab.timer.read();
         if (drawn.adapting) requestAnimationFrame(() => lab.request());
     };

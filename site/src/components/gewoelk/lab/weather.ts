@@ -1,3 +1,4 @@
+import type { AtmosphereLUTs } from "@himmelszelt/dunstkreis";
 import {
     cloudQuality,
     createLayeredCloudPass,
@@ -10,6 +11,7 @@ import { display, HDR, onTables, tables } from "../../dunstkreis/atmosphere";
 import { createStarsRenderer, type FrameLight, skyAt } from "../../sternenheer/renderer";
 import { bindStarGroups, offsetOf } from "../../sternenheer/stargroups";
 import { state } from "../../sternzeit/state";
+import { cloudAtmosphere, cloudSky, lutsId } from "../cloudsky";
 import { SHOW, type Shown, texturePanel } from "../textures";
 import { composer } from "./composer";
 import { createComposite } from "./composite";
@@ -21,70 +23,12 @@ import { routeTrails } from "./routes";
 import shader from "./weather.comp.wgsl";
 
 const DEG = Math.PI / 180;
-type Rgb = [number, number, number];
-// The sines of the heights under which the sun no longer lights the highest cloud, and the Moon none.
-export const SUN_GONE = -0.11;
-export const MOON_GONE = -0.05;
-// The stops a moonlit night is drawn darker than the stars figure's meter exposes it, which does not see the clouds
-// the Moon lights: in full for a sky of 0.01 to 0.3 cd/m², and not at all under 0.001, a moonless night, or over 3,
-// the end of civil twilight.
-const NIGHT_STOPS = 0.5;
-export function nightStops(skyLuminance: number) {
-    const decade = Math.log10(Math.max(skyLuminance, 1e-9));
-    const ramp = (from: number, to: number) => Math.min(Math.max((decade - from) / (to - from), 0), 1);
-    return NIGHT_STOPS * ramp(-3, -2) * (1 - ramp(-0.5, 0.5));
-}
-
-// The clouds' light, still a stand-in for dunstkreis' air: the sun's above the air, in lux, reddened by the air mass
-// in its way, a clear sky's colors overhead and at the horizon, and the ground's share of what falls on it.
-export const SUNLIGHT = 128000;
-// The whole sky's light on a cloud: between the zenith's blue and the horizon's pale, and half of it gray.
-export const OVERHEAD: Rgb = [0.39, 0.45, 0.6];
-export const PALE: Rgb = [0.42, 0.58, 0.85];
-export const GROUND_ALBEDO = 0.15;
-const smoothstep = (a: number, b: number, x: number) => {
-    const t = Math.min(Math.max((x - a) / (b - a), 0), 1);
-    return t * t * (3 - 2 * t);
-};
-export function sunlightAt(altitudeKm: number, elevation: number, scale: number): Rgb {
-    const sine = Math.sin(elevation);
-    const mass = Math.exp(-altitudeKm / 8) / (Math.max(sine, 0) + 0.035);
-    const up = smoothstep(-0.07, 0.02, sine + 0.012 * Math.sqrt(Math.max(altitudeKm, 0)));
-    return [0.085, 0.15, 0.33].map((k) => SUNLIGHT * Math.exp(-k * mass) * up * scale) as Rgb;
-}
-// The meter exposes for the sky and does not see the clouds. Lit by a sun that has set for the ground, they are many
-// times as bright as the sky behind them: what a cloud sends back of the light on it, how many times as bright as the
-// sky the clouds may be before the frame is drawn darker for them, and the most stops it is.
-const CLOUD_ALBEDO = 0.6;
-const CLOUDS_OVER_SKY = 6;
-export const CLOUD_STOPS = 6;
-type Lit = { coverage: number; illuminance: Rgb };
-/** The luminance of the brightest of `clouds`, each of `coverage` under `illuminance` lux, in cd/m². */
-export const brightest = (clouds: readonly Lit[]) =>
-    Math.max(
-        0,
-        ...clouds.map(({ coverage, illuminance: [r, g, b] }) => {
-            const lux = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-            return (Math.min(coverage, 1) * CLOUD_ALBEDO * lux) / Math.PI;
-        }),
-    );
-/** The stops a frame is drawn darker for `clouds` over a sky of `skyLuminance`. */
-const cloudStops = (clouds: readonly Lit[], skyLuminance: number) =>
-    Math.min(Math.max(Math.log2(brightest(clouds) / (CLOUDS_OVER_SKY * skyLuminance)), 0), CLOUD_STOPS);
-// A designer's frame is its cloud, seen from above with no sky for the meter: where the Sun's or the Moon's light on the
-// cloud outshines the sky, the frame is exposed for the cloud, which then shows this bright before the tone curve.
-export const PATCH_WHITE = 0.9;
-// And its ground is a stage: drawn this much darker than the air shows it, so a thin sheet of cloud, which sends back
-// no more light than pale ground does, stands out against it.
+// A designer's ground is a stage: drawn this much darker than the air shows it, so a thin sheet of cloud, which sends
+// back no more light than pale ground does, stands out against it.
 export const PATCH_GROUND = 0.35;
-// Seen from above, the thin sheet of high cloud sends back a fraction of what a thick cloud does: its frame is exposed
-// this many stops brighter, and its ground drawn as much darker again.
+// Seen from above, the thin sheet of high cloud sends back a fraction of what a thick cloud does: its ground is drawn
+// this many stops darker again.
 const PATCH_SHEET_STOPS = 1.5;
-export const lit = (color: Rgb, luminance: number): Rgb => {
-    const own = 0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2];
-    return color.map((c) => (c * luminance) / own) as Rgb;
-};
-
 // A designer's patch: where its clouds thin out, as a share of its radius, the field of view it is seen by, and how many
 // times its radius the air's fade and the march's reach are, so that neither hides a patch seen from far above.
 export const PATCH_FROM = 0.85;
@@ -188,6 +132,7 @@ export async function weatherFigure(root: HTMLElement) {
     const compose = await labPipeline(device, "weatherCompose", shader, "weatherCompose");
     if (!compose) return;
     const renderer = createStarsRenderer(device, () => lab.request());
+    const skySetup = cloudSky(device, () => lab.request());
     const textures = texturePanel(root, device, design ? ASSET_SIZE : undefined, () => lab?.request());
     // Towers, a front and the sheet are made of several textures: a designer shows what they make together.
     const composite = design && COMPOSED[design] ? await createComposite(device) : null;
@@ -198,7 +143,6 @@ export async function weatherFigure(root: HTMLElement) {
     let composed: GPUTexture | null = null;
     const outputs = new WeakMap<GPUTexture, GPUBindGroup>();
     let exposure = "";
-    let darker = 0;
     let bake = 0;
     // Timestamps for the passes named, each under the key the library asks for it by.
     const stamped = <K extends string>(names: Record<K, string>) =>
@@ -254,9 +198,9 @@ export async function weatherFigure(root: HTMLElement) {
     const reaches = root.querySelectorAll<HTMLInputElement>(`input[name="${root.id}-reach"]`);
     for (const input of reaches) input.addEventListener("change", () => reach(true));
     if (reaches.length > 0) reach(false);
-    const clouds = () => {
+    const clouds = (luts: AtmosphereLUTs) => {
         const chosen = quality();
-        const key = JSON.stringify(chosen);
+        const key = JSON.stringify([chosen, lutsId(luts)]);
         const made = passes.get(key);
         if (made && !(made instanceof Promise)) return made;
         if (!made) {
@@ -265,6 +209,7 @@ export async function weatherFigure(root: HTMLElement) {
                 toneMap: false,
                 background: false,
                 quality: chosen,
+                atmosphere: cloudAtmosphere(luts),
             });
             passes.set(key, making);
             making.then((pass) => {
@@ -312,7 +257,7 @@ export async function weatherFigure(root: HTMLElement) {
 
     draw = () => {
         const table = tables();
-        const pass = clouds();
+        const pass = table && clouds(table.luts);
         if (!table || !pass) return;
         // A designer's patch: its clouds alone about the point the camera orbits, at the middle of their height.
         const held = sky();
@@ -342,37 +287,12 @@ export async function weatherFigure(root: HTMLElement) {
 
         // The clouds over the frame: lit by the Sun while it reaches the highest of them, by the Moon after.
         const overFrame = (encoder: GPUCommandEncoder, exposed: GPUTexture, light: FrameLight) => {
-            const sunUp = seen.sunDirection[2] > SUN_GONE;
-            const moonUp = seen.moonDirection[2] > MOON_GONE;
-            const scale = sunUp ? 1 : moonUp ? seen.moonIlluminance / SUNLIGHT : 0;
-            const sun = sunUp || !moonUp ? seen.sunDirection : seen.moonDirection;
-            const luminance = Math.max(light.skyLuminance, 1e-6);
-            const onGround = sunlightAt(0, Math.asin(Math.min(Math.max(sun[2], -1), 1)), scale);
-            const fromSky = lit(OVERHEAD, luminance * Math.PI);
+            const lit = skySetup.light(seen, light);
             const windTo = (lab.value("wind.from") + 180) * DEG;
             const wind = [
                 Math.sin(windTo) * lab.value("wind.speed"),
                 Math.cos(windTo) * lab.value("wind.speed"),
             ] as const;
-            // Each place's clouds by the sun's light on their tops: by night the meter has the Moon's sky right.
-            const elevation = Math.asin(Math.min(Math.max(sun[2] ?? 0, -1), 1));
-            const tops = [held.low, held.deep, held.middle].map((layer) => ({
-                coverage: layer.coverage,
-                illuminance: sunlightAt(layer.baseKm + layer.depthKm, elevation, scale),
-            }));
-            const highest = {
-                coverage: held.high.coverage,
-                illuminance: sunlightAt(held.high.altitudeKm, elevation, scale),
-            };
-            const sunlit = sunUp ? cloudStops([...tops, highest], luminance) : 0;
-            darker = Math.max(nightStops(light.skyLuminance), sunlit);
-            if (designed) {
-                const cloud = brightest([...tops, highest].map((lit) => ({ ...lit, coverage: 1 })));
-                const thin = designed === "high" ? PATCH_SHEET_STOPS : 0;
-                const stops = Math.log2(Math.max(cloud, 1e-9) / (1.2 * 2 ** light.ev100 * PATCH_WHITE)) - thin;
-                const outshines = Math.min(Math.max(Math.log2(Math.max(cloud, 1e-9) / luminance) / 2, 0), 1);
-                darker += (Math.min(Math.max(stops, -CLOUD_STOPS), CLOUD_STOPS) - darker) * outshines;
-            }
             const stage = designed ? PATCH_GROUND * (designed === "high" ? 2 ** -PATCH_SHEET_STOPS : 1) : 1;
             device.queue.writeBuffer(ground, 0, new Float32Array([stage]));
             pass.update(
@@ -402,18 +322,10 @@ export async function weatherFigure(root: HTMLElement) {
                         blueNoise: lab.pressed("noise.blue"),
                     },
                     boxFilter: lab.pressed("filter.box"),
-                    sunDirection: [sun[0] ?? 0, sun[1] ?? 0, sun[2] ?? 1],
-                    sunIlluminance: onGround,
-                    sunlightAt: (altitudeKm, elevation) => sunlightAt(altitudeKm, elevation, scale),
-                    skyIrradiance: fromSky,
-                    horizonLuminance: lit(PALE, luminance),
-                    groundIrradiance: onGround.map(
-                        (e, i) => GROUND_ALBEDO * (e * Math.max(sun[2] ?? 0, 0) + (fromSky[i] ?? 0)),
-                    ) as Rgb,
-                    observerHeightM: heightM,
+                    ...lit.params,
+                    sunlightAt: lit.sunlightAt,
                     inverseViewProjection,
                     projectionDistance,
-                    ev100: light.ev100,
                 },
                 encoder,
                 { timestampWrites: stamped({ maps: "maps", highMap: "bake" }) },
@@ -535,7 +447,7 @@ export async function weatherFigure(root: HTMLElement) {
             textures.show(designed ? own : maps);
             textures.encode(encoder, Boolean(designed) || lab.pressed("textures.on"));
             lab.timer.resolve(encoder);
-            return { light: finished, stops: darker };
+            return finished;
         };
         const drawn = renderer.draw(lab.target(), {
             sky: seen,
@@ -549,6 +461,7 @@ export async function weatherFigure(root: HTMLElement) {
             projectionDistance,
             pixelRatio: dpr,
             ev100: null,
+            ...skySetup.frame(seen, Boolean(designed)),
             stars: offsetOf(root, "stars").light > 0,
             faintStars: true,
             deepStars: false,
@@ -568,7 +481,7 @@ export async function weatherFigure(root: HTMLElement) {
         });
         if (!drawn) return;
         lab.present();
-        exposure = `, exposed at EV100 ${(drawn.ev100 + darker).toFixed(1)}`;
+        exposure = `, exposed at EV100 ${drawn.ev100.toFixed(1)}`;
         lab.timer.read();
         // The exposure follows its meter slowly: frames asked for while it moves, none once it has arrived.
         if (drawn.adapting) requestAnimationFrame(() => lab.request());

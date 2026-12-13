@@ -85,9 +85,11 @@ test("destroy is idempotent, every later call throws, and the passes made from a
     await device.queue.onSubmittedWorkDone();
 
     device.pushErrorScope("validation");
+    const pending = sky.readLights().catch((error: Error) => error.name);
     sky.destroy();
     sky.destroy();
     expect(await device.popErrorScope()).toBeNull();
+    expect(await pending).toBe("AbortError");
     const later = device.createCommandEncoder();
     expect(() => sky.update()).toThrow(/destroyed/);
     expect(() => sky.encode(later, target)).toThrow(/destroyed/);

@@ -19,7 +19,6 @@ import {
     PARAMS_SIZE,
     paramsData,
     type SizedCloudscape,
-    SUNLIGHT_ENTRIES,
     SUNLIGHT_SIZE,
     type SunlightRow,
     sizedCloudscape,
@@ -28,6 +27,10 @@ import {
     sunlightRows,
 } from "./params.js";
 import { checkSoftness } from "./softness.js";
+import { createSunlightTable, type SunlightAtmosphere } from "./sunlight.js";
+
+export type { SunlightAtmosphere };
+
 import * as wgsl from "./wgsl/internal.js";
 
 /** The cloudscape's voxel grid: `size` voxels east and north over its extent, `layers` over its height. */
@@ -153,20 +156,6 @@ export interface Keyframes {
     promote(): void;
     /** Writes the volumes the march reads, between the last two keyframes: `t` 0 for the older, 1 for the newer. */
     blend(t: number, options?: KeyframeOptions): void;
-}
-
-/**
- * The air for the sunlight table: dunstkreis' `DkAtmosphere` uniform, its transmittance table and the sampler for it,
- * as its `AtmosphereLUTs` hold them, of the dunstkreis version gewoelk was built with. The table is read by the sun's
- * true direction: it bends the light itself. Where the bent light comes from, a face lit at a grazing angle needs for
- * how much falls on it: `apparentElevation` lifts a true elevation in radians at an altitude in km to it, none by
- * default, as dunstkreis' `refractionAngle` traces it.
- */
-export interface SunlightAtmosphere {
-    atmosphereBuffer: GPUBuffer;
-    transmittance: GPUTexture;
-    sampler: GPUSampler;
-    apparentElevation?: (altitudeKm: number, elevation: number) => number;
 }
 
 /**
@@ -542,37 +531,8 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
     let shadeKey = "";
     let shadeStale = true;
 
-    // The sunlight table from the air's transmittance, with `atmosphere`: per entry an altitude and the sines of the
-    // sun's true and apparent elevations in, the illuminance and the apparent sine out, copied into the table's place.
-    const air = options.atmosphere;
-    const tableEntries = 4 * SUNLIGHT_ENTRIES;
-    const sunTable = air
-        ? await (async () => {
-              const tablePipeline = await pipeline(
-                  "sunlight",
-                  module("gewoelk:sunlight", [wgsl.airLookup, wgsl.sunlight]),
-                  "gwSunlightTable",
-              );
-              const query = device.createBuffer({
-                  label: "gewoelk:sunlightQuery",
-                  size: tableEntries * 16,
-                  usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-              });
-              const values = device.createBuffer({
-                  label: "gewoelk:sunlightTable",
-                  size: tableEntries * 16,
-                  usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
-              });
-              const group = bindGroup(tablePipeline, [
-                  { binding: 0, resource: { buffer: air.atmosphereBuffer } },
-                  { binding: 1, resource: air.transmittance.createView() },
-                  { binding: 2, resource: air.sampler },
-                  { binding: 3, resource: { buffer: query } },
-                  { binding: 4, resource: { buffer: values } },
-              ]);
-              return { pipeline: tablePipeline, query, values, group };
-          })()
-        : null;
+    // The sunlight table from the air's transmittance, with `atmosphere`.
+    const sunTable = options.atmosphere ? await createSunlightTable(device, options.atmosphere) : null;
     const mapArray = map.createView({ dimension: "2d-array" });
     const floodInitBindGroup = bindGroup(floodInitPipeline, [
         { binding: 4, resource: flood[0].createView() },
@@ -1221,23 +1181,8 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
             // Computed, only the rows: the table itself is copied in after it.
             device.queue.writeBuffer(sunlight, 0, sunlightData(current), 0, computed ? 64 : SUNLIGHT_SIZE);
             if (computed) {
-                const query = new Float32Array(tableEntries * 4);
-                const lift = air?.apparentElevation ?? ((_: number, e: number) => e);
-                sunlightRows(current).forEach((row, i) => {
-                    for (let k = 0; k < SUNLIGHT_ENTRIES; k++) {
-                        const elevation = row.fromRad + ((row.toRad - row.fromRad) * k) / (SUNLIGHT_ENTRIES - 1);
-                        const sines = [Math.sin(elevation), Math.sin(lift(row.altitudeKm, elevation))];
-                        query.set([row.altitudeKm, ...sines], (i * SUNLIGHT_ENTRIES + k) * 4);
-                    }
-                });
-                device.queue.writeBuffer(sunTable.query, 0, query);
                 const encoder = frameEncoder ?? device.createCommandEncoder({ label: "gewoelk:sunlight" });
-                const pass = encoder.beginComputePass({ label: "gewoelk:sunlight" });
-                pass.setPipeline(sunTable.pipeline);
-                pass.setBindGroup(0, sunTable.group);
-                pass.dispatchWorkgroups(dispatch(tableEntries, 64));
-                pass.end();
-                encoder.copyBufferToBuffer(sunTable.values, 0, sunlight, 64, tableEntries * 16);
+                sunTable.encode(encoder, sunlightRows(current), sunlight);
                 if (!frameEncoder) device.queue.submit([encoder.finish()]);
             }
 
@@ -1444,8 +1389,7 @@ export async function createCloudPass(device: GPUDevice, options: CloudPassOptio
             for (const f of frames)
                 for (const owned of [f.map, f.modeling, f.light, f.ambient, f.deck]) owned.destroy();
             for (const buffer of [snapshot?.params, snapshot?.cloudscape, snapshot?.model, morph?.t]) buffer?.destroy();
-            sunTable?.query.destroy();
-            sunTable?.values.destroy();
+            sunTable?.destroy();
             highSheet?.destroy();
             highPlaced.destroy();
         },

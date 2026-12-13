@@ -105,6 +105,15 @@ export function gpuDevice(): GPUDevice {
     return gpu.device;
 }
 
+/** Whether `error` is the `AbortError` of a call whose pass was destroyed under it, as when a figure made its sky pass
+ *  again and has moved on to the new one. */
+export const isAbort = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
+
+/** For a `catch`: lets such an `AbortError` go and throws anything else on. */
+export function ignoreAbort(error: unknown) {
+    if (!isAbort(error)) throw error;
+}
+
 /** Records why the GPU cannot render the figures after all, as when the tables fail to build, and says so on the page. */
 export function gpuFailed(error: unknown) {
     console.error(error);

@@ -183,17 +183,6 @@ const WEATHER = {
     ],
     checked: "scattered",
 };
-const AIR = {
-    name: "air",
-    label: "Air",
-    heading: "air",
-    title: "The air in front of the clouds: dunstkreis' aerial perspective volume, or a blend into the sky behind, as for a baked background",
-    options: [
-        ["volume", "in-scattering"],
-        ["blend", "blend"],
-    ],
-    checked: "volume",
-};
 // The lab's choices and sliders: how the cloudscape changes, how fast, and how much of a keyframe a frame may build.
 // The test scene's cases and debug views, lab/scene.ts' SCENE_CASES and SCENE_VIEWS.
 const CASE = {
@@ -202,15 +191,35 @@ const CASE = {
     label: "Case",
     title: "Where the puff stands against the tower, laid out around the Sun's azimuth",
     options: [
-        ["apart", "apart", "The puff and the tower 9 km apart, lit from behind you: the references for brightness and density"],
+        [
+            "apart",
+            "apart",
+            "The puff and the tower 9 km apart, lit from behind you: the references for brightness and density",
+        ],
         ["beside", "beside", "The puff beside the tower, a kilometer between them, neither in the other's shadow"],
-        ["shadow", "in shadow", "The puff in the tower's shadow, the Sun behind the tower as seen from the puff: best with the Sun under 35°"],
+        [
+            "shadow",
+            "in shadow",
+            "The puff in the tower's shadow, the Sun behind the tower as seen from the puff: best with the Sun under 35°",
+        ],
         ["merging", "merging", "The puff partly inside the tower"],
         ["front", "in front", "The puff in front of the tower along the view"],
         ["behind", "behind", "The puff behind the tower along the view"],
-        ["field", "field", "The tower amid seven puffs, some in front of it and some behind from any side: fly around it"],
-        ["shadows", "shadows", "From 14 km up: the tower's and the puff's shadows on the ground, overlapping and apart"],
-        ["afterglow", "afterglow", "A layer of altocumulus 5 km up under a mackerel sky, the horizon towards the Sun clear, seen towards the Sun, the evening's Sun 1.5° under the horizon unless it is already within 6° of it: its bases lit from below in red"],
+        [
+            "field",
+            "field",
+            "The tower amid seven puffs, some in front of it and some behind from any side: fly around it",
+        ],
+        [
+            "shadows",
+            "shadows",
+            "From 14 km up: the tower's and the puff's shadows on the ground, overlapping and apart",
+        ],
+        [
+            "afterglow",
+            "afterglow",
+            "A layer of altocumulus 5 km up under a mackerel sky, the horizon towards the Sun clear, seen towards the Sun, the evening's Sun 1.5° under the horizon unless it is already within 6° of it: its bases lit from below in red",
+        ],
     ],
     checked: "shadow",
 };
@@ -224,9 +233,21 @@ const VIEW = {
         ["cloudscape", "cloudscape", "The cloudscape's march alone over the background, lit as in the picture"],
         ["deep", "deep layer", "The deep layer's march alone over the background"],
         ["opacity", "opacity", "How opaque each is: red the cloudscape, green the deep layer, yellow both"],
-        ["distance", "distance", "The mean distance each reports, white at 30 km: red the cloudscape, green the deep layer"],
-        ["order", "in front", "Where both show, which the composition puts in front: red the cloudscape, green the deep layer"],
-        ["sun", "sun", "The Sun's beam at the cloudscape's clouds through the deep layer: red what the march takes, green what a march through the tower's columns lets through. Red alone is a missing shadow"],
+        [
+            "distance",
+            "distance",
+            "The mean distance each reports, white at 30 km: red the cloudscape, green the deep layer",
+        ],
+        [
+            "order",
+            "in front",
+            "Where both show, which the composition puts in front: red the cloudscape, green the deep layer",
+        ],
+        [
+            "sun",
+            "sun",
+            "The Sun's beam at the cloudscape's clouds through the deep layer: red what the march takes, green what a march through the tower's columns lets through. Red alone is a missing shadow",
+        ],
     ],
     checked: "picture",
 };
@@ -238,7 +259,11 @@ const SHADE = {
     title: "The air in the clouds' shade: darker air under the clouds and shafts of light between them towards a low Sun",
     options: [
         ["off", "off", "The air unshaded"],
-        ["ground", "ground", "Asked at 12 points along each ray at a quarter of the frame's size, each asking the clouds"],
+        [
+            "ground",
+            "ground",
+            "Asked at 12 points along each ray at a quarter of the frame's size, each asking the clouds",
+        ],
         ["flight", "flight", "Asked at 24 points along each ray at a quarter of the frame's size, for clouds close by"],
     ],
     checked: "ground",
@@ -369,7 +394,6 @@ const LAB: LabSlider[] = [
             <Quality figure={id} reads="voxel" dials={["reach", "sampling"]} combo />
             <OptionGroup name="render">
                 {lab && <Choice figure={id} {...GRID} />}
-                <Choice figure={id} {...AIR} />
                 <button type="button" class="view-toggle" data-field="textures.on" aria-pressed="false" title="The textures the figure renders from, down the left of the view: hover one for what it is for">textures</button>
                 <button type="button" class="view-toggle" data-field="ground.grid" aria-pressed="true" title="A grid on the ground, for orientation, speed and height: thin lines every 10 km, 1 km, 100 m and on down to 1 mm, each level showing once its cells are a few pixels across">grid</button>
             </OptionGroup>

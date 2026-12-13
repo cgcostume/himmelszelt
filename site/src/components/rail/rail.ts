@@ -123,11 +123,13 @@ if (rail && main) {
             const name =
                 curve?.value === "clip" ? "no tone curve" : `${curve?.nextElementSibling?.textContent} tone curve`;
             const exposure = settings.exposure && slider ? `, ${stops(settings.exposure)}` : "";
-            if (summary) summary.textContent = `${name}, ${headroom > 1 ? `HDR ${headroom}\u00d7` : "SDR"}${exposure}`;
+            const ramp = settings.exposureRamp && slider ? ", ramp" : "";
+            if (summary)
+                summary.textContent = `${name}, ${headroom > 1 ? `HDR ${headroom}\u00d7` : "SDR"}${exposure}${ramp}`;
         };
         summarize();
         onDisplay(summarize);
-        onSetting("exposure", summarize);
+        onSetting(["exposure", "exposureRamp"], summarize);
         // Where this display or browser cannot show more than SDR white, said in brackets after the name, the options
         // muted by bindHdr; where it can, nothing more.
         const state = Object.assign(document.createElement("span"), { className: "rail-state" });

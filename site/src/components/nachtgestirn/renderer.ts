@@ -52,6 +52,7 @@ import { quality, SDR } from "../dunstkreis/atmosphere";
 import { wholeSkyEV100 } from "../dunstkreis/exposureramp";
 import { clampObserverHeight } from "../dunstkreis/height";
 import { groundGridPass } from "../groundgrid";
+import { ignoreAbort } from "../webgpu";
 import { skyWhite, type WhiteChoice } from "../white";
 import lambert from "./laws/lambert.wgsl";
 import orenNayar from "./laws/oren-nayar.wgsl";
@@ -841,16 +842,22 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
         if (frame.air && !skyMeters.has(skyKey) && !skyMetering.has(skyKey)) {
             skyMetering.add(skyKey);
             const { pass } = sky;
-            pass.readLights().then((lights) => {
-                // Metered for the figure's own exposure, down into the night, where the Moon sets it.
-                const value = wholeSkyEV100(lights, 0, [-6, 20]);
-                skyMetering.delete(skyKey);
-                if (sky?.pass !== pass) return;
-                if (skyMeters.size > 64) skyMeters.clear();
-                skyMeters.set(skyKey, value);
-                lastSky = value;
-                if (frame.ev100 === null) requestRender();
-            });
+            pass.readLights().then(
+                (lights) => {
+                    // Metered for the figure's own exposure, down into the night, where the Moon sets it.
+                    const value = wholeSkyEV100(lights, 0, [-6, 20]);
+                    skyMetering.delete(skyKey);
+                    if (sky?.pass !== pass) return;
+                    if (skyMeters.size > 64) skyMeters.clear();
+                    skyMeters.set(skyKey, value);
+                    lastSky = value;
+                    if (frame.ev100 === null) requestRender();
+                },
+                (error) => {
+                    skyMetering.delete(skyKey);
+                    ignoreAbort(error);
+                },
+            );
         }
         return { ev100, through, passesMs };
     }

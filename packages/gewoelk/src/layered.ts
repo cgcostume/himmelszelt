@@ -20,6 +20,7 @@ import {
     sunlightData,
     sunlightRows,
 } from "./params.js";
+import { createSunlightTable, type SunlightAtmosphere } from "./sunlight.js";
 import { WEATHER, type WeatherName } from "./weather.js";
 import * as wgsl from "./wgsl/internal.js";
 import compose from "./wgsl/layered.comp.wgsl";
@@ -62,6 +63,9 @@ export interface LayeredCloudPassOptions {
     march?: Partial<LayerMarchSettings>;
     /** A detail noise to share, as a cloud pass' `detailTexture`; without, the pass makes its own. */
     detail?: GPUTexture;
+    /** The air the sunlight comes through, as `createCloudPass` takes it: the sunlight table is then computed on the
+     *  GPU, in the update's encoder. A `sunlight` table or `sunlightAt` given to `update` overrides it. */
+    atmosphere?: SunlightAtmosphere;
 }
 
 /**
@@ -143,7 +147,7 @@ export async function createLayeredCloudPass(
         throw new Error(`gewoelk: the pass writes ${format} as a storage texture, which this device cannot`);
     }
     const blueNoise = options.blueNoise ?? blueNoiseTexture(device);
-    const [layers, high, pipeline] = await Promise.all([
+    const [layers, high, pipeline, sunTable] = await Promise.all([
         createLayerMarch(device, {
             ...options.march,
             mapSize: quality.mapSize,
@@ -177,6 +181,7 @@ export async function createLayeredCloudPass(
                 },
             },
         }),
+        options.atmosphere ? createSunlightTable(device, options.atmosphere) : null,
     ]);
     const uniform = (label: string, size: number) =>
         device.createBuffer({ label, size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
@@ -258,7 +263,9 @@ export async function createLayeredCloudPass(
             }
             sun = { sunDirection: light.sunDirection, planetRadiusKm: light.planetRadiusKm };
             device.queue.writeBuffer(params, 0, paramsData(light, frame, sky.high.altitudeKm));
-            device.queue.writeBuffer(sunlight, 0, sunlightData(light));
+            const computed = sunTable && !light.sunlight;
+            device.queue.writeBuffer(sunlight, 0, sunlightData(light), 0, computed ? 64 : SUNLIGHT_SIZE);
+            if (computed) sunTable.encode(encoder, sunlightRows(light), sunlight);
             device.queue.writeBuffer(
                 placed,
                 0,
@@ -355,6 +362,7 @@ export async function createLayeredCloudPass(
             layers.destroy();
             high.destroy();
             for (const buffer of [params, sunlight, placed]) buffer.destroy();
+            sunTable?.destroy();
             noBackground.destroy();
         },
     };

@@ -7,7 +7,7 @@ import { OSGHIMMEL_ATMOSPHERE_MODEL, RGB_ATMOSPHERE_MODEL } from "../../../../pa
 import { watchView } from "../frame";
 import type { ToneCurve } from "../scene/scene";
 import { onSetting, setSetting, settings } from "../settings";
-import { gpu, gpuDevice, gpuFailed } from "../webgpu";
+import { gpu, gpuDevice, gpuFailed, isAbort } from "../webgpu";
 import { wholeSkyEV100 } from "./exposureramp";
 
 /**
@@ -314,7 +314,8 @@ export function needEnvironment(element: Element) {
 }
 
 // One build at a time: while the sky moves on, only its latest state is built next. A sky whose pass was destroyed
-// since it was announced fails, and the next one announced is built: a build that threw must not stop all after it.
+// since it was announced, as when a figure makes its pass again in flight, is dropped quietly, and the latest announced
+// is built in its place: a build that threw must not stop all after it.
 async function buildEnvironment() {
     if (building || !pendingSky || shownNeeding === 0) return;
     building = true;
@@ -324,7 +325,8 @@ async function buildEnvironment() {
         await build(sky);
     } catch (error) {
         cubePassFor = {};
-        console.warn(error);
+        if (lastSky !== sky) pendingSky ??= lastSky;
+        if (!isAbort(error)) console.warn(error);
     } finally {
         building = false;
     }

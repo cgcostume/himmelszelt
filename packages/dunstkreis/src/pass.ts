@@ -271,7 +271,8 @@ export interface SkyPass {
     prepare(): Promise<boolean>;
     /**
      * The lights for the parameters `update()` last took, read back from the GPU: a frame late, for a readout or a
-     * light an application sets on the CPU. Concurrent calls are served one after the other.
+     * light an application sets on the CPU. Concurrent calls are served one after the other; one still pending when the
+     * pass is destroyed rejects with an `AbortError`.
      */
     readLights(): Promise<Lights>;
     /**
@@ -293,7 +294,8 @@ export interface SkyPass {
      * one submit hold. The options will take the scene's depth, so the pass can leave covered pixels alone.
      */
     encode(encoder: GPUCommandEncoder, target: GPUTexture, options?: SkyEncodeOptions): void;
-    /** Frees the pass' tables and buffers and the passes made from it; idempotent, and any later call throws. The
-     *  `luts` it was given stay the caller's; those it made itself go with it. */
+    /** Frees the pass' tables and buffers and the passes made from it; idempotent. Any later call throws and a call
+     *  still pending rejects, each with an `AbortError`. The `luts` it was given stay the caller's; those it made itself
+     *  go with it. */
     destroy(): void;
 }
