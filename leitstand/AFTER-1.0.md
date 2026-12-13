@@ -41,3 +41,23 @@ Sources:
 - Euclid, defocus from spikes (Roman's angled struts): https://arxiv.org/pdf/2606.25625
 - STPSF (WebbPSF) for Roman: https://www.stsci.edu/roman/science-planning-toolbox/psf-simulation
 - spike, drizzled HST, JWST and Roman PSFs: https://arxiv.org/pdf/2503.02288
+
+## Cloud masks (B-011, parked 2026-12-13, for 1.1)
+
+Masking the kinds of cloud where they are not wanted: around a mountain, over a house, or where other clouds are (no
+puffs where towers stand). Clouds dissolve towards the mask. Daniel's idea, parked by him as a 1.1 feature.
+
+What the discussion found:
+
+- Built into the generation, not the render: the voxel cloudscape is built from a 2D coverage map, so the mask
+  multiplies the coverage there. Where it falls, the clouds erode away by their noise, with natural edges, no hard cut,
+  no artifacts in the march, no cost per frame; rebuilt only when the mask changes.
+- One core: a 2D mask texture, one channel per kind (voxel cloudscape, deep layer, high sheet). On top, as a
+  convenience, circles and rectangles with a soft edge in km, rasterized by gewoelk on the GPU into the same texture.
+  Whoever needs more hands in the texture (from a height model, a site plan).
+- No 3D volumes: clouds are a 2D coverage with a height profile, so a volume masks almost exactly like its footprint. If
+  ever needed, a height range per shape ("clear under 1 km around the mountain").
+- It replaces the clearing (`clearingKm`, `clearingFromKm`, `clearingCenterKm`), which is a circular mask already: three
+  parameters fewer.
+- Not occlusion: clouds behind a building are the depth's job (the `scene` input of Q-146). The mask is composition:
+  a clear sky over the building, a free summit.
