@@ -1,0 +1,26 @@
+{
+    "id": "Q-153",
+    "title": "gewoelk: clouds lit from below at dusk, three bugs fixed, and what the air allows",
+    "kind": "look",
+    "state": "ready",
+    "ask": "Built in the work tree .claude/worktrees/gw-underlit (server 4414, uncommitted, on top of the afterglow tree). The light under the clouds was traced factor by factor against dunstkreis' air on the CPU. Three library bugs in the voxel model, now fixed: the light grid's four elevation slices were mixed linearly, so bases came out 4 to 5 times too opaque towards the Sun (the glow lost a factor 10 to 20 at Sun -1); the sunlight table was read at the apparent elevation though it is indexed by the true one, refraction counted twice (pale yellow light 1.4 to 26 times too much below the horizon); the face term used the true sine, not the apparent one of the bent light. Physics no fix changes: a level base gets only the sine of the grazing light, and low bases fall into the Earth's shadow at once. Only layers from about 4 km up glow red, for a few minutes, from Sun -1 to about -2.7 at 5 km. A 1 to 2 km base never does. Day frames unchanged, cost unchanged. Four choices: (1) accept that clouds at Sun -2 and below are dimmer and deeper red than before (the earlier glow there came from the double refraction); (2) keep `apparentElevation` with its new narrow job, the angle of incidence (up to a factor 1.7), instead of dropping it as the freeze plan says; (3) the Fig. 15 afterglow case at 5 km, or at 4 km; (4) cap the diffusion fallback to what a grazing Sun delivers (more correct, dimmer, also darkens tower flanks).",
+    "recommend": "(1) yes, (2) keep it, (3) 5 km, (4) not now: it errs towards more light and is a separate look change.",
+    "options": ["As recommended", "As recommended, and cap the fallback too", "Not yet: say what looks off"],
+    "look": [
+        "Pairs: left the afterglow tree, right this tree, the same EV100 per row.",
+        "Report: the agent's summary; probe tables in the scratchpad underlit folder.",
+        "The two photographs (Wikimedia Commons, local copies only) are altocumulus after sunset: at Sun -2.2 the whole sheet is crimson, the sky in the gaps brighter than the clouds; later only orange patches remain.",
+        "Still off: the glow is smooth (the face term assumes a flat base, no lit lumps), the high sheet keeps its floor, the lit air under the base does not light it, dunstkreis' twilight sky is 1.5 to 2 times too bright (no refractive dilution)."
+    ],
+    "pictures": [
+        { "file": "Q-153/fig15-m1.png", "caption": "gw Fig. 15, afterglow case, Sun -1" },
+        { "file": "Q-153/fig15-m15.png", "caption": "gw Fig. 15, afterglow case, Sun -1.5" },
+        { "file": "Q-153/fig15-m2.png", "caption": "gw Fig. 15, afterglow case, Sun -2" },
+        { "file": "Q-153/pairs-5km-dusk.png", "caption": "5 km base, Sun -1, -1.5, -2, -4: before and after" },
+        { "file": "Q-153/pairs-lower.png", "caption": "3 and 2 km bases: dark at -2 after the fix" },
+        { "file": "Q-153/pairs-congestus.png", "caption": "The old congestus case, 1 km base" },
+        { "file": "Q-153/pairs-5km-day.png", "caption": "Day frames: unchanged" },
+        { "file": "Q-153/photo-sun-2.2.jpg", "caption": "Photograph, altocumulus at Sun -2.2" },
+        { "file": "Q-153/photo-later.jpg", "caption": "Photograph, altocumulus later in twilight" }
+    ]
+}
