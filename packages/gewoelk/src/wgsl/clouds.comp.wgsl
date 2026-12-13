@@ -116,13 +116,14 @@ struct GwSample {
     kept: f32,
 }
 
-// The sun's illuminance from `row` of the sunlight table at `elevation`.
-fn gwSunAt(row: u32, elevation: f32) -> vec3f {
+// The sun's illuminance from `row` of the sunlight table at `elevation`, and in alpha the sine of the elevation its
+// light arrives at.
+fn gwSunAt(row: u32, elevation: f32) -> vec4f {
     let span = gwSunlight.span[row].xy;
     let f = clamp((elevation - span.x) / max(span.y - span.x, 1e-6), 0.0, 1.0) * f32(GW_SUNLIGHT_ENTRIES - 1u);
     let i = min(u32(f), GW_SUNLIGHT_ENTRIES - 2u);
     let at = row * GW_SUNLIGHT_ENTRIES + i;
-    return mix(gwSunlight.illuminance[at].rgb, gwSunlight.illuminance[at + 1u].rgb, f - f32(i));
+    return mix(gwSunlight.illuminance[at], gwSunlight.illuminance[at + 1u], f - f32(i));
 }
 
 // The modeling data at a unit-cube point, and the signed distance in km it encodes.
@@ -312,7 +313,6 @@ fn gwCloudscape(
                 // The light grid's slices interpolated at the sun's elevation over this point.
                 let up = p / length(p);
                 let elevation = gwElevation(sun, up);
-                let slice = clamp((elevation - volume.lightElevations.x) / max(volume.lightElevations.y - volume.lightElevations.x, 1e-6), 0.0, 1.0) * 3.0;
                 // Read a voxel on towards the sun: the near samples below cover the first one, the grid the rest.
                 let beyond = gwVolumeCoordinate(gwPointAt(p + sun * cell));
                 // The clouds on the way to the sun thin out towards the clearing as those in sight do: a clearing on the
@@ -327,7 +327,7 @@ fn gwCloudscape(
                     towards = towards + 0.25 * gwClearingOver(x.ground + heading * way * (f32(k) + 0.5) / 4.0);
                 }
                 let cleared = min(1.0, towards / max(left, 0.05));
-                let slices = max(1.0 - abs(slice - vec4f(0.0, 1.0, 2.0, 3.0)), vec4f(0.0));
+                let slices = gwLightSlices(volume.lightElevations, elevation);
                 var toSun = sample.kept * cleared * dot(textureSampleLevel(gwLight, gwVolumeSampler, beyond, 0.0), slices);
                 if (GW_READINGS > 1u) {
                     // The second reading's sum, from a voxel of its own on: optical depths add. None above its clouds.
@@ -367,9 +367,18 @@ fn gwCloudscape(
                 // A sun that grazes the layer lights a level face of it, a base from below once it has set, through a
                 // skin of 1 / sine of its height less depth than the sums along its ray have: far thinner than a voxel,
                 // so the grid holds such a face as dark. The same light spread over the depth the grid resolves, the
-                // sine of it through the sine of the depth, keeps the face's light: taken where it leaves more.
-                let level = max(abs(dot(sun, up)), 0.0047);
-                let grazing = level * (1.0 - smoothstep(0.1, 0.3, level));
+                // sine of it through the sine of the depth, keeps the face's light: taken where it leaves more. Seen from
+                // the lit side at a cosine `seen`, a flat face lit at `falls` sends back falls / (falls + seen) of what
+                // one lit head-on would, the light spread so deep 1 / (1 + seen): a base lit from below glows. What
+                // falls on the face comes along the bent ray, at the sun's apparent height, less steeply from below
+                // than the straight line to the sun the sums are taken along.
+                let sunlight = mix(gwSunAt(0u, elevation), gwSunAt(1u, elevation), clamp(q.z, 0.0, 1.0));
+                let level = max(abs(dot(sun, up)), GW_SUN_RADIUS);
+                let falls = max(abs(sunlight.a), GW_SUN_RADIUS);
+                let seen = abs(dot(v, up));
+                let fading = 1.0 - smoothstep(0.1, 0.3, level);
+                let lit = select(1.0, (1.0 + seen) / (falls + seen), dot(v, up) * sunlight.a < 0.0);
+                let grazing = falls * lit * fading;
                 var orders = 0.0;
                 var faced = 0.0;
                 var share = 1.0;
@@ -384,19 +393,18 @@ fn gwCloudscape(
                 orders = max(orders, grazing * faced);
                 // Deep inside, the octaves die out long before the light does: it diffuses, isotropic by then.
                 if (volume.multiScatter > 0.0) {
-                    let diffused = max(gwDiffused(tauSun, volume.forwardG), grazing * gwDiffused(tauSun * level, volume.forwardG));
+                    let diffused = max(gwDiffused(tauSun, volume.forwardG), falls * fading * gwDiffused(tauSun * level, volume.forwardG));
                     orders = max(orders, volume.multiScatter * diffused / (4.0 * GW_PI));
                 }
-                let sunlight = mix(gwSunAt(0u, elevation), gwSunAt(1u, elevation), clamp(q.z, 0.0, 1.0));
                 let deep = gwDeepPassed(p, sun);
                 let passed = deep.x;
-                let direct = sunlight * orders * deep.y;
+                let direct = sunlight.rgb * orders * deep.y;
                 // The sky's light from above and the ground's from below, each a hemisphere of even radiance E / pi,
                 // half of which an isotropic phase scatters our way, through the clouds around as the ambient grid has
                 // it. Not dimmed by the profile as well, as Nubis3's is: that counted the depth twice, and drew the
                 // walls between sky-lit tops and ground-lit bases as dark bands.
                 // Under a deep layer the sun's light it scatters on its way down comes from its base as from a sky.
-                let fromDeck = sunlight * max(dot(sun, up), 0.0) * (deep.x - deep.y);
+                let fromDeck = sunlight.rgb * max(dot(sun, up), 0.0) * (deep.x - deep.y);
                 let fromSky = gwParams.skyIrradiance * open.r * mix(1.0, passed, GW_DEEP_SKY) + fromDeck * open.r;
                 // The ground's light from below, dimmed where the deck shades the ground, and a deep layer overhead.
                 let fromGround = gwParams.groundIrradiance * groundShade * open.g * passed;

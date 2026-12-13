@@ -362,17 +362,32 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
             let up = p / length(p);
             let light = gwLayerSunlight(length(p) - radius, asin(clamp(dot(sun, up), -1.0, 1.0)));
             // The sun's light scattered once, and again and again as octaves, each through less cloud, its lobe wider.
+            // A sun under the local horizon lights a base from below through a skin far thinner than the steps: that
+            // light spread over the depth they resolve, by the cloud under the point, as the cloudscape's march has it.
+            // Seen from below at a cosine `seen`, the base sends back level / (level + seen) of what a face lit head-on
+            // would, the light so spread 1 / (1 + seen).
+            let rise = dot(sun, up);
+            let seen = dot(v, up);
+            var under = -1.0;
+            if (rise < 0.0 && seen > 0.0) {
+                under = gwLayerDensity(p - up * 0.02, false, GW_LAYER_COUNT).x * 0.04 + gwLayerDensity(p - up * 0.08, false, GW_LAYER_COUNT).x * 0.08 + gwLayerDensity(p - up * 0.2, false, GW_LAYER_COUNT).x * 0.16;
+            }
+            let level = max(-rise, 0.0047);
+            let grazing = select(0.0, level * (1.0 + seen) / (level + seen) * (1.0 - smoothstep(0.1, 0.3, level)), under >= 0.0);
             var orders = 0.0;
+            var faced = 0.0;
             var share = 1.0;
             var depth = 1.0;
             var lobe = 1.0;
             for (var k = 0u; k < GW_LAYER_SCATTERING_OCTAVES; k = k + 1u) {
                 let phase = 0.8 * gwHenyeyGreenstein(cosTheta, GW_LAYER_FORWARD_G * lobe) + 0.2 * gwHenyeyGreenstein(cosTheta, GW_LAYER_BACKWARD_G * lobe);
                 orders = orders + share * exp(-tau * depth) * phase;
+                faced = faced + share * exp(-max(under, 0.0) * depth) * phase;
                 share = share * gwLayered.multiScatter;
                 depth = depth * max(gwLayered.multiScatter, 0.5);
                 lobe = lobe * 0.5;
             }
+            orders = max(orders, grazing * faced);
             // Deep inside, the octaves die out long before the light does: it diffuses on, without a direction.
             orders = max(orders, gwLayered.multiScatter * gwDiffused(tau, GW_LAYER_FORWARD_G) / (4.0 * GW_PI));
             // The sky's light from above, through the cloud overhead, and the ground's from below, each a hemisphere of

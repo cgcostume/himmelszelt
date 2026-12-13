@@ -171,8 +171,7 @@ fn gwDeck(@builtin(local_invocation_index) index: u32) {
     let size = textureDimensions(gwLightIn);
     let span = volume.lightElevations;
     let elevation = asin(clamp(normalize(gwParams.sunDirection).z, -1.0, 1.0));
-    let slice = clamp((elevation - span.x) / max(span.y - span.x, 1e-6), 0.0, 1.0) * 3.0;
-    let weights = max(1.0 - abs(slice - vec4f(0.0, 1.0, 2.0, 3.0)), vec4f(0.0));
+    let weights = gwLightSlices(span, elevation);
     var sun = 0.0;
     var sky = 0.0;
     for (var i = index; i < size.x * size.y; i = i + 256u) {

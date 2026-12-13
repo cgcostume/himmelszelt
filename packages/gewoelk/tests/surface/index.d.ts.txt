@@ -1241,8 +1241,9 @@ interface Keyframes {
 }
 /**
  * The air for the sunlight table: dunstkreis' `DkAtmosphere` uniform, its transmittance table and the sampler for it,
- * as its `AtmosphereLUTs` hold them, of the dunstkreis version gewoelk was built with. The table's rays start in the
- * sun's apparent direction: `apparentElevation` lifts a true elevation in radians at an altitude in km to it, none by
+ * as its `AtmosphereLUTs` hold them, of the dunstkreis version gewoelk was built with. The table is read by the sun's
+ * true direction: it bends the light itself. Where the bent light comes from, a face lit at a grazing angle needs for
+ * how much falls on it: `apparentElevation` lifts a true elevation in radians at an altitude in km to it, none by
  * default, as dunstkreis' `refractionAngle` traces it.
  */
 interface SunlightAtmosphere {

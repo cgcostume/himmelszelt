@@ -56,7 +56,7 @@ import { onDemand } from "../frame";
 import { paintRange } from "../range";
 import { createStarsRenderer, type FrameLight, skyAt } from "../sternenheer/renderer";
 import { COMPASS } from "../sternzeit/figure";
-import { momentAndPlace, momentStamp, onChange, state } from "../sternzeit/state";
+import { momentAndPlace, momentStamp, onChange, state, update } from "../sternzeit/state";
 import { gpuMissing } from "../webgpu";
 import { skyWhite } from "../white";
 import { changeLab } from "./change";
@@ -88,6 +88,14 @@ function aerialReach(heightM: number, radiusKm: number) {
     return AERIAL_LEAST_KM * 2 ** Math.max(0, Math.ceil(Math.log2(farthest / AERIAL_LEAST_KM)));
 }
 const seconds = () => (state.jd - 2451545) * 86_400;
+
+// The next moment within a day the Sun sinks to `altitude` degrees, to the minute.
+function sunAt(altitude: number) {
+    const at = (jd: number) => sun.horizontalPosition(fromJulianDay(jd), state).altitude;
+    for (let jd = state.jd; jd < state.jd + 1; jd += 1 / 1440)
+        if (at(jd) >= altitude && at(jd + 1 / 1440) < altitude) return jd;
+    return null;
+}
 
 const irradianceAt = (sh: Float32Array, up: 1 | -1, scale: number) =>
     shIrradiance(sh, [0, 0, up]).map((v) => v / scale) as [number, number, number];
@@ -511,6 +519,9 @@ export function cloudsFigure(root: HTMLElement) {
         const { sunDirection, sunAngularDiameter, moonDirection } = seen;
         if (scene && placed?.name !== choice("case")) {
             const name = choice("case") as SceneCase;
+            // The afterglow at the evening's Sun 1.5° under the horizon, unless the page's moment is already near it.
+            const dusk = name === "afterglow" && Math.abs(position.altitude) > 6 ? sunAt(-1.5) : null;
+            if (dusk) return update({ jd: dusk, live: false });
             placed = { name, layout: sceneLayout(name, sunDirection), anchorKm: [flown.eastKm, flown.northKm] };
             const { yaw, pitch, heightM: from } = placed.layout.camera;
             Object.assign(camera, { yaw, pitch, fov: 60 * DEG });

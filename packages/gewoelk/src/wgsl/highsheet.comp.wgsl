@@ -326,7 +326,8 @@ fn gwHighAlong(v: vec3f, spread: f32) -> vec4f {
     }
     let through = exp(-tau / mu);
     let sine = dot(sun, up);
-    let mu0 = max(sine, 0.03);
+    // Lit from below once the sun is under the sheet's horizon, as a sheet far towards it is after sunset.
+    let mu0 = max(abs(sine), 0.03);
     // A puff is a lump more than a slab: a low sun's light crosses no more of it than its width.
     let across = max(mu0, GW_HIGH_LUMP * sqrt(max(1.0 - sine * sine, 0.0)));
     let light = gwHighSunAt(asin(clamp(sine, -1.0, 1.0)));
@@ -338,9 +339,9 @@ fn gwHighAlong(v: vec3f, spread: f32) -> vec4f {
     // let through is scattered light too, as under the sheet: a high cloud is thin, and has next to no shading.
     let slope = density - gwHighDensity(over + toSun * 0.05, lod);
     let shade = gwDiffused(gwHigh.relief * gwHigh.opticalDepth * sunward * min(reach / 0.15, 2.0), gwHigh.forwardG) * clamp(1.0 + gwHigh.relief * 0.9 * slope, 0.45, 1.7);
-    // Light scattered once on its way through a thin layer, lit from above and seen from below or above.
+    // Light scattered once on its way through a thin layer, lit from above or below and seen from either side.
     let phase = 0.78 * gwHenyeyGreenstein(dot(v, sun), gwHigh.forwardG) + 0.22 * gwHenyeyGreenstein(dot(v, sun), -0.2);
-    let sameSide = (dot(v, up) > 0.0) == below;
+    let sameSide = select((dot(v, up) > 0.0) == below, !below, sine < 0.0);
     var once = tau / mu * through;
     if (abs(across - mu) > 1e-3) {
         once = across / (across - mu) * (exp(-tau / across) - through);

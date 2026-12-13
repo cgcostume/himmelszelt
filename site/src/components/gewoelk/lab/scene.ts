@@ -1,5 +1,5 @@
 import type { CloudParams, CloudPass } from "@himmelszelt/gewoelk";
-import { CLOUD_TYPES, DEFAULT_CLOUD_PARAMS, DEFAULT_DEEP_LAYER } from "@himmelszelt/gewoelk";
+import { CLOUD_TYPES, DEFAULT_CLOUD_PARAMS, DEFAULT_DEEP_LAYER, DEFAULT_HIGH_SHEET } from "@himmelszelt/gewoelk";
 import { DEFAULT_CLOUDSCAPE, PARAMS_SIZE, paramsData } from "../../../../../packages/gewoelk/src/params.js";
 import * as gw from "../../../../../packages/gewoelk/src/wgsl/internal.js";
 import debug from "./scene.comp.wgsl";
@@ -49,8 +49,33 @@ const DEEP = {
     tileKm: 64,
 };
 const DEEP_SEED = 12;
+// The afterglow: a layer of altocumulus 5 km up under a mackerel sky, the horizon towards the Sun clear, seen from
+// under it towards the Sun. As high as that, its bases stay in the Sun's light until the Sun is some 2.5° down.
+const AFTERGLOW = {
+    cloudscape: {
+        ...DEFAULT_CLOUDSCAPE,
+        ...{ coverage: 0.7, softness: 0.3, sharpness: 0.2, towers: 0, towerScale: 1, billows: 0.3, offset: 0.3 },
+        ...{ baseKm: 5, heightKm: 0.9, cellKm: 2.5, wind: [0, 0] as const, evolution: 0 },
+        ...{ clearingFromKm: 30, clearingKm: 70 },
+    },
+    deep: null,
+    high: { ...DEFAULT_HIGH_SHEET, ...CLOUD_TYPES.high.mackerel },
+};
+// How far from the observer, away from the Sun, the afterglow's clearing is centered, in km: its edge towards the Sun
+// is as much nearer, and the horizon there clear.
+const AFTERGLOW_CLEAR_KM = 25;
 
-export const SCENE_CASES = ["apart", "beside", "shadow", "merging", "front", "behind", "field", "shadows"] as const;
+export const SCENE_CASES = [
+    "apart",
+    "beside",
+    "shadow",
+    "merging",
+    "front",
+    "behind",
+    "field",
+    "shadows",
+    "afterglow",
+] as const;
 export type SceneCase = (typeof SCENE_CASES)[number];
 /** The debug views in the order of `SceneView.mode` in scene.comp.wgsl, the picture first. */
 export const SCENE_VIEWS = ["picture", "cloudscape", "deep", "opacity", "distance", "order", "sun"] as const;
@@ -88,17 +113,27 @@ export function sceneLayout(name: SceneCase, sun: readonly number[]) {
             tower: at(-6 + middle, 0),
             camera: look(at(-6, 0), 0, 14_000),
         },
+        afterglow: {
+            puff: at(-AFTERGLOW_CLEAR_KM, 0),
+            tower: [0, 0],
+            camera: { yaw: azimuth, pitch: 22 * DEG, heightM: 20 },
+        },
     };
-    return { ...cases[name], field: name === "field" };
+    return { ...cases[name], field: name === "field", afterglow: name === "afterglow" };
 }
 
 export type SceneLayout = ReturnType<typeof sceneLayout>;
 
 /** What the scene sets of the cloud pass' parameters for `layout`, seen `flownKm` east and north of where it was laid out. */
 export function sceneParams(
-    { puff, tower, field }: SceneLayout,
+    { puff, tower, field, afterglow }: SceneLayout,
     [east, north]: readonly [number, number],
 ): Partial<CloudParams> {
+    if (afterglow) {
+        const clearingCenterKm: Vec2 = [puff[0] - east, puff[1] - north];
+        const cloudscape = { ...AFTERGLOW.cloudscape, driftOffsetKm: [-east, -north] as const, clearingCenterKm };
+        return { timeS: 0, ...AFTERGLOW, cloudscape, observerKm: [east, north] };
+    }
     const [mapEast, mapNorth] = field ? FIELD.at : PUFF.at;
     return {
         timeS: 0,

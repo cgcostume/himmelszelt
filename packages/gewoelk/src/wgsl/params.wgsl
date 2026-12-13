@@ -111,6 +111,7 @@ struct GwParams {
 // The sun's illuminance in lux by its elevation above the local horizon, which grows by a degree every 111 km towards
 // the sun: rows for the cloudscape's base and top, the high sheet and the top again, `GW_SUNLIGHT_ENTRIES` evenly from
 // `span.x` to `span.y` radians each. Reddened and cut off by the planet's shadow, it lights far clouds after the near ones.
+// In alpha the sine of the elevation the light arrives at, bent by the air: the sun's apparent one.
 const GW_SUNLIGHT_ENTRIES: u32 = 32u;
 
 struct GwSunlight {
@@ -142,6 +143,33 @@ struct GwModel {
 }
 
 const GW_PI: f32 = 3.141592653589793;
+// The sun's angular radius, in radians.
+const GW_SUN_RADIUS: f32 = 0.0047;
+
+// The weights of the light grid's four slices, which hold its sums along rays to the sun at four elevations evenly over
+// `span`, for a sun at `elevation` above the local horizon, in radians. Above it, the two slices around, each by how
+// near it is. Under it a ray leaves through the base, the sooner the steeper, and what stays the same from one slice to
+// the next is the cloud under the point, the sum times the sine, not the sum: a slice whose ray never gets out, level
+// as it is, would else darken every base beside it. So there the sums times the sines are weighed, and none of a slice
+// above the horizon, whose ray runs up through the cloud: the horizon stands in for it, with nothing under it. Across
+// the horizon the one goes over into the other as the sun's disc does.
+fn gwLightSlices(span: vec2f, elevation: f32) -> vec4f {
+    let k = vec4f(0.0, 1.0, 2.0, 3.0);
+    let width = max(span.y - span.x, 1e-6);
+    let slice = clamp((elevation - span.x) / width, 0.0, 1.0) * 3.0;
+    let between = max(1.0 - abs(slice - k), vec4f(0.0));
+    if (elevation >= GW_SUN_RADIUS || span.x >= -1e-4) {
+        return between;
+    }
+    let e = clamp(min(elevation, -1e-4), span.x, span.y);
+    let lower = floor(min((e - span.x) / width * 3.0, 2.999));
+    let a = span.x + width * lower / 3.0;
+    let b = a + width / 3.0;
+    let top = min(b, 0.0);
+    let share = clamp((top - e) / max(top - a, 1e-6), 0.0, 1.0);
+    let under = (share * sin(a) * vec4f(k == vec4f(lower)) + (1.0 - share) * sin(top) * vec4f(k == vec4f(lower + 1.0))) / sin(e);
+    return mix(under, between, smoothstep(-GW_SUN_RADIUS, GW_SUN_RADIUS, elevation));
+}
 
 // What a cloud of optical depth `tau` lets through, scattered and not, of light falling on it: the two-stream
 // approximation's 1 / (1 + 3/4 (1 - g) tau) for a forward lobe of asymmetry `g`, which the octaves of scattering

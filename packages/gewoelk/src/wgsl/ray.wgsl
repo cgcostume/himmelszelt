@@ -151,9 +151,7 @@ fn gwCloudscapeThrough(p: vec3f, sun: vec3f) -> f32 {
     }
     let x = gwPointAt(b);
     let q = gwVolumeCoordinate(x);
-    let span = volume.lightElevations;
-    let slice = clamp((gwElevation(sun, b / length(b)) - span.x) / max(span.y - span.x, 1e-6), 0.0, 1.0) * 3.0;
-    let slices = max(1.0 - abs(slice - vec4f(0.0, 1.0, 2.0, 3.0)), vec4f(0.0));
+    let slices = gwLightSlices(volume.lightElevations, gwElevation(sun, b / length(b)));
     var summed = dot(textureSampleLevel(gwLight, gwVolumeSampler, vec3f(q.xy, max(q.z, 0.0)), 0.0), slices);
     if (GW_READINGS > 1u) {
         let q2 = gwSecondCoordinate(x);

@@ -409,7 +409,7 @@ export function sunlightData(p: CloudParams): ArrayBuffer {
             const at = i * SUNLIGHT_ENTRIES + k;
             const elevation = row.fromRad + ((row.toRad - row.fromRad) * k) / (SUNLIGHT_ENTRIES - 1);
             const rgb = p.sunlight?.[at] ?? sunCleared(p.sunIlluminance, row, elevation, p.planetRadiusKm);
-            f.set(rgb, 16 + at * 4);
+            f.set([...rgb, Math.sin(elevation)], 16 + at * 4);
         }
     });
     return buffer;
