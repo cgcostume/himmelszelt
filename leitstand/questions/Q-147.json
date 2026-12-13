@@ -1,0 +1,32 @@
+{
+    "id": "Q-147",
+    "title": "helldunkel: a softer toe for Neutral",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "Neutral's toe (Khronos, offset 0.04) darkens everything under middle gray quadratically. Rendered with a temporary dial, middle gray held: the city's cast shadow at noon 26/255 today, 40 with toe 0.01, 45 without (target 30 to 45; AgX 58 with a grayer sky). Cloud bases sit above the toe and dim by 6 to 11 codes from the held middle gray; the sunset's orange band stays, its ground goes from 29 to 44. The night is where the toe matters most: the Milky Way 8, 17 or 30, the dark sky 1, 2 or 7. Toe 0.01 has the same shape at night as today's, four times brighter: 0.7 stops less at night gives today's night back.",
+    "recommend": "Toe 0.01 by day, compensation 0. At night keep NIGHT_EV100 at -6.5 (the Milky Way shows twice as bright, the sky stays black) and raise NIGHT_STOPS from 0.5 to about 1.2 so moonlit scenes stay as they are. No toe lifts the night towards gray and needs new night constants; compensation +0.5 or +1 overshoots the sky.",
+    "options": [
+        "Toe 0.01, NIGHT_EV100 as is, NIGHT_STOPS about 1.2 (recommended)",
+        "Toe 0.01, the night exactly as today (NIGHT_EV100 about -5.8, NIGHT_STOPS about 1.2)",
+        "No toe, the night constants retuned",
+        "Keep today's toe"
+    ],
+    "look": [
+        "Report: leitstand/reviews/2026-12-13-helldunkel-tonemap-review.md, section Renders.",
+        "The dial lives uncommitted in the work tree .claude/worktrees/tonecurve (HD_TOE_OFFSET, HD_EXPOSURE_COMP in tonemap.wgsl, read from localStorage)."
+    ],
+    "pictures": [
+        {
+            "file": "Q-147/grid-city-street.png",
+            "caption": "City lab at noon: toe 0.04, 0.01, none (rows) by compensation 0, +0.5, +1 (columns), AgX top right"
+        },
+        { "file": "Q-147/grid-hero-low.png", "caption": "gw Fig. 1 at a low sun: toe 0.04, 0.01, none" },
+        { "file": "Q-147/grid-sunset.png", "caption": "Sunset with ground: toe 0.04, 0.01, none" },
+        { "file": "Q-147/grid-milkyway.png", "caption": "sternenheer's Milky Way: toe 0.04, 0.01, none" },
+        {
+            "file": "Q-147/grid-moep-twilight-to-night.png",
+            "caption": "The hero from twilight to night, night vision on"
+        },
+        { "file": "Q-147/grid-moep-moonlit.png", "caption": "The hero at full Moon" }
+    ]
+}

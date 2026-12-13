@@ -68,3 +68,31 @@ Sources: [A] https://www.youtube.com/watch?v=VIt6qsMY24k, [B] https://www.youtub
 5. **A local exposure pass** (T4), later.
 
 **Test:** city at noon with toe 0.04, 0.01, 0 and compensation 0, +0.5, +1 (shadow target 30 to 45/255, AgX as reference); the tone graph and helldunkel curve figures; cumulus bases and the deep layer at noon and low sun; a sunset with ground; night (Milky Way, moonlit landscape, hero twilight to night with night vision); HDR shadows identical to SDR.
+
+## Renders (2026-12-13, an agent with a temporary dial)
+The dial: toe offset c (above 2c `x - c`, below `x^2 / (4c)`), middle gray held at 0.14 linear by scaling the input by `(0.14 + c) / 0.18`, plus a compensation in stops. Work tree `.claude/worktrees/tonecurve`, uncommitted. The review's 8/255 does not show: the city's darkest region today is 25 to 26. Holding middle gray dims everything brighter a little as the toe softens.
+
+| City lab, noon | cast shadow street / balcony | shaded wall street / balcony | sunlit ground | sky |
+|---|---|---|---|---|
+| toe 0.04, +0 (today) | 26 / 25 | 49 / 74 | 152 | 121 |
+| toe 0.01, +0 | 40 / 39 | 61 / 79 | 146 | 115 |
+| no toe, +0 | 45 / 44 | 64 / 80 | 143 | 113 |
+| toe 0.04, +0.5 | 39 / 38 | 68 / 94 | 181 | 144 |
+| toe 0.01, +0.5 | 51 / 49 | 74 / 94 | 171 | 136 |
+| toe 0.04, +1 | 56 / 54 | 88 / 115 | 214 | 170 |
+| AgX, +0 | 58 / 56 | 83 / 102 | 158 | 134 |
+
+| Scene, +0 (toe 0.04 / 0.01 / none) | region | codes |
+|---|---|---|
+| gw Fig. 1 noon | cloud bases | 164 / 156 / 153 |
+| gw Fig. 1 low sun | cloud bases / ground | 145, 139, 137 / 47, 59, 63 |
+| towers low sun | darkest cloud / ground | 94, 95, 96 / 27, 43, 50 |
+| sunset | orange band / ground | 89, 88, 87 / 29, 44, 49 |
+| Milky Way figure | dark sky / Milky Way | 1, 2, 7 / 8, 17, 30 |
+| hero dusk | zenith | 5 / 13 / 28 |
+| hero night | zenith | 1 / 3 / 10 |
+| hero full Moon | sky / ground / cloud | 31, 47, 53 / 16, 31, 41 / 10, 23, 35 |
+
+- Cloud bases sit above the toe: a softer toe does not lift them; the review's +15 to 25 came from not holding middle gray, so from exposure.
+- Night: toe 0.01 has today's x^2 shape four times brighter; 0.7 stops less at night restores today's night within 0.1 stop (NIGHT_EV100 -6.5 to about -5.8, NIGHT_STOPS 0.5 to about 1.2). Without a toe no single value restores it: the contrast itself changes (Milky Way to sky 30:7 instead of 8:1).
+- HDR not rendered (headless); `hdToneMapNeutralHdr` applies the same toe and equals SDR under 0.76.
