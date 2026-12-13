@@ -1,0 +1,11 @@
+{
+    "id": "Q-145",
+    "title": "gewoelk city lab: keep the bounce light",
+    "kind": "choice",
+    "state": "answered",
+    "ask": "The city lab (gw Fig. 16, in the scale agent's work tree) got a cheap bounce light: an exact view factor per wall rectangle, the sky's share it hides swapped for the light the wall sends back. Shadows stay at about 12 % of the sunlit ground (8 % right under a wall), ground shadows turn sky blue; 0.2 to 0.35 ms at 1080p. Their black look on screen is the tone curve's toe.",
+    "recommend": "Keep it: physically right, cheap in the lab; fix the black shadows in the tone curve.",
+    "options": ["Keep (recommended)", "Revert"],
+    "pictures": [],
+    "answer": "Keep the bounce. The block buildings go: real models (the GLB loader) take their place (Daniel, 2026-12-13)."
+}
