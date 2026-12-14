@@ -41,6 +41,8 @@ The API frozen for 1.0: one stars pass under the family's frame contract. Breaki
 - `StarsPass.memoryBytes`: the GPU bytes the pass holds.
 - `spreadKnee`: the spread light's logarithmic curve as a named look, the exposed luminance in display white it rises
   towards, in either output. Infinity by default, linear; 0.25 brings back the look of before.
+- `spreadWidth`: the spread's width in arcminutes of the viewer's field, 0.1 by default as before; some arcminutes for
+  an eye's glare, where a bright star stays a point in a soft halo rather than a disc.
 - `encode` throws, naming the limit, where a target's deep sums pass the device's `maxStorageBufferBindingSize`.
 - `loadConstellations` takes a response too, and a gzipped file, as `loadStars` does, and names a missing file.
 

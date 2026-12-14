@@ -128,6 +128,7 @@ for files an application serves itself, which is the usual way: `STAR_FILES` res
 | `knee` | the display's `headroom`, 1 in scene output | where a core stops brightening, in display white |
 | `spread` | 1 | the share of the light beyond the knee shown around a star; 0 frees the spread grid |
 | `spreadKnee` | Infinity | `null` the same, as JSON writes it; a look: the spread rises logarithmically towards it, in display white, and loses light; 0.25 the look of before |
+| `spreadWidth` | 0.1 | the spread's width in arcminutes of the viewer's field: 0.1 a camera's, a bright star a small disc; some arcminutes an eye's glare, a point in a soft halo |
 | `glare`, `viewerFov` | 0, 30 | the viewer's eye's veil by CIE's glare equation, and the degrees the target's height spans for the viewer |
 | `pixelRatio` | 1 | device pixels per CSS pixel, for the lines' width |
 | `drawStars`, `drawMilkyWay` | true | |

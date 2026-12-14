@@ -251,6 +251,11 @@ export interface StarsFrame {
     /** The spread light around bright stars, and their strength, the share of the light past the knee they show, 1 by default. */
     glare: boolean;
     spread?: number;
+    /** The width of a star's core in device pixels, sternenheer's `psfPixels`: 0.7 by default; a camera's own. */
+    psfPixels?: number;
+    /** The spread's width in arcminutes of the viewer's field, sternenheer's `spreadWidth`: 8 by default, an eye's glare,
+     *  so a bright star stays a point in a soft halo; 0.1, the library's, a camera's, a bright star a small disc. */
+    spreadWidth?: number;
     /** A lens's veil around the Sun and the Moon, dunstkreis' default; on by default. */
     veil?: boolean;
     /** The air in front of what `over` draws, as far as this many km: the sky pass then makes dunstkreis' aerial
@@ -655,6 +660,8 @@ export function createStarsRenderer(device: GPUDevice, requestRender: () => void
                 seeing: frame.twinkle && theAir ? theAir.seeing : null,
                 timeS: frame.time,
                 spread: frame.glare ? (frame.spread ?? 1) : 0,
+                psfPixels: frame.psfPixels ?? 0.7,
+                spreadWidth: frame.spreadWidth ?? 8,
                 constellations: frame.constellations?.length === 0 ? false : { names: frame.constellations },
                 pixelRatio: frame.pixelRatio,
                 drawStars: frame.stars,

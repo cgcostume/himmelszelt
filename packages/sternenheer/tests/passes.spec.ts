@@ -96,6 +96,7 @@ const PARAMS = {
     knee: 1,
     spread: 1,
     spreadKnee: 0.25,
+    spreadWidth: 0.1,
     seeing: { speed: 7700 },
     scintillation: 0.5,
     timeS: 0,
@@ -164,6 +165,9 @@ test("the params pack to the uniform's size with the flags, the tiles' index bit
     // The spread's curve, a display's look; none, linear, as 0.
     expect(f[39]).toBe(0.25);
     expect(new Float32Array(paramsData({ ...params, spreadKnee: Number.POSITIVE_INFINITY }, frame))[39]).toBe(0);
+    // A wider spread leaves the finest level, which draws it as a disc around the star, less of its light.
+    const finest = (spreadWidth: number) => new Float32Array(paramsData({ ...params, spreadWidth }, frame))[60] ?? 0;
+    expect(finest(8)).toBeLessThan(0.5 * finest(0.1));
     // The spread's shares, finest level first, all of its light.
     const shares = Array.from(f.subarray(60, 68));
     expect(shares.reduce((sum, w) => sum + w, 0)).toBeCloseTo(1, 5);
