@@ -15,10 +15,8 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 <!-- questions -->
 - [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, waiting until gewoelk is done (Daniel, 2026-12-13). [Card](http://localhost:4321/leitstand/#Q-61)
 - [ ] **Q-71** rb Fig. 2: how to show the spherical harmonics: to look at, later (Daniel, 2026-12-14).. [Card](http://localhost:4321/leitstand/#Q-71)
-- [ ] **Q-113** sternzeit's chapter is ready for your reading: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-113)
+- [ ] **Q-113** sternzeit's chapter is ready for your reading: to look at, later, Daniel reads it by hand (Daniel, 2026-12-14).. [Card](http://localhost:4321/leitstand/#Q-113)
 - [ ] **Q-116** The sky editor as building blocks: to choose, postponed, the editor comes later (Daniel, 2026-12-14).. [Card](http://localhost:4321/leitstand/#Q-116)
-- [ ] **Q-153** gewoelk: clouds lit from below at dusk, three bugs fixed, and what the air allows: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-153)
-- [ ] **Q-154** UX audit: one system for the rail, the bars and the controls, nine choices: undefined, ready. [Card](http://localhost:4321/leitstand/#Q-154)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
@@ -126,6 +124,8 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-150** gewoelk: one parameterization for both cloud models. As proposed: coverage as area fraction of the ground, three dials the same in both passes, one name and one meaning, the knobs on knobs gone. Few at 4 %, fair at 16 % (Daniel, 2026-12-13).
 - [x] **Q-151** One sky setup and Q-148's exposure: the look at dusk and night. Adopted as is, merged to main with the integration (842f58c) (Daniel, 2026-12-13).
 - [x] **Q-152** gewoelk: the high sheet's coverage, one table for every kind. One table, flakes as texture, as built and merged (Daniel, 2026-12-13).
+- [x] **Q-153** gewoelk: clouds lit from below at dusk, three bugs fixed, and what the air allows. As recommended: the dimmer, deeper red at Sun -2 and below accepted; apparentElevation kept with its narrow job, the angle of incidence; the afterglow case at 5 km; the diffusion fallback not capped for now (Daniel, 2026-12-14).
+- [x] **Q-154** UX audit: one system for the rail, the bars and the controls, nine choices. C1 to C8 as recommended: one rail group "Exposure"; the same group in a figure's panel, lens apart; metered as a switch in it plus the padlock mark; on and off in the rail as a switch; now, play and locate at the right end; the bar's left half in SkyFrame's order; the time lock and speeds as a "time" group in the panel; the designers follow the page's time and height. C9 later (Daniel, 2026-12-14).
 <!-- /questions -->
 
 

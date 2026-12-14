@@ -2,7 +2,7 @@
     "id": "Q-154",
     "title": "UX audit: one system for the rail, the bars and the controls, nine choices",
     "kind": "choose",
-    "state": "ready",
+    "state": "answered",
     "ask": "A thorough audit of every figure on every chapter and /moep/ (report leitstand/reviews/2026-12-13-ux-audit.md) found 31 plain fixes, done without asking (every rail group folded at start, play always on the right, one set of actions, units, names, one table of gewoelk ranges, no figure repeating a page setting), and nine choices. Answer each with A or B: C1 the rail's group: one group \"Exposure\" with compensation, ramp, tone curve, HDR (A) or keep the name \"Display\" (B). C2 the same group in a figure's panel: metered, EV100, tone curve, HDR headroom, dither, lens apart (A), or the veil joins it (B). C3 metered in one form, today four: a switch in the exposure group plus a padlock mark where the slider sits under the view (A), or a bar icon everywhere (B). C4 on and off in the rail: two words (A, today) or one switch square as in the panels (B). C5 now, play and locate in the rail's Moment: left (A, today) or at the right end like every figure (B). C6 the bar's left half: lock, refraction, marks, own switches, resolution (A, SkyFrame's order) or labels last (B). C7 play's companions (time lock, speeds): in the bar beside play (A) or a \"time\" group in the panel (B). C8 the cloud designers' own time of day and height: follow the page with SkyFrame's offset and log height scale (A) or keep both (B). C9 pick the variant in dk 8, dk 10, dk 17: look at /dunstkreis/#tables, #wavelengths, #generator.",
     "recommend": "C1 A, C2 A, C3 A, C4 B, C5 B, C6 A, C7 B, C8 A; C9 is a look, no recommendation.",
     "options": ["As recommended, C9 as I say", "As recommended with changes: say which"],
@@ -12,16 +12,50 @@
         "Phase 2 builds all of it once you answered; the inventory of every bar and control is at the end of the report."
     ],
     "pictures": [
-        { "file": "Q-154/C1-rail-exposure-group.png", "caption": "C1 the rail's exposure group" },
-        { "file": "Q-154/C2-panel-exposure-group.png", "caption": "C2 the exposure group in a figure's panel" },
-        { "file": "Q-154/C3-metered.png", "caption": "C3 metered in one form" },
-        { "file": "Q-154/C4-rail-switches.png", "caption": "C4 on and off in the rail" },
-        { "file": "Q-154/C5-rail-play.png", "caption": "C5 now, play and locate in the rail" },
-        { "file": "Q-154/C6-bar-left-order.png", "caption": "C6 the bar's left half" },
-        { "file": "Q-154/C7-play-companions.png", "caption": "C7 play's companions" },
-        { "file": "Q-154/C8-designer-time-height.png", "caption": "C8 the designers' time and height" },
-        { "file": "Q-154/P-rail-folded.png", "caption": "Plain fix: the rail folded, each summary saying its state" },
-        { "file": "Q-154/P-play-flicker.png", "caption": "Plain fix: play to the right in dk 14" },
-        { "file": "Q-154/P-slider-names.png", "caption": "Plain fix: slider names" }
-    ]
+        {
+            "file": "Q-154/C1-rail-exposure-group.png",
+            "caption": "C1 the rail's exposure group"
+        },
+        {
+            "file": "Q-154/C2-panel-exposure-group.png",
+            "caption": "C2 the exposure group in a figure's panel"
+        },
+        {
+            "file": "Q-154/C3-metered.png",
+            "caption": "C3 metered in one form"
+        },
+        {
+            "file": "Q-154/C4-rail-switches.png",
+            "caption": "C4 on and off in the rail"
+        },
+        {
+            "file": "Q-154/C5-rail-play.png",
+            "caption": "C5 now, play and locate in the rail"
+        },
+        {
+            "file": "Q-154/C6-bar-left-order.png",
+            "caption": "C6 the bar's left half"
+        },
+        {
+            "file": "Q-154/C7-play-companions.png",
+            "caption": "C7 play's companions"
+        },
+        {
+            "file": "Q-154/C8-designer-time-height.png",
+            "caption": "C8 the designers' time and height"
+        },
+        {
+            "file": "Q-154/P-rail-folded.png",
+            "caption": "Plain fix: the rail folded, each summary saying its state"
+        },
+        {
+            "file": "Q-154/P-play-flicker.png",
+            "caption": "Plain fix: play to the right in dk 14"
+        },
+        {
+            "file": "Q-154/P-slider-names.png",
+            "caption": "Plain fix: slider names"
+        }
+    ],
+    "answer": "C1 to C8 as recommended: one rail group \"Exposure\"; the same group in a figure's panel, lens apart; metered as a switch in it plus the padlock mark; on and off in the rail as a switch; now, play and locate at the right end; the bar's left half in SkyFrame's order; the time lock and speeds as a \"time\" group in the panel; the designers follow the page's time and height. C9 later (Daniel, 2026-12-14)."
 }

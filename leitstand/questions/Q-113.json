@@ -2,7 +2,7 @@
     "id": "Q-113",
     "title": "sternzeit's chapter is ready for your reading",
     "kind": "look",
-    "state": "ready",
+    "state": "later, Daniel reads it by hand (Daniel, 2026-12-14).",
     "ask": "The chapter was gone through whole: text against WRITING.md, every fact against FACTS.md and today's library, every example run, all 12 figures at 1440 and 390 px in both themes, all 16 downloads. All but the design is done as far as an agent can take it. It waits for your reading by hand; five places are worth your eyes first.",
     "recommend": "Read it at http://localhost:4321/sternzeit/ and say what to change. The design pass comes after.",
     "look": [
