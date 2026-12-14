@@ -277,8 +277,8 @@ leaves the Sun alone, for a rebuild of 0.12 ms instead of 0.16 on a desktop GPU.
 altitude, which is close enough near the ground and too dark high up; above the atmosphere `skyIrradiance` is 0.
 
 For a view one flies through, `await createGroundGridPass(device, { format })` draws a grid on that ground, for
-orientation, speed and height: thin lines every 10 km, 1 km, 100 m and on down to 1 mm, each level there once its cells
-are a few pixels across. `update({ camera, planetRadiusKm, flown })` takes the sky pass' camera and how far the
+orientation, speed and height: thin lines every 10 km, 1 km, 100 m and on down to 1 mm, each level fading in once its
+cells are a few pixels across, and at most three at once, the coarsest fading out as a finer one comes in. `update({ camera, planetRadiusKm, flown })` takes the sky pass' camera and how far the
 observer has flown, `encode(encoder, source, target)` brightens the sky pass' picture along the lines, and
 `textureLike(target)` lends a texture for the sky to be drawn into first. How far the observer has flown is worked out
 per level in doubles (`groundGridOffsets`), so a millimeter still shows 100 km out. A renderer with terrain of its own

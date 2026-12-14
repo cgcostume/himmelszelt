@@ -2,6 +2,8 @@
 // 100 m and on down to 1 mm. Binding-free; requires `hz.wgsl`. Lengths in km, directions ENU.
 
 const DK_GROUND_GRID_LEVELS: u32 = 8u;
+// How many times as far apart as the pixel's longest reach on the ground gives lines may count, at grazing angles.
+const DK_GROUND_GRID_STRETCH: f32 = 2.0;
 
 // How far along the ray `v` from an observer `observer` km over a planet of `radius` km the ground lies, negative where
 // the ray misses it. From the height itself rather than from the radii's squares, whose difference f32 loses a meter up.
@@ -28,11 +30,13 @@ fn dkGroundGridRay(inverseViewProjection: mat4x4f, projectionDistance: f32, posi
 }
 
 // The grid through the pixel at `position` of a view `size` pixels large, 0 to 1: lines a pixel wide whichever way they
-// run, from how fast east and north change across the screen there. A level is there once its cells are a few pixels
-// across the way the pixel reaches farthest on the ground, and fainter while they are small: one measure for its lines
-// both ways, so none run on as streaks where those crossing them have closed up. 0 off the ground. `offsets` holds how
-// far the observer has flown per level as a share of that level's cell, two levels a vector, the coarsest first:
-// `groundGridOffsets` on the CPU.
+// run, from how fast east and north change across the screen there. A level fades in and out smoothly with the log of
+// how many pixels apart its lines are, and at most three show at once: the finest there and the two above it, the
+// coarsest fading out as the next finer one fades in. Pixels apart each way, from how fast its lines are crossed, but
+// never more than twice what the pixel's longest reach on the ground gives: at grazing angles the lines running away
+// then outlast those crossing them a little, fading out soon after rather than running on as streaks. 0 off the
+// ground. `offsets` holds how far the observer has flown per level as a share of that level's cell, two levels a
+// vector, the coarsest first: `groundGridOffsets` on the CPU.
 fn dkGroundGrid(inverseViewProjection: mat4x4f, projectionDistance: f32, observer: f32, radius: f32, offsets: array<vec4f, 4>, position: vec2f, size: vec2u) -> f32 {
     let v = dkGroundGridRay(inverseViewProjection, projectionDistance, position, size);
     let t = dkGroundGridDistance(observer, radius, v);
@@ -54,18 +58,21 @@ fn dkGroundGrid(inverseViewProjection: mat4x4f, projectionDistance: f32, observe
     let spread = dot(dx, dx) + dot(dy, dy);
     let area = dx.x * dy.y - dx.y * dy.x;
     let reach = sqrt(0.5 * (spread + sqrt(max(spread * spread - 4.0 * area * area, 0.0))));
+    // How far apart the lines are each way, as km per pixel, and the finer of the two for the window of three.
+    let spacing = max(slope, vec2f(reach / DK_GROUND_GRID_STRETCH));
+    let finest = min(spacing.x, spacing.y);
     var amount = 0.0;
     var cell = 10.0;
     for (var k = 0u; k < DK_GROUND_GRID_LEVELS; k = k + 1u) {
-        // Pixels across a cell where it is narrowest and where it is widest: below four the lines have run together.
-        let across = cell / reach;
-        if (across > 4.0) {
+        // Decades of pixels between lines: in from 3.5 px to 35, out from 350 to 3,500 as the level two finer comes in.
+        let apart = log2(cell / spacing) * 0.30103;
+        let coming = smoothstep(vec2f(0.55), vec2f(1.55), apart);
+        let going = 1.0 - smoothstep(2.55, 3.55, log2(cell / finest) * 0.30103);
+        if (max(coming.x, coming.y) * going > 0.0) {
             let offset = select(offsets[k / 2u].xy, offsets[k / 2u].zw, (k & 1u) == 1u);
             let away = abs(fract(g / cell + offset + 0.5) - 0.5);
-            let line = clamp(1.0 - away * cell / slope, vec2f(0.0), vec2f(1.0));
-            let wide = cell * reach / max(abs(area), 1e-24);
-            let seen = smoothstep(4.0, 16.0, across) * mix(0.45, 1.0, smoothstep(30.0, 300.0, wide));
-            amount = max(amount, max(line.x, line.y) * seen);
+            let line = clamp(1.0 - away * cell / slope, vec2f(0.0), vec2f(1.0)) * coming;
+            amount = max(amount, max(line.x, line.y) * going);
         }
         cell = cell * 0.1;
     }
