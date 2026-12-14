@@ -86,10 +86,10 @@ fn gwComposeAlong(at: vec2u, uv: vec2f, v: vec3f, background: vec3f, scene: vec4
         met = layer.b;
     }
     let sun = normalize(gwParams.sunDirection);
-    let earth = gwSphere(o, v, gwParams.planetRadius);
-    let grounded = scened || (earth.hits && earth.near > 0.0);
+    let ground = gwGroundAlong(o, v, gwParams.planetRadius, gwParams.horizon);
+    let grounded = scened || ground > 0.0;
     // Where the ray ends: on the scene in front of the ground, or on the ground.
-    let ends = select(earth.near, scene.x, scened);
+    let ends = select(ground, scene.x, scened);
     // What the ground keeps of its light under all the clouds at once: the optical depths towards the sun add, so what
     // the cloudscape, the deep layer and the high sheet let through of it multiply, and dim the sun's share once.
     var kept = vec3f(1.0);
@@ -158,8 +158,7 @@ fn gwComposeAlong(at: vec2u, uv: vec2f, v: vec3f, background: vec3f, scene: vec4
     }
     // The corona of the Sun and of the Moon, where the clouds let some of their light through: not along a ray that
     // ends on the ground, which a Sun under the horizon would shine through.
-    let level = gwParams.planetRadius / (gwParams.planetRadius + max(gwParams.observerAltitude, 0.0));
-    if (gwParams.coronaRadius > 0.0 && !scened && clouds.transmittance < 1.0 && v.z > -sqrt(max(1.0 - level * level, 0.0))) {
+    if (gwParams.coronaRadius > 0.0 && !scened && clouds.transmittance < 1.0 && ground <= 0.0) {
         let sun = gwCorona(v, normalize(gwParams.sunDirection), gwParams.sunIlluminance, clouds.transmittance, gwParams.coronaRadius, gwParams.coronaSpread);
         let moon = gwCorona(v, normalize(gwParams.moonDirection), gwParams.moonIlluminance, clouds.transmittance, gwParams.coronaRadius, gwParams.coronaSpread);
         color = color + sun + moon;

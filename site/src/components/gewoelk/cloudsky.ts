@@ -1,5 +1,5 @@
 import type { AtmosphereLUTs, AtmosphereModel, SkyCubePass, SkyPass } from "@himmelszelt/dunstkreis";
-import { refractionAngle } from "@himmelszelt/dunstkreis";
+import { apparentHorizon, refractionAngle } from "@himmelszelt/dunstkreis";
 import type { CloudParams, SunlightAtmosphere } from "@himmelszelt/gewoelk";
 import { DEFAULT_CORONA } from "@himmelszelt/gewoelk";
 import { createCubeTexture, createIrradiancePass, shIrradiance } from "@himmelszelt/rundbild";
@@ -130,6 +130,7 @@ export interface CloudLight {
         | "horizonLuminance"
         | "corona"
         | "observerHeightM"
+        | "horizonAltitude"
         | "planetRadiusKm"
         | "ev100"
     >;
@@ -266,6 +267,7 @@ export function cloudSky(device: GPUDevice, requestRender: () => void) {
                     // corona exposed as the night would outshine it. None by the Moon.
                     corona: byMoon ? false : DEFAULT_CORONA,
                     observerHeightM: seen.heightM,
+                    horizonAltitude: apparentHorizon(seen.model, seen.heightM),
                     planetRadiusKm: seen.model.planet.groundRadiusKm,
                     ev100: light.ev100,
                 },

@@ -103,7 +103,8 @@ struct GwParams {
     coronaSpread: f32,
     // The Moon's illuminance at the observer, per channel in lux: zero for no Moon.
     moonIlluminance: vec3f,
-    pad: f32,
+    // The sine of the horizon's apparent height from the observer, which the air lifts over the straight ray's.
+    horizon: f32,
     // Where the cloudscape's clearing is centered, in km east and north of the observer.
     clearingCenter: vec2f,
 }
@@ -233,6 +234,17 @@ fn gwSphere(o: vec3f, v: vec3f, r: f32) -> GwHit {
     }
     let s = sqrt(disc);
     return GwHit(-b - s, -b + s, true);
+}
+
+// Where a ray from the observer at `o` ends on the ground of `radius`, in km along it, negative where it does not. The air
+// lifts the horizon over the straight ray's, to the sine `horizon` of its apparent height, and whoever draws the sky
+// ends its rays there: a ray between the two ends on the ground too, where it comes nearest to it.
+fn gwGroundAlong(o: vec3f, v: vec3f, radius: f32, horizon: f32) -> f32 {
+    let earth = gwSphere(o, v, radius);
+    if (earth.hits) {
+        return select(-1.0, earth.near, earth.near > 0.0);
+    }
+    return select(-1.0, -dot(o, v), dot(v, normalize(o)) < horizon);
 }
 
 // The stretch of a ray within the shell between the radii `r0 < r1`, from the observer at `o`: start and end, or none.

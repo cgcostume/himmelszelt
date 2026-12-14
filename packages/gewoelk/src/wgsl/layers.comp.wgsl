@@ -297,11 +297,11 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
         // The stretch of the ray between the lowest base and the highest top, short of the ground.
         let shell = gwShell(o, v, radius + bounds.x, radius + bounds.y, radius);
         let outer = gwSphere(o, v, radius + bounds.y);
-        let earth = gwSphere(o, v, radius);
+        let ground = gwGroundAlong(o, v, radius, gwParams.horizon);
         let scene = gwSceneAt(gwLayerScene, id.xy, size).x;
-        let grounded = scene > 0.0 || (earth.hits && earth.near > 0.0);
+        let grounded = scene > 0.0 || ground > 0.0;
         // Where the ray ends: on the scene in front of the ground, or on the ground.
-        let ends = select(earth.near, scene, scene > 0.0);
+        let ends = select(ground, scene, scene > 0.0);
         let t0 = shell.near;
         let t1 = select(-1.0, min(min(shell.far, t0 + gwLayered.reach), select(1e9, scene, scene > 0.0)), shell.hits);
         let fade = max(gwLayered.fade, 1e-3);
