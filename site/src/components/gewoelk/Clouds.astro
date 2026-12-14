@@ -5,6 +5,7 @@ import "../dunstkreis/dunstkreis.css";
 import "./clouds.css";
 import Choice from "../Choice.astro";
 import Hdr from "../Hdr.astro";
+import TestModels from "../models/TestModels.astro";
 import OptionGroup from "../OptionGroup.astro";
 import SkyFrame from "../SkyFrame.astro";
 import Try from "../Try.astro";
@@ -395,6 +396,7 @@ const LAB: LabSlider[] = [
                     </OptionGroup>
                 </Fragment>
             )}
+            <TestModels figure={id} />
             <OptionGroup name="light">
                 <button type="button" class="view-toggle" data-field="light.sun" aria-pressed="true" title="The Sun's light, through the summed density towards it, with its forward lobe">sun</button>
                 <button type="button" class="view-toggle" data-field="light.multi" aria-pressed="true" title="The orders of scattering after the first, as octaves: each a share of the one before, through less cloud, with a wider lobe">multiple</button>

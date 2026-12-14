@@ -123,6 +123,11 @@ fn gwSunShare(up: vec3f, sun: vec3f) -> f32 {
     return gwSunShareOf(dot(sun, up), gwParams.sunIlluminance, gwParams.skyIrradiance);
 }
 
+// The same per color.
+fn gwSunShareColor(up: vec3f, sun: vec3f) -> vec3f {
+    return gwSunShareRgb(dot(sun, up), gwParams.sunIlluminance, gwParams.skyIrradiance);
+}
+
 // How much of its light the ground keeps under the cloudscape on average, the sun's and the sky's, 1 without one.
 fn gwGroundShade(sun: vec3f) -> f32 {
     if (gwParams.cloudscape.enabled == 0u) {

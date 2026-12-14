@@ -4,7 +4,9 @@ import type { CloudParams, SunlightAtmosphere } from "@himmelszelt/gewoelk";
 import { DEFAULT_CORONA } from "@himmelszelt/gewoelk";
 import { createCubeTexture, createIrradiancePass, shIrradiance } from "@himmelszelt/rundbild";
 import { SUNLIGHT_ENTRIES, sunlightRows } from "../../../../packages/gewoelk/src/params.js";
+import { skyViewChanged } from "../dunstkreis/atmosphere";
 import { compensation } from "../exposure";
+import type { TestModels } from "../models/testmodels";
 import { onSetting } from "../settings";
 import type { FrameLight, SkyAt } from "../sternenheer/renderer";
 import { isAbort } from "../webgpu";
@@ -148,7 +150,37 @@ export function cloudSky(device: GPUDevice, requestRender: () => void) {
         compute: { module: device.createShaderModule({ code: UNEXPOSE }), entryPoint: "main" },
     });
     const gain = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-    let background: GPUTexture | null = null;
+    const unexposedInto = new Map<string, GPUTexture>();
+    let announced: { key: string; pass: SkyPass | null } = { key: "", pass: null };
+    // `exposed` back in cd/m², into a texture of its own by `name`.
+    function unexposed(encoder: GPUCommandEncoder, exposed: GPUTexture, light: FrameLight, name: string) {
+        const { width, height } = exposed;
+        let into = unexposedInto.get(name);
+        if (into?.width !== width || into.height !== height) {
+            into?.destroy();
+            into = device.createTexture({
+                label: `sternwarte:${name}`,
+                size: [width, height],
+                format: "rgba32float",
+                usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+            });
+            unexposedInto.set(name, into);
+        }
+        device.queue.writeBuffer(gain, 0, new Float32Array([...Array(3).fill(1.2 * 2 ** light.ev100), 1]));
+        const pass = encoder.beginComputePass({ label: "sternwarte:cloudsUnexpose" });
+        pass.setPipeline(unexpose);
+        const entries = [exposed.createView(), { buffer: gain }, into.createView()];
+        pass.setBindGroup(
+            0,
+            device.createBindGroup({
+                layout: unexpose.getBindGroupLayout(0),
+                entries: entries.map((resource, binding) => ({ binding, resource })),
+            }),
+        );
+        pass.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
+        pass.end();
+        return into;
+    }
 
     // The environment: the sky pass' cube map, its harmonics, and the light they give, rebuilt one at a time.
     const cube = createCubeTexture(device, CUBE_SIZE, { label: "sternwarte:cloudsCube" });
@@ -243,31 +275,49 @@ export function cloudSky(device: GPUDevice, requestRender: () => void) {
 
         /** `exposed`, a frame as the renderer exposed it or something drawn into one, back in cd/m², the voxel pass'
          *  background. */
-        background(encoder: GPUCommandEncoder, exposed: GPUTexture, light: FrameLight): GPUTexture {
-            const { width, height } = exposed;
-            if (background?.width !== width || background.height !== height) {
-                background?.destroy();
-                background = device.createTexture({
-                    label: "sternwarte:cloudsBackground",
-                    size: [width, height],
-                    format: "rgba32float",
-                    usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+        background: (encoder: GPUCommandEncoder, exposed: GPUTexture, light: FrameLight) =>
+            unexposed(encoder, exposed, light, "cloudsBackground"),
+
+        /**
+         * The test models into `exposed` before the clouds, lit by the frame's lights with its air in front, and what
+         * the cloud passes take of them: the scene and its light back in cd/m². Nothing without a model.
+         */
+        models(
+            encoder: GPUCommandEncoder,
+            exposed: GPUTexture,
+            seen: SkyAt,
+            light: FrameLight,
+            models: TestModels | null,
+            writes?: (name: string) => GPURenderPassTimestampWrites | undefined,
+        ): { scene?: GPUTexture; sceneLight?: GPUTexture } {
+            const drawn = models?.encode(
+                encoder,
+                exposed,
+                {
+                    ...{ width: exposed.width, height: exposed.height, heightM: seen.heightM },
+                    planetRadiusKm: seen.model.planet.groundRadiusKm,
+                    ...{ sunDirection: seen.sunDirection, sunLux: light.lights?.sunIlluminance ?? [0, 0, 0] },
+                    ...{ moonDirection: seen.moonDirection, moonLux: light.lights?.moonIlluminance ?? [0, 0, 0] },
+                    ...{ ev100: light.ev100, aerial: light.sky.aerialPerspective ?? null },
+                    ...{ fromSky: ambient.sky, fromGround: ambient.ground },
+                },
+                writes,
+            );
+            if (!drawn) return {};
+            // The page's environment, which the models take the sky's light and reflections from, of this frame's sky.
+            const key = `${seen.sunDirection} ${seen.moonDirection} ${seen.heightM}`;
+            if (key !== announced.key || light.sky !== announced.pass) {
+                announced = { key, pass: light.sky };
+                const sunDirection = [...seen.sunDirection] as Rgb;
+                skyViewChanged({
+                    pass: light.sky,
+                    sunDirection,
+                    apparentSun: sunDirection,
+                    sunAngularDiameter: seen.sunAngularDiameter,
+                    observerHeightM: seen.heightM,
                 });
             }
-            device.queue.writeBuffer(gain, 0, new Float32Array([...Array(3).fill(1.2 * 2 ** light.ev100), 1]));
-            const pass = encoder.beginComputePass({ label: "sternwarte:cloudsUnexpose" });
-            pass.setPipeline(unexpose);
-            const entries = [exposed.createView(), { buffer: gain }, background.createView()];
-            pass.setBindGroup(
-                0,
-                device.createBindGroup({
-                    layout: unexpose.getBindGroupLayout(0),
-                    entries: entries.map((resource, binding) => ({ binding, resource })),
-                }),
-            );
-            pass.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
-            pass.end();
-            return background;
+            return { scene: drawn.scene, sceneLight: unexposed(encoder, drawn.light, light, "cloudsSceneLight") };
         },
 
         /** The air in front of the clouds, the frame's sky pass' volume, where it has one. */

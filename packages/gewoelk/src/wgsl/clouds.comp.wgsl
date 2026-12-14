@@ -24,6 +24,8 @@
 @group(0) @binding(14) var<uniform> gwLayered: GwLayered;
 @group(0) @binding(15) var gwLayerMaps: texture_2d_array<f32>;
 @group(0) @binding(16) var gwLayerSampler: sampler;
+// The caller's scene, `gwSceneAt`'s: the march ends at its surfaces.
+@group(0) @binding(18) var gwScene: texture_2d<f32>;
 // How far away what a pixel shows is, for a composition that orders the cloudscape with other clouds: x the distances
 // in km summed by their shares of the pixel, y those shares, so that their quotient, the mean distance, can be read
 // between pixels.
@@ -459,8 +461,9 @@ fn gwClouds(@builtin(global_invocation_id) id: vec3u) {
         let tall = select(1.0, GW_SECOND_SCALE, GW_READINGS > 1u);
         let shell = gwShell(o, v, r0, r0 + volume.height * tall, gwParams.planetRadius);
         if (shell.hits) {
-            // Beyond a few fades nothing shows: the march ends there.
-            let t1 = min(shell.far, shell.near + 4.0 * gwParams.fade);
+            // Beyond a few fades nothing shows, nor behind the scene: the march ends there.
+            let scene = gwSceneAt(gwScene, id.xy, size).x;
+            let t1 = min(min(shell.far, shell.near + 4.0 * gwParams.fade), select(1e9, scene, scene > 0.0));
             var behind = vec3f(0.0);
             if (GW_BACKGROUND) {
                 let full = textureDimensions(gwBackground);
@@ -472,7 +475,9 @@ fn gwClouds(@builtin(global_invocation_id) id: vec3u) {
             let sky = gwAirLight(o, v, behind, GW_BACKGROUND);
             let uv = (vec2f(id.xy) + 0.5) / vec2f(size);
             let shade = textureSampleLevel(gwAirShade, gwClampSampler, uv, 0.0);
-            result = gwCloudscape(o, v, sun, shell.near, t1, jitter, uv, sky, shade);
+            if (t1 > shell.near) {
+                result = gwCloudscape(o, v, sun, shell.near, t1, jitter, uv, sky, shade);
+            }
         }
     }
     gwOutputStore(id.xy, vec4f(result.luminance, result.transmittance));

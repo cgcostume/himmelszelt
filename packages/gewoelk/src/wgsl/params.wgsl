@@ -194,9 +194,16 @@ fn gwLayerMurk(horizon: vec3f) -> vec3f {
     return GW_LAYER_AIR_UNDER * mix(horizon, vec3f(dot(horizon, GW_LAYER_LUMA)), 0.7);
 }
 
-// What the ground keeps of its light under every layer of cloud: the sun's share dimmed at once by all on its way down,
-// `sunThrough` the product of what each layer lets through, the sky's share by `skyKept`.
-fn gwGroundKept(share: f32, sunThrough: f32, skyKept: f32) -> f32 {
+// The same per color: the sun's light dimmed in its own color and the sky's kept in its own, so a shadow on the ground
+// takes the color the sky gives it, whatever casts it.
+fn gwSunShareRgb(rise: f32, sunIlluminance: vec3f, skyIrradiance: vec3f) -> vec3f {
+    let fromSun = sunIlluminance * max(rise, 0.0);
+    return fromSun / max(fromSun + skyIrradiance, vec3f(1e-6));
+}
+
+// What the ground keeps of its light under every layer of cloud, per color: the sun's share dimmed at once by all on its
+// way down, `sunThrough` the product of what each layer lets through, the sky's share by `skyKept`.
+fn gwGroundKept(share: vec3f, sunThrough: f32, skyKept: f32) -> vec3f {
     return share * sunThrough + (1.0 - share) * skyKept;
 }
 
@@ -245,4 +252,139 @@ fn gwShell(o: vec3f, v: vec3f, r0: f32, r1: f32, ground: f32) -> GwHit {
         t1 = select(outer.far, inner.near, inner.hits && inner.near > 0.0);
     }
     return GwHit(t0, t1, t1 > t0);
+}
+
+// The caller's scene where the pixel `at` of a target `size` looks, from its rgba32float texture: x how far away its
+// surface is along the ray in km, 0 where there is none, yzw the sun's share of the light it sends, per color. Clouds end
+// there.
+fn gwSceneAt(scene: texture_2d<f32>, at: vec2u, size: vec2u) -> vec4f {
+    let full = textureDimensions(scene);
+    let p = min(vec2u((vec2f(at) + 0.5) / vec2f(size) * vec2f(full)), full - 1u);
+    return textureLoad(scene, p, 0);
+}
+
+// The distance `gwSceneAt` gives where there is no scene, beyond everything, so that two such agree.
+const GW_SCENE_NONE: f32 = 1e7;
+// How far apart, as a share of the nearer, two of the scene's distances may be and still mostly agree.
+const GW_SCENE_APART: f32 = 0.1;
+
+// How much a texel of a pass at a share of the frame, whose ray ended at `seen`, may stand for a pixel whose ray ends at
+// `d`: about 1 along a surface, next to nothing across a silhouette.
+fn gwSceneAgrees(seen: f32, d: f32) -> f32 {
+    let apart = abs(seen - d) / (min(seen, d) * GW_SCENE_APART);
+    return 1.0 / (1.0 + apart * apart);
+}
+
+// The scene's distances where two passes at a share of the frame ended their rays, `gwSceneAt` at their texels, for the
+// texels a workgroup of 8 x 8 pixels reads: a tile of up to 12 x 12 for each, its first texel `gwTileFirst`.
+const GW_TILE: u32 = 12u;
+var<workgroup> gwSeen: array<f32, 288>;
+
+fn gwTileFirst(group: vec2u, size: vec2u, low: vec2u) -> vec2i {
+    return vec2i(floor((vec2f(group * 8u) + 0.5) / vec2f(size) * vec2f(low) - 0.5)) - 1;
+}
+
+// Fills tile `which` for a pass at `low` texels, by every invocation of a workgroup at `group`, its `index`; a barrier after.
+fn gwSeenTile(which: u32, scene: texture_2d<f32>, group: vec2u, size: vec2u, low: vec2u, index: u32) {
+    let first = gwTileFirst(group, size, low);
+    let last = vec2i(floor((vec2f(group * 8u + 7u) + 0.5) / vec2f(size) * vec2f(low) - 0.5)) + 2;
+    let across = vec2u(min(last - first + 1, vec2i(i32(GW_TILE))));
+    for (var k = index; k < across.x * across.y; k = k + 64u) {
+        let at = vec2u(k % across.x, k / across.x);
+        let t = vec2u(clamp(first + vec2i(at), vec2i(0), vec2i(low) - 1));
+        let seen = gwSceneAt(scene, t, low).x;
+        gwSeen[which * GW_TILE * GW_TILE + at.y * GW_TILE + at.x] = select(GW_SCENE_NONE, seen, seen > 0.0);
+    }
+}
+
+// A pass's two outputs at a share of the frame, `a` and `b` alike, read at `uv` for a pixel whose ray ends at `d`. Along
+// each axis the four texels about it weigh as `kind` says: bilinearly (0), as two bilinear taps two thirds of a texel
+// to either side (1), or as a box three texels wide blended between the two nearest (2). Each texel weighs as much
+// again as the scene it ended its rays at, from tile `which`, agrees with `d`, so a silhouette takes no texel from
+// across it, and where none agrees the nearest distance wins. The two nearest a little at least, for that. Where all
+// agree, as almost everywhere, the sampler `bilinear` reads them in fewer taps.
+struct GwUpsampled {
+    a: vec4f,
+    b: vec4f,
+}
+
+fn gwUpsampleAxis(f: f32, kind: u32) -> vec4f {
+    let x = vec4f(-1.0, 0.0, 1.0, 2.0) - f;
+    if (kind == 0u) {
+        return max(1.0 - abs(x), vec4f(0.0));
+    }
+    if (kind == 1u) {
+        return 0.5 * (max(1.0 - abs(x + 2.0 / 3.0), vec4f(0.0)) + max(1.0 - abs(x - 2.0 / 3.0), vec4f(0.0)));
+    }
+    return vec4f(1.0 - f, 1.0, 1.0, f) / 3.0;
+}
+
+// The same filters in the sampler's bilinear taps, where all texels agree.
+fn gwUpsampleFiltered(a: texture_2d<f32>, b: texture_2d<f32>, bilinear: sampler, uv: vec2f, kind: u32) -> GwUpsampled {
+    if (kind == 0u) {
+        return GwUpsampled(textureSampleLevel(a, bilinear, uv, 0.0), textureSampleLevel(b, bilinear, uv, 0.0));
+    }
+    let texels = vec2f(textureDimensions(a));
+    var taps = array(uv - 2.0 / 3.0 / texels, uv + 2.0 / 3.0 / texels);
+    var weight = array(vec2f(0.5), vec2f(0.5));
+    if (kind == 2u) {
+        // Along an axis (1 - f) / 3, 1 / 3, 1 / 3 and f / 3: two taps, each between two of the texels.
+        let at = uv * texels - 0.5;
+        let f = fract(at);
+        weight = array((2.0 - f) / 3.0, (1.0 + f) / 3.0);
+        taps = array((floor(at) - 0.5 + 1.0 / (2.0 - f)) / texels, (floor(at) + 1.5 + f / (1.0 + f)) / texels);
+    }
+    var sum = GwUpsampled(vec4f(0.0), vec4f(0.0));
+    for (var k = 0; k < 4; k = k + 1) {
+        let x = k & 1;
+        let y = k >> 1;
+        let tap = vec2f(taps[x].x, taps[y].y);
+        let w = weight[x].x * weight[y].y;
+        sum.a = sum.a + w * textureSampleLevel(a, bilinear, tap, 0.0);
+        sum.b = sum.b + w * textureSampleLevel(b, bilinear, tap, 0.0);
+    }
+    return sum;
+}
+
+fn gwUpsample(a: texture_2d<f32>, b: texture_2d<f32>, bilinear: sampler, which: u32, tile: vec2i, uv: vec2f, d: f32, kind: u32) -> GwUpsampled {
+    let size = textureDimensions(a);
+    let p = uv * vec2f(size) - 0.5;
+    let first = vec2i(floor(p)) - 1;
+    let f = fract(p);
+    let across = gwUpsampleAxis(f.x, kind);
+    let down = gwUpsampleAxis(f.y, kind);
+    let last = vec2i(size) - 1;
+    let seen = vec2u(clamp(first - tile, vec2i(0), vec2i(i32(GW_TILE) - 4))) + vec2u(0u, which * GW_TILE);
+
+    var least = 1.0;
+    for (var j = 0u; j < 4u; j = j + 1u) {
+        for (var i = 0u; i < 4u; i = i + 1u) {
+            if (across[i] * down[j] > 0.0) {
+                least = min(least, gwSceneAgrees(gwSeen[(seen.y + j) * GW_TILE + seen.x + i], d));
+            }
+        }
+    }
+    if (least > 0.8) {
+        return gwUpsampleFiltered(a, b, bilinear, uv, kind);
+    }
+
+    var sum = GwUpsampled(vec4f(0.0), vec4f(0.0));
+    var weights = 0.0;
+    for (var j = 0u; j < 4u; j = j + 1u) {
+        for (var i = 0u; i < 4u; i = i + 1u) {
+            let near = (i == 1u || i == 2u) && (j == 1u || j == 2u);
+            let kernel = max(across[i] * down[j], select(0.0, 1e-3, near));
+            if (kernel <= 0.0) {
+                continue;
+            }
+            let t = clamp(first + vec2i(vec2u(i, j)), vec2i(0), last);
+            let w = kernel * gwSceneAgrees(gwSeen[(seen.y + j) * GW_TILE + seen.x + i], d);
+            sum.a = sum.a + w * textureLoad(a, t, 0);
+            sum.b = sum.b + w * textureLoad(b, t, 0);
+            weights = weights + w;
+        }
+    }
+    sum.a = sum.a / weights;
+    sum.b = sum.b / weights;
+    return sum;
 }

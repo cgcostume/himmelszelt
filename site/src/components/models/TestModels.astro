@@ -1,0 +1,39 @@
+---
+import Choice from "../Choice.astro";
+import OptionGroup from "../OptionGroup.astro";
+import { TEST_MODELS } from "./models";
+
+/** The test models' choices for a figure, under `pnpm dev` alone: their files are not the site's (models.ts). */
+interface Props {
+    figure: string;
+}
+const { figure } = Astro.props;
+const TEST_MODEL = {
+    name: "testModel",
+    label: "Test model",
+    title: "A glTF model from the owner's test scenes on the ground, under pnpm dev alone; the camera moves to see it",
+    options: [["none", "none"], ...Object.entries(TEST_MODELS).map(([value, { label }]) => [value, label])],
+    checked: "none",
+};
+const MATERIAL = {
+    name: "modelMaterial",
+    label: "Material",
+    title: "What the test model is made of",
+    options: [
+        ["textured", "textured", "The base color from the file"],
+        ["grey", "grey", "Textures off: a uniform grey, albedo 0.35"],
+        ["white", "white", "White and matte, albedo 0.8"],
+        ["glossy", "glossy", "Glossy grey, reflecting the sky"],
+    ],
+    checked: "textured",
+};
+---
+
+{
+    import.meta.env.DEV && (
+        <OptionGroup name="test models">
+            <Choice figure={figure} {...TEST_MODEL} combo />
+            <Choice figure={figure} {...MATERIAL} />
+        </OptionGroup>
+    )
+}

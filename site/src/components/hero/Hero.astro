@@ -5,6 +5,7 @@ import "../gewoelk/clouds.css";
 import Choice from "../Choice.astro";
 import Hdr from "../Hdr.astro";
 import Icon from "../Icon.astro";
+import TestModels from "../models/TestModels.astro";
 import OptionGroup from "../OptionGroup.astro";
 import SkyFrame from "../SkyFrame.astro";
 
@@ -188,6 +189,7 @@ const DIALS = [
             <OptionGroup name="weather">
                 <Choice figure={id} {...WEATHER} combo />
             </OptionGroup>
+            <TestModels figure={id} />
             <OptionGroup name="clouds">
                 <Choice figure={id} {...MODEL} />
                 <button type="button" class="view-toggle" data-field="contrails.on" aria-pressed="true" title="Contrails behind aircraft on eight invented routes over the place, at the high sheet's altitude: play to see them fly">contrails</button>

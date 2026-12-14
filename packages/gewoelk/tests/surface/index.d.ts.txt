@@ -1056,6 +1056,8 @@ interface LayerEncodeOptions {
   sunlight: GPUBuffer;
   width: number;
   height: number;
+  /** The caller's scene, as the passes' `EncodeOptions.scene`: the march ends at its surfaces. */
+  scene?: GPUTexture;
   /** Timestamps around the pass, for timing it. */
   timestampWrites?: GPUComputePassTimestampWrites;
   /** The air in the clouds' shade along each ray, as a cloud pass' air shade pass wrote it, rgba16float: the march
@@ -1274,6 +1276,20 @@ interface EncodeOptions {
   /** The air between the camera and the clouds, for their aerial perspective; without, they fade into the
    *  background, or into `horizonLuminance` without one, by `horizonFadeKm`. */
   aerialPerspective?: AerialPerspective;
+  /**
+   * The caller's opaque geometry drawn into the background, rgba32float, the target's size: r how far along each
+   * pixel's ray its surface is in km, 0 where there is none, gba the sun's share of the light it sends, per color. The
+   * clouds end there, and the surface is lit through them as the ground is: the sun's share dimmed by their shadow, the
+   * sky's kept, so a shadow takes the sky's color whatever casts it.
+   */
+  scene?: GPUTexture;
+  /**
+   * The scene's light as drawn into the background, rgba16float or rgba32float, the target's size: rgb in the
+   * background's units times a, the share of each pixel the scene covers, below 1 along an antialiased edge. There the
+   * scene's share is composed from rgb and the rest of the background as what lies behind it; without, the scene
+   * covers every pixel it is in wholly.
+   */
+  sceneLight?: GPUTexture;
   /** Timestamps around the pass, for timing it. */
   timestampWrites?: GPUComputePassTimestampWrites;
 }
@@ -1413,6 +1429,10 @@ interface LayeredUpdateOptions {
 interface LayeredEncodeOptions {
   /** The sky behind the clouds, in cd/m², the target's size: a float texture with `TEXTURE_BINDING` usage. */
   background?: GPUTexture;
+  /** The caller's opaque geometry, as the voxel pass' `EncodeOptions.scene`: the clouds end at it and shade it. */
+  scene?: GPUTexture;
+  /** The scene's light and coverage, as the voxel pass' `EncodeOptions.sceneLight`. */
+  sceneLight?: GPUTexture;
   /** Timestamps around the march, the sheet's read and the composition, for timing each. */
   timestampWrites?: {
     march?: GPUComputePassTimestampWrites;

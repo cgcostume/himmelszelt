@@ -1,3 +1,5 @@
+import { createReadStream, existsSync, statSync } from "node:fs";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import mdx from "@astrojs/mdx";
 import { defineConfig } from "astro/config";
@@ -31,6 +33,24 @@ const unpublished = {
             : null,
 };
 
+// The owner's test scenes, glTF models of unknown licenses beside the repo: served under `pnpm dev` alone, at
+// /test-scenes/<file>, for the hero's test models (hero/models.ts). Never copied, built or published.
+const TEST_SCENES = process.env.HIMMELSZELT_TEST_SCENES ?? "/mnt/data/Development/himmelszelt-test-scenes";
+const testScenes = {
+    name: "test-scenes",
+    apply: "serve",
+    configureServer(server) {
+        server.middlewares.use("/test-scenes/", (request, response, next) => {
+            const name = decodeURIComponent((request.url ?? "").split("?")[0].replace(/^\//, ""));
+            const file = join(TEST_SCENES, basename(name));
+            if (!name.endsWith(".glb") || !existsSync(file)) return next();
+            response.setHeader("Content-Type", "model/gltf-binary");
+            response.setHeader("Content-Length", statSync(file).size);
+            createReadStream(file).pipe(response);
+        });
+    },
+};
+
 // Static output only: served locally by `pnpm dev` and deployed as plain files to GitHub Pages at himmelszelt.dev.
 export default defineConfig({
     site: "https://himmelszelt.dev",
@@ -54,7 +74,7 @@ export default defineConfig({
         },
     },
     vite: {
-        plugins: [wgsl, unpublished],
+        plugins: [wgsl, unpublished, testScenes],
         // Shiki's pieces for the code built in the page (code.ts), bundled up front: found late, a dev server serves 504s.
         optimizeDeps: {
             include: ["shiki/core", "shiki/engine/javascript", "shiki/langs/typescript.mjs"],

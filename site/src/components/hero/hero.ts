@@ -18,6 +18,7 @@ import { cloudAtmosphere, cloudSky, lutsId, sunlightTable } from "../gewoelk/clo
 import { createLab, type Lab, labPipeline } from "../gewoelk/lab/lab";
 import { routeTrails } from "../gewoelk/lab/routes";
 import weatherShader from "../gewoelk/lab/weather.comp.wgsl";
+import { createTestModels } from "../models/testmodels";
 import { createStarsRenderer, type FrameLight, skyAt } from "../sternenheer/renderer";
 import { starsReadout } from "../sternenheer/tiers";
 import { lookupElevation } from "../sternzeit/elevation";
@@ -180,6 +181,15 @@ export async function heroFigure(root: HTMLElement) {
     });
     const planeSampler = device.createSampler({ magFilter: "linear", minFilter: "linear", mipmapFilter: "linear" });
     const photo = await planeTexture(device);
+    // The owner's test models under `pnpm dev`, drawn into the frame behind the clouds.
+    const models = import.meta.env.DEV
+        ? await createTestModels(device, root, {
+              choice: lab.choice,
+              request: lab.request,
+              camera: lab.camera,
+              flown: lab.flown,
+          })
+        : null;
     let staged: GPUTexture | null = null;
     let planesShown = new Float32Array(4 + 8 * PLANES);
 
@@ -272,7 +282,7 @@ export async function heroFigure(root: HTMLElement) {
     const timing = find('[data-field="timing"]', root);
     const ms = (v: number) => (Number.isNaN(v) ? "?" : v.toFixed(2));
     lab.status = () =>
-        `frame ${ms(gpu.frame.median())} ms on the GPU, ${ms(cpu.draw.median())} ms on the CPU${exposure}${starsText}`;
+        `frame ${ms(gpu.frame.median())} ms on the GPU, ${ms(cpu.draw.median())} ms on the CPU${exposure}${starsText}${models?.status() ?? ""}`;
     const debug = import.meta.env.DEV ? benchHook(root, lab, () => making === "" && made !== null) : null;
     lab.timed = () => {
         const last = lab.timer.last;
@@ -299,6 +309,7 @@ export async function heroFigure(root: HTMLElement) {
 
     draw = () => {
         const drawFrom = performance.now();
+        models?.follow();
         const table = tables();
         const pass = table && clouds(table.luts);
         if (!table || !pass) return;
@@ -383,7 +394,8 @@ export async function heroFigure(root: HTMLElement) {
             // The aircraft into the frame before the clouds, lit by the Sun and the sky up there, as exposed.
             if (staged?.width !== width || staged.height !== height) {
                 staged?.destroy();
-                staged = device.createTexture({ size: [width, height], format: HDR, usage });
+                const drawn = models ? GPUTextureUsage.RENDER_ATTACHMENT : 0;
+                staged = device.createTexture({ size: [width, height], format: HDR, usage: usage | drawn });
             }
             const behind = staged;
             const aloft = lit.sunlightAt?.(sky.high.altitudeKm, elevation) ?? sunIlluminance;
@@ -408,6 +420,8 @@ export async function heroFigure(root: HTMLElement) {
             );
             flying.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
             flying.end();
+            lab.timer.mark(encoder, "models");
+            const shown = skySetup.models(encoder, behind, seen, light, models, (name) => lab.timer.writes(name));
             const view = { inverseViewProjection, projectionDistance, ...lit.params };
             lab.timer.mark(encoder, "clouds update");
             const march = lab.timer.writes("march");
@@ -437,6 +451,7 @@ export async function heroFigure(root: HTMLElement) {
                 pass.voxel.encode(encoder, marched, {
                     background,
                     ...(aerialPerspective && { aerialPerspective }),
+                    ...shown,
                     ...(march && { timestampWrites: march }),
                 });
             } else if (pass.layered) {
@@ -464,6 +479,7 @@ export async function heroFigure(root: HTMLElement) {
                 lab.timer.mark(encoder, "clouds march");
                 const [high, composing] = ["high", "layers compose"].map((name) => lab.timer.writes(name));
                 pass.layered.encode(encoder, marched, {
+                    ...shown,
                     timestampWrites: {
                         ...(march && { march }),
                         ...(high && { high }),
