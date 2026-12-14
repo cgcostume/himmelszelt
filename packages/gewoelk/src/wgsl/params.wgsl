@@ -146,16 +146,18 @@ struct GwModel {
 const GW_PI: f32 = 3.141592653589793;
 // The sun's angular radius, in radians.
 const GW_SUN_RADIUS: f32 = 0.0047;
-// How much a cloud's base counts as a flat face lit from below and seen from below, for a view at the cosine `seen` to
-// the local vertical, upwards positive, and the sine `rise` of the sun's height over the local horizon: all of it once
-// the sun's disc is under that horizon and the view comes from well below, none level with the base or from above, where
-// the view meets the flanks of its lumps. Going over smoothly both ways: a switch at the view's own level cuts every
-// cloud around the observer in two along their horizon, and one at the sun's draws the terminator across far bases.
-const GW_FACE_SEEN: f32 = 0.05;
-
-fn gwBaseLit(seen: f32, rise: f32) -> f32 {
-    return smoothstep(0.0, GW_FACE_SEEN, seen) * (1.0 - smoothstep(-GW_SUN_RADIUS, GW_SUN_RADIUS, rise));
+// How much a point in a cloud counts as in the skin of a flat face lit from below, a base, by what the cloud lets
+// through to it unscattered from above and from below, `open`'s x and y, and the sine `rise` of the sun's height over
+// the local horizon: all of it once the sun's disc is under that horizon, where the cloud lies over the point and next
+// to none under it; none in a flank, a top or deep inside. By where the point lies, never by where the view comes
+// from: seen from below a tower's flank is no base, and a weight that goes with the view's height cuts every cloud in
+// two along the eye's horizon.
+fn gwBaseLit(open: vec2f, rise: f32) -> f32 {
+    return open.y * (1.0 - open.x) * (1.0 - smoothstep(-GW_SUN_RADIUS, GW_SUN_RADIUS, rise));
 }
+
+// The least cosine to the local vertical a face is taken as seen at: no base is as flat as to be seen along itself.
+const GW_FACE_SEEN: f32 = 0.05;
 
 // The weights of the light grid's four slices, which hold its sums along rays to the sun at four elevations evenly over
 // `span`, for a sun at `elevation` above the local horizon, in radians. Above it, the two slices around, each by how
@@ -187,6 +189,11 @@ fn gwLightSlices(span: vec2f, elevation: f32) -> vec4f {
 // fall far short of in thick cloud.
 fn gwDiffused(tau: f32, g: f32) -> f32 {
     return 1.0 / (1.0 + 0.75 * (1.0 - g) * tau);
+}
+
+// What the same cloud lets through unscattered, from what it lets through in all, `diffused`: gwDiffused's depth back.
+fn gwUnscattered(diffused: vec2f, g: f32) -> vec2f {
+    return exp((1.0 - 1.0 / max(diffused, vec2f(1e-3))) / (0.75 * (1.0 - g)));
 }
 
 // The sun's share of the light on ground the sun stands `rise` (its sine) above, by illuminance; the rest is the sky's.

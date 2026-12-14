@@ -339,9 +339,14 @@ fn gwCloudscape(
                     }
                 }
                 // What the thinning leaves of the clouds around lets through more of the sky's and the ground's light.
-                var open = mix(vec2f(1.0), textureSampleLevel(gwAmbient, gwVolumeSampler, q, 0.0).rg, sample.kept);
+                // And unscattered, as the grid has them, for whether the point lies in a base's skin.
+                let around = textureSampleLevel(gwAmbient, gwVolumeSampler, q, 0.0).rg;
+                var open = mix(vec2f(1.0), around, sample.kept);
+                var straight = gwUnscattered(around, volume.forwardG);
                 if (GW_READINGS > 1u && q2.z <= 1.0) {
-                    open = open * mix(vec2f(1.0), textureSampleLevel(gwAmbient, gwVolumeSampler, q2, 0.0).rg, sample.kept);
+                    let other = textureSampleLevel(gwAmbient, gwVolumeSampler, q2, 0.0).rg;
+                    open = open * mix(vec2f(1.0), other, sample.kept);
+                    straight = straight * gwUnscattered(other, volume.forwardG);
                 }
                 // Nubis3's two detailed samples towards the sun, within the first voxel: a quarter and three quarters
                 // of it on, each standing for half of it.
@@ -370,30 +375,32 @@ fn gwCloudscape(
                 // skin of 1 / sine of its height less depth than the sums along its ray have: far thinner than a voxel,
                 // so the grid holds such a face as dark. The same light spread over the depth the grid resolves, the
                 // sine of it through the sine of the depth, keeps the face's light: taken where it leaves more. A base lit
-                // from below and seen from below at a cosine `seen`, flat as it is, sends back falls / (falls + seen) of
-                // what a face lit head-on would, the light spread so deep 1 / (1 + seen): it glows, as far as it counts
-                // as such a face (`gwBaseLit`). Not a top seen from above: heaped, and lit as the grid has it. What falls
-                // on the face comes along the bent ray, at the sun's apparent height, less steeply from below than the
-                // straight line to the sun the sums are taken along.
+                // from below and seen at a cosine `seen`, flat as it is, sends back falls / (falls + seen) of what a face
+                // lit head-on would: it glows. That much more light than the spread one's 1 / (1 + seen) lies in the
+                // face's skin, whatever the order, and only where the point lies in such a skin (`gwBaseLit`): not in a
+                // top or a flank, heaped and lit as the grid has it, nor deep inside, where it would glow through the
+                // cloud's sides. What falls on the face comes along the bent ray, at the sun's apparent height, less
+                // steeply from below than the straight line to the sun the sums are taken along.
                 let sunlight = mix(gwSunAt(0u, elevation), gwSunAt(1u, elevation), clamp(q.z, 0.0, 1.0));
                 let level = max(abs(dot(sun, up)), GW_SUN_RADIUS);
                 let falls = max(abs(sunlight.a), GW_SUN_RADIUS);
-                let seen = abs(dot(v, up));
+                let seen = max(abs(dot(v, up)), GW_FACE_SEEN);
                 let fading = 1.0 - smoothstep(0.1, 0.3, level);
-                let lit = mix(1.0, (1.0 + seen) / (falls + seen), gwBaseLit(dot(v, up), sunlight.a));
-                let grazing = falls * lit * fading;
+                let glows = gwBaseLit(straight, sunlight.a) * ((1.0 + seen) / (falls + seen) - 1.0) * exp(-tauSun * level);
                 var orders = 0.0;
                 var faced = 0.0;
+                var skin = 0.0;
                 var share = 1.0;
                 var depth = 1.0;
                 let thinning = max(0.5, volume.multiScatter);
                 for (var k = 0u; k < min(GW_SCATTERING_OCTAVES, 8u); k = k + 1u) {
                     orders = orders + share * exp(-tauSun * depth) * phases[k];
                     faced = faced + share * exp(-tauSun * level * depth) * phases[k];
+                    skin = skin + share * phases[k];
                     share = share * volume.multiScatter;
                     depth = depth * thinning;
                 }
-                orders = max(orders, grazing * faced);
+                orders = max(orders, falls * fading * (faced + glows * skin));
                 // Deep inside, the octaves die out long before the light does: it diffuses, isotropic by then.
                 if (volume.multiScatter > 0.0) {
                     let diffused = max(gwDiffused(tauSun, volume.forwardG), falls * fading * gwDiffused(tauSun * level, volume.forwardG));
