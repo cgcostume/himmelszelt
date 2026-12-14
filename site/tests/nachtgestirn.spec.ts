@@ -63,3 +63,27 @@ test("sternzeit's Moon view, textured, draws behind its overlay, from the place 
     await page.waitForTimeout(1500);
     expect(problems).toEqual([]);
 });
+
+test("the photo figure's split names the side each shows: the photograph left of the line, nachtgestirn right", async ({
+    page,
+    problems,
+}) => {
+    await page.goto("nachtgestirn/#photo");
+    const figure = page.locator("#photo");
+    await figure.scrollIntoViewIfNeeded();
+    await expect
+        .poll(() => figure.locator("canvas").evaluate((c) => c.style.clipPath), { timeout: 20_000 })
+        .toContain("inset");
+    // The canvas, nachtgestirn's Moon, shows right of the inset its clip cuts off on the left.
+    const line = await figure.locator("canvas").evaluate((c) => {
+        const inset = Number(/inset\(0(?:px)? 0(?:px)? 0(?:px)? ([\d.]+)px\)/.exec(c.style.clipPath)?.[1]);
+        return c.getBoundingClientRect().left + inset;
+    });
+    const ends = figure.locator(".split-ends > span");
+    const [left, right] = [await ends.nth(0).boundingBox(), await ends.nth(1).boundingBox()];
+    expect((left?.x ?? 0) + (left?.width ?? 0)).toBeLessThan(line);
+    expect(right?.x ?? 0).toBeGreaterThan(line);
+    await expect(ends.nth(0)).toHaveText("photograph");
+    await expect(ends.nth(1)).toHaveText("nachtgestirn");
+    expect(problems).toEqual([]);
+});
