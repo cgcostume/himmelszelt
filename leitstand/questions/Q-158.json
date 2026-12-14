@@ -1,0 +1,14 @@
+{
+    "id": "Q-158",
+    "title": "sternenheer: one optics instead of six dials for a star's image",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "A star's image is set by six parameters today: psfPixels, knee, spread, spreadKnee, spreadWidth and glare. Daniel's objection (2026-12-14): a star's size in pixels should follow from its light, the exposure and the resolution alone. It does, given the optics, but the optics are spread over dials that also hold display looks, and the site overrides the library's default everywhere (spreadWidth 8, the library's 0.1). The pass also moves the light past the knee into the spread, a share of the excess, where a lens or an eye puts a fixed share of all of a star's light into its wings and the sensor or the display clips. The photo figure's fitted shares of the excess scatter from 0 to 0.5 over six photographs, which a lens' own wing share would not. A: one option, optics, 'eye' by default or 'camera', or an object { core, wings: { share, width } }: the core's width, the share of a star's whole light in its wings and the wings' width in arcminutes; the eye's wings are CIE's glare, so glare goes; knee is the output's own white, so it goes; spreadKnee goes; spread stays only as an off switch through the quality level. B: keep the dials, drop spreadKnee alone and make the eye's width the default. C: keep as merged.",
+    "recommend": "A, after a test: the wings as a fixed share of all light must match the six photographs as well as today's fit (within half a pixel on the 30 brightest) with one share per lens and no clipping dial, and must keep the frame's light in scene output (Q-101). If the test fails, B.",
+    "options": ["A", "B", "C"],
+    "look": [
+        "Nothing is built. The test comes with pictures of the six photographs beside today's fit before anything changes on main.",
+        "The stars' quality bar holds: the main figure may not look worse; reference pictures first.",
+        "sternenheer is not frozen yet, so the options can still change without a deprecation."
+    ]
+}

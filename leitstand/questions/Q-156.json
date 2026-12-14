@@ -2,7 +2,7 @@
     "id": "Q-156",
     "title": "Bright stars came out fatter after Q-101: bring the spread's knee back where?",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "Since 4948651 (Q-101, 2026-12-05) the spread is linear by default, and the site never passes spreadKnee, so at long exposures the brightest stars grow: in the photo figure's Milky Way photograph the 30 brightest are 5.3 pixels wide at half maximum, 3.4 before, 2.1 in the photograph, with 248 saturated pixels instead of 35. Medium and faint stars, the exposure and the Milky Way did not change. No light is counted twice; Q-101's card foresaw it. A: the photo figure alone passes spreadKnee 0.25, the widths of before within one 8-bit step, the cores still round. B: knee 1 in the photo figure, a middle at 4.1 pixels. C: 0.25 for every site figure. D: keep linear everywhere.",
     "recommend": "A: the comparison with photographs is where the look matters; the other figures stay physical.",
     "options": ["A", "B", "C", "D"],
@@ -16,8 +16,18 @@
             "file": "Q-156/crop-milkyway.png",
             "caption": "Milky Way, Idaho: photograph, before, now, knee 0.25, knee 1"
         },
-        { "file": "Q-156/crop-watzmann.png", "caption": "Watzmann: the same five" },
-        { "file": "Q-156/crop-orion.png", "caption": "Orion: the same five" },
-        { "file": "Q-156/frame-milkyway.png", "caption": "The whole frame: photograph, before, now, knee 0.25" }
-    ]
+        {
+            "file": "Q-156/crop-watzmann.png",
+            "caption": "Watzmann: the same five"
+        },
+        {
+            "file": "Q-156/crop-orion.png",
+            "caption": "Orion: the same five"
+        },
+        {
+            "file": "Q-156/frame-milkyway.png",
+            "caption": "The whole frame: photograph, before, now, knee 0.25"
+        }
+    ],
+    "answer": "None of the four (Daniel, 2026-12-14): the stars were too big in the photo figure and in the main one, and a display curve is no answer. Built on starsize (ec419f8, merged): spreadWidth in sternenheer, a lens fitted per photograph (psfPixels and spread), the 30 brightest within 0.4 pixels of each photograph's, an eye's 8 arcminutes in the other figures. Daniel doubts the extra parameter: Q-158."
 }
