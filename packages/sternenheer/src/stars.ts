@@ -158,6 +158,11 @@ export interface StarsParams {
      *  the longer the exposure. Infinity by default: linear, every star's light kept at any exposure, as `FRAME.md`'s
      *  layer holds light, as is null. 0.25 is the look of before 2026-12. Either output. */
     spreadKnee: number | null;
+    /** The spread's width, in arcminutes of the viewer's field of view as `viewerFov` sets it: its light falls to a third
+     *  at this radius and with the cube of the distance beyond. 0.1 by default, fitted to photographs: so narrow that the
+     *  spread light is the finest level of its grid, some 1.2 pixels, and a bright star's image a wider disc. Some
+     *  arcminutes, an eye's glare: the light past the knee leaves the star as a soft halo, and the star stays a point. */
+    spreadWidth: number;
     /** How the air's turbulence makes the stars twinkle: `@himmelszelt/dunstkreis`' `Seeing`, with the observer's
      *  `speed` from above the atmosphere. Null by default, no twinkling; the stars twinkle through the `air` only. */
     seeing: Seeing | null;
@@ -387,6 +392,7 @@ const defaults = (knee: number, whiteBalance: WhiteBalance): StarsParams => ({
     knee,
     spread: 1,
     spreadKnee: Number.POSITIVE_INFINITY,
+    spreadWidth: 0.1,
     seeing: null,
     scintillation: 1,
     timeS: 0,
@@ -401,12 +407,6 @@ const defaults = (knee: number, whiteBalance: WhiteBalance): StarsParams => ({
     constellations: false,
     points: [],
 });
-
-/** The spread's width, in arcminutes of the viewer's field of view as `viewerFov` sets it: its light falls to a third at
- *  this radius and with the cube of the distance beyond. Fitted to photographs: so narrow that the spread light is the finest
- *  level of its grid, some 1.2 pixels, and widens with a star's light alone. Fixed, as the levels a width needs change
- *  in steps a slider would show. */
-const SPREAD_WIDTH = 0.1;
 
 const SPREAD_SCALE = 2;
 const SPREAD_MARGIN = 64;
@@ -430,8 +430,8 @@ function erf(x: number): number {
 }
 
 /** A spread's width in pixels of a target `height` pixels high, from arcminutes of the viewer's field. */
-function spreadPixels(params: Pick<StarsParams, "viewerFov">, height: number): number {
-    return (SPREAD_WIDTH * height) / (60 * params.viewerFov);
+function spreadPixels(params: Pick<StarsParams, "viewerFov" | "spreadWidth">, height: number): number {
+    return (params.spreadWidth * height) / (60 * params.viewerFov);
 }
 
 /** How many of the grid's `most` levels spread light `width` pixels wide needs: up to one 64 times as wide, past which some
@@ -1458,6 +1458,8 @@ export async function createStarsPassWith(
                 throw new Error("sternenheer: a camera without its 16 numbers of `inverseViewProjection`");
             if (rest.spreadKnee != null && !(rest.spreadKnee > 0))
                 throw new Error(`sternenheer: a spread knee of ${rest.spreadKnee}; above 0, Infinity or null for none`);
+            if (rest.spreadWidth !== undefined && !(rest.spreadWidth > 0))
+                throw new Error(`sternenheer: a spread width of ${rest.spreadWidth} arcminutes; above 0`);
             if (rest.observerHeightM != null && !(rest.observerHeightM >= 0))
                 throw new Error(`sternenheer: an observer height of ${rest.observerHeightM} m; 0 or more, or null`);
             if (rest.skyRotation && rest.skyRotation.length < 9)

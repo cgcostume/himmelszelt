@@ -138,6 +138,41 @@ test("the spread light shows the light the knee sends it, and its share", async 
     }
 });
 
+test("a wider spread keeps all of the light and takes it out of the star's disc into a halo", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    // Sirius-bright in a view a pixel of 5 arcminutes, the camera's spread and an eye's glare of 8 arcminutes.
+    const [size, fov] = [512, 40 * DEG];
+    const near = (drawn: Awaited<ReturnType<typeof drawOne>>, from: number, to: number) => {
+        const [cx, cy] = drawn.star.pixel;
+        let sum = 0;
+        for (let y = 0; y < size; y++)
+            for (let x = 0; x < size; x++) {
+                const r = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+                if (r >= from && r < to) sum += spreadLight(drawn, size, x, y) * drawn.solidAngle(x, y);
+            }
+        return sum / (drawn.star.light * drawn.star.spread);
+    };
+    const narrow = await drawOne(device, size, fov, -1.5, { spreadWidth: 0.1 });
+    const wide = await drawOne(device, size, fov, -1.5, { spreadWidth: 8 });
+    for (const drawn of [narrow, wide]) expect(Math.abs(near(drawn, 0, size) - 1)).toBeLessThan(0.02);
+    // The camera's spread lies within three pixels of the star, a disc; an eye's glare puts most of it farther out.
+    expect(near(narrow, 0, 3)).toBeGreaterThan(0.9);
+    expect(near(wide, 0, 3)).toBeLessThan(0.5);
+    expect(near(wide, 4, size)).toBeGreaterThan(0.25);
+    expect(wide.inspection.spread?.weights[0] ?? 1).toBeLessThan(narrow.inspection.spread?.weights[0] ?? 0);
+});
+
+test("a spread width of 0 or less throws", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const pass = await createStarsPassWith(device, { output: "scene", format: "rgba32float" }, { debug: true });
+    expect(() => pass.update({ spreadWidth: 0 })).toThrow(/spread width/);
+    pass.destroy();
+});
+
 test("the brightest stars keep their spread light at long exposures in narrow views", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");

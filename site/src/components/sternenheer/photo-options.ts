@@ -47,6 +47,10 @@ export interface StarPhoto {
     /** How many stops brighter than its exposure's EV100 the photograph shows its stars: its processing, measured on
      *  stars the sensor did not saturate. The figure draws at the EV100 less this. */
     stops: number;
+    /** The camera's image of a star, fitted to the photograph's stars: its core's width in pixels, sternenheer's
+     *  `psfPixels`, and the share of the light past display white its lens spreads around it, `spread`. The sensor
+     *  clips the rest, so a bright star stays as small as the photograph shows it. */
+    lens: { psfPixels: number; spread: number };
     /** What was measured in the photograph and in the figure's picture of it, alike. */
     measured: { photo: Measured; drawn: Measured };
     /** What the caption says of it: the moment and the place in words, the author and the license. */
@@ -118,6 +122,7 @@ export const PHOTOS: readonly StarPhoto[] = [
         roll: -0.71,
         fieldOfView: 73.132,
         fit: { stars: 796, residual: 2.82, residualPx: 0.88, distortion: -1.22, focalLengthMm: 24.55 },
+        lens: { psfPixels: 0.6, spread: 0.05 },
         stops: 2.3,
         measured: {
             photo: {
@@ -180,6 +185,7 @@ export const PHOTOS: readonly StarPhoto[] = [
         roll: 1.88,
         fieldOfView: 36.964,
         fit: { stars: 706, residual: 0.36, residualPx: 0.25, distortion: -2.46, focalLengthMm: 35.79 },
+        lens: { psfPixels: 0.6, spread: 0.5 },
         stops: 0.4,
         measured: {
             photo: {
@@ -245,6 +251,7 @@ export const PHOTOS: readonly StarPhoto[] = [
         roll: -1.34,
         fieldOfView: 96.235,
         fit: { stars: 588, residual: 1.22, residualPx: 0.25, distortion: -3.81, focalLengthMm: 16.51 },
+        lens: { psfPixels: 0.6, spread: 0 },
         stops: 3.2,
         measured: {
             photo: {
@@ -307,6 +314,7 @@ export const PHOTOS: readonly StarPhoto[] = [
         roll: 1.9,
         fieldOfView: 77.932,
         fit: { stars: 220, residual: 3.44, residualPx: 0.99, distortion: 0.94, focalLengthMm: 19.79 },
+        lens: { psfPixels: 0.6, spread: 0 },
         stops: 0.9,
         measured: {
             photo: {
@@ -370,6 +378,7 @@ export const PHOTOS: readonly StarPhoto[] = [
         roll: -1.19,
         fieldOfView: 66.111,
         fit: { stars: 600, residual: 0.62, residualPx: 0.22, distortion: 1.84, focalLengthMm: 17.61 },
+        lens: { psfPixels: 0.6, spread: 0 },
         stops: 0.8,
         measured: {
             photo: {
@@ -431,6 +440,7 @@ export const PHOTOS: readonly StarPhoto[] = [
         roll: -2.64,
         fieldOfView: 6.536,
         fit: { stars: 85, residual: 0.11, residualPx: 0.46, distortion: 0.04, focalLengthMm: 151.33 },
+        lens: { psfPixels: 0.7, spread: 0.2 },
         stops: -0.4,
         measured: {
             photo: {

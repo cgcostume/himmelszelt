@@ -159,6 +159,8 @@ export function photosFigure(root: HTMLElement) {
         for (const button of picks) button.setAttribute("aria-pressed", String(Number(button.dataset.pick) === i));
         exposure.value = "0";
         paintRange(exposure);
+        spreadStrength.value = String(p.lens.spread);
+        showSpread();
         credits(p);
         requestRender();
     }
@@ -254,6 +256,9 @@ export function photosFigure(root: HTMLElement) {
             time: 0,
             glare: pressed("glare"),
             spread: Number(spreadStrength.value),
+            // A camera's image of a star, fitted to the photograph's: the sensor clips what its lens does not spread.
+            psfPixels: p.lens.psfPixels,
+            spreadWidth: 0.1,
             // A camera, not an eye: no shift towards blue in the dark.
             nightVision: false,
             moon: true,

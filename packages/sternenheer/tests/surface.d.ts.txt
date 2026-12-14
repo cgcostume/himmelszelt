@@ -254,6 +254,7 @@ interface StarsParams {
   knee: number;
   spread: number;
   spreadKnee: number | null;
+  spreadWidth: number;
   seeing: Seeing | null;
   scintillation: number;
   timeS: number;
