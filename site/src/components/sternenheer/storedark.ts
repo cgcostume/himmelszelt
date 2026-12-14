@@ -214,7 +214,10 @@ export function storeDarkFigure(root: HTMLElement) {
         if (!patch) return;
         for (const panel of panels) plotLevels(panel, patch);
         // The patch's meter reading, its median texel at a tenth of saturation, or three stops brighter.
-        const ev100 = ev100FromLuminance(2 ** patch.median * MILKY_WAY_LUMINANCE) - (pressed(bright) ? 3 : 0);
+        const ev100 =
+            ev100FromLuminance(2 ** patch.median * MILKY_WAY_LUMINANCE) -
+            (pressed(bright) ? 3 : 0) -
+            display.compensation;
         if (current?.name !== name) {
             if (near)
                 load(name).then((textures) => {

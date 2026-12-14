@@ -3,6 +3,7 @@ import { fromDate, julianDay } from "@himmelszelt/sternzeit";
 import { find } from "../dom";
 import { display, onDisplay, onTables, gpu as shared, tables } from "../dunstkreis/atmosphere";
 import { save } from "../dunstkreis/download";
+import { photoGain } from "../exposure";
 import { figureInfo } from "../figure-info";
 import { onDemand } from "../frame";
 import { paintRange } from "../range";
@@ -187,6 +188,7 @@ export function photoFigure(root: HTMLElement) {
             transform: `translate(${w / 2}px, ${h / 2}px) scale(${scale}) translate(${-cx}px, ${-cy}px)`,
             maskImage: fade,
             webkitMaskImage: fade,
+            filter: photoGain(display.compensation),
         });
     }
     let sky = ["#000"];
@@ -370,6 +372,7 @@ export function photoFigure(root: HTMLElement) {
         faded.translate(w / 2, h / 2);
         faded.scale(scale, scale);
         faded.translate(-cx, -cy);
+        faded.filter = img.style.filter || "none";
         faded.drawImage(img, 0, 0, p.width, p.height);
         const fade = faded.createRadialGradient(cx, cy, r * from, cx, cy, r * to);
         fade.addColorStop(0, "#000");

@@ -400,7 +400,8 @@ function drawTiles() {
         const reading = metered?.ev100[i] ?? 0;
         for (const row of [0, 1]) {
             const keyed = row === 0 ? [] : ramp;
-            const ev100 = Math.min(Math.max(reading - autoExposureCompensation(keyed, sunDirection, dip), lo), hi);
+            const keyedEV100 = Math.min(Math.max(reading - autoExposureCompensation(keyed, sunDirection, dip), lo), hi);
+            const ev100 = keyedEV100 - display.compensation;
             const camera = cameraAt(OBSERVER_HEIGHT_M, { inverseViewProjection: view, size: [tile, tile], ev100 });
             sky.update({
                 sunDirection,

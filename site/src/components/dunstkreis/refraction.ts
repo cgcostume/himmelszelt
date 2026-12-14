@@ -10,6 +10,7 @@ import { TONE_CURVE_IDS } from "@himmelszelt/helldunkel";
 import { tonemap } from "@himmelszelt/helldunkel/wgsl";
 import { fromJulianDay, julianDayFromDate, julianEphemerisDay, sun } from "@himmelszelt/sternzeit";
 import { find } from "../dom";
+import { photoGain } from "../exposure";
 import { onDemand } from "../frame";
 import { COMPASS } from "../sternzeit/figure";
 import { gpuMissing } from "../webgpu";
@@ -388,7 +389,7 @@ const draw = onDemand(() => {
             inverseViewProjection: [...r.map((c) => c * tx), 0, ...u.map((c) => c * ty), 0, 0, 0, 0, 1, ...f, 0],
             size: [width, height],
             originKm: [0, 0, observer.heightM / 1000],
-            ev100: PHOTO_EV100,
+            ev100: PHOTO_EV100 - display.compensation,
         },
         pixelRatio: dpr,
     } as const;
@@ -410,6 +411,8 @@ const draw = onDemand(() => {
     encodeGlow(encoder, target);
     gpuDevice().queue.submit([encoder.finish()]);
     drawOverlay(b, canvas.clientWidth, canvas.clientHeight);
+    // The photograph beside it brightened as much.
+    find<HTMLElement>(".refraction-photo img", root).style.filter = photoGain(display.compensation);
 }, canvas);
 
 if (gpu.device) {

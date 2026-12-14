@@ -6,7 +6,7 @@ import type { Direction } from "@himmelszelt/sternzeit";
 import { OSGHIMMEL_ATMOSPHERE_MODEL, RGB_ATMOSPHERE_MODEL } from "../../../../packages/dunstkreis/src/model.js";
 import { watchView } from "../frame";
 import type { ToneCurve } from "../scene/scene";
-import { onSetting, setSetting, settings } from "../settings";
+import { exposureCompensation, onSetting, setSetting, settings } from "../settings";
 import { gpu, gpuDevice, gpuFailed, isAbort } from "../webgpu";
 import { wholeSkyEV100 } from "./exposureramp";
 
@@ -35,7 +35,7 @@ const events = new EventTarget();
 /**
  * How the page's figures show the sky on a display, shared by all and kept across pages and visits (see settings.ts):
  * the tone curve, "neutral", "agx", "filmic" or "clip", and the headroom chosen for an HDR display, how many times SDR
- * white it may show.
+ * white it may show, and the reader's compensation in stops, which every exposed picture adds to its exposure.
  */
 export const display = {
     get toneCurve(): ToneCurve {
@@ -44,10 +44,13 @@ export const display = {
     get headroom() {
         return settings.headroom;
     },
+    get compensation() {
+        return exposureCompensation();
+    },
 };
 export const onDisplay = (listener: (current: typeof display) => void) => {
     events.addEventListener("display", () => listener(display));
-    onSetting(["toneCurve", "headroom"], () => listener(display));
+    onSetting(["toneCurve", "headroom", "exposure"], () => listener(display));
 };
 
 // A figure writes its canvas by a compute pass: rgba8unorm, which storage textures take everywhere, or on an HDR display

@@ -77,7 +77,7 @@ export function createBowView(canvas: HTMLCanvasElement, projection: BowProjecti
             // The Sun's light as the air leaves it at that height: dim and red near the horizon, as the bow then is.
             const through = airTransmittance(DEFAULT_ATMOSPHERE_MODEL, EYE_M, elevation) ?? [0, 0, 0];
             const [r, g, b] = through.map((share) => SUNLIGHT * share) as [number, number, number];
-            const exposure = EXPOSED / Math.max(r, g, b, 1e-6);
+            const exposure = (EXPOSED * 2 ** display.compensation) / Math.max(r, g, b, 1e-6);
             const sun = [0, -Math.cos(elevation * DEG), Math.sin(elevation * DEG)];
             const quarter = width / (2 * Math.tan((projection.halfWidth / 2) * DEG));
             const data = new Float32Array([

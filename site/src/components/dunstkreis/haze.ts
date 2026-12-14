@@ -94,6 +94,7 @@ const draw = onDemand(() => {
             originKm: [0, 0, heightM / 1000],
         },
         pixelRatio: dpr,
+        exposureCompensation: display.compensation,
     });
     shown.pass.encode(encoder, context.getCurrentTexture());
     gpuDevice().queue.submit([encoder.finish()]);
@@ -129,7 +130,10 @@ if (gpu.device) {
         });
     });
     onChange(draw);
-    onDisplay(build);
+    onDisplay(() => {
+        build();
+        draw();
+    });
     onTables(build);
     new ResizeObserver(draw).observe(canvas);
     show();

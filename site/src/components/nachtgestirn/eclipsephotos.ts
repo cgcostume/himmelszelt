@@ -2,6 +2,7 @@ import { MIDDLE_GRAY_GAIN } from "@himmelszelt/helldunkel";
 import { eclipse, fromDate, fromJulianDay, julianDay, julianEphemerisDay, toDate } from "@himmelszelt/sternzeit";
 import { find } from "../dom";
 import { display, onDisplay, onTables, tables } from "../dunstkreis/atmosphere";
+import { photoGain } from "../exposure";
 import { figureInfo } from "../figure-info";
 import { onDemand } from "../frame";
 import { paintRange } from "../range";
@@ -131,6 +132,8 @@ export function eclipsePhotosFigure(root: HTMLElement) {
                 transform: `translate(${tileCss / 2}px, ${tileCss / 2}px) rotate(${p.turn}deg) scale(${scale}) translate(${-p.center[0]}px, ${-p.center[1]}px)`,
                 // Faded out just past the disc, so neither the photograph's sky nor the square's turned corners show.
                 maskImage: `radial-gradient(circle at ${p.center[0]}px ${p.center[1]}px, #000 ${(p.radius * 1.005).toFixed(1)}px, transparent ${(p.radius * 1.03).toFixed(1)}px)`,
+                // The page's compensation, as on the Moons under them.
+                filter: photoGain(display.compensation),
             });
         });
         split();
