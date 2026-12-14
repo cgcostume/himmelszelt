@@ -1,0 +1,24 @@
+{
+    "id": "Q-155",
+    "title": "Cloud shadows in the air: keep them, fade them with distance, or the Sun's share by illuminance",
+    "kind": "choice",
+    "state": "ready",
+    "ask": "The dark streaks in the middle of nowhere and the stripes at sunset were an artifact: the air asked the light grid, which still held the copies of the tile the clearing hides (fixed on the branch regress, 8f9612c). What remains is real: a tower's own shadow wedge, and after sunset a broad band of shaded air. Which way for the shadows in the air and on the ground? A: as now, after the fix. B: fade them with distance into the deck's mean shade, 6 to 24 km, on the ground too; the near wedge stays, distant shafts go flat, and the deep layer and the high sheet have no mean, so their shade fades to none. C: A, with the Sun's share of the air's light by its illuminance instead of a fixed 0.8; equal to A at low Sun, it differs under the Moon at dusk and slightly by day.",
+    "recommend": "A with C as a physical refinement. The streaks were the artifact; B takes away real distant shafts. All three cost the same, within noise.",
+    "options": ["A", "B", "C (A plus the Sun's share by illuminance)"],
+    "look": [
+        "Each sheet: A, B and C side by side in one view; the difference sheets show where they part.",
+        "The last sheet shows the artifact before and after the fix, the same in all three."
+    ],
+    "pictures": [
+        { "file": "Q-155/ABC-hero.png", "caption": "The hero at low Sun: A, B, C" },
+        { "file": "Q-155/ABC-hero-difference.png", "caption": "The hero: where they differ" },
+        { "file": "Q-155/ABC-wedge.png", "caption": "A tower's shadow wedge: A, B, C" },
+        { "file": "Q-155/ABC-wedge-difference.png", "caption": "The wedge: where they differ" },
+        { "file": "Q-155/ABC-v27.png", "caption": "Daniel's view 27 at sunset: A, B, C" },
+        { "file": "Q-155/ABC-v27-difference.png", "caption": "View 27: where they differ" },
+        { "file": "Q-155/ABC-towers.png", "caption": "Towers from afar, ground shadows: A, B, C" },
+        { "file": "Q-155/ABC-towers-difference.png", "caption": "Towers: where they differ" },
+        { "file": "Q-155/fixed-phantom-shade.png", "caption": "The artifact, main beside the fix" }
+    ]
+}
