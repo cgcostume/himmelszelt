@@ -761,11 +761,6 @@
     margin: 0;
     background: var(--surface);
 }
-.config-code > .copy-info {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-}
 @media (max-width: 48rem) {
     .config-main {
         grid-template-columns: 1fr;
