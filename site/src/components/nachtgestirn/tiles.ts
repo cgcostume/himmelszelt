@@ -1,5 +1,5 @@
 import { viewFrame } from "@himmelszelt/nachtgestirn";
-import { configureCanvas, displayOutput, gpuDevice, gpu as shared } from "../dunstkreis/atmosphere";
+import { configureCanvas, display, displayOutput, gpuDevice, gpu as shared } from "../dunstkreis/atmosphere";
 import { raysOf } from "./rays";
 import { createMoonRenderer, inverseViewProjection, type MoonAt, type MoonFrame } from "./renderer";
 
@@ -223,6 +223,8 @@ export function createTiles(canvas: HTMLCanvasElement, requestRender: () => void
                 const tile = {
                     ...rays(),
                     ...f,
+                    // Spelled out, so that a tile's key changes with the page's compensation.
+                    exposureCompensation: f.exposureCompensation ?? display.compensation,
                     format,
                     headroom,
                     ...view(f.moon, f.degreesAcross ?? degreesAcross, tileW, tileW / tileH, f.offset, f.air, f.up),

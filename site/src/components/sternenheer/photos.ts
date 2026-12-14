@@ -12,6 +12,7 @@ import {
     tables,
 } from "../dunstkreis/atmosphere";
 import { save } from "../dunstkreis/download";
+import { photoGain } from "../exposure";
 import { figureInfo } from "../figure-info";
 import { onDemand } from "../frame";
 import { paintRange } from "../range";
@@ -243,7 +244,8 @@ export function photosFigure(root: HTMLElement) {
             inverseViewProjection: inverseViewProjection(camera.forward, camera.right, camera.up, camera.tx, camera.ty),
             projectionDistance: 0,
             pixelRatio: 1,
-            ev100,
+            // The page's compensation on both, the photograph's own EV100 still named below.
+            ev100: ev100 - display.compensation,
             stars: true,
             faintStars: picked(root, "catalog") !== "yale",
             deepStars: picked(root, "catalog") === "tycho",
@@ -260,6 +262,7 @@ export function photosFigure(root: HTMLElement) {
             constellations: [],
         });
         if (!result) return;
+        img.style.filter = photoGain(display.compensation);
         last = { sky, air: result.air };
         drawn = true;
         // For whoever waits for the picture, the fit's script: how many frames were drawn.
@@ -318,6 +321,7 @@ export function photosFigure(root: HTMLElement) {
         const at = Math.round((Number(slider.value) / 100) * p.width);
         render();
         context.drawImage(canvas, 0, 0);
+        context.filter = img.style.filter || "none";
         context.drawImage(img, 0, 0, (at / p.width) * img.naturalWidth, img.naturalHeight, 0, 0, at, p.height);
         const name = p.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
         out.toBlob((blob) => save(blob, `himmelszelt-${root.id}-${name}.png`), "image/png");

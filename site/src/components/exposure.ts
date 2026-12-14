@@ -45,3 +45,19 @@ export function compensation(sunDirection: readonly [number, number, number], he
     const ramp = rampAt(settings.exposureRamp && !kept("exposureRamp") ? PHOTO_RAMP : [], sunDirection, heightM);
     return { stops: userCompensation() + ramp.compensation, whiteBalance: tinted(skyWhite(sunDirection), ramp.tint) };
 }
+
+/** A CSS filter that shows a photograph `stops` brighter in linear light, as the compensation shows a rendered picture,
+ *  so a comparison stays fair: an SVG filter made once per value, none at 0. */
+export function photoGain(stops: number) {
+    if (!stops) return "";
+    const id = `photo-gain-${String(stops).replace(/[^0-9a-z]/gi, "_")}`;
+    if (!document.getElementById(id)) {
+        const slope = 2 ** stops;
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("aria-hidden", "true");
+        svg.style.cssText = "position: absolute; width: 0; height: 0";
+        svg.innerHTML = `<filter id="${id}" color-interpolation-filters="linearRGB"><feComponentTransfer>${["R", "G", "B"].map((c) => `<feFunc${c} type="linear" slope="${slope}"/>`).join("")}</feComponentTransfer></filter>`;
+        document.body.append(svg);
+    }
+    return `url(#${id})`;
+}

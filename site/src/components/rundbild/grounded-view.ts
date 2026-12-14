@@ -6,7 +6,7 @@ import {
     type IrradiancePass,
 } from "@himmelszelt/rundbild";
 import * as wgsl from "@himmelszelt/rundbild/wgsl";
-import { configureCanvas, display, displayOutput, gpu, gpuDevice, SDR } from "../dunstkreis/atmosphere";
+import { configureCanvas, display, displayOutput, gpu, gpuDevice, onDisplay, SDR } from "../dunstkreis/atmosphere";
 import { hdri, onHdri } from "../environment/hdri";
 import { onDemand } from "../frame";
 import { type Camera, cameraFrame, createScene } from "../scene/scene";
@@ -328,7 +328,7 @@ export function createGroundedView(canvas: HTMLCanvasElement, view: () => Ground
             sunDirection: [0, 0, 1],
             sunAngularDiameter: 0.5,
             sunIlluminance: [0, 0, 0],
-            ev100: hdri.ev100,
+            ev100: hdri.ev100 - display.compensation,
             sunLight: false,
             occlusionRays: 64,
             solids,
@@ -340,6 +340,7 @@ export function createGroundedView(canvas: HTMLCanvasElement, view: () => Ground
     }
     const request = onDemand(render, canvas);
     onHdri(request);
+    onDisplay(request);
     new ResizeObserver(request).observe(canvas);
     request();
     return request;

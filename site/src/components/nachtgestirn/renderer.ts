@@ -48,7 +48,7 @@ import {
     type MoonPassWith,
 } from "../../../../packages/nachtgestirn/src/internal.js";
 import * as wgsl from "../../../../packages/nachtgestirn/src/wgsl/internal.js";
-import { quality, SDR } from "../dunstkreis/atmosphere";
+import { display, quality, SDR } from "../dunstkreis/atmosphere";
 import { wholeSkyEV100 } from "../dunstkreis/exposureramp";
 import { clampObserverHeight } from "../dunstkreis/height";
 import { groundGridPass } from "../groundgrid";
@@ -373,7 +373,7 @@ export interface MoonFrame {
     airBends?: boolean;
     /** Null to meter: the Moon's lit part, or the sky around it where that is brighter. */
     ev100: number | null;
-    /** Stops added to the metered exposure, +1 twice as bright; 0 by default. */
+    /** Stops added to the exposure, metered or given, +1 twice as bright; the page's compensation by default. */
     exposureCompensation?: number;
     albedo: boolean;
     relief: boolean;
@@ -695,8 +695,8 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
         const metered = Math.log2(2 ** disc + 2 ** behind);
         // Held to the slider's range: below the horizon the air lets nothing through, and the meter would run away.
         const ev100 =
-            frame.ev100 ??
-            Math.min(Math.max(Math.round(metered * 10) / 10, -6), 20) - (frame.exposureCompensation ?? 0);
+            (frame.ev100 ?? Math.min(Math.max(Math.round(metered * 10) / 10, -6), 20)) -
+            (frame.exposureCompensation ?? display.compensation);
 
         const started = performance.now();
         const view = {

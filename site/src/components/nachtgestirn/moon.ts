@@ -146,7 +146,7 @@ export function moonFigure(root: HTMLElement) {
             format,
             headroom,
             luts: table.luts,
-            toneMap: choice("tone") as ToneCurveName,
+            toneMap: display.toneCurve as ToneCurveName,
             width,
             height,
             inverseViewProjection: inverseViewProjection(basis.f, basis.r, basis.u, basis.tx, basis.ty),
@@ -159,7 +159,8 @@ export function moonFigure(root: HTMLElement) {
             air: true,
             airOnDisc: pressed("airDisc"),
             ev100: pressed("auto") ? null : evOfSlider(),
-            exposureCompensation: exposureCompensation(),
+            // Exposed by hand, the slider's EV100 as it reads.
+            exposureCompensation: pressed("auto") ? exposureCompensation() : 0,
             albedo: true,
             relief: true,
             shadows: true,

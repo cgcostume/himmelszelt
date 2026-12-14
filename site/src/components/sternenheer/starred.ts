@@ -195,7 +195,7 @@ export function starredFigure(root: HTMLElement) {
             const view = {
                 skyRotation,
                 years,
-                camera: { inverseViewProjection, size: [width, height], ev100: EV100 },
+                camera: { inverseViewProjection, size: [width, height], ev100: EV100 - display.compensation },
                 air,
             } as const;
             const context = contexts[i];

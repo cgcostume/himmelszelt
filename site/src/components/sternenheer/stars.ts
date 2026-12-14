@@ -158,7 +158,7 @@ export function starsFigure(root: HTMLElement) {
             format,
             headroom,
             luts: table.luts,
-            toneMap: choice("tone") as ToneCurveName,
+            toneMap: display.toneCurve as ToneCurveName,
             width,
             height,
             inverseViewProjection: inverseViewProjection(basis.f, basis.r, basis.u, basis.tx, basis.ty),

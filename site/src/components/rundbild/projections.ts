@@ -1137,7 +1137,7 @@ function mount(root: HTMLElement) {
             uints[21] = TONE_CURVE_IDS[display.toneCurve];
             floats[22] = ty;
             floats[23] = d;
-            floats[24] = exposureFromEV100(hdri.ev100);
+            floats[24] = exposureFromEV100(hdri.ev100 - display.compensation);
             uints[25] = pressed("dither") && format === SDR ? 1 : 0;
             floats[26] = format === SDR ? 1 : output.headroom;
             uints[27] = errors && pressed("original") ? 1 : 0;

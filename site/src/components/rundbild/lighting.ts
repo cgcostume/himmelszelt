@@ -241,7 +241,7 @@ function render() {
         sunAngularDiameter: sky.sunAngularDiameter,
         sunIlluminance: sun,
         ...seen,
-        ev100,
+        ev100: ev100 - display.compensation,
         // Behind the live atmosphere, the sky pass has drawn the disc already.
         sunDisc: pressed("sunDisc") && live === null,
         veil: ({ off: 0, lens: 0.005, eye: 1 } as Record<string, number>)[chosen("lighting-veil", "lens")],
