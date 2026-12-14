@@ -297,11 +297,11 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
         // The stretch of the ray between the lowest base and the highest top, short of the ground.
         let shell = gwShell(o, v, radius + bounds.x, radius + bounds.y, radius);
         let outer = gwSphere(o, v, radius + bounds.y);
-        let earth = gwSphere(o, v, radius);
+        let ground = gwGroundAlong(o, v, radius, gwParams.horizon);
         let scene = gwSceneAt(gwLayerScene, id.xy, size).x;
-        let grounded = scene > 0.0 || (earth.hits && earth.near > 0.0);
+        let grounded = scene > 0.0 || ground > 0.0;
         // Where the ray ends: on the scene in front of the ground, or on the ground.
-        let ends = select(earth.near, scene, scene > 0.0);
+        let ends = select(ground, scene, scene > 0.0);
         let t0 = shell.near;
         let t1 = select(-1.0, min(min(shell.far, t0 + gwLayered.reach), select(1e9, scene, scene > 0.0)), shell.hits);
         let fade = max(gwLayered.fade, 1e-3);
@@ -368,17 +368,19 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
             let light = gwLayerSunlight(length(p) - radius, asin(clamp(dot(sun, up), -1.0, 1.0)));
             // The sun's light scattered once, and again and again as octaves, each through less cloud, its lobe wider.
             // A sun under the local horizon lights a base from below through a skin far thinner than the steps: that
-            // light spread over the depth they resolve, by the cloud under the point, as the cloudscape's march has it.
-            // Seen from below at a cosine `seen`, the base sends back level / (level + seen) of what a face lit head-on
-            // would, the light so spread 1 / (1 + seen).
+            // light spread over a depth of 1 over the base. Seen at a cosine `seen`, the base sends back
+            // level / (level + seen) of what a face lit head-on would, the light so spread 1 / (1 + seen), where the
+            // point lies in such a skin (`gwBaseLit`): cloud straight over it, next to none under it. Not in a flank,
+            // a top or deep inside, where it would glow through the cloud's sides.
             let rise = dot(sun, up);
-            let seen = dot(v, up);
-            var under = -1.0;
-            if (rise < 0.0 && seen > 0.0) {
-                under = gwLayerDensity(p - up * 0.02, false, GW_LAYER_COUNT).x * 0.04 + gwLayerDensity(p - up * 0.08, false, GW_LAYER_COUNT).x * 0.08 + gwLayerDensity(p - up * 0.2, false, GW_LAYER_COUNT).x * 0.16;
+            let seen = max(abs(dot(v, up)), GW_FACE_SEEN);
+            var base = 0.0;
+            if (rise < GW_SUN_RADIUS && here.y > 0.02) {
+                let under = gwLayerDensity(p - up * 0.02, false, GW_LAYER_COUNT).x * 0.04 + gwLayerDensity(p - up * 0.08, false, GW_LAYER_COUNT).x * 0.08 + gwLayerDensity(p - up * 0.2, false, GW_LAYER_COUNT).x * 0.16;
+                base = gwBaseLit(exp(-vec2f(here.y, under)), rise);
             }
-            let level = max(-rise, 0.0047);
-            let grazing = select(0.0, level * (1.0 + seen) / (level + seen) * (1.0 - smoothstep(0.1, 0.3, level)), under >= 0.0);
+            let level = max(-rise, GW_SUN_RADIUS);
+            let grazing = base * level * (1.0 + seen) / (level + seen) * (1.0 - smoothstep(0.1, 0.3, level));
             var orders = 0.0;
             var faced = 0.0;
             var share = 1.0;
@@ -387,7 +389,7 @@ fn gwLayers(@builtin(global_invocation_id) id: vec3u) {
             for (var k = 0u; k < GW_LAYER_SCATTERING_OCTAVES; k = k + 1u) {
                 let phase = 0.8 * gwHenyeyGreenstein(cosTheta, GW_LAYER_FORWARD_G * lobe) + 0.2 * gwHenyeyGreenstein(cosTheta, GW_LAYER_BACKWARD_G * lobe);
                 orders = orders + share * exp(-tau * depth) * phase;
-                faced = faced + share * exp(-max(under, 0.0) * depth) * phase;
+                faced = faced + share * phase;
                 share = share * gwLayered.multiScatter;
                 depth = depth * max(gwLayered.multiScatter, 0.5);
                 lobe = lobe * 0.5;

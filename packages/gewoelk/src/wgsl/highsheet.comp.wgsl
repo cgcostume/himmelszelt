@@ -307,8 +307,8 @@ fn gwHighAlong(v: vec3f, spread: f32) -> vec4f {
     let shell = gwSphere(o, v, r);
     let below = observer < gwHigh.altitude;
     let t = select(shell.near, shell.far, below);
-    let earth = gwSphere(o, v, gwParams.planetRadius);
-    if (!shell.hits || t <= 0.0 || (earth.hits && earth.near > 0.0 && earth.near < t)) {
+    let ground = gwGroundAlong(o, v, gwParams.planetRadius, gwParams.horizon);
+    if (!shell.hits || t <= 0.0 || (ground > 0.0 && ground < t)) {
         return vec4f(0.0, 0.0, 0.0, 1.0);
     }
     let p = o + v * t;
@@ -378,10 +378,10 @@ fn gwHighSheet(@builtin(global_invocation_id) id: vec3u) {
     let spread = length(gwHighRay(at + vec2f(1.0, 0.0), size) - v);
     let sheet = gwHighAlong(v, spread);
     let o = vec3f(0.0, 0.0, gwParams.planetRadius + max(gwParams.observerAltitude, 1e-3));
-    let earth = gwSphere(o, v, gwParams.planetRadius);
+    let ground = gwGroundAlong(o, v, gwParams.planetRadius, gwParams.horizon);
     var sunThrough = 1.0;
-    if (earth.hits && earth.near > 0.0) {
-        sunThrough = gwHighShadow(o + v * earth.near, v, earth.near, spread);
+    if (ground > 0.0) {
+        sunThrough = gwHighShadow(o + v * ground, v, ground, spread);
     }
     textureStore(gwHighShadowOutput, vec2i(id.xy), vec4f(sunThrough));
     // About the sun a thin sheet is brighter than a half float holds: dimmed to it there, its color kept.

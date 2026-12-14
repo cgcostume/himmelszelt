@@ -91,6 +91,7 @@ export {
     airRefractivity,
     airTransmittance,
     apparentDirection,
+    apparentHorizon,
     lightThroughAir,
     refractionAngle,
 } from "./refraction.js";

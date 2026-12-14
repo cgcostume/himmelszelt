@@ -137,9 +137,28 @@ fn gwGroundShade(sun: vec3f) -> f32 {
     return share * gwDeck[0] + (1.0 - share) * gwDeck[1];
 }
 
+// The light grid's sum towards the sun from the point `x` of the slab, of both readings: none outside the slab.
+fn gwLightSummed(x: GwPoint, slices: vec4f) -> f32 {
+    let q = gwVolumeCoordinate(x);
+    var summed = 0.0;
+    if (q.z >= 0.0 && q.z <= 1.0) {
+        summed = dot(textureSampleLevel(gwLight, gwVolumeSampler, q, 0.0), slices);
+    }
+    if (GW_READINGS > 1u) {
+        let q2 = gwSecondCoordinate(x);
+        if (q2.z >= 0.0 && q2.z <= 1.0) {
+            summed = summed + GW_SECOND_SCALE * dot(textureSampleLevel(gwLight, gwVolumeSampler, q2, 0.0), slices);
+        }
+    }
+    return summed;
+}
+
 // What the cloudscape lets through of the sun's light to `p`, 1 without one: the sum towards the sun from the light grid
 // where the sun's way enters the slab, or at `p` within it, less what the clearing has thinned away there. None above
-// the slab, and none where the planet stands in the way, whose shadow is the sunlight's own.
+// the slab, and none where the planet stands in the way, whose shadow is the sunlight's own. The grid holds the tile's
+// clouds all around, the clearing only those within it: the sum from where the sun's way leaves the clearing, read
+// there, is of clouds that are not there, and goes. Else a low sun lays the shadows of the clouds the clearing took
+// through the air and over the ground of a small clearing.
 fn gwCloudscapeThrough(p: vec3f, sun: vec3f) -> f32 {
     let volume = gwParams.cloudscape;
     let altitude = length(p) - gwParams.planetRadius;
@@ -161,6 +180,20 @@ fn gwCloudscapeThrough(p: vec3f, sun: vec3f) -> f32 {
     if (GW_READINGS > 1u) {
         let q2 = gwSecondCoordinate(x);
         summed = summed + GW_SECOND_SCALE * dot(textureSampleLevel(gwLight, gwVolumeSampler, vec3f(q2.xy, max(q2.z, 0.0)), 0.0), slices);
+    }
+    if (volume.clearing > 0.0) {
+        let up = b / length(b);
+        let rise = dot(sun, up);
+        let heading = normalize(sun.xy + vec2f(0.0, 1e-6));
+        // The rim where the clearing has left half of the clouds.
+        let rimAt = 0.5 * (min(volume.clearingFrom, 0.99 * volume.clearing) + volume.clearing);
+        let off = x.ground - gwParams.clearingCenter;
+        let along = dot(off, heading);
+        let reach = along * along + rimAt * rimAt - dot(off, off);
+        if (reach > 0.0 && sqrt(reach) > along) {
+            let rim = b + sun * ((sqrt(reach) - along) / sqrt(max(1.0 - rise * rise, 1e-6)));
+            summed = max(summed - gwLightSummed(gwPointAt(rim), slices), 0.0);
+        }
     }
     return gwDiffused(volume.extinction * summed * gwClearingOver(x.ground), volume.forwardG);
 }

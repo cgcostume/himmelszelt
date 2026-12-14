@@ -584,6 +584,10 @@ interface CloudParams {
   skyIrradiance: readonly [number, number, number];
   groundIrradiance: readonly [number, number, number];
   observerHeightM: number;
+  /** The apparent altitude of the horizon from the observer, in degrees, as `@himmelszelt/dunstkreis`'
+   *  `apparentHorizon` gives it: the air lifts it, and the sky behind the clouds has its ground up to there. The
+   *  straight ray's by default and for `null`, as without refraction. */
+  horizonAltitude?: number | null;
   /** As `@himmelszelt/dunstkreis`' sky pass takes them: the clouds then sit on the same rays as the sky. */
   inverseViewProjection: Float32Array;
   projectionDistance: number;

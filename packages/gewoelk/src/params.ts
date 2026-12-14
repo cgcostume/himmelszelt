@@ -172,6 +172,10 @@ export interface CloudParams {
     skyIrradiance: readonly [number, number, number];
     groundIrradiance: readonly [number, number, number];
     observerHeightM: number;
+    /** The apparent altitude of the horizon from the observer, in degrees, as `@himmelszelt/dunstkreis`'
+     *  `apparentHorizon` gives it: the air lifts it, and the sky behind the clouds has its ground up to there. The
+     *  straight ray's by default and for `null`, as without refraction. */
+    horizonAltitude?: number | null;
     /** As `@himmelszelt/dunstkreis`' sky pass takes them: the clouds then sit on the same rays as the sky. */
     inverseViewProjection: Float32Array;
     projectionDistance: number;
@@ -452,6 +456,9 @@ export function paramsData(p: CloudParams, frame: number, layersHighKm = 0): Arr
     f.set([m0, m1, m2, 0, m3, m4, m5, 0, m6, m7, m8], WHITE_BALANCE_OFFSET / 4);
     f.set([...(p.moonDirection ?? [0, 0, 1]), corona ? corona.spread : 0], MOON_OFFSET / 4);
     f.set(p.moonIlluminance ?? [0, 0, 0], MOON_OFFSET / 4 + 4);
+    const level = p.planetRadiusKm / (p.planetRadiusKm + Math.max(p.observerHeightM, 0) / 1000);
+    const straight = -Math.sqrt(Math.max(1 - level * level, 0));
+    f[MOON_OFFSET / 4 + 7] = p.horizonAltitude == null ? straight : Math.sin((p.horizonAltitude * Math.PI) / 180);
     f.set(p.cloudscape.clearingCenterKm ?? [0, 0], CLEARING_CENTER_OFFSET / 4);
     return buffer;
 }

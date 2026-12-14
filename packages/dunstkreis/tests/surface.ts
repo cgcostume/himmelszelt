@@ -32,6 +32,7 @@ export const SURFACE = {
             "airTableFrom",
             "airTransmittance",
             "apparentDirection",
+            "apparentHorizon",
             "atmosphereTopRadiusKm",
             "atmosphereUniformData",
             "cameraData",

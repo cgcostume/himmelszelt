@@ -41,7 +41,9 @@ are. Given an `aerialPerspective` volume at `encode`, the `aerialPerspective` of
 for the same camera, it is the atmosphere's own in-scattering and transmittance, by dunstkreis' own lookup, bundled
 here. Without, for a baked background, far clouds fade
 into the background's own pixel by `horizonFadeKm`, held below a few times `horizonLuminance` so the sun's disc does
-not shine through, or into `horizonLuminance` where there is no background. With `clearingKm` the clouds grow fewer towards that distance from `clearingFromKm` on, the map's coverage falling and their tops
+not shine through, or into `horizonLuminance` where there is no background. Over a sky whose air lifts the horizon, give
+`horizonAltitude`, dunstkreis' `apparentHorizon(model, observerHeightM)`: the clouds then take the sky's ground for
+ground up to the same line, which a straight ray would miss in a thin band under it. With `clearingKm` the clouds grow fewer towards that distance from `clearingFromKm` on, the map's coverage falling and their tops
 sinking first, and leave a clear horizon, under which a low sun reaches them.
 
 The voxels are shaped from the map in a pass of their own: where a second, broader field is up (`towers`), clouds

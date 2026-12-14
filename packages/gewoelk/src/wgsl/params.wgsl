@@ -103,7 +103,8 @@ struct GwParams {
     coronaSpread: f32,
     // The Moon's illuminance at the observer, per channel in lux: zero for no Moon.
     moonIlluminance: vec3f,
-    pad: f32,
+    // The sine of the horizon's apparent height from the observer, which the air lifts over the straight ray's.
+    horizon: f32,
     // Where the cloudscape's clearing is centered, in km east and north of the observer.
     clearingCenter: vec2f,
 }
@@ -145,6 +146,18 @@ struct GwModel {
 const GW_PI: f32 = 3.141592653589793;
 // The sun's angular radius, in radians.
 const GW_SUN_RADIUS: f32 = 0.0047;
+// How much a point in a cloud counts as in the skin of a flat face lit from below, a base, by what the cloud lets
+// through to it unscattered from above and from below, `open`'s x and y, and the sine `rise` of the sun's height over
+// the local horizon: all of it once the sun's disc is under that horizon, where the cloud lies over the point and next
+// to none under it; none in a flank, a top or deep inside. By where the point lies, never by where the view comes
+// from: seen from below a tower's flank is no base, and a weight that goes with the view's height cuts every cloud in
+// two along the eye's horizon.
+fn gwBaseLit(open: vec2f, rise: f32) -> f32 {
+    return open.y * (1.0 - open.x) * (1.0 - smoothstep(-GW_SUN_RADIUS, GW_SUN_RADIUS, rise));
+}
+
+// The least cosine to the local vertical a face is taken as seen at: no base is as flat as to be seen along itself.
+const GW_FACE_SEEN: f32 = 0.05;
 
 // The weights of the light grid's four slices, which hold its sums along rays to the sun at four elevations evenly over
 // `span`, for a sun at `elevation` above the local horizon, in radians. Above it, the two slices around, each by how
@@ -176,6 +189,11 @@ fn gwLightSlices(span: vec2f, elevation: f32) -> vec4f {
 // fall far short of in thick cloud.
 fn gwDiffused(tau: f32, g: f32) -> f32 {
     return 1.0 / (1.0 + 0.75 * (1.0 - g) * tau);
+}
+
+// What the same cloud lets through unscattered, from what it lets through in all, `diffused`: gwDiffused's depth back.
+fn gwUnscattered(diffused: vec2f, g: f32) -> vec2f {
+    return exp((1.0 - 1.0 / max(diffused, vec2f(1e-3))) / (0.75 * (1.0 - g)));
 }
 
 // The sun's share of the light on ground the sun stands `rise` (its sine) above, by illuminance; the rest is the sky's.
@@ -223,6 +241,17 @@ fn gwSphere(o: vec3f, v: vec3f, r: f32) -> GwHit {
     }
     let s = sqrt(disc);
     return GwHit(-b - s, -b + s, true);
+}
+
+// Where a ray from the observer at `o` ends on the ground of `radius`, in km along it, negative where it does not. The air
+// lifts the horizon over the straight ray's, to the sine `horizon` of its apparent height, and whoever draws the sky
+// ends its rays there: a ray between the two ends on the ground too, where it comes nearest to it.
+fn gwGroundAlong(o: vec3f, v: vec3f, radius: f32, horizon: f32) -> f32 {
+    let earth = gwSphere(o, v, radius);
+    if (earth.hits) {
+        return select(-1.0, earth.near, earth.near > 0.0);
+    }
+    return select(-1.0, -dot(o, v), dot(v, normalize(o)) < horizon);
 }
 
 // The stretch of a ray within the shell between the radii `r0 < r1`, from the observer at `o`: start and end, or none.

@@ -302,6 +302,7 @@ interface SkyPassOptions {
 }
 export declare const createSkyPass: (device: GPUDevice, options?: SkyPassOptions) => Promise<SkyPass>;
 export declare function airRefractivity(temperatureC?: number, pressureHPa?: number): number;
+export declare function apparentHorizon(model: AtmosphereModel, observerHeightM: number): number;
 export declare function refractionAngle(model: AtmosphereModel, observerHeightM: number, apparentAltitude: number): number | null;
 export declare function airTransmittance(model: AtmosphereModel, observerHeightM: number, apparentAltitude: number, passes?: number): [number, number, number] | null;
 export declare function lightThroughAir(model: AtmosphereModel, observerHeightM: number, direction: Vec3, illuminance?: number): [number, number, number];

@@ -65,9 +65,9 @@ fn gwLayeredAlong(at: vec2u, uv: vec2f, v: vec3f, background: vec3f, scene: vec4
     // air in front hiding the far ground's shadow as it hides the ground.
     var kept = vec3f(1.0);
     let o = vec3f(0.0, 0.0, gwParams.planetRadius + gwParams.observerAltitude);
-    let earth = gwSphere(o, v, gwParams.planetRadius);
-    if (scened || (earth.hits && earth.near > 0.0)) {
-        let ends = select(earth.near, scene.x, scened);
+    let lands = gwGroundAlong(o, v, gwParams.planetRadius, gwParams.horizon);
+    if (scened || lands > 0.0) {
+        let ends = select(lands, scene.x, scened);
         let flat = gwSunShareRgb(dot(normalize(gwParams.sunDirection), normalize(o + v * ends)), gwParams.sunIlluminance, gwParams.skyIrradiance);
         kept = mix(vec3f(1.0), gwGroundKept(select(flat, scene.yzw, scened), sunThrough, 1.0), exp(-ends / GW_GROUND_AIR));
     }
@@ -89,8 +89,7 @@ fn gwLayeredAlong(at: vec2u, uv: vec2f, v: vec3f, background: vec3f, scene: vec4
     }
     // The corona of the Sun and of the Moon, where the clouds let some of their light through: not along a ray that
     // ends on the ground, which a Sun under the horizon would shine through.
-    let level = gwParams.planetRadius / (gwParams.planetRadius + max(gwParams.observerAltitude, 0.0));
-    if (gwParams.coronaRadius > 0.0 && !scened && through < 1.0 && v.z > -sqrt(max(1.0 - level * level, 0.0))) {
+    if (gwParams.coronaRadius > 0.0 && !scened && through < 1.0 && lands <= 0.0) {
         let sun = gwCorona(v, normalize(gwParams.sunDirection), gwParams.sunIlluminance, through, gwParams.coronaRadius, gwParams.coronaSpread);
         let moon = gwCorona(v, normalize(gwParams.moonDirection), gwParams.moonIlluminance, through, gwParams.coronaRadius, gwParams.coronaSpread);
         color = color + sun + moon;

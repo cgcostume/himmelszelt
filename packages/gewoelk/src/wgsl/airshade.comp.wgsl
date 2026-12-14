@@ -149,8 +149,8 @@ fn gwAirShadeMarch(@builtin(global_invocation_id) id: vec3u) {
     let within = (textureLoad(gwBlueNoise, vec2i(id.xy % textureDimensions(gwBlueNoise)), 0).r * 255.0 + 0.5) / 256.0;
     let quarter = GW_SHADE_STEPS / 4u;
     // A ray into the ground asks the points beyond it at its end: else one that ends before its first has none.
-    let earth = gwSphere(o, v, gwParams.planetRadius);
-    let end = select(1e9, earth.near, earth.hits && earth.near > 0.0);
+    let ground = gwGroundAlong(o, v, gwParams.planetRadius, gwParams.horizon);
+    let end = select(1e9, ground, ground > 0.0);
     var shaded = vec2f(0.0);
     var out = vec4f(0.0);
     for (var i = 0u; i < GW_SHADE_STEPS; i = i + 1u) {
