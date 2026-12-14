@@ -1375,25 +1375,21 @@ figure[id],
 .code-block > pre {
     margin: 0;
 }
-/* Square in the block's corner, as a figure's toolbar sits in its view's: the page's ground, 2 px of it left and under
-   the button. Hovered, a block in the line's tone; copied, the tint of a pressed button. */
+/* Square inset in the block's top right, on the block's own ground. Hovered, a block in the line's tone; copied, the
+   tint of a pressed button. */
 .code-copy {
     position: absolute;
-    top: 0;
-    right: 0;
+    top: 6px;
+    right: 6px;
     display: grid;
     place-items: center;
-    box-sizing: content-box;
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
     padding: 0;
     border: 0;
-    border-left: 2px solid var(--bg);
-    border-bottom: 2px solid var(--bg);
     border-radius: 0;
     color: var(--muted);
-    background: var(--bg);
-    background-clip: padding-box;
+    background: none;
     opacity: 0;
     transition: opacity 0.15s;
 }
