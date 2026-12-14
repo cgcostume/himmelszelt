@@ -2,7 +2,7 @@
     "id": "Q-116",
     "title": "The sky editor as building blocks",
     "kind": "choice",
-    "state": "ready",
+    "state": "postponed, the editor comes later (Daniel, 2026-12-14).",
     "ask": "Daniel's idea of 2026-12-05, still in design and not to be built yet: the editor starts with ground, horizon and grid, and a sky is put together from blocks (Sun, Moon, atmosphere, stars, cloud layers, contrails). Each block shows its basics and opens for more. Time and place appear once a block needs them, or a body is placed by hand. Presets are sets of blocks. Display and debug views, exports as a real-time config or an environment map, and quality tiers up to one where nothing changes a pixel any more. Four points are open.",
     "recommend": "1 a start from presets, with the clear day as the default and Empty as one of them. 2 one small total always in view, each block's price on the block, the table on demand. 3 the top tier is called Reference and every other tier shows its error against it. 4 for 1.0 a free camera and still exports only; a film's frames and keys later.",
     "options": [

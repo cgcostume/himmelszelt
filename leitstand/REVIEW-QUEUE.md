@@ -14,11 +14,9 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 
 <!-- questions -->
 - [ ] **Q-61** gewoelk: which cloud numbers are public: to choose, waiting until gewoelk is done (Daniel, 2026-12-13). [Card](http://localhost:4321/leitstand/#Q-61)
-- [ ] **Q-71** rb Fig. 2: how to show the spherical harmonics: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-71)
-- [ ] **Q-99** The eclipsed Moon: your Q-90 choice puts the photographs two stops off: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-99)
+- [ ] **Q-71** rb Fig. 2: how to show the spherical harmonics: to look at, later (Daniel, 2026-12-14).. [Card](http://localhost:4321/leitstand/#Q-71)
 - [ ] **Q-113** sternzeit's chapter is ready for your reading: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-113)
-- [ ] **Q-116** The sky editor as building blocks: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-116)
-- [ ] **Q-122** gewoelk at softness 0.3: the near heaps and the overcast deck: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-122)
+- [ ] **Q-116** The sky editor as building blocks: to choose, postponed, the editor comes later (Daniel, 2026-12-14).. [Card](http://localhost:4321/leitstand/#Q-116)
 - [ ] **Q-153** gewoelk: clouds lit from below at dusk, three bugs fixed, and what the air allows: to look at, ready. [Card](http://localhost:4321/leitstand/#Q-153)
 - [ ] **Q-154** UX audit: one system for the rail, the bars and the controls, nine choices: undefined, ready. [Card](http://localhost:4321/leitstand/#Q-154)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
@@ -77,6 +75,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-96** The assets repository has uncommitted changes. Go (Daniel, 2026-12-06): read, update, show the diff. Done in the work tree of himmelszelt-assets, nothing committed or pushed; the diff is his to approve.
 - [x] **Q-97** The softness dial is built: softer clouds cost a fifth to a half more. As recommended (2026-12-06): the presets at 0.3. `work/gw-softness` lands on main with them, and gewoelk's references are remade.
 - [x] **Q-98** The Milky Way's ledger: fixed. Looks right, as suggested (2026-12-06).
+- [x] **Q-99** The eclipsed Moon: your Q-90 choice puts the photographs two stops off. Clear air, as before Q-90: fits the photographs; the falloff towards the shadow's middle is its own task (Daniel, 2026-12-14).
 - [x] **Q-100** Stars off the middle of the view were too dim: fixed. Fine, it looks right (Daniel, 2026-12-05).
 - [x] **Q-101** Bright stars lose light in a display curve: move it out of the light?. As recommended (Daniel, 2026-12-05).
 - [x] **Q-102** sternzeit ships Meeus' tables under MIT: is a credit enough?. As recommended: ship Meeus' tables with the credit as it stands (Daniel, 2026-12-05).
@@ -97,6 +96,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-119** nachtgestirn: the Sun's limb darkening in the penumbra. Keep the limb darkening in the penumbra (2026-12-06). The two eclipse references the agent remade stand.
 - [x] **Q-120** helldunkel: drop the chromaticity diagram (hd Fig. 8)?. Drop it (2026-12-06). hd Fig. 8 and its component are removed, the paragraph cut to the gamut's part; a gamut figure returns with Display P3.
 - [x] **Q-121** sternenheer: the deep stars judged twice by night vision (sh-109). Apply (2026-12-06). Applied in 35b33e3, references 14 and 15 remade.
+- [x] **Q-122** gewoelk at softness 0.3: the near heaps and the overcast deck. Both lowered as recommended: the layered low layer to about 0.2, the voxel overcast deck held at 0.2 until the cheaper soft edge (gw-127) exists (Daniel, 2026-12-14).
 - [x] **Q-123** sternzeit: a subpath per namespace, against API.md A1. Keep the subpaths, A1 reworded (2026-12-06). The rules are guidelines; the README explains the subpaths without measured sizes.
 - [x] **Q-124** FRAME.md R7.3: bgra8unorm without a render-pass fallback. Reword as recommended (2026-12-06). FRAME.md R7.3 changed, hd-061 closed.
 - [x] **Q-125** dunstkreis: `skyRequirements` or `dunstkreisRequirements`. Go (Daniel, 2026-12-06): renamed to dunstkreisRequirements, outright.

@@ -2,7 +2,7 @@
     "id": "Q-122",
     "title": "gewoelk at softness 0.3: the near heaps and the overcast deck",
     "kind": "look",
-    "state": "ready",
+    "state": "answered",
     "ask": "The 0.3 set is on main as you chose (Q-97). Two things show in the pictures. The near layered heaps lose their inner texture too, not only their edges, and at 1:1 start to look out of focus. And the voxel overcast deck costs 53 % more (1.66 to 2.53 ms at 1440p), far over the rest's 9 to 25 %. Keep both as they are?",
     "recommend": "Lower only the layered low layer to about 0.2, and hold the voxel overcast deck at 0.2 until the cheaper soft edge (gw-127) exists. A deck has few edges to soften, so it loses little; the heaps keep their texture.",
     "options": [
@@ -26,5 +26,6 @@
             "file": "Q-122/sheet-noon.png",
             "caption": "The noon pictures whole"
         }
-    ]
+    ],
+    "answer": "Both lowered as recommended: the layered low layer to about 0.2, the voxel overcast deck held at 0.2 until the cheaper soft edge (gw-127) exists (Daniel, 2026-12-14)."
 }
