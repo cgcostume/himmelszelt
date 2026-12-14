@@ -111,11 +111,17 @@ fn gwComposeAlong(at: vec2u, uv: vec2f, v: vec3f, background: vec3f, scene: vec4
     var behind = background;
     if (GW_BACKGROUND) {
         // The ground in the clouds' shadow: what it sends back dimmed. The air in front of the ground and of the sky in
-        // their shade alike: the share of its light the shade takes goes.
+        // their shade alike: the share of its light the shade takes goes, of the light from as far as the shade was
+        // asked. What comes from beyond is no cloud's to take: at dusk, all but a little of the glow along the horizon.
         let shade = textureSampleLevel(gwAirShade, gwCloudsSampler, uv, 0.0);
         let far = select(1e9, ends, grounded);
+        let asked = GW_AIR_FADES * max(gwParams.fade, 1e-3);
         let air = gwAirAt(uv, far, behind);
-        let lost = air.luminance * gwAirShadeAt(shade, far, gwParams.fade);
+        var within = air.luminance;
+        if (far > asked) {
+            within = gwAirAt(uv, asked, behind).luminance;
+        }
+        let lost = within * gwAirShadeAt(shade, far, gwParams.fade);
         if (grounded) {
             behind = air.luminance - lost + (behind - air.luminance) * kept;
         } else {

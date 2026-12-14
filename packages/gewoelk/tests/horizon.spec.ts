@@ -85,3 +85,59 @@ test("under the horizon the air lifts, the band down to the straight one is the 
     expect(await device.popErrorScope()).toBeNull();
     frame.destroy();
 });
+
+test("the clouds' shade takes its share of the air's light from as far as it was asked, not of the light from beyond", async () => {
+    const device = await gpuDevice();
+    test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
+    if (!device) return;
+    const { readTexture } = await import("@himmelszelt/dunstkreis");
+    const { createCloudPass, DEFAULT_CLOUD_PARAMS } = await import("../dist/index.js");
+
+    device.pushErrorScope("validation");
+    const usage = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC;
+    const target = device.createTexture({ size: [SIZE, SIZE], format: "rgba16float", usage });
+    const sky = { size: [SIZE, SIZE], format: "rgba16float", usage: usage | GPUTextureUsage.COPY_DST } as const;
+    const background = device.createTexture(sky);
+    // An air as dunstkreis' volume holds it, 2000 km deep, whose light comes from far out, as the glow along the horizon
+    // does at dusk: by the fourth power of the slice, 1000 cd/m² at its end, all of it clear. Half floats: 1 is 0x3c00.
+    const SLICES = 32;
+    const volume = { size: [1, 1, SLICES], dimension: "3d", format: "rgba16float" } as const;
+    const copied = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST;
+    const luminance = device.createTexture({ ...volume, usage: copied });
+    const transmittance = device.createTexture({ ...volume, usage: copied });
+    const half = (value: number) => {
+        const exponent = Math.floor(Math.log2(value));
+        return ((exponent + 15) << 10) | Math.round((value / 2 ** exponent - 1) * 1024);
+    };
+    const light = (k: number) => 1000 * ((k + 0.5) / SLICES) ** 4;
+    const lit = new Uint16Array(SLICES * 4);
+    const clear = new Uint16Array(SLICES * 4);
+    for (let k = 0; k < SLICES; k++) {
+        lit.set([half(light(k)), half(light(k)), half(light(k)), 0], k * 4);
+        clear.set([0x3c00, 0x3c00, 0x3c00, half(2000)], k * 4);
+    }
+    device.queue.writeTexture({ texture: luminance }, lit, { bytesPerRow: 8, rowsPerImage: 1 }, [1, 1, SLICES]);
+    device.queue.writeTexture({ texture: transmittance }, clear, { bytesPerRow: 8, rowsPerImage: 1 }, [1, 1, SLICES]);
+    // Behind it the same light, the sky a pass would draw through that air.
+    const end = new Uint16Array(SIZE * SIZE * 4).fill(half(light(SLICES - 0.5)));
+    device.queue.writeTexture({ texture: background }, end, { bytesPerRow: SIZE * 8 }, [SIZE, SIZE]);
+
+    // A deck overhead out to 150 km under a high sun: most of the air the shade is asked in lies in its shadow.
+    const clouds = await createCloudPass(device, { format: "rgba16float", toneMap: false });
+    const cloudscape = { ...DEFAULT_CLOUD_PARAMS.cloudscape, coverage: 0.9, clearingKm: 150 };
+    const inverseViewProjection = new Float32Array([SPAN, 0, 0, 0, 0, 0, SPAN, 0, 0, 0, 0, 1, 0, 1, 0, 0]);
+    const view = { observerHeightM: HEIGHT_M, inverseViewProjection, jitter: 0, ev100: -Math.log2(1.2) };
+    const encoder = device.createCommandEncoder();
+    clouds.update({ ...DEFAULT_CLOUD_PARAMS, cloudscape, ...view }, encoder);
+    clouds.encode(encoder, target, { background, aerialPerspective: { luminance, transmittance } });
+    device.queue.submit([encoder.finish()]);
+    const { data } = await readTexture(device, target);
+    // Under the deck and over the horizon, the rows just above it: clear sky, whose light is nearly all from beyond.
+    for (let y = under(STRAIGHT) - 12; y < under(STRAIGHT) - 2; y++) {
+        const green = data[(y * SIZE + SIZE / 2) * 4 + 1] ?? Number.NaN;
+        expect(green, `row ${y}`).toBeGreaterThan(900);
+        expect(green, `row ${y}`).toBeLessThan(1001);
+    }
+    expect(await device.popErrorScope()).toBeNull();
+    for (const made of [clouds, target, background, luminance, transmittance]) made.destroy();
+});
