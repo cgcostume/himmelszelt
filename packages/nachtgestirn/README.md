@@ -213,8 +213,8 @@ and lights, the same in every himmelszelt package.
 ## Quality and cost
 
 `quality` sets the rays per pixel, from which disc size the relief casts shadows and is displaced, and the shadow
-map's budget; each number is an option too, `shadowsFrom`, `displacementFrom` and `softShadowsFrom` Infinity or, as
-JSON writes it, `null` for never. GPU milliseconds of the Moon's pass on an AMD RX 7900 XT under Dawn, scene output,
+map's budget; each is an option too, and `shadows`, `displacement` and `softShadows` take true for always, false for
+never, or the disc's size in pixels they start from. GPU milliseconds of the Moon's pass on an AMD RX 7900 XT under Dawn, scene output,
 the disc's box alone:
 
 | Disc at 2560 by 1440 | 8 px | 162 px | 651 px | 2,607 px |

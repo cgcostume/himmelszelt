@@ -13,18 +13,18 @@ export interface MoonQuality {
      *  to dark within a texel, there only where a pixel spans more than a texel of the relief, and along a displaced
      *  limb; `samples` or less for none extra. */
     readonly terminatorSamples: number;
-    /** From how many pixels across the disc the relief casts shadows: marched through the heights into a shadow map,
-     *  once for the Sun where it stands and the part of the Moon the view shows, kept while neither moves on. Smaller
-     *  discs, the Moon as a sky shows it, take none and need no map. Infinity for none. */
-    readonly shadowsFrom: number;
-    /** From how many pixels across the disc the relief is displaced where it shows: each ray marched through the
-     *  heights near the limb, so the limb shows its mountains and the terrain hides what lies behind it, rather than
-     *  only shading a smooth sphere. Infinity for never. */
-    readonly displacementFrom: number;
-    /** From how many pixels across the disc the shadows are soft: the share of the Sun's half degree above the
-     *  terrain, so an edge is sharp near the rim that casts it and widens farther off. Below, the Sun is a point. It
-     *  costs the march nothing measurable. Infinity for never. */
-    readonly softShadowsFrom: number;
+    /** Whether the relief casts shadows, true always, false never, or a number: from that many pixels across the disc
+     *  on. Marched through the heights into a shadow map, once for the Sun where it stands and the part of the Moon the
+     *  view shows, kept while neither moves on. Smaller discs, the Moon as a sky shows it, take none and need no map. */
+    readonly shadows: boolean | number;
+    /** Whether the relief is displaced where it shows, true always, false never, or from that many pixels across the
+     *  disc on: each ray marched through the heights near the limb, so the limb shows its mountains and the terrain
+     *  hides what lies behind it, rather than only shading a smooth sphere. */
+    readonly displacement: boolean | number;
+    /** Whether the shadows are soft, true always, false never, or from that many pixels across the disc on: the share
+     *  of the Sun's half degree above the terrain, so an edge is sharp near the rim that casts it and widens farther
+     *  off. Below, the Sun is a point. It costs the march nothing measurable; without `shadows`, nothing to soften. */
+    readonly softShadows: boolean | number;
     /** The most texels the shadow map may hold, four bytes each: the texel coarsens past it. */
     readonly shadowMapTexels: number;
 }
@@ -40,33 +40,33 @@ export const MOON_QUALITY: Readonly<Record<QualityLevel, MoonQuality>> = {
     low: {
         samples: 1,
         terminatorSamples: 1,
-        shadowsFrom: Number.POSITIVE_INFINITY,
-        displacementFrom: Number.POSITIVE_INFINITY,
-        softShadowsFrom: Number.POSITIVE_INFINITY,
+        shadows: false,
+        displacement: false,
+        softShadows: false,
         shadowMapTexels: 1_048_576,
     },
     medium: {
         samples: 1,
         terminatorSamples: 4,
-        shadowsFrom: 128,
-        displacementFrom: 1024,
-        softShadowsFrom: 0,
+        shadows: 128,
+        displacement: 1024,
+        softShadows: true,
         shadowMapTexels: 4_194_304,
     },
     high: {
         samples: 4,
         terminatorSamples: 8,
-        shadowsFrom: 64,
-        displacementFrom: 512,
-        softShadowsFrom: 0,
+        shadows: 64,
+        displacement: 512,
+        softShadows: true,
         shadowMapTexels: 16_777_216,
     },
     ultra: {
         samples: 16,
         terminatorSamples: 16,
-        shadowsFrom: 0,
-        displacementFrom: 0,
-        softShadowsFrom: 0,
+        shadows: true,
+        displacement: true,
+        softShadows: true,
         shadowMapTexels: 16_777_216,
     },
 };

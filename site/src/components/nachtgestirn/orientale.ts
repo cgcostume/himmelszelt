@@ -123,8 +123,8 @@ export function orientaleFigure(root: HTMLElement) {
             eclipse: false,
             law: "hapke2012",
             nightVision: false,
-            displacementFrom: 0,
-            softShadowsFrom: 0,
+            displacement: true,
+            softShadows: true,
             filter: "anisotropic",
             offset,
         };

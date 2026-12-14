@@ -285,8 +285,8 @@ export function photoFigure(root: HTMLElement) {
             nightVision: false,
             // Everything at its finest, whatever the disc's size: the relief displaced, the shadows soft, the maps
             // read along the footprint; the rays per pixel are the 4×MSAA switch's.
-            displacementFrom: 0,
-            softShadowsFrom: 0,
+            displacement: true,
+            softShadows: true,
             filter: "anisotropic",
             // Through the air, the photograph's up leaned to; by night over a sky too dark to show at the Moon's exposure.
             air: true,

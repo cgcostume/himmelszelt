@@ -149,9 +149,9 @@ function snippet(disc: number, config: Config) {
         "const pass = await createMoonPass(device, {",
         "    maps,",
         kept(config.on.rays, "    samples: 4,", "    samples: 1,"),
-        kept(shadows, `    shadowsFrom: ${config.on.shadows ? 0 : "Infinity"},`, "    shadowsFrom: 128,"),
-        kept(!config.on.soft, "    softShadowsFrom: Infinity,", "    softShadowsFrom: 0,"),
-        kept(displace, `    displacementFrom: ${config.on.displace ? 0 : "Infinity"},`, "    displacementFrom: 1024,"),
+        kept(shadows, `    shadows: ${config.on.shadows},`, "    shadows: 128,"),
+        kept(config.on.shadows && !config.on.soft, "    softShadows: false,", "    softShadows: true,"),
+        kept(displace, `    displacement: ${config.on.displace},`, "    displacement: 1024,"),
         "});",
         kept(
             config.on.roughness,
@@ -290,9 +290,9 @@ export function configuratorFigure(root: HTMLElement) {
             nightVision: false,
             samples: config.on.rays ? 4 : 1,
             terminatorSamples: 4,
-            shadowsFrom: config.on.shadows ? 0 : Number.POSITIVE_INFINITY,
-            softShadowsFrom: config.on.soft ? 0 : Number.POSITIVE_INFINITY,
-            displacementFrom: config.on.displace ? 0 : Number.POSITIVE_INFINITY,
+            shadowsFrom: config.on.shadows,
+            softShadows: config.on.soft,
+            displacement: config.on.displace,
         };
     }
     // The view as Figure 1 has it: dragging turns the Moon, with shift held it moves the view, the wheel zooms, which

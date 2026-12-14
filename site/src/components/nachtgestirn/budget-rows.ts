@@ -21,7 +21,7 @@ export const BUDGET_ROWS: readonly BudgetRow[] = [
 ];
 
 /** The two configurations: the pass' defaults, and everything on, shadows and displacement at any size. */
-export const CONFIGS = { defaults: {}, everything: { shadowsFrom: 0, displacementFrom: 0 } } as const;
+export const CONFIGS = { defaults: {}, everything: { shadowsFrom: true, displacement: true } } as const;
 export type Config = keyof typeof CONFIGS;
 
 /** A row's key in bench.json's `frames`. */

@@ -574,9 +574,9 @@ its right place. And with another pair of maps, the same law draws any other dus
 ## Cheap and full
 
 A Moon in a sky is a disc of a dozen to a few hundred pixels, and needs little of the above. So the pass switches its
-machinery on by the disc's size on screen. Under 128 pixels across it casts no shadows, `shadowsFrom`; under 1024 it
-shades the relief on a smooth sphere instead of displacing it, `displacementFrom`. Each threshold is a number of
-pixels, 0 for always and Infinity for never, and `quality` sets them together, "low" to "ultra". The maps follow
+machinery on by the disc's size on screen. Under 128 pixels across it casts no shadows, `shadows`; under 1024 it
+shades the relief on a smooth sphere instead of displacing it, `displacement`. Each takes the pixels it starts from,
+or true for always and false for never, and `quality` sets them together, "low" to "ultra". The maps follow
 [the same size](#maps-and-relief), picked by `moonMapsFor`.
 
 One ray per pixel does for most of the disc, `samples`, since the maps and the shadow map are filtered over the pixel's

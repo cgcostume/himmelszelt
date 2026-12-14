@@ -17,7 +17,6 @@ import { createTiles, type TileFrame } from "./tiles";
 // The close-up: this share of the disc across, on the terminator, this many degrees of longitude into the light.
 const SHARE = 1 / 16;
 const INTO_THE_LIGHT = 1.5;
-const NEVER = Number.POSITIVE_INFINITY;
 const f = (n: number) => n.toFixed(1);
 
 // Five days after new moon, the terminator across the southern highlands.
@@ -95,12 +94,12 @@ export function softShadowsFigure(root: HTMLElement) {
         // The close-ups a stop more open than the disc's meter, for the low Sun at the terminator.
         const close = { ...common, ev100: moonEV100(m.phaseAngle, m.lit) - 1, offset, degreesAcross: closeup };
         // A point Sun on the relief undisplaced beside the disc, and over it the pass' soft shadows on it displaced.
-        const point: TileFrame = { ...close, softShadowsFrom: NEVER, displacementFrom: NEVER };
+        const point: TileFrame = { ...close, softShadows: false, displacement: false };
         tiles?.draw({ count: 2, width: tilePx, degreesAcross: overview }, (i) => (i === 0 ? common : point));
         fullTiles?.draw({ count: 1, width: tilePx, degreesAcross: closeup }, () => ({
             ...close,
-            softShadowsFrom: 0,
-            displacementFrom: 0,
+            softShadows: true,
+            displacement: true,
         }));
         marker.setAttribute("viewBox", `0 0 ${width} ${tileCss}`);
         const scale = tileCss / overview;

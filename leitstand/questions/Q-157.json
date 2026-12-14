@@ -2,11 +2,12 @@
     "id": "Q-157",
     "title": "nachtgestirn: turn a feature off without Infinity",
     "kind": "choice",
-    "state": "ready",
+    "state": "answered",
     "ask": "The Moon pass switches its costly features by the disc's size: shadowsFrom, displacementFrom and softShadowsFrom say from how many pixels across the disc each is on, so 0 means always and Infinity (or null) never. ng Fig. 17's code then reads shadowsFrom: Infinity for shadows off, and softShadowsFrom: Infinity even though no shadows are drawn. No other package has such thresholds. A: keep the numbers, the code example only says what Infinity means. B: one option per feature by its name, true for always, false for never, a number for from that many pixels on: shadows: false, displacement: true, softShadows: 128; the quality levels set the numbers as now. C: two options per feature, shadows: boolean beside shadowsFrom: number. Before 1.0, so a breaking change costs only the CHANGELOG line and the site's callers.",
     "recommend": "B: it reads as what it does, one knob per feature, and keeps the size rule where it matters.",
     "options": ["A", "B", "C"],
     "look": [
         "ng Fig. 17's code block shows each option; B would read shadows: false where it reads shadowsFrom: Infinity today."
-    ]
+    ],
+    "answer": "B (Daniel, 2026-12-14): shadows, displacement and softShadows take true, false or the disc's pixels they start from; the quality levels set false, numbers or true. Built: MOON_QUALITY, the pass, README, chapter, ng Fig. 17's code and the site's callers; the site's frame keeps shadowsFrom beside the update's shadows switch."
 }

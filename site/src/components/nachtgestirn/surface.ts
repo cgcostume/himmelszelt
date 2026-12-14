@@ -127,9 +127,9 @@ export function surfaceFigure(root: HTMLElement) {
         const frames: TileFrame[] = [
             { ...common, maps: resolution(), ev100: null, relief: true, shadows: true },
             { ...close, relief: false, shadows: false },
-            { ...close, relief: true, shadows: false, displacementFrom: Number.POSITIVE_INFINITY },
-            { ...close, relief: true, shadows: true, displacementFrom: Number.POSITIVE_INFINITY },
-            { ...close, relief: true, shadows: true, displacementFrom: 0 },
+            { ...close, relief: true, shadows: false, displacement: false },
+            { ...close, relief: true, shadows: true, displacement: false },
+            { ...close, relief: true, shadows: true, displacement: true },
         ];
         // The overview at the disc's size, the close-ups at theirs: one canvas, two scales.
         tiles?.draw(

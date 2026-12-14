@@ -399,14 +399,11 @@ export interface MoonFrame {
      *  is made anew. */
     samples?: number;
     terminatorSamples?: number;
-    /** From how many pixels across the disc the relief is displaced, the pass' 1024 unless given: 0 always, Infinity
-     *  never. The pass is made anew. */
-    displacementFrom?: number;
-    /** From how many pixels across the disc the shadows are soft, the pass' 0 unless given: 0 always, Infinity
-     *  never. The pass is made anew. */
-    softShadowsFrom?: number;
-    /** From how many pixels across the disc the relief casts shadows, the pass' 128 unless given. The pass is made anew. */
-    shadowsFrom?: number;
+    /** The pass' `displacement`, `softShadows` and, as `shadowsFrom` beside the update's `shadows`, its `shadows`: true
+     *  always, false never, or from that many pixels across the disc; the pass' own unless given. The pass is made anew. */
+    displacement?: boolean | number;
+    softShadows?: boolean | number;
+    shadowsFrom?: boolean | number;
     /** Timestamps around the Moon's pass, for timing it on the GPU. */
     timestamps?: GPUComputePassTimestampWrites;
     /** The target's format and how many times SDR white it shows, `displayOutput`: SDR, 1 by default. */
@@ -509,7 +506,7 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
         if (moonBuilding.has(key)) return;
         moonBuilding.add(key);
         const { toneMap, nightVision, format = SDR, headroom = 1 } = frame;
-        const dials = ["samples", "terminatorSamples", "displacementFrom", "softShadowsFrom", "shadowsFrom"] as const;
+        const dials = ["samples", "terminatorSamples", "displacement", "softShadows", "shadowsFrom"] as const;
         createMoonPassWith(
             device,
             {
@@ -522,7 +519,9 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
                       }),
                 maps,
                 ...Object.fromEntries(
-                    dials.flatMap((dial) => (frame[dial] === undefined ? [] : [[dial, frame[dial]]])),
+                    dials.flatMap((dial) =>
+                        frame[dial] === undefined ? [] : [[dial === "shadowsFrom" ? "shadows" : dial, frame[dial]]],
+                    ),
                 ),
             },
             // The sky comes in cd/m², its pass' exposure at 1: the Moon's pass exposes.
@@ -649,7 +648,7 @@ export function createMoonRenderer(device: GPUDevice, requestRender: () => void)
                   ? (mapsBound as FineMaps)
                   : (SIZES[Math.max(SIZES.indexOf(needed), kept)] ?? "4k");
         loadMaps(size, frame.seen ?? false);
-        const key = `${alone} ${frame.law} ${frame.toneMap} ${maps ? mapsSet : "plain"} ${frame.nightVision} ${frame.format ?? SDR} ${frame.headroom ?? 1} ${frame.samples} ${frame.terminatorSamples} ${frame.displacementFrom} ${frame.softShadowsFrom} ${frame.shadowsFrom} ${frame.filter ?? "anisotropic"}`;
+        const key = `${alone} ${frame.law} ${frame.toneMap} ${maps ? mapsSet : "plain"} ${frame.nightVision} ${frame.format ?? SDR} ${frame.headroom ?? 1} ${frame.samples} ${frame.terminatorSamples} ${frame.displacement} ${frame.softShadows} ${frame.shadowsFrom} ${frame.filter ?? "anisotropic"}`;
         const moonPass = moonPasses.get(key);
         if (!moonPass) {
             buildMoon(key, frame, alone);

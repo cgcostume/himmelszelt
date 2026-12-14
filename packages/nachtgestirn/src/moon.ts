@@ -35,14 +35,7 @@ export type MoonTexture = GPUTexture | { view: GPUTextureView; width: number; he
 
 /** A Moon pass' settings, fixed when it is made. Each has a default: `createMoonPass(device, { maps })` draws the Moon
  *  finished for a canvas. */
-export interface MoonPassOptions
-    extends Partial<Omit<MoonQuality, "shadowsFrom" | "displacementFrom" | "softShadowsFrom">> {
-    /** `MoonQuality`'s `shadowsFrom`, null for none as Infinity is, as JSON writes it. */
-    shadowsFrom?: number | null;
-    /** `MoonQuality`'s `displacementFrom`, null for never as Infinity is. */
-    displacementFrom?: number | null;
-    /** `MoonQuality`'s `softShadowsFrom`, null for never as Infinity is. */
-    softShadowsFrom?: number | null;
+export interface MoonPassOptions extends Partial<MoonQuality> {
     /**
      * What the pass writes. "display", the default: a finished image, white balanced, tone mapped, sRGB encoded and
      * dithered by the `display` group, with alpha 1, for a canvas; nothing composes over it. "scene": the frame's
@@ -79,7 +72,7 @@ export interface MoonPassOptions
     /** The Moon's maps, from `loadMoonMaps` or `createMoonMaps`; without, a disc of even albedo in the Moon's color. */
     maps?: MoonMaps | null;
     /** The quality level, `MOON_QUALITY`: "medium" by default. Each of its numbers is an option too, which overrides
-     *  the level's: `samples`, `terminatorSamples`, `shadowsFrom`, `displacementFrom`, `softShadowsFrom`,
+     *  the level's: `samples`, `terminatorSamples`, `shadows`, `displacement`, `softShadows`,
      *  `shadowMapTexels`. */
     quality?: QualityLevel;
 }
@@ -613,14 +606,23 @@ export async function createMoonPassWith(
     const quality = options.quality ?? "medium";
     if (!(quality in MOON_QUALITY))
         throw new Error(`nachtgestirn: quality "${quality}"; ${Object.keys(MOON_QUALITY).join(", ")}`);
-    const { samples, terminatorSamples, shadowsFrom, displacementFrom, softShadowsFrom, shadowMapTexels } = {
+    const chosen = {
         ...MOON_QUALITY[quality],
         ...Object.fromEntries(
-            Object.entries(options)
-                .filter(([name, value]) => name in MOON_QUALITY.low && value !== undefined)
-                .map(([name, value]) => [name, value ?? Number.POSITIVE_INFINITY]),
+            Object.entries(options).filter(([name, value]) => name in MOON_QUALITY.low && value !== undefined),
         ),
     } as MoonQuality;
+    const { samples, terminatorSamples, shadowMapTexels } = chosen;
+    // Each switch as the disc's size in pixels it starts from: 0 always, Infinity never.
+    const from = (name: "shadows" | "displacement" | "softShadows") => {
+        const value = chosen[name];
+        if (typeof value === "boolean") return value ? 0 : Number.POSITIVE_INFINITY;
+        if (!(value >= 0)) throw new Error(`nachtgestirn: ${name} ${value}; true, false or pixels from 0`);
+        return value;
+    };
+    const shadowsFrom = from("shadows");
+    const displacementFrom = from("displacement");
+    const softShadowsFrom = from("softShadows");
     if (!(Number.isInteger(samples) && samples >= 1))
         throw new Error(`nachtgestirn: ${samples} rays per pixel; a whole number from 1`);
     if (!Number.isInteger(terminatorSamples))

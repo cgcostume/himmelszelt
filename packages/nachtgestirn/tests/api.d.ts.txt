@@ -173,9 +173,9 @@ type QualityLevel = "low" | "medium" | "high" | "ultra";
 interface MoonQuality {
   readonly samples: number;
   readonly terminatorSamples: number;
-  readonly shadowsFrom: number;
-  readonly displacementFrom: number;
-  readonly softShadowsFrom: number;
+  readonly shadows: boolean | number;
+  readonly displacement: boolean | number;
+  readonly softShadows: boolean | number;
   readonly shadowMapTexels: number;
 }
 export declare const MOON_QUALITY: Readonly<Record<QualityLevel, MoonQuality>>;
@@ -184,10 +184,7 @@ type MoonTexture = GPUTexture | {
   width: number;
   height: number;
 };
-interface MoonPassOptions extends Partial<Omit<MoonQuality, "shadowsFrom" | "displacementFrom" | "softShadowsFrom">> {
-  shadowsFrom?: number | null;
-  displacementFrom?: number | null;
-  softShadowsFrom?: number | null;
+interface MoonPassOptions extends Partial<MoonQuality> {
   output?: "display" | "scene";
   format?: DisplayFormat | "rgba32float";
   display?: DisplayOptions;

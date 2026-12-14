@@ -115,7 +115,7 @@ export function eclipsePhotosFigure(root: HTMLElement) {
                 // As the photographs, taken without a white balance of the Moon's: a camera's daylight.
                 white: "sun",
                 // Everything at its finest, as in the photo figure: the relief displaced, the maps read along the footprint.
-                displacementFrom: 0,
+                displacement: true,
                 filter: "anisotropic",
             };
         });

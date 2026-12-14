@@ -19,7 +19,6 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [ ] **Q-116** The sky editor as building blocks: to choose, postponed, the editor comes later (Daniel, 2026-12-14).. [Card](http://localhost:4321/leitstand/#Q-116)
 - [ ] **Q-155** Cloud shadows in the air: keep them, fade them with distance, or the Sun's share by illuminance: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-155)
 - [ ] **Q-156** Bright stars came out fatter after Q-101: bring the spread's knee back where?: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-156)
-- [ ] **Q-157** nachtgestirn: turn a feature off without Infinity: to choose, ready. [Card](http://localhost:4321/leitstand/#Q-157)
 - [x] **Q-37** Publish the star tiers. Publish the set of four (Q-72). Daniel, 2026-11-29.
 - [x] **Q-40** The Sun's aureole: a table or the exact march. The table always. The march stays inside for solar eclipses and as the tests' reference. Daniel, 2026-11-29.
 - [x] **Q-41** dunstkreis stays compute only, depth comes later. Decided by Claude on 2026-11-29 as stated, to start the freeze. Object and it reopens.
@@ -129,6 +128,7 @@ Every question is a card: one file in `questions/`, shown at the top of `/leitst
 - [x] **Q-152** gewoelk: the high sheet's coverage, one table for every kind. One table, flakes as texture, as built and merged (Daniel, 2026-12-13).
 - [x] **Q-153** gewoelk: clouds lit from below at dusk, three bugs fixed, and what the air allows. As recommended: the dimmer, deeper red at Sun -2 and below accepted; apparentElevation kept with its narrow job, the angle of incidence; the afterglow case at 5 km; the diffusion fallback not capped for now (Daniel, 2026-12-14).
 - [x] **Q-154** UX audit: one system for the rail, the bars and the controls, nine choices. C1 to C8 as recommended: one rail group "Exposure"; the same group in a figure's panel, lens apart; metered as a switch in it plus the padlock mark; on and off in the rail as a switch; now, play and locate at the right end; the bar's left half in SkyFrame's order; the time lock and speeds as a "time" group in the panel; the designers follow the page's time and height. C9 later (Daniel, 2026-12-14).
+- [x] **Q-157** nachtgestirn: turn a feature off without Infinity. B (Daniel, 2026-12-14): shadows, displacement and softShadows take true, false or the disc's pixels they start from; the quality levels set false, numbers or true. Built: MOON_QUALITY, the pass, README, chapter, ng Fig. 17's code and the site's callers; the site's frame keeps shadowsFrom beside the update's shadows switch.
 <!-- /questions -->
 
 

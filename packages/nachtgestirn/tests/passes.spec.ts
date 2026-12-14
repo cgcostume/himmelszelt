@@ -354,16 +354,16 @@ test("the pass compiles with each model of night vision, in display output", asy
     }
 });
 
-test("a config part with null for never survives JSON and draws as Infinity does", async () => {
+test("a switch false draws as a size no disc reaches does, and survives JSON", async () => {
     const device = await gpuDevice();
     test.skip(device === null, "GPU tests disabled; run pnpm test:gpu");
     if (!device) return;
     const { createMoonPass } = await import("../dist/index.js");
     const { mapsOf } = await import("./reference.js");
     const maps = await mapsOf(device, "512");
-    const never = { shadowsFrom: Infinity, displacementFrom: Infinity, softShadowsFrom: Infinity };
+    const never = { shadows: false, displacement: false, softShadows: false };
     const part = JSON.parse(JSON.stringify({ quality: "ultra", ...never }));
-    expect(part).toEqual({ quality: "ultra", shadowsFrom: null, displacementFrom: null, softShadowsFrom: null });
+    expect(part).toEqual({ quality: "ultra", ...never });
     const size = 256;
     const target = device.createTexture({
         size: [size, size],
@@ -392,7 +392,7 @@ test("a config part with null for never survives JSON and draws as Infinity does
         return pixels;
     };
     const given = await draw(part);
-    expect(given).toEqual(await draw({ quality: "ultra", ...never }));
+    expect(given).toEqual(await draw({ quality: "ultra", shadows: 1e9, displacement: 1e9, softShadows: 1e9 }));
     expect(given).not.toEqual(await draw({ quality: "ultra" }));
     target.destroy();
 });
