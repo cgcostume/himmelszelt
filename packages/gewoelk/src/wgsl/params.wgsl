@@ -145,6 +145,16 @@ struct GwModel {
 const GW_PI: f32 = 3.141592653589793;
 // The sun's angular radius, in radians.
 const GW_SUN_RADIUS: f32 = 0.0047;
+// How much a cloud's base counts as a flat face lit from below and seen from below, for a view at the cosine `seen` to
+// the local vertical, upwards positive, and the sine `rise` of the sun's height over the local horizon: all of it once
+// the sun's disc is under that horizon and the view comes from well below, none level with the base or from above, where
+// the view meets the flanks of its lumps. Going over smoothly both ways: a switch at the view's own level cuts every
+// cloud around the observer in two along their horizon, and one at the sun's draws the terminator across far bases.
+const GW_FACE_SEEN: f32 = 0.05;
+
+fn gwBaseLit(seen: f32, rise: f32) -> f32 {
+    return smoothstep(0.0, GW_FACE_SEEN, seen) * (1.0 - smoothstep(-GW_SUN_RADIUS, GW_SUN_RADIUS, rise));
+}
 
 // The weights of the light grid's four slices, which hold its sums along rays to the sun at four elevations evenly over
 // `span`, for a sun at `elevation` above the local horizon, in radians. Above it, the two slices around, each by how

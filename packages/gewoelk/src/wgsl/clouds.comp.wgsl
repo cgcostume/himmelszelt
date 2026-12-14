@@ -369,17 +369,18 @@ fn gwCloudscape(
                 // A sun that grazes the layer lights a level face of it, a base from below once it has set, through a
                 // skin of 1 / sine of its height less depth than the sums along its ray have: far thinner than a voxel,
                 // so the grid holds such a face as dark. The same light spread over the depth the grid resolves, the
-                // sine of it through the sine of the depth, keeps the face's light: taken where it leaves more. Seen from
-                // the lit side at a cosine `seen`, a flat face lit at `falls` sends back falls / (falls + seen) of what
-                // one lit head-on would, the light spread so deep 1 / (1 + seen): a base lit from below glows. What
-                // falls on the face comes along the bent ray, at the sun's apparent height, less steeply from below
-                // than the straight line to the sun the sums are taken along.
+                // sine of it through the sine of the depth, keeps the face's light: taken where it leaves more. A base lit
+                // from below and seen from below at a cosine `seen`, flat as it is, sends back falls / (falls + seen) of
+                // what a face lit head-on would, the light spread so deep 1 / (1 + seen): it glows, as far as it counts
+                // as such a face (`gwBaseLit`). Not a top seen from above: heaped, and lit as the grid has it. What falls
+                // on the face comes along the bent ray, at the sun's apparent height, less steeply from below than the
+                // straight line to the sun the sums are taken along.
                 let sunlight = mix(gwSunAt(0u, elevation), gwSunAt(1u, elevation), clamp(q.z, 0.0, 1.0));
                 let level = max(abs(dot(sun, up)), GW_SUN_RADIUS);
                 let falls = max(abs(sunlight.a), GW_SUN_RADIUS);
                 let seen = abs(dot(v, up));
                 let fading = 1.0 - smoothstep(0.1, 0.3, level);
-                let lit = select(1.0, (1.0 + seen) / (falls + seen), dot(v, up) * sunlight.a < 0.0);
+                let lit = mix(1.0, (1.0 + seen) / (falls + seen), gwBaseLit(dot(v, up), sunlight.a));
                 let grazing = falls * lit * fading;
                 var orders = 0.0;
                 var faced = 0.0;
