@@ -1,4 +1,5 @@
 ---
+import Icon from "../Icon.astro";
 import Try from "../Try.astro";
 import "../sternzeit/sternzeit.css";
 import "./dunstkreis.css";
@@ -32,7 +33,6 @@ const LINES = [
 <figure class="fig strip-figure glows" id="glows" data-glows>
     <div class="strip-panel glows-panel" data-export="glows">
         <svg data-field="plot" role="img" aria-label="The luminance of each glow around the Sun over the angle from its center, on logarithmic scales, and the luminance the exposure shows as white"></svg>
-        <button type="button" class="view-toggle glows-metered" data-field="metered" aria-pressed="true" title="Expose as the sky pass meters the sky at the chosen moment; moving the slider lets go">metered</button>
     </div>
     <p class="glows-legend" aria-hidden="true">
         {LINES.map(([name, label, title]) => (
@@ -45,7 +45,7 @@ const LINES = [
             <input type="range" data-field="exposure" min="-33" max="0" step="0.1" value="-15" aria-label="The exposure, as minus the EV100" />
             <span class="figure-slider-scale" aria-hidden="true">
                 <span class="figure-slider-mark" style={`left: ${((1 / 33) * 100).toFixed(1)}%`}>the disc</span>
-                <span class="figure-slider-mark" style={`left: ${((18 / 33) * 100).toFixed(1)}%`}>sunny day</span>
+                <span class="figure-slider-mark slider-metered" data-field="metered" aria-pressed="true" title="What the sky pass meters at the chosen moment. The slider snaps to it, and the padlock closes while the exposure follows the reading; drag away to let go"><Icon name="padlock" />metered</span>
                 <span class="figure-slider-mark" style="left: 100%">twilight</span>
             </span>
         </span>

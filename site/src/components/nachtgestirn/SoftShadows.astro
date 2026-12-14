@@ -23,8 +23,8 @@ const { id = "soft-shadows" } = Astro.props;
         <svg class="tiles-overlay" data-field="marker" aria-hidden="true"></svg>
         <div class="fig-bar">
             <span class="fig-bar-start">
-                <Resolutions options={WHOLE_RESOLUTIONS} chosen="8k" />
                 <span class="view-buttons"><button type="button" class="view-toggle" data-field="albedo" aria-pressed="false" title="NASA's color map of the Moon; off, a uniform surface of the Moon's albedo, so the relief and its shadows show alone">albedo</button><button type="button" class="view-toggle" data-field="roughness" aria-pressed="false" title="The slopes below the maps' texels, where a pixel is finer, as in the close-ups: octaves of noise as steep as LOLA's statistics of the ground say it is at each scale">rough</button></span>
+                <Resolutions options={WHOLE_RESOLUTIONS} chosen="8k" />
             </span>
             <span class="fig-bar-end">
                 <span class="view-buttons fig-actions">

@@ -20,8 +20,8 @@ const { id = "surface" } = Astro.props;
         <svg class="tiles-overlay" data-field="marker" aria-hidden="true"></svg>
         <div class="fig-bar">
             <span class="fig-bar-start">
-                <Resolutions options={WHOLE_RESOLUTIONS} chosen="4k" />
                 <span class="view-buttons"><button type="button" class="view-toggle" data-field="albedo" aria-pressed="true" title="NASA's color map of the Moon; off, a uniform surface of the Moon's albedo, so the relief and its shadows show alone">albedo</button></span>
+                <Resolutions options={WHOLE_RESOLUTIONS} chosen="4k" />
                 <span class="view-buttons"><Rays /></span>
                 <span class="fig-hint footnote">Rendered with WebGPU</span>
             </span>

@@ -212,11 +212,6 @@ const MODEL = {
 } as const;
 const model = !layered ? "volume" : marched ? "field" : "sheet";
 // How fast the figure's clock runs while it plays.
-const SPEEDS = [
-    { speed: 1, icon: "speedClock", title: "As fast as a clock" },
-    { speed: 60, icon: "speedMinute", title: "A minute a second" },
-    { speed: 3600, icon: "speedHour", title: "An hour a second" },
-] as const;
 ---
 
 <figure class="fig scene-frame wide cloud-designer" id={id} data-cloud-designer data-design={place}>
@@ -243,9 +238,7 @@ const SPEEDS = [
                             <button type="button" class="view-icon" data-field="fly" aria-pressed="false" title="Fly, or F over the view: the mouse is captured and turns the view, W A S D move, E up and Q down, at a speed of the height over the ground per second, Shift faster. F lands, back on the camera's orbit" aria-label="Fly"><Icon name="fly" /></button>
                         </span>
                         <span class="view-buttons">
-                            <button type="button" class="view-icon" data-field="animate" aria-pressed="false" title="Play: the figure's own clock runs, the clouds drift and change, and the time of day goes with it" aria-label="Play"><Icon name="play" /></button>
-                            <button type="button" class="view-icon" data-field="timeLock" aria-pressed="false" title="Hold the time of day while the figure plays: the clouds drift and change, the Sun stays where it is" aria-label="Hold the time of day"><Icon name="timeLock" /></button>
-                            {SPEEDS.map(({ speed, icon, title }) => <button type="button" class="view-icon" data-speed={speed} aria-pressed={speed === 60 ? "true" : "false"} title={title} aria-label={title}><Icon name={icon} /></button>)}
+                            <button type="button" class="view-icon" data-field="animate" aria-pressed="false" title="Play: the figure's own clock runs, the clouds drift and change, and the moment goes with it" aria-label="Play"><Icon name="play" /></button>
                         </span>
                         <span class="view-buttons fig-actions">
                             <button type="button" class="view-icon" data-field="fullscreen" aria-pressed="false" title="Full screen" aria-label="Full screen"><Icon name="fullscreen" /></button>
@@ -253,11 +246,11 @@ const SPEEDS = [
                     </span>
                 </div>
             </div>
-            <label class="figure-slider" title="The time of day in this figure alone, on the page's date and at its place: it starts at the page's moment and leaves it as it is">
-                <span class="note">Time of day</span>
+            <label class="figure-slider" title="The moment in this figure alone, up to half a day either way from the page's: drag, or turn the mouse wheel">
+                <span class="note">Time</span>
                 <span class="figure-slider-rail">
-                    <input type="range" data-field="daytime" min="0" max="1439" step="1" value="720" aria-label="Minutes of the day, in this figure alone" />
-                    <span class="figure-slider-scale" aria-hidden="true">{["0", "6", "12", "18", "24"].map((mark, i) => <span class="figure-slider-mark" style={`left: ${i * 25}%`}>{mark}</span>)}</span>
+                    <input type="range" data-field="daytime" min="-720" max="720" step="5" value="0" aria-label="Minutes from the page's moment, in this figure alone" />
+                    <span class="figure-slider-scale" aria-hidden="true">{["−12", "0", "+12"].map((mark, i) => <span class="figure-slider-mark" style={`left: ${i * 50}%`}>{mark}{i !== 1 && <span class="figure-slider-unit">{"\u202fh"}</span>}</span>)}</span>
                 </span>
                 <output data-field="daytimeValue"></output>
             </label>
@@ -271,6 +264,9 @@ const SPEEDS = [
             </label>
         </div>
         <div class="designer-assets sky-options">
+            <OptionGroup name="exposure">
+                <Hdr figure={id} />
+            </OptionGroup>
             <OptionGroup name="kind">
                 <Choice figure={id} {...PRESET} heading="library" combo={COMBO} />
                 <span class="own-row"><span class="own-name">yours</span><span class="own-kinds" data-field="own"></span></span>
@@ -280,10 +276,11 @@ const SPEEDS = [
             <OptionGroup name="wind and change">
                 <LabSliders sliders={TIME} />
             </OptionGroup>
-            {layered ? <Quality figure={id} reads={marched ? "march" : "sheet"} dials={["sampling", "motion"]} /> : <Quality figure={id} reads="march" dials={["sampling"]} checked={{ sampling: "high" }} />}
-            <OptionGroup name="HDR (× SDR white)">
-                <Hdr figure={id} />
+            <OptionGroup name="time">
+                <button type="button" class="view-toggle" data-field="timeLock" aria-pressed="false" title="Hold the time of day while the figure plays: the clouds drift and change, the Sun stays where it is">hold the moment</button>
+                <Choice figure={id} name="speed" label="Speed" heading="speed" title="How fast the figure's clock runs while it plays: as fast as a clock, a minute a second or an hour a second" options={[["1", "1×"], ["60", "60×"], ["3600", "3600×"]]} checked="60" />
             </OptionGroup>
+            {layered ? <Quality figure={id} reads={marched ? "march" : "sheet"} dials={["sampling", "motion"]} /> : <Quality figure={id} reads="march" dials={["sampling"]} checked={{ sampling: "high" }} />}
             <div hidden>
                 {place !== "voxel" && placeOf(place) === "deep" && <Choice figure={id} {...KIND} />}
                 <LabSliders sliders={HELD} />

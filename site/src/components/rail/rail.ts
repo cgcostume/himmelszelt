@@ -159,6 +159,7 @@ if (rail && main) {
         const slider = row.querySelector<HTMLInputElement>('input[type="range"]');
         const output = row.querySelector("output");
         const radios = [...row.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+        const toggle = row.querySelector<HTMLElement>(".rail-switch");
         const show = () => {
             const value = settings[name];
             if (slider) {
@@ -167,10 +168,12 @@ if (rail && main) {
                 if (output) output.textContent = stops(Number(value));
             }
             for (const radio of radios) radio.checked = radio.value === String(value);
+            toggle?.setAttribute("aria-pressed", String(value));
         };
         slider?.addEventListener("input", () => setSetting(name, Math.round(Number(slider.value) * 10) / 10));
         slider?.addEventListener("dblclick", () => setSetting(name, 0));
         for (const radio of radios) radio.addEventListener("change", () => setSetting(name, parse(radio.value)));
+        toggle?.addEventListener("click", () => setSetting(name, !settings[name]));
         onSetting(name, show);
         show();
     }

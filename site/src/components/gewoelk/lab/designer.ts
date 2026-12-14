@@ -1,21 +1,17 @@
-import { julianDayFromDate } from "@himmelszelt/sternzeit";
 import { find } from "../../dom";
 import { paintRange } from "../../range";
-import { onChange, state } from "../../sternzeit/state";
-import { momentOnClock } from "../../sternzeit/timeofday";
-import { DAY_MS, instantOf } from "../../sternzeit/zone";
+import { state } from "../../sternzeit/state";
 import type { Designed } from "./kinds";
 import { type Lab, ORBIT_HEIGHT_KM, type Orbit } from "./lab";
 import { deleteKind, ownKinds, ownList, saveKind } from "./store";
 
 /**
  * What a cloud designer has over the whole-sky figure it is drawn by: a patch of its cloud alone, seen from a camera
- * that orbits it, a time of day and a clock of its own, which never set the page's, and the reader's own kinds beside
+ * that orbits it, an offset from the page's moment and a clock of its own, which never set the page's, and the reader's own kinds beside
  * the library's.
  */
 
 const DEG = Math.PI / 180;
-const MINUTE_MS = 60_000;
 
 /**
  * The patch a designer shows: its radius over the ground in km, and for a front how far along its bearing the patch's
@@ -97,37 +93,25 @@ export function designerScreen(root: HTMLElement) {
 }
 
 /**
- * A designer's time: the page's date and place, with a time of day of its own on the figure's slider, which starts at
- * the page's moment, follows it when it changes and never sets it. The lab's clock, while it runs, carries the time of
- * day along, unless the figure's lock holds it. `speed` is how fast the chosen switch lets that clock run, and `jd`
- * the moment at `clock` seconds on it.
+ * A designer's time: the page's moment, with an offset of its own on the figure's slider, up to half a day either way,
+ * which never sets the page's. The lab's clock, while it runs, carries the offset along, unless the figure's switch
+ * holds the moment. `speed` is how fast the chosen speed lets that clock run, and `jd` the moment at `clock` seconds
+ * on it.
  */
 export function designerTime(root: HTMLElement, request: () => void) {
     const slider = find<HTMLInputElement>('[data-field="daytime"]', root);
     const output = find('[data-field="daytimeValue"]', root);
     const play = find('[data-field="animate"]', root);
-    const speeds = [...root.querySelectorAll<HTMLElement>("[data-speed]")];
     const lock = find('[data-field="timeLock"]', root);
     const held = () => lock.getAttribute("aria-pressed") === "true";
-    // The time of day, in ms, the figure had when its clock read `mark` seconds.
-    let from = momentOnClock().timeOfDay;
+    // The offset, in minutes, the figure had when its clock read `mark` seconds.
+    let from = 0;
     let mark = 0;
     let clock = 0;
-    let pageJd = state.jd;
 
     slider.addEventListener("input", () => {
-        from = Number(slider.value) * MINUTE_MS;
+        from = Number(slider.value);
         mark = clock;
-        request();
-    });
-    onChange(() => {
-        if (state.jd === pageJd) return;
-        pageJd = state.jd;
-        from = momentOnClock().timeOfDay;
-        mark = clock;
-    });
-    lock.addEventListener("click", () => {
-        lock.setAttribute("aria-pressed", String(!held()));
         request();
     });
     play.addEventListener("click", () => {
@@ -136,26 +120,20 @@ export function designerTime(root: HTMLElement, request: () => void) {
         play.setAttribute("aria-label", on ? "Pause" : "Play");
         request();
     });
-    for (const button of speeds) {
-        button.addEventListener("click", () => {
-            for (const other of speeds) other.setAttribute("aria-pressed", String(other === button));
-            request();
-        });
-    }
 
     return {
-        speed: () =>
-            Number(speeds.find((button) => button.getAttribute("aria-pressed") === "true")?.dataset.speed) || 1,
+        speed: () => Number(root.querySelector<HTMLInputElement>(`input[name="${root.id}-speed"]:checked`)?.value) || 1,
         jd(seconds: number) {
-            // Held, the time of day stays while the clock runs on: released, it goes on from where it stood.
+            // Held, the moment stays while the clock runs on: released, it goes on from where it stood.
             if (held()) mark += seconds - clock;
             clock = seconds;
-            const timeOfDay = (((from + (clock - mark) * 1000) % DAY_MS) + DAY_MS) % DAY_MS;
-            const minutes = Math.floor(timeOfDay / MINUTE_MS);
-            slider.value = String(minutes);
+            // Past half a day the offset starts over at the other end, as the page's own does.
+            const minutes = ((((from + (clock - mark) / 60 + 720) % 1440) + 1440) % 1440) - 720;
+            slider.value = String(Math.round(minutes));
             paintRange(slider);
-            output.textContent = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-            return julianDayFromDate(new Date(instantOf(momentOnClock().day * DAY_MS + timeOfDay)));
+            const whole = Math.round(Math.abs(minutes));
+            output.textContent = `${minutes < 0 ? "\u2212" : "+"}${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+            return state.jd + minutes / 1440;
         },
     };
 }

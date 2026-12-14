@@ -122,6 +122,9 @@ const SPEED = choice(
             <button type="button" class="view-icon" data-field="animate" aria-pressed="false" title="Play: the figure's own clock runs, the layers drift, the billows creep and the maps change, baked again every frame" aria-label="Play"><Icon name="play" /></button>
         </Fragment>
         <Fragment slot="options">
+            <OptionGroup name="exposure">
+                <Hdr figure={id} />
+            </OptionGroup>
             <OptionGroup name="weather">
                 <Choice figure={id} {...WEATHERS} heading="preset" combo />
                 <span class="own-row"><span class="own-name">yours</span><span class="own-weathers" data-field="ownWeathers"></span></span>
@@ -144,9 +147,6 @@ const SPEED = choice(
                 <button type="button" class="view-toggle" data-field="noise.blue" aria-pressed="true" title="Jitters the rays by blue noise, the same every frame, not by interleaved gradient noise: grain without a lattice where a few steps decide what a ray sees">blue noise</button>
                 <button type="button" class="view-toggle" data-field="filter.box" aria-pressed="true" title="Brings the marched layers to the frame's size by a box of three of their texels at every pixel: the grain of the rays' jitter evens out, where four plain taps leave a raster of dots at half and at quarter scale">box filter</button>
                 <button type="button" class="view-toggle" data-field="textures.on" aria-pressed="false" title="The textures the figure renders from, down the left of the view: hover one for what it is for">textures</button>
-            </OptionGroup>
-            <OptionGroup name="HDR (× SDR white)">
-                <Hdr figure={id} />
             </OptionGroup>
             <div hidden>
                 <Choice figure={id} {...kinds(1, [TOWERS, FRONTS], "2")} />

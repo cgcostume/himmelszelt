@@ -7,6 +7,7 @@ import Lens from "../Lens.astro";
 import { NIGHT_VISION } from "../nightvision";
 import OptionGroup from "../OptionGroup.astro";
 import SkyFrame from "../SkyFrame.astro";
+import Tone from "../Tone.astro";
 import Try from "../Try.astro";
 import StarGroups from "./StarGroups.astro";
 
@@ -38,18 +39,6 @@ const MAPS = {
     ],
     checked: "auto",
 };
-const TONE = {
-    name: "tone",
-    label: "Tone curve",
-    title: "Neutral, after Khronos PBR Neutral, keeps colors as they are and compresses only the brightest, AgX fades bright colors towards white as film does, Filmic, Narkowicz's fit of ACES 1.0, is the saturated curve used before, none cuts the light off at white, 0.79 stops below where it saturates",
-    options: [
-        ["clip", "none"],
-        ["neutral", "neutral"],
-        ["agx", "AgX"],
-        ["filmic", "Filmic"],
-    ],
-    checked: "neutral",
-};
 ---
 
 <figure class="fig scene-frame wide" id={id} data-stars>
@@ -61,8 +50,10 @@ const TONE = {
         </Fragment>
         <Fragment slot="options">
             <OptionGroup name="exposure">
-                <label class="sky-ev">EV<sub>100</sub> <input data-field="exposure" type="range" min="-20" max="14" step="0.1" value="9" title="Brighter to the right: a lower EV lets in more light" /> <output data-field="ev" /></label>
                 <button type="button" class="view-toggle" data-field="auto" aria-pressed="true" title="Expose for the sky where it is brighter than the stars, by day and by moonlight, else for the Milky Way">metered</button>
+                <label class="sky-ev">EV<sub>100</sub> <input data-field="exposure" type="range" min="-20" max="14" step="0.1" value="9" title="Brighter to the right: a lower EV lets in more light" /> <output data-field="ev" /></label>
+                <Tone figure={id} />
+                <Hdr figure={id} />
             </OptionGroup>
             <OptionGroup name="sky">
                 <button type="button" class="view-toggle" data-field="moon" aria-pressed="true" title="nachtgestirn's Moon, lighting the sky and hiding the stars behind its disc, lit or not">Moon</button>
@@ -84,16 +75,10 @@ const TONE = {
                 <button type="button" class="view-toggle" data-field="air" aria-pressed="true" title="The air: every star lifted by the refraction, dimmed and reddened by the extinction, and the sky's own light in front; off, the stars from space, over black">air</button>
                 <button type="button" class="view-toggle" data-field="twinkle" aria-pressed="false" title="The twinkling: each star's light flickers by the air's turbulence, more near the horizon, where its colors come apart. Runs on while pressed">twinkle</button>
             </OptionGroup>
+            <Lens />
             <OptionGroup name="eye">
                 <button type="button" class="view-toggle" data-field="glare" aria-pressed="true" title="The spread light around a bright star: the light its core cannot show, spread around it, falling with the cube of the distance, wider the brighter the star">glare</button>
                 <Choice figure={id} {...NIGHT_VISION} checked="wanat-mantiuk" combo />
-            </OptionGroup>
-            <Lens />
-            <OptionGroup name="HDR (× SDR white)">
-                <Hdr figure={id} />
-            </OptionGroup>
-            <OptionGroup name="tone mapping">
-                <Choice figure={id} {...TONE} />
             </OptionGroup>
         </Fragment>
     </SkyFrame>

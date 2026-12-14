@@ -103,6 +103,9 @@ const SPEED = choice(
             <button type="button" class="view-icon" data-field="animate" data-toggle aria-pressed="false" title="Play: runs the figure's clock: the layers drift, the front comes on and the maps change, baked again every frame" aria-label="Play"><Icon name="play" /></button>
         </Fragment>
         <Fragment slot="options">
+            <OptionGroup name="exposure">
+                <Hdr figure={id} />
+            </OptionGroup>
             <OptionGroup name="weather">
                 <Choice figure={id} {...PRESET} heading="preset" combo />
                 <button type="button" class="view-toggle" data-copy title="Copies every slider as a preset, to paste into the figure's list">copy</button>
@@ -135,9 +138,6 @@ const SPEED = choice(
                 <button type="button" class="view-toggle" data-field="textures.on" aria-pressed="true" title="The textures the figure renders from, down the left of the view: hover one for what it is for">textures</button>
                 <LabSliders sliders={FORMATION_MARCH} />
                 <LabSliders sliders={CLEARING} />
-            </OptionGroup>
-            <OptionGroup name="HDR (× SDR white)">
-                <Hdr figure={id} />
             </OptionGroup>
         </Fragment>
     </SkyFrame>

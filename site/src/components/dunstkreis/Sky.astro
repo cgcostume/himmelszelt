@@ -6,6 +6,7 @@ import Hdr from "../Hdr.astro";
 import Lens from "../Lens.astro";
 import OptionGroup from "../OptionGroup.astro";
 import SkyFrame from "../SkyFrame.astro";
+import Tone from "../Tone.astro";
 import Try from "../Try.astro";
 import "./dunstkreis.css";
 
@@ -33,22 +34,6 @@ const MODEL = {
         ],
     ],
     checked: "fitted",
-};
-const TONE = {
-    name: "tone",
-    label: "Tone curve",
-    title: "Neutral, after Khronos PBR Neutral, keeps colors as they are and compresses only the brightest, AgX fades bright colors towards white as film does, Filmic, Narkowicz's fit of ACES 1.0, is the saturated curve used before, none cuts the light off at white, 0.79 stops below where it saturates. Switches every figure",
-    options: [
-        [
-            "clip",
-            "none",
-            "No curve: middle gray at 18 %, as through every curve, and the light cut off at white, 0.79 stops below where it saturates, sRGB encoded",
-        ],
-        ["neutral", "neutral"],
-        ["agx", "AgX"],
-        ["filmic", "Filmic"],
-    ],
-    checked: "neutral",
 };
 
 /**
@@ -102,22 +87,16 @@ const {
             full && (
                 <Fragment slot="options">
                     <OptionGroup name="exposure">
-                        <label class="sky-ev">EV<sub>100</sub> <input data-field="exposure" type="range" min="-20" max="8" step="0.1" value="-14" title="Brighter to the right: a lower EV lets in more light" /> <output data-field="ev" /></label>
                         <button type="button" class="view-toggle" data-field="auto" aria-pressed="true" title="Expose by a light meter reading the view, as the eye adapts to it; the rail adds the compensation and the ramp over the day">metered</button>
-                    </OptionGroup>
-                    <Lens />
-                    <OptionGroup name="tone mapping">
-                        <Choice figure={id} {...TONE} />
-                    </OptionGroup>
-                    <OptionGroup name="HDR (× SDR white)">
+                        <label class="sky-ev">EV<sub>100</sub> <input data-field="exposure" type="range" min="-20" max="8" step="0.1" value="-14" title="Brighter to the right: a lower EV lets in more light" /> <output data-field="ev" /></label>
+                        <Tone figure={id} clip />
                         <Hdr figure={id} />
-                    </OptionGroup>
-                    <OptionGroup name="display">
                         <button type="button" class="view-toggle" data-field="dither" aria-pressed="true" title="Dither the 8-bit output by a step of noise, against banding in the sky's smooth gradients">dither</button>
                     </OptionGroup>
                     <OptionGroup name="air">
                         <Choice figure={id} {...MODEL} combo />
                     </OptionGroup>
+                    <Lens />
                 </Fragment>
             )
         }

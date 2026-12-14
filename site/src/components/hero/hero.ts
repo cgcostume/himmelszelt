@@ -85,11 +85,9 @@ export async function heroFigure(root: HTMLElement) {
     let draw: (lab: Lab) => void = () => {};
     // Seen from a rooftop at first, the figure's own height: the page's stays.
     frameHeight(root).set(START_HEIGHT_M);
-    const speeds = [...root.querySelectorAll<HTMLElement>("[data-speed]")];
     const lab = createLab(root, (current) => draw(current), {
         camera: { yaw: 205 * DEG, pitch: 20 * DEG, fov: 85 * DEG },
-        speed: () =>
-            Number(speeds.find((button) => button.getAttribute("aria-pressed") === "true")?.dataset.speed) || 1,
+        speed: () => Number(root.querySelector<HTMLInputElement>(`input[name="${root.id}-speed"]:checked`)?.value) || 1,
     });
     if (!lab) return;
     const { device, canvas, camera } = lab;
@@ -111,18 +109,13 @@ export async function heroFigure(root: HTMLElement) {
 
     // Play, by the figure's own clock at the chosen speed: the page's moment runs on with it unless it is held.
     const [play, timeLock] = ["animate", "timeLock"].map((name) => find(`[data-field="${name}"]`, root));
-    for (const button of [play, timeLock])
-        button?.addEventListener("click", () => {
-            const on = button.getAttribute("aria-pressed") !== "true";
-            button.setAttribute("aria-pressed", String(on));
-            if (button === play) button.setAttribute("aria-label", on ? "Pause" : "Play");
-            lab.request();
-        });
-    for (const button of speeds)
-        button.addEventListener("click", () => {
-            for (const other of speeds) other.setAttribute("aria-pressed", String(other === button));
-            lab.request();
-        });
+    // The lab flips the hold's switch and hears the speed's choice, as it does every switch and choice of the panel.
+    play?.addEventListener("click", () => {
+        const on = play.getAttribute("aria-pressed") !== "true";
+        play.setAttribute("aria-pressed", String(on));
+        play.setAttribute("aria-label", on ? "Pause" : "Play");
+        lab.request();
+    });
     // The clock as last drawn, and the seconds it ran while the moment was held: the clouds' time besides the moment's.
     let clockSeen = 0;
     let heldS = 0;

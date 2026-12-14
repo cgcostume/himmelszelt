@@ -2,11 +2,11 @@
 import "../dunstkreis/dunstkreis.css";
 import Choice from "../Choice.astro";
 import Hdr from "../Hdr.astro";
-import Icon from "../Icon.astro";
 import Lens from "../Lens.astro";
 import { NIGHT_VISION } from "../nightvision";
 import OptionGroup from "../OptionGroup.astro";
 import SkyFrame from "../SkyFrame.astro";
+import Tone from "../Tone.astro";
 import Try from "../Try.astro";
 import Rays from "./Rays.astro";
 
@@ -27,18 +27,6 @@ const {
     try: experiment,
 } = Astro.props;
 
-const TONE = {
-    name: "tone",
-    label: "Tone curve",
-    title: "Neutral, after Khronos PBR Neutral, keeps colors as they are and compresses only the brightest, AgX fades bright colors towards white as film does, Filmic, Narkowicz's fit of ACES 1.0, is the saturated curve used before, none cuts the light off at white, 0.79 stops below where it saturates",
-    options: [
-        ["clip", "none"],
-        ["neutral", "neutral"],
-        ["agx", "AgX"],
-        ["filmic", "Filmic"],
-    ],
-    checked: "neutral",
-};
 const WHITE = {
     name: "white",
     label: "White balance",
@@ -57,10 +45,13 @@ const WHITE = {
     <SkyFrame png refraction fly ownHeight lockIcon="moonLock" sunLock lockTitle="Keep the view on the Moon; dragging lets go" hint="Drag to look around, scroll to zoom. Rendered with WebGPU, the Moon over dunstkreis' sky.">
         <canvas data-field="canvas" aria-label="The Moon at the chosen moment and place"></canvas>
         <div class="sky-compass" data-field="compassLabels"></div>
-        <span class="view-buttons" slot="bar"><Rays /><button type="button" class="view-icon" data-field="auto" aria-pressed="true" title="Expose for the Moon's lit surface, a stop brighter than mid gray, as a photographer exposes the Moon, or for the sky around it where that is brighter; off, the exposure slider in the options" aria-label="Metered"><Icon name="meter" /></button></span>
+        <span class="view-buttons" slot="bar"><Rays /></span>
         <Fragment slot="options">
             <OptionGroup name="exposure">
+                <button type="button" class="view-toggle" data-field="auto" aria-pressed="true" title="Expose for the Moon's lit surface, a stop brighter than mid gray, as a photographer exposes the Moon, or for the sky around it where that is brighter; off, the exposure slider in the options">metered</button>
                 <label class="sky-ev">EV<sub>100</sub> <input data-field="exposure" type="range" min="-20" max="6" step="0.1" value="-14" title="Brighter to the right: a lower EV lets in more light" /> <output data-field="ev" /></label>
+                <Tone figure={id} />
+                <Hdr figure={id} />
             </OptionGroup>
             <OptionGroup name="light">
                 <button type="button" class="view-toggle" data-field="earthshine" aria-pressed="true" title="Earthshine, sunlight reflected by Earth onto the Moon's night side: a full Earth lights it with some 13 lux">earthshine</button>
@@ -69,16 +60,10 @@ const WHITE = {
                 <button type="button" class="view-toggle" data-field="shimmer" aria-pressed="true" title="The air's shimmer: turbulence moves the image about, half an arcsecond at the zenith, growing with the air the light crosses from where you stand, some 3 arcseconds on the horizon and none above the air, and the air spreads the colors, blue lifted more than red, near the horizon some tens of arcseconds. It moves, so the figure draws on while it is on">shimmer</button>
                 <Choice figure={id} {...NIGHT_VISION} heading="night vision" title={`${NIGHT_VISION.title}; the disc, far brighter, keeps its color`} checked="off" combo />
             </OptionGroup>
-            <Lens />
-            <OptionGroup name="HDR (× SDR white)">
-                <Hdr figure={id} />
-            </OptionGroup>
-            <OptionGroup name="tone mapping">
-                <Choice figure={id} {...TONE} />
-            </OptionGroup>
             <OptionGroup name="white balance">
                 <Choice figure={id} {...WHITE} />
             </OptionGroup>
+            <Lens />
         </Fragment>
     </SkyFrame>
     <p class="view-status"><span data-field="moon" /> <span class="sky-timing" data-field="timing" /></p>

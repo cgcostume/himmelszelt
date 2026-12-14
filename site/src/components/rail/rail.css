@@ -65,10 +65,11 @@
     :root[data-rail] .rail[data-holds~="environments"] ~ main .env-frame .env-resolutions {
         display: none;
     }
+    /* The tone curve and the headroom in a figure's exposure group, and the group itself where it holds nothing else. */
     :root[data-rail]
         .rail[data-holds~="display"]
         ~ main
-        :is(.sky-group:has([data-hdr], input[name$="-tone"]), [data-hdr]) {
+        :is([data-hdr], [data-tone], .sky-group:not(:has(.sky-group-items > :not([data-hdr], [data-tone])))) {
         display: none;
     }
 }
@@ -287,6 +288,32 @@
     color: var(--accent);
     background: var(--rail-tint);
 }
+/* On or off: one square at the row's end, filled while on, as large to the pointer as the row is high. */
+.rail-switch {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+.rail-switch::after {
+    content: "";
+    box-sizing: border-box;
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--muted);
+}
+.rail-switch:hover::after {
+    border-color: var(--text);
+}
+.rail-switch[aria-pressed="true"]::after {
+    border-color: var(--accent);
+    background: var(--accent);
+}
 /* The headroom says only where it cannot be had, in brackets after its name (see rail.ts): no row of its own. */
 .rail-hdr > .note {
     display: none;
@@ -404,10 +431,10 @@
     gap: 0;
     font-size: var(--text-small);
 }
-/* What acts on its own, now, play and the locator, right after the field's name; the leader then runs to the value. */
+/* What acts on its own, now, play and the locator, at the row's right end, as play is in every figure's bar. */
 .rail .stepper > button[data-field] {
-    order: -2;
-    margin: 0 0 0 0.6rem;
+    order: 1;
+    margin: 0 0 0 0.5rem;
 }
 .rail .stepper::before {
     order: -1;

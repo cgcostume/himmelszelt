@@ -73,6 +73,9 @@ const SAMPLING = [group("shadows"), group("occlusion"), group("godrays")];
         <canvas data-field="canvas" aria-label="The five Platonic solids and a sphere, lit by the sky and the Sun at the chosen moment and place"></canvas>
         <div class="sky-compass" data-field="compassLabels"></div>
         <Fragment slot="options">
+            <OptionGroup name="exposure">
+                <Hdr figure="lighting" combo />
+            </OptionGroup>
             <OptionGroup name="background">
                 <Choice {...group("background")} combo />
                 <button type="button" class="view-toggle" data-field="sunDisc" aria-pressed="true" title="Draw the Sun's disc in the background">sun disc</button>
@@ -92,9 +95,6 @@ const SAMPLING = [group("shadows"), group("occlusion"), group("godrays")];
             </OptionGroup>
             <OptionGroup name="solids">
                 <button type="button" class="view-toggle" data-field="rotate" aria-pressed="false" title="Turn the solids slowly, and send them round the sphere on slightly tilted orbits">rotate</button>
-            </OptionGroup>
-            <OptionGroup name="HDR (× SDR white)">
-                <Hdr figure="lighting" combo />
             </OptionGroup>
             <OptionGroup name="display">
                 <button type="button" class="view-toggle" data-field="dither" aria-pressed="true" title="Dither the 8-bit output by a step of blue noise, against banding in smooth gradients">dither</button>

@@ -1,0 +1,26 @@
+---
+import Choice from "./Choice.astro";
+
+/**
+ * The tone curve in a figure's exposure group, the same choice as the rail's, which hides this one where it holds the
+ * exposure (see rail.css). With `clip`, "none" too: no curve, the light cut off at white.
+ */
+interface Props {
+    figure: string;
+    clip?: boolean;
+}
+const { figure, clip = false } = Astro.props;
+const CURVES =
+    "Neutral, after Khronos PBR Neutral, keeps colors as they are and compresses only the brightest, AgX fades bright colors towards white as film does, Filmic, Narkowicz's fit of ACES 1.0, is the saturated curve used before";
+const NONE = [
+    "clip",
+    "none",
+    "No curve: middle gray at 18 %, as through every curve, and the light cut off at white, 0.79 stops below where it saturates, sRGB encoded",
+];
+const title = clip
+    ? `${CURVES}, none cuts the light off at white, 0.79 stops below where it saturates. Switches every figure`
+    : `${CURVES}. Switches every figure`;
+const options = [...(clip ? [NONE] : []), ["neutral", "neutral"], ["agx", "AgX"], ["filmic", "Filmic"]];
+---
+
+<span data-tone><Choice figure={figure} name="tone" label="Tone curve" heading="tone" title={title} options={options} checked="neutral" /></span>

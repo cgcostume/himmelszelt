@@ -19,12 +19,12 @@ const { id = "shimmer" } = Astro.props;
             <canvas aria-label="The Moon's lower limb through the air, shimmering, rendered with WebGPU"></canvas>
             <div class="fig-bar">
                 <span class="fig-bar-start">
-                    <Resolutions options={WHOLE_RESOLUTIONS} chosen="4k" />
                     <span class="view-buttons">
                         <button type="button" class="view-toggle" data-part="motion" aria-pressed="true" title="The larger cells of the turbulence, which move patches of the image about as a whole">motion</button>
                         <button type="button" class="view-toggle" data-part="boiling" aria-pressed="true" title="The smaller cells, which make the image boil within those patches">boiling</button>
                         <button type="button" class="view-toggle" data-part="colors" aria-pressed="true" title="The air's dispersion: it bends blue more than red, so the blue image stands higher, more the lower the Moon">colors</button>
                     </span>
+                    <Resolutions options={WHOLE_RESOLUTIONS} chosen="4k" />
                     <span class="view-buttons"><Rays /></span>
                     <span class="fig-hint footnote">Rendered with WebGPU</span>
                 </span>

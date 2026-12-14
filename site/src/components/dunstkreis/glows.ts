@@ -33,7 +33,9 @@ const SUPERSCRIPT = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 const root = find("#glows");
 const svgEl = find<SVGSVGElement>('[data-field="plot"]', root);
 const slider = find<HTMLInputElement>('[data-field="exposure"]', root);
-const metered = find<HTMLButtonElement>('[data-field="metered"]', root);
+const metered = find<HTMLElement>('[data-field="metered"]', root);
+// How near the meter's reading a dragged slider lands on it, in EV.
+const METERED_SNAP = 0.25;
 const f = (n: number) => n.toFixed(1);
 const luminanceOf = (r = 0, g = 0, b = 0) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
@@ -203,8 +205,16 @@ async function read(made: NonNullable<typeof passes>, key: string) {
 }
 
 function exposure() {
-    if (metered.getAttribute("aria-pressed") === "true" && profile) {
-        slider.value = String(Math.min(Math.max(-profile.ev100, Number(slider.min)), Number(slider.max)));
+    const reading = profile ? Math.min(Math.max(-profile.ev100, Number(slider.min)), Number(slider.max)) : null;
+    // The padlock at the meter's reading: closed, the slider follows it, and dragged onto it, the slider locks again.
+    if (reading !== null && Math.abs(Number(slider.value) - reading) < METERED_SNAP)
+        metered.setAttribute("aria-pressed", "true");
+    if (reading !== null && metered.getAttribute("aria-pressed") === "true") slider.value = String(reading);
+    metered.hidden = reading === null;
+    if (reading !== null) {
+        const share = (reading - Number(slider.min)) / (Number(slider.max) - Number(slider.min));
+        metered.style.left = `${(share * 100).toFixed(2)}%`;
+        metered.toggleAttribute("data-left", share > 0.5);
     }
     paintRange(slider);
     // The slider holds minus the EV100, so that it runs brighter to the right as every exposure on the site does.
@@ -305,10 +315,6 @@ if (!gpu.error) {
     new ResizeObserver(() => request()).observe(svgEl);
     slider.addEventListener("input", () => {
         metered.setAttribute("aria-pressed", "false");
-        request();
-    });
-    metered.addEventListener("click", () => {
-        metered.setAttribute("aria-pressed", String(metered.getAttribute("aria-pressed") !== "true"));
         request();
     });
 }
